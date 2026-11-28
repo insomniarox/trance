@@ -17,6 +17,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtEndian>
 #include <QtTest>
@@ -156,9 +157,15 @@ class TranceTests : public QObject {
     Q_OBJECT
 
 private slots:
-    // The presets and the rest of resources.qrc are in a static library,
-    // which the linker leaves out unless something asks for them.
-    void initTestCase() { Q_INIT_RESOURCE(resources); }
+    void initTestCase()
+    {
+        // The presets and the rest of resources.qrc are in a static library,
+        // which the linker leaves out unless something asks for them.
+        Q_INIT_RESOURCE(resources);
+        // Whatever a test makes without a folder of its own writes under
+        // ~/.qttest, never into the real ~/.config/trance.
+        QStandardPaths::setTestModeEnabled(true);
+    }
 
     // ------------------------------------------------------------ formulas
 
