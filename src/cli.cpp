@@ -337,8 +337,10 @@ int render(const QStringList &arguments) {
         QOpenGLFramebufferObject target(width, height);
         Analyzer analyzer;
         double nextDrift = 4 + QRandomGenerator::global()->bounded(3.0);
-        const int perFrame = analyzer.sampleRate() / fps;
-        std::vector<float> chunk(size_t(perFrame) * 2);
+        // Each frame's share of the sound starts where its time falls, so
+        // rates that don't divide 48 kHz (144, 165 fps) don't drift.
+        const qint64 rate = analyzer.sampleRate();
+        std::vector<float> chunk(size_t(rate / fps + 1) * 2);
         const int columns = int(std::ceil(std::sqrt(double(sheet))));
         const int rows = (sheet + columns - 1) / columns;
         if (sheet > 1) {
@@ -348,15 +350,16 @@ int render(const QStringList &arguments) {
         int taken = 0;
         QElapsedTimer clock;
         for (int frame = 0; frame < total; ++frame) {
-            const qint64 position = qint64(frame) * perFrame;
+            const qint64 position = qint64(frame) * rate / fps;
+            const int perFrame = int(qint64(frame + 1) * rate / fps - position);
             if (fromFile) {
                 // Past the end of the file there is silence.
-                for (size_t i = 0; i < chunk.size(); ++i) {
+                for (size_t i = 0; i < size_t(perFrame) * 2; ++i) {
                     const size_t at = size_t(position) * 2 + i;
                     chunk[i] = at < samples.size() ? samples[at] : 0.f;
                 }
             } else {
-                synthesize(chunk.data(), perFrame, position, analyzer.sampleRate());
+                synthesize(chunk.data(), perFrame, position, int(rate));
             }
             analyzer.push(chunk.data(), perFrame);
             if (frame == first + written / 2 && command.parser.isSet("then"))
