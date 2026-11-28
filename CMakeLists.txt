@@ -97,7 +97,10 @@ if(WIN32)
 else()
     target_sources(trance_core PRIVATE
         src/audiocapture_pipewire.cpp src/nowplaying_mpris.cpp src/theme_hyprland.cpp)
-    target_link_libraries(trance_core PUBLIC Qt6::DBus)
+    # PipeWire itself, which Trance listens and plays the demo track through.
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
+    target_link_libraries(trance_core PUBLIC Qt6::DBus PRIVATE PkgConfig::PIPEWIRE)
 endif()
 
 # The window, as the QML module Trance, compiled ahead and with its types

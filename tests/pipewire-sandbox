@@ -1,0 +1,48 @@
+#!/bin/sh
+# Runs a command beside a PipeWire of its own: a private runtime folder and
+# D-Bus session, WirePlumber without any hardware, and one null sink as the
+# only output. What plays there is heard by nothing but what records it, so
+# the tests can play the demo track and listen to it, in CI or beside a
+# desktop's own PipeWire, which this doesn't touch.
+#
+#   tests/pipewire-sandbox build/tests/trance_tests demoTrackIsHeard
+set -eu
+
+if [ -z "${TRANCE_PIPEWIRE_SANDBOX:-}" ]; then
+  root=$(mktemp -d)
+  trap 'rm -rf "$root"' EXIT
+  mkdir -p "$root/run" "$root/config/wireplumber/wireplumber.conf.d"
+  chmod 700 "$root/run"
+  cat > "$root/config/wireplumber/wireplumber.conf.d/no-hardware.conf" <<'EOF'
+wireplumber.profiles = {
+  main = {
+    monitor.alsa = disabled
+    monitor.alsa-midi = disabled
+    monitor.bluez = disabled
+    monitor.bluez-midi = disabled
+    monitor.libcamera = disabled
+    monitor.v4l2 = disabled
+  }
+}
+EOF
+  export XDG_RUNTIME_DIR="$root/run" XDG_CONFIG_HOME="$root/config" TRANCE_PIPEWIRE_SANDBOX=1
+  unset PIPEWIRE_REMOTE PULSE_SERVER
+  exec dbus-run-session -- "$0" "$@"
+fi
+
+pipewire >"$XDG_RUNTIME_DIR/pipewire.log" 2>&1 &
+daemon=$!
+for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && break; sleep 0.1; done
+wireplumber >"$XDG_RUNTIME_DIR/wireplumber.log" 2>&1 &
+manager=$!
+pw-cli create-node adapter '{ factory.name = support.null-audio-sink node.name = sandbox-sink
+  node.description = "Sandbox" media.class = Audio/Sink object.linger = true
+  audio.position = [ FL FR ] }' >/dev/null
+# Until WirePlumber has made it the default output.
+for _ in $(seq 50); do pw-dump 2>/dev/null | grep -q '"default.audio.sink"' && break; sleep 0.1; done
+
+status=0
+"$@" || status=$?
+kill "$manager" "$daemon" 2>/dev/null || true
+wait 2>/dev/null || true
+exit "$status"

@@ -87,8 +87,9 @@ It needs:
   plugin (on Arch: `qt6-base qt6-declarative qt6-wayland`, which Omarchy
   already has), and a C++17 compiler with CMake 3.21 or newer and `make` to
   build it.
-- PipeWire with its `pw-cat` and `pw-dump` tools, which is how it hears the
-  music. Most current distributions play sound through PipeWire already.
+- PipeWire (its library to build against, as `libpipewire-0.3-dev` or the
+  like, and its `pw-dump` tool), which is how it hears the music. Most
+  current distributions play sound through PipeWire already.
 - A graphics driver with OpenGL 3.3.
 
 Track titles come from any player that speaks MPRIS. Two things are only

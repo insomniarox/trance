@@ -26,7 +26,7 @@ jobs:
       - name: Tools and Qt
         run: |
           pacman -Syu --noconfirm --needed base-devel cmake qt6-base qt6-declarative qt6-wayland \
-            pipewire pipewire-audio mesa xorg-server-xvfb
+            pipewire pipewire-audio wireplumber dbus mesa xorg-server-xvfb
 
       # GitHub's own actions are taken by version, as in the Windows run.
       - uses: actions/checkout@v7
@@ -44,10 +44,12 @@ jobs:
           echo "::notice title=qmllint::$(grep -c '^Warning' qmllint.log) warnings"
 
       # Tests that need OpenGL skip without it, and a run that skipped them
-      # would still be green, so a skip for that reason fails it here.
+      # would still be green, so a skip for that reason fails it here. A
+      # PipeWire of the run's own, with a null sink, lets the tests that
+      # listen play the demo track and hear it.
       - name: Test
         run: |
-          xvfb-run -a bin/test 2>&1 | tee test.log
+          xvfb-run -a tests/pipewire-sandbox env TRANCE_TEST_HEARS=1 bin/test 2>&1 | tee test.log
           if grep -q "No OpenGL context" test.log; then
             echo "::error title=No OpenGL::The tests that draw were skipped."
             exit 1
@@ -78,12 +80,14 @@ jobs:
       - name: Tools and Qt
         run: |
           pacman -Syu --noconfirm --needed base-devel cmake python qt6-base qt6-declarative qt6-wayland \
-            pipewire pipewire-audio mesa xorg-server-xvfb
+            pipewire pipewire-audio wireplumber dbus mesa xorg-server-xvfb
 
       - uses: actions/checkout@v7
 
+      # With a PipeWire of its own, so the listening runs under the sanitizer
+      # too: the tests that hear, and the window's source changes.
       - name: ThreadSanitizer
-        run: bin/tsan
+        run: tests/pipewire-sandbox env TRANCE_TEST_HEARS=1 bin/tsan
 
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -110,7 +114,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang xvfb libgl1-mesa-dri libegl1 libxcb-cursor0
+          sudo apt-get install -y clang xvfb libgl1-mesa-dri libegl1 libxcb-cursor0 libpipewire-0.3-dev
 
       # The Qt installed above, not one the runner may have of its own.
       - name: Build

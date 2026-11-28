@@ -43,14 +43,10 @@ void AudioCapture::launch() {
         open();
 }
 
-void AudioCapture::heard(const float *interleavedStereo, int frames) {
-    // Sound that arrives while stopping is dropped: nobody is listening, and
-    // at exit the analyzer may already be gone.
+void AudioCapture::hearing(bool sound) {
     if (!m_wanted)
         return;
-    m_analyzer->push(interleavedStereo, frames);
-    if (m_retriedSoon && std::any_of(interleavedStereo, interleavedStereo + 2 * frames,
-                                     [](float sample) { return sample != 0.f; }))
+    if (sound)
         m_retriedSoon = false;
     setError({});
 }

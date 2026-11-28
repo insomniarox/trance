@@ -2847,13 +2847,18 @@ private slots:
 #endif
     }
 
-    // On Windows the listening is threads of its own talking to the sound
-    // system. Without a sound card to hear, what can be checked is that each
-    // kind of source starts, says what is wrong when something is, and stops
-    // without waiting or falling over, however quickly it is asked to.
-    void captureStartsAndStopsOnWindows()
+    // The listening is threads of the sound system's own (PipeWire's on
+    // Linux, one a listening on Windows). Without a sound card to hear, what
+    // can be checked is that each kind of source starts, says what is wrong
+    // when something is, and stops without waiting or falling over, however
+    // quickly it is asked to. On Linux it needs a PipeWire to talk to, as
+    // tests/pipewire-sandbox gives.
+    void captureStartsAndStops()
     {
-#ifdef Q_OS_WIN
+#ifndef Q_OS_WIN
+        if (!qEnvironmentVariableIsSet("TRANCE_TEST_HEARS"))
+            QSKIP("Needs PipeWire: run it in tests/pipewire-sandbox with TRANCE_TEST_HEARS set");
+#endif
         Analyzer analyzer;
         {
             AudioCapture capture(&analyzer);
@@ -2894,9 +2899,6 @@ private slots:
         for (const auto &entry : AudioCapture::describe(nodes, {}))
             qInfo().noquote() << "source:" << entry.toMap().value("id").toString() << "="
                               << entry.toMap().value("label").toString();
-#else
-        QSKIP("How Windows is listened to is only tried on Windows");
-#endif
     }
 
     // With a sound card, and a tone that comes and goes playing on it, each

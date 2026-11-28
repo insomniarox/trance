@@ -563,9 +563,10 @@ void AudioCapture::open() {
             QMetaObject::invokeMethod(this, [this, p, mine, ended, why] {
                 if (mine != p->current)
                     return;
-                // Only the listening: the demo track plays on meanwhile, as
-                // it does on Linux, rather than start over each time.
+                // Only the listening: the demo track plays on meanwhile,
+                // rather than start over each time.
                 ++p->current;
+                m_analyzer->setGeneration(p->current);
                 p->retire(p->listening);
                 if (ended == Platform::Again && p->again())
                     launch();
@@ -579,6 +580,7 @@ void AudioCapture::open() {
 void AudioCapture::close() {
     Platform *p = m_platform;
     ++p->current;
+    m_analyzer->setGeneration(p->current);
     p->retire(p->listening);
     p->retire(p->playing);
 }
@@ -686,11 +688,21 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
         waiting[2] = following->told.Get()->moved;
     const DWORD count = waiting[2] ? 3 : 2;
 
-    const auto deliver = [this, mine](std::vector<float> &samples) {
-        QMetaObject::invokeMethod(q, [this, mine, heard = std::move(samples)] {
-            if (mine == current)
-                q->heard(heard.data(), int(heard.size() / 2));
-        }, Qt::QueuedConnection);
+    // The sound goes straight to the analyzer, which drops it if this
+    // listening has been stopped meanwhile. The window hears only that it
+    // arrives, and that some of it is more than silence, once each.
+    bool told = false, toldSound = false;
+    const auto deliver = [this, mine, &told, &toldSound](std::vector<float> &samples) {
+        q->m_analyzer->push(samples.data(), int(samples.size() / 2), mine);
+        const bool sound = std::any_of(samples.begin(), samples.end(), [](float sample) { return sample != 0.f; });
+        if (!told || (sound && !toldSound)) {
+            told = true;
+            toldSound = toldSound || sound;
+            QMetaObject::invokeMethod(q, [this, mine, sound] {
+                if (mine == current)
+                    q->hearing(sound);
+            }, Qt::QueuedConnection);
+        }
         samples.clear();
     };
 

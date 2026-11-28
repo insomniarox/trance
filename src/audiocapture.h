@@ -86,9 +86,12 @@ signals:
 private:
     void launch();
     void setError(const QString &error);
-    // For the system's side to report with: sound that arrived, the
-    // listening having stopped (it is tried again), and what there is.
-    void heard(const float *interleavedStereo, int frames);
+    // For the system's side to report with, on this object's thread: sound
+    // arriving since the listening started (and whether any of it is more
+    // than silence), the listening having stopped (it is tried again), and
+    // what there is. The sound itself goes straight to the analyzer, from
+    // whichever thread hears it.
+    void hearing(bool sound);
     void lost(const QString &detail);
     void listed(const QList<Node> &nodes);
 
