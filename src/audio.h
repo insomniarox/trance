@@ -77,6 +77,8 @@ private:
     // Fills a spectrum from the newest samples. A stride of 2 reads twice
     // as far back at half the rate, which halves what it can tell apart.
     void transform(int stride, std::vector<float> &magnitude);
+    // Into the incoming ring, with m_arriving held.
+    void append(const float *interleavedStereo, int frames);
 
     static constexpr int FftSize = 2048;
     static constexpr int RingSize = 8192;

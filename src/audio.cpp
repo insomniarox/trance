@@ -54,21 +54,24 @@ Analyzer::Analyzer(int sampleRate) : m_rate(sampleRate) {
 
 void Analyzer::push(const float *samples, int frames) {
     std::lock_guard lock(m_arriving);
+    append(samples, frames);
+}
+
+// Checked and written under one lock: let go of in between, a change of
+// source could come after the check and the old sound still be written.
+void Analyzer::push(const float *samples, int frames, quint64 generation) {
+    std::lock_guard lock(m_arriving);
+    if (generation == m_generation)
+        append(samples, frames);
+}
+
+void Analyzer::append(const float *samples, int frames) {
     for (int i = 0; i < frames; ++i) {
         const int at = int((m_arrived + i) % RingSize);
         m_incoming[0][at] = samples[i * 2];
         m_incoming[1][at] = samples[i * 2 + 1];
     }
     m_arrived += frames;
-}
-
-void Analyzer::push(const float *samples, int frames, quint64 generation) {
-    {
-        std::lock_guard lock(m_arriving);
-        if (generation != m_generation)
-            return;
-    }
-    push(samples, frames);
 }
 
 void Analyzer::setGeneration(quint64 generation) {
