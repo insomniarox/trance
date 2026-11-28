@@ -25,6 +25,8 @@ const BandInfo &bandInfo(int band) { return BandTable[std::clamp(band, 0, AudioF
 Analyzer::Analyzer(int sampleRate) : m_rate(sampleRate) {
     for (auto &channel : m_ring)
         channel.assign(RingSize, 0.f);
+    for (auto &channel : m_incoming)
+        channel.assign(RingSize, 0.f);
     m_window.resize(FftSize);
     m_real.resize(FftSize);
     m_imag.resize(FftSize);
@@ -51,12 +53,32 @@ Analyzer::Analyzer(int sampleRate) : m_rate(sampleRate) {
 }
 
 void Analyzer::push(const float *samples, int frames) {
+    std::lock_guard lock(m_arriving);
     for (int i = 0; i < frames; ++i) {
-        const int at = int((m_written + i) % RingSize);
-        m_ring[0][at] = samples[i * 2];
-        m_ring[1][at] = samples[i * 2 + 1];
+        const int at = int((m_arrived + i) % RingSize);
+        m_incoming[0][at] = samples[i * 2];
+        m_incoming[1][at] = samples[i * 2 + 1];
     }
-    m_written += frames;
+    m_arrived += frames;
+}
+
+void Analyzer::push(const float *samples, int frames, quint64 generation) {
+    {
+        std::lock_guard lock(m_arriving);
+        if (generation != m_generation)
+            return;
+    }
+    push(samples, frames);
+}
+
+void Analyzer::setGeneration(quint64 generation) {
+    std::lock_guard lock(m_arriving);
+    m_generation = generation;
+}
+
+AudioFrame Analyzer::latest() const {
+    std::lock_guard lock(m_arriving);
+    return m_latest;
 }
 
 // In-place radix-2 FFT of the newest FftSize samples; leaves magnitudes
@@ -96,6 +118,19 @@ void Analyzer::transform(int stride, std::vector<float> &magnitude) {
 
 const AudioFrame &Analyzer::analyze(double dt) {
     dt = std::min(std::max(dt, 1e-4), 0.25);
+    // What arrived since the last frame, no more than the ring holds: after
+    // a long wait only the newest of it matters.
+    {
+        std::lock_guard lock(m_arriving);
+        const qint64 from = std::max(m_written, m_arrived - RingSize);
+        for (qint64 i = from; i < m_arrived; ++i) {
+            const int at = int(i % RingSize);
+            m_ring[0][at] = m_incoming[0][at];
+            m_ring[1][at] = m_incoming[1][at];
+        }
+        m_written = m_arrived;
+    }
+    const double sensitivity = m_sensitivity.load(std::memory_order_relaxed);
 
     // Waveform: the newest 1024 samples halved to 512 points, started on a
     // rising zero crossing so a steady tone stands still instead of crawling.
@@ -124,7 +159,7 @@ const AudioFrame &Analyzer::analyze(double dt) {
     else
         m_level *= std::exp(-dt / 6.0);
     m_level = std::max(m_level, 1e-4);
-    const double gain = m_sensitivity * 0.7 / std::max(m_level, 0.004);
+    const double gain = sensitivity * 0.7 / std::max(m_level, 0.004);
 
     m_quietFor = peak > 2e-4 ? 0 : m_quietFor + dt;
     m_frame.silent = m_quietFor > 0.75;
@@ -144,7 +179,7 @@ const AudioFrame &Analyzer::analyze(double dt) {
     for (int bin = 0; bin < AudioFrame::RawSize; ++bin)
         m_frame.raw[bin] = float(m_magnitude[size_t(bin)] * gain);
     m_frame.rawStep = float(m_rate) / FftSize;
-    m_frame.sensitivity = float(m_sensitivity);
+    m_frame.sensitivity = float(sensitivity);
     // The bottom two narrow ranges are 40 and 140 Hz wide, less than the
     // usual 43 ms of sound can tell apart, so they get twice as long a
     // listen. Everything faster than a bass line keeps the short one.
@@ -200,8 +235,8 @@ const AudioFrame &Analyzer::analyze(double dt) {
         const double longRate = rateFor(m_heardFor < 1.5 ? 0.9 : 0.992, dt);
         m_longAverage[range] = m_longAverage[range] * longRate + sum * (1 - longRate);
         const bool audible = m_longAverage[range] > 1e-5 && !m_frame.silent;
-        levels[range] = std::min(audible ? m_sensitivity * sum / m_longAverage[range] : 0, 8.0);
-        const double smooth = std::min(audible ? m_sensitivity * m_average[range] / m_longAverage[range] : 0, 8.0);
+        levels[range] = std::min(audible ? sensitivity * sum / m_longAverage[range] : 0, 8.0);
+        const double smooth = std::min(audible ? sensitivity * m_average[range] / m_longAverage[range] : 0, 8.0);
         if (range < 3) {
             (range == 0 ? m_frame.bassAtt : range == 1 ? m_frame.midAtt : m_frame.trebAtt) = float(smooth);
         } else {
@@ -217,8 +252,8 @@ const AudioFrame &Analyzer::analyze(double dt) {
 
     // A beat is bass that jumps well clear of where it has just been.
     m_sinceBeat += dt;
-    const double bass = levels[0] / std::max(m_sensitivity, 1e-6);
-    const double smoothBass = m_frame.bassAtt / std::max(m_sensitivity, 1e-6);
+    const double bass = levels[0] / std::max(sensitivity, 1e-6);
+    const double smoothBass = m_frame.bassAtt / std::max(sensitivity, 1e-6);
     m_frame.beat *= float(std::exp(-dt * 5.0));
     if (!m_frame.silent && m_sinceBeat > 0.22 && bass > 1.25 && bass > smoothBass * 1.12 && bass > m_lastBass) {
         m_frame.beat = 1;
@@ -226,6 +261,10 @@ const AudioFrame &Analyzer::analyze(double dt) {
         m_sinceBeat = 0;
     }
     m_lastBass = bass;
+    {
+        std::lock_guard lock(m_arriving);
+        m_latest = m_frame;
+    }
     return m_frame;
 }
 

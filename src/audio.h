@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QtGlobal>
+#include <atomic>
+#include <mutex>
 #include <vector>
 
 // What one frame of the visuals knows about the music.
@@ -46,13 +48,27 @@ const BandInfo &bandInfo(int band);
 
 // Turns the captured stream into AudioFrames. Feed it samples as they
 // arrive, ask for a frame whenever one is drawn.
+//
+// The three may each be on a thread of their own: the sound arrives on the
+// capture's (push), the frames are made on the one that draws (analyze), and
+// the window reads the newest of them on its own (latest). What arrives
+// waits behind a lock until the next frame takes it; nothing else is shared.
 class Analyzer {
 public:
     explicit Analyzer(int sampleRate = 48000);
 
     void push(const float *interleavedStereo, int frames);
+    // The same, from one listening of several in turn: what an earlier one
+    // sends after the next has begun is dropped, so a stopped listening
+    // can't slip old sound in after a change of source.
+    void push(const float *interleavedStereo, int frames, quint64 generation);
+    void setGeneration(quint64 generation);
+
+    // On the thread that draws, once a frame.
     const AudioFrame &analyze(double dt);
     const AudioFrame &frame() const { return m_frame; }
+    // The newest frame, from any thread.
+    AudioFrame latest() const;
 
     void setSensitivity(double sensitivity) { m_sensitivity = sensitivity; }
     int sampleRate() const { return m_rate; }
@@ -66,7 +82,17 @@ private:
     static constexpr int RingSize = 8192;
 
     int m_rate;
-    double m_sensitivity = 1.0;
+    // Set from the window, read while a frame is made.
+    std::atomic<double> m_sensitivity{1.0};
+
+    // What has arrived, behind the lock until a frame takes it.
+    mutable std::mutex m_arriving;
+    std::vector<float> m_incoming[2];
+    qint64 m_arrived = 0;
+    quint64 m_generation = 0;
+    AudioFrame m_latest;
+
+    // What a frame is made from, the drawing thread's own.
     std::vector<float> m_ring[2];
     qint64 m_written = 0;
 

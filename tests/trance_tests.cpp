@@ -22,6 +22,7 @@
 #include <QtTest>
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <thread>
 
@@ -488,6 +489,58 @@ private slots:
         }
         QVERIFY2(highest < 4, qPrintable(QString::number(highest)));
         QVERIFY2(analyzer.frame().beats >= 2, qPrintable(QString::number(analyzer.frame().beats)));
+    }
+
+    // A listening that was stopped can't slip its sound in after the next
+    // has begun: the analyzer drops what comes from an earlier one.
+    void analyzerDropsAStoppedListening()
+    {
+        Analyzer analyzer;
+        std::vector<float> loud(1600, 0.f);
+        for (size_t i = 0; i < loud.size(); i += 2)
+            loud[i] = loud[i + 1] = float(0.5 * std::sin(i * 0.05));
+        analyzer.setGeneration(2);
+        for (int frame = 0; frame < 120; ++frame) {
+            analyzer.push(loud.data(), 800, 1);
+            analyzer.analyze(1.0 / 60);
+        }
+        QVERIFY(analyzer.latest().silent);
+        for (int frame = 0; frame < 120; ++frame) {
+            analyzer.push(loud.data(), 800, 2);
+            analyzer.analyze(1.0 / 60);
+        }
+        QVERIFY(!analyzer.latest().silent);
+    }
+
+    // The sound arrives on the capture's thread while the frames are made on
+    // the one that draws and the window changes the sensitivity: under
+    // ThreadSanitizer (bin/tsan) this is what shows the three don't race.
+    void analyzerTakesSoundFromAnotherThread()
+    {
+        Analyzer analyzer;
+        std::atomic<bool> done{false};
+        std::thread capture([&] {
+            std::vector<float> chunk(1600);
+            for (qint64 at = 0; !done; at += 800) {
+                synthesize(chunk.data(), 800, at, 48000);
+                analyzer.push(chunk.data(), 800, 0);
+                std::this_thread::sleep_for(std::chrono::milliseconds(16));
+            }
+        });
+        std::thread drawing([&] {
+            for (int frame = 0; frame < 60; ++frame) {
+                analyzer.analyze(1.0 / 60);
+                std::this_thread::sleep_for(std::chrono::milliseconds(16));
+            }
+        });
+        for (int i = 0; i < 30; ++i) {
+            analyzer.setSensitivity(i % 2 ? 1.5 : 0.8);
+            QTest::qWait(30);
+        }
+        drawing.join();
+        done = true;
+        capture.join();
+        QVERIFY(!analyzer.latest().silent);
     }
 
     // ------------------------------------------------------------- presets
