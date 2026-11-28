@@ -28,6 +28,7 @@ void Library::reload() {
             // A file that doesn't parse still shows up, under its file name,
             // so it can be opened and fixed rather than silently vanish.
             const QJsonObject preset = readFile(info.path, nullptr);
+            info.broken = preset.isEmpty();
             info.name = preset.value("name").toString().trimmed();
             if (info.name.isEmpty())
                 info.name = QFileInfo(file).completeBaseName();

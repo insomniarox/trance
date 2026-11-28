@@ -707,6 +707,25 @@ private slots:
         QCOMPARE(Library::slug("  Ça va? Très BIEN!  "), QString("ça-va-très-bien"));
     }
 
+    // A file that doesn't parse sits in the list, but the changes step past
+    // it: otherwise Next, which goes on from the preset showing, would land
+    // on it every time.
+    void rotationStepsPastABrokenFile()
+    {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/presets");
+        write(dir.path() + "/presets/aurorb.json", "{ not json");
+        Backend backend(dir.path(), false);
+        QSignalSpy notices(&backend, &Backend::notice);
+        QVERIFY(backend.select("Aurora"));
+        backend.next();
+        QVERIFY(backend.currentName() != "Aurora");
+        QVERIFY(backend.currentName() != "aurorb");
+        backend.previous();
+        QCOMPARE(backend.currentName(), QString("Aurora"));
+        QCOMPARE(notices.count(), 0);
+    }
+
     // ------------------------------------------------------------- filters
 
     // The family comes from the colors themselves, so a palette added later,

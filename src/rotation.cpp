@@ -237,6 +237,8 @@ QList<int> Rotation::pool() const {
     QList<int> all, left, kept;
     for (int i = 0; i < m_library.presets().size(); ++i) {
         const PresetInfo &preset = m_library.presets()[i];
+        if (preset.broken)
+            continue;
         all << i;
         if (skipping(preset))
             continue;
