@@ -56,7 +56,7 @@ Rectangle {
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 820)
         height: Math.min(parent.height - 48, columns.implicitHeight + 110)
-        radius: theme.radius
+        radius: Theme.radius
         color: Ui.popup
         border.color: Ui.line
 
@@ -130,7 +130,7 @@ Rectangle {
                                             required property string modelData
                                             width: Math.max(24, cap.implicitWidth + 14)
                                             height: 22
-                                            radius: Math.min(4, theme.radius)
+                                            radius: Math.min(4, Theme.radius)
                                             color: Ui.field
                                             border.color: Ui.line
                                             Label {

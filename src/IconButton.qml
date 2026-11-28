@@ -15,7 +15,7 @@ AbstractButton {
     hoverEnabled: true
 
     background: Rectangle {
-        radius: Math.min(4, theme.radius)
+        radius: Math.min(4, Theme.radius)
         color: button.down ? Ui.fieldActive : button.hovered && button.enabled ? Ui.hover : "transparent"
     }
     contentItem: Item {

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -30,7 +31,7 @@ ComboBox {
     }
 
     background: Rectangle {
-        radius: Math.min(4, theme.radius)
+        radius: Math.min(4, Theme.radius)
         color: picker.popup.visible ? Ui.fieldActive : picker.hovered ? Ui.fieldHover : Ui.field
     }
     contentItem: Label {
@@ -75,7 +76,7 @@ ComboBox {
                 y: entry.headed ? 28 : 0
                 width: parent.width
                 height: 30
-                radius: Math.min(4, theme.radius)
+                radius: Math.min(4, Theme.radius)
                 color: picker.highlightedIndex === entry.index ? Ui.fieldHover : "transparent"
                 Label {
                     anchors { left: parent.left; right: tick.left; leftMargin: 10; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -89,7 +90,7 @@ ComboBox {
                     anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
                     name: "check"
                     size: 14
-                    color: theme.accent
+                    color: Theme.accent
                     visible: entry.chosen
                 }
             }
@@ -109,7 +110,7 @@ ComboBox {
         height: Math.min(contentItem.implicitHeight + 8, 380)
         padding: 4
         background: Rectangle {
-            radius: Math.min(4, theme.radius)
+            radius: Math.min(4, Theme.radius)
             color: Ui.popup
             border.width: 1
             border.color: Ui.line

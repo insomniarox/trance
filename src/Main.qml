@@ -1,22 +1,24 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
-import QtQuick.Layouts
 import Trance
 
 ApplicationWindow {
     id: win
+    // The panels reach the window's help tips and dialogs through Ui.
+    Component.onCompleted: Ui.window = win
     width: 1280
     height: 800
     minimumWidth: 640
     minimumHeight: 420
     visible: true
-    title: backend.currentName.length > 0 ? backend.currentName + " — Trance" : "Trance"
-    color: backend.glass && !glassHeld ? "transparent" : "black"
+    title: Backend.currentName.length > 0 ? Backend.currentName + " — Trance" : "Trance"
+    color: Backend.glass && !glassHeld ? "transparent" : "black"
 
     Material.theme: Material.Dark
-    Material.accent: theme.accent
-    Material.roundedScale: theme.radius
+    Material.accent: Theme.accent
+    Material.roundedScale: Theme.radius
 
     property bool helpVisible: false
     property bool aboutVisible: false
@@ -38,12 +40,12 @@ ApplicationWindow {
     // glass waits until it is a window again. The setting stays as it is.
     readonly property bool glassHeld: fullScreen && Qt.platform.os === "windows"
     readonly property string glassHeldText: qsTr("Glass is unavailable in full screen")
-    Binding { target: backend; property: "glassHeld"; value: win.glassHeld }
-    onGlassHeldChanged: if (glassHeld && backend.glass) toast(glassHeldText)
+    Binding { target: Backend; property: "glassHeld"; value: win.glassHeld }
+    onGlassHeldChanged: if (glassHeld && Backend.glass) toast(glassHeldText)
 
-    onEditorVisibleChanged: backend.editing = editorVisible
+    onEditorVisibleChanged: Backend.editing = editorVisible
     // The levels are only worth announcing while something shows them.
-    Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || backend.debug || startLogo.active }
+    Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || Backend.debug || startLogo.active }
 
     function toggleSide(name) { sidePanel = sidePanel === name ? "" : name }
     // The list opens and closes without taking the keyboard, so the
@@ -76,14 +78,14 @@ ApplicationWindow {
             konamiAt = key !== Qt.Key_Up ? 0 : konamiAt === 2 ? 2 : 1
         if (konamiAt === konamiCode.length) {
             konamiAt = 0
-            guarded(function () { backend.showSecret() })
+            guarded(function () { Backend.showSecret() })
         }
     }
     function toggleFullScreen() { visibility = fullScreen ? Window.Windowed : Window.FullScreen }
 
     // Runs the action now, or after asking what to do with unsaved changes.
     function guarded(action) {
-        if (backend.dirty) {
+        if (Backend.dirty) {
             pendingAction = action
             discardDialog.open()
         } else {
@@ -105,16 +107,16 @@ ApplicationWindow {
     // A box that still has the cursor gives up what was typed in it first,
     // so that it is saved too.
     function save() {
-        content.forceActiveFocus()
-        return backend.save()
+        stage.forceActiveFocus()
+        return Backend.save()
     }
     function saveAs() {
-        askName(qsTr("Save as"), backend.currentName, function (name) { backend.saveAs(name) })
+        askName(qsTr("Save as"), Backend.currentName, function (name) { Backend.saveAs(name) })
     }
     function newPreset() {
         guarded(function () {
             askName(qsTr("New preset"), "", function (name) {
-                if (backend.newPreset(name))
+                if (Backend.newPreset(name))
                     win.sidePanel = "editor"
             })
         })
@@ -124,7 +126,7 @@ ApplicationWindow {
     }
 
     onClosing: function (close) {
-        if (backend.dirty) {
+        if (Backend.dirty) {
             close.accepted = false
             quit()
         }
@@ -132,20 +134,20 @@ ApplicationWindow {
 
     Shortcut { sequence: "?"; enabled: !win.typing; onActivated: win.toggleHelp() }
     Shortcut { sequence: "Q"; enabled: !win.typing; onActivated: win.quit() }
-    Shortcut { sequence: "Space"; enabled: !win.typing; onActivated: win.guarded(function () { backend.next() }) }
-    Shortcut { sequence: "Backspace"; enabled: !win.typing; onActivated: win.guarded(function () { backend.previous() }) }
-    Shortcut { sequence: "R"; enabled: !win.typing; onActivated: win.guarded(function () { backend.random() }) }
-    Shortcut { sequence: "H"; enabled: !win.typing; onActivated: backend.toggleFavorite() }
+    Shortcut { sequence: "Space"; enabled: !win.typing; onActivated: win.guarded(function () { Backend.next() }) }
+    Shortcut { sequence: "Backspace"; enabled: !win.typing; onActivated: win.guarded(function () { Backend.previous() }) }
+    Shortcut { sequence: "R"; enabled: !win.typing; onActivated: win.guarded(function () { Backend.random() }) }
+    Shortcut { sequence: "H"; enabled: !win.typing; onActivated: Backend.toggleFavorite() }
     // Skipped, it goes, as on Space; let back in, it stays.
     Shortcut {
         sequence: "K"; enabled: !win.typing
-        onActivated: if (backend.toggleSkipped()) win.guarded(function () { backend.next() })
+        onActivated: if (Backend.toggleSkipped()) win.guarded(function () { Backend.next() })
     }
     Shortcut {
         sequence: "L"; enabled: !win.typing
         onActivated: {
-            backend.locked = !backend.locked
-            win.toast(backend.locked ? qsTr("Holding this preset") : qsTr("Changing presets again"))
+            Backend.locked = !Backend.locked
+            win.toast(Backend.locked ? qsTr("Holding this preset") : qsTr("Changing presets again"))
         }
     }
     Shortcut {
@@ -159,16 +161,16 @@ ApplicationWindow {
     Shortcut {
         sequence: "X"; enabled: !win.typing
         onActivated: win.guarded(function () {
-            if (!backend.mashup())
+            if (!Backend.mashup())
                 win.toast(qsTr("No mash-up came together. Try again."))
         })
     }
     Shortcut { sequence: "E"; enabled: !win.typing; onActivated: win.toggleSide("editor") }
     Shortcut { sequence: "S"; enabled: !win.typing; onActivated: win.toggleSide("settings") }
     Shortcut { sequence: "Ctrl+,"; onActivated: win.toggleSide("settings") }
-    Shortcut { sequence: "D"; enabled: !win.typing; onActivated: backend.debug = !backend.debug }
-    Shortcut { sequence: "Ctrl+Tab"; enabled: win.editorVisible; onActivated: win.editorTab = (win.editorTab + 1) % editor.item.tabNames.length }
-    Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.editorVisible; onActivated: win.editorTab = (win.editorTab + editor.item.tabNames.length - 1) % editor.item.tabNames.length }
+    Shortcut { sequence: "D"; enabled: !win.typing; onActivated: Backend.debug = !Backend.debug }
+    Shortcut { sequence: "Ctrl+Tab"; enabled: win.editorVisible; onActivated: win.editorTab = (win.editorTab + 1) % (editor.item as EditorPanel).tabNames.length }
+    Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.editorVisible; onActivated: win.editorTab = (win.editorTab + (editor.item as EditorPanel).tabNames.length - 1) % (editor.item as EditorPanel).tabNames.length }
     Shortcut {
         sequences: ["F", "F11"]; enabled: !win.typing
         onActivated: win.toggleFullScreen()
@@ -176,9 +178,9 @@ ApplicationWindow {
     Shortcut {
         sequence: "T"; enabled: !win.typing
         onActivated: {
-            const name = backend.cyclePalette()
+            const name = Backend.cyclePalette()
             win.toast(name.length === 0 ? qsTr("Colors: each preset's own")
-                      : backend.editing ? qsTr("Colors: %1, once the editor is closed").arg(name)
+                      : Backend.editing ? qsTr("Colors: %1, once the editor is closed").arg(name)
                       : qsTr("Colors: %1").arg(name))
         }
     }
@@ -189,14 +191,14 @@ ApplicationWindow {
                 win.toast(win.glassHeldText)
                 return
             }
-            backend.glass = !backend.glass
-            win.toast(backend.glass ? qsTr("Glass on") : qsTr("Glass off"))
+            Backend.glass = !Backend.glass
+            win.toast(Backend.glass ? qsTr("Glass on") : qsTr("Glass off"))
         }
     }
     Shortcut {
         sequence: "N"; enabled: !win.typing
         onActivated: {
-            const style = backend.cycleTitleStyle()
+            const style = Backend.cycleTitleStyle()
             win.toast(style === "corner" ? qsTr("Track titles in the corner")
                     : style === "picture" ? qsTr("Track titles in the picture") : qsTr("Track titles off"))
         }
@@ -204,29 +206,29 @@ ApplicationWindow {
     Shortcut {
         sequence: "M"; enabled: !win.typing
         onActivated: {
-            backend.source = backend.source === "microphone" ? "system" : "microphone"
-            win.toast(backend.source === "system" ? qsTr("Listening to what's playing") : qsTr("Listening to the microphone"))
+            Backend.source = Backend.source === "microphone" ? "system" : "microphone"
+            win.toast(Backend.source === "system" ? qsTr("Listening to what's playing") : qsTr("Listening to the microphone"))
         }
     }
     Shortcut {
         sequences: ["+", "="]; enabled: !win.typing
         onActivated: {
-            backend.sensitivity = backend.sensitivity * 1.15
-            win.toast(qsTr("Sensitivity %1%").arg(Math.round(backend.sensitivity * 100)))
+            Backend.sensitivity = Backend.sensitivity * 1.15
+            win.toast(qsTr("Sensitivity %1%").arg(Math.round(Backend.sensitivity * 100)))
         }
     }
     Shortcut {
         sequence: "-"; enabled: !win.typing
         onActivated: {
-            backend.sensitivity = backend.sensitivity / 1.15
-            win.toast(qsTr("Sensitivity %1%").arg(Math.round(backend.sensitivity * 100)))
+            Backend.sensitivity = Backend.sensitivity / 1.15
+            win.toast(qsTr("Sensitivity %1%").arg(Math.round(Backend.sensitivity * 100)))
         }
     }
     Shortcut { sequences: [StandardKey.Save]; onActivated: win.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; onActivated: win.saveAs() }
     Shortcut { sequence: "Ctrl+N"; onActivated: win.newPreset() }
-    Shortcut { sequences: [StandardKey.Undo]; enabled: !win.typing; onActivated: backend.undo() }
-    Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; enabled: !win.typing; onActivated: backend.redo() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: !win.typing; onActivated: Backend.undo() }
+    Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; enabled: !win.typing; onActivated: Backend.redo() }
     Shortcut {
         // A text box takes Esc itself, and so does a menu, a list or a
         // question that is up: Qt holds the window's shortcuts back while one
@@ -247,24 +249,24 @@ ApplicationWindow {
     }
 
     Connections {
-        target: backend
+        target: Backend
         // Off unless asked for: the picture changing says enough.
         function onCurrentChanged() {
-            if (backend.showNames)
-                win.toast(backend.currentName)
+            if (Backend.showNames)
+                win.toast(Backend.currentName)
         }
         function onNotice(message) { win.toast(message) }
     }
     Connections {
-        target: nowPlaying
+        target: NowPlaying
         function onChanged() {
-            if (backend.titleStyle === "corner")
+            if (Backend.titleStyle === "corner")
                 titleBox.show()
         }
     }
 
     Item {
-        id: content
+        id: stage
         anchors.fill: parent
         focus: true
         // Keys no shortcut takes come here when nothing else has the keyboard.
@@ -278,8 +280,8 @@ ApplicationWindow {
             onCloseRequested: win.browserVisible = false
             // Hidden, the search box would keep the keyboard, and every
             // letter key with it, until a click on the picture.
-            onVisibleChanged: if (!visible && searching) content.forceActiveFocus()
-            onPicked: if (searching) content.forceActiveFocus()
+            onVisibleChanged: if (!visible && searching) stage.forceActiveFocus()
+            onPicked: if (searching) stage.forceActiveFocus()
         }
 
         // This preset's own settings. The panel is only made while it is
@@ -328,7 +330,7 @@ ApplicationWindow {
                 cursorShape: shown ? Qt.ArrowCursor : Qt.BlankCursor
                 onPositionChanged: { shown = true; hideTimer.restart() }
                 onDoubleClicked: win.toggleFullScreen()
-                onClicked: content.forceActiveFocus()
+                onClicked: stage.forceActiveFocus()
                 Timer { id: hideTimer; interval: 2500; running: true; onTriggered: pointer.shown = false }
             }
 
@@ -354,8 +356,7 @@ ApplicationWindow {
                     id: shownLogo
                     kick: Audio.levels[3] || 0
                     bands: Audio.bands
-                    opacity: 0
-                    NumberAnimation on opacity { to: 0.8; duration: 400 }
+                    NumberAnimation on opacity { from: 0; to: 0.8; duration: 400 }
                     // Slowly, and easing out of sight rather than stopping
                     // short, as the music takes the picture over.
                     NumberAnimation {
@@ -373,7 +374,7 @@ ApplicationWindow {
             DebugOverlay {
                 id: debug
                 anchors { left: parent.left; top: parent.top; margins: 14 }
-                visible: backend.debug
+                visible: Backend.debug
                 view: picture
             }
 
@@ -384,7 +385,7 @@ ApplicationWindow {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: debug.visible ? debug.height + 28 : 20 }
                 width: Math.min(toastLabel.implicitWidth + 32, parent.width - 48)
                 height: toastLabel.implicitHeight + 16
-                radius: Math.min(height / 2, theme.radius)
+                radius: Math.min(height / 2, Theme.radius)
                 color: "#d0101014"
                 border.color: Ui.line
                 opacity: 0
@@ -415,7 +416,7 @@ ApplicationWindow {
                 Timer { id: titleTimer; interval: 7000; onTriggered: titleBox.opacity = 0 }
                 Label {
                     width: parent.width
-                    text: nowPlaying.title
+                    text: NowPlaying.title
                     elide: Text.ElideRight
                     font.pixelSize: Math.max(22, Math.min(44, picture.height / 18))
                     font.weight: Font.Bold
@@ -425,11 +426,11 @@ ApplicationWindow {
                 }
                 Label {
                     width: parent.width
-                    text: nowPlaying.artist
+                    text: NowPlaying.artist
                     elide: Text.ElideRight
                     visible: text.length > 0
                     font.pixelSize: Math.max(15, Math.min(24, picture.height / 32))
-                    color: theme.accent
+                    color: Theme.accent
                     style: Text.Raised
                     styleColor: "#c0000000"
                 }
@@ -440,7 +441,7 @@ ApplicationWindow {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 76 }
                 width: Math.min(statusLabel.implicitWidth + 32, parent.width - 48)
                 height: statusLabel.implicitHeight + 16
-                radius: Math.min(height / 2, theme.radius)
+                radius: Math.min(height / 2, Theme.radius)
                 color: Audio.error.length > 0 ? "#d0401010" : "#d0101014"
                 border.color: Ui.line
                 visible: statusLabel.text.length > 0 && titleBox.opacity === 0
@@ -454,8 +455,8 @@ ApplicationWindow {
                     font.pixelSize: Ui.body
                     text: Audio.error.length > 0 ? Audio.error
                         : quietTimer.waited && Audio.silent
-                            ? (backend.source === "system" ? qsTr("Waiting for music. Play something and the picture follows.")
-                               : backend.source === "microphone" ? qsTr("Waiting for sound from the microphone.")
+                            ? (Backend.source === "system" ? qsTr("Waiting for music. Play something and the picture follows.")
+                               : Backend.source === "microphone" ? qsTr("Waiting for sound from the microphone.")
                                : qsTr("Waiting for sound from %1.").arg(Audio.sourceLabel))
                         : hintTimer.running ? qsTr("Press ? for the shortcuts") : ""
                 }
@@ -479,9 +480,9 @@ ApplicationWindow {
                 visible: opacity > 0 && parent.width >= width + 32
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 onBrowse: win.toggleBrowser()
-                onPrevious: win.guarded(function () { backend.previous() })
-                onRandom: win.guarded(function () { backend.random() })
-                onNext: win.guarded(function () { backend.next() })
+                onPrevious: win.guarded(function () { Backend.previous() })
+                onRandom: win.guarded(function () { Backend.random() })
+                onNext: win.guarded(function () { Backend.next() })
                 onEdit: win.toggleSide("editor")
                 onSettings: win.toggleSide("settings")
                 onHelp: win.toggleHelp()
@@ -507,13 +508,13 @@ ApplicationWindow {
     PopupDialog {
         id: discardDialog
         title: qsTr("Unsaved changes")
-        onClosed: content.forceActiveFocus()
+        onClosed: stage.forceActiveFocus()
         Label {
             width: parent.width
             wrapMode: Text.WordWrap
             font.pixelSize: Ui.body
             color: Ui.textDim
-            text: qsTr("%1 has changes that aren't saved.").arg(backend.currentName)
+            text: qsTr("%1 has changes that aren't saved.").arg(Backend.currentName)
         }
         buttons: [
             TextButton {
@@ -530,12 +531,12 @@ ApplicationWindow {
                 text: qsTr("Discard")
                 onClicked: {
                     discardDialog.close()
-                    backend.revert()
+                    Backend.revert()
                     // A preset that was never saved has nothing to go back to.
                     const action = win.pendingAction
                     win.pendingAction = null
-                    if (backend.dirty)
-                        backend.select(backend.presets.length > 0 ? backend.presets[0].name : "")
+                    if (Backend.dirty)
+                        Backend.select(Backend.presets.length > 0 ? Backend.presets[0].name : "")
                     if (action)
                         action()
                 }
@@ -553,7 +554,7 @@ ApplicationWindow {
     PopupDialog {
         id: nameDialog
         property var accept: null
-        onClosed: content.forceActiveFocus()
+        onClosed: stage.forceActiveFocus()
         function confirm() {
             const name = nameField.text.trim()
             if (name.length === 0)
@@ -579,14 +580,14 @@ ApplicationWindow {
     PopupDialog {
         id: deleteDialog
         title: qsTr("Delete preset")
-        onClosed: content.forceActiveFocus()
+        onClosed: stage.forceActiveFocus()
         // The preset asked about, which is the one deleted: the presets may
         // move on while the question is up.
         property string name
         property bool shadows
         function ask() {
-            name = backend.currentName
-            shadows = backend.currentShadowsBuiltin
+            name = Backend.currentName
+            shadows = Backend.currentShadowsBuiltin
             open()
         }
         Label {
@@ -599,7 +600,7 @@ ApplicationWindow {
                   : qsTr("Delete %1? This can't be undone.").arg(deleteDialog.name)
         }
         buttons: [
-            TextButton { text: qsTr("Delete"); primary: true; onClicked: { deleteDialog.close(); backend.deletePreset(deleteDialog.name) } },
+            TextButton { text: qsTr("Delete"); primary: true; onClicked: { deleteDialog.close(); Backend.deletePreset(deleteDialog.name) } },
             TextButton { text: qsTr("Cancel"); onClicked: deleteDialog.close() }
         ]
     }
@@ -607,7 +608,7 @@ ApplicationWindow {
     // A question with one thing to do if the answer is yes.
     PopupDialog {
         id: confirmDialog
-        onClosed: content.forceActiveFocus()
+        onClosed: stage.forceActiveFocus()
         property string text
         property string button
         property var action

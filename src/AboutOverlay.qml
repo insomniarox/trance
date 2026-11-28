@@ -14,7 +14,7 @@ Rectangle {
     signal dismissed()
     signal copied()
 
-    readonly property var about: backend.about
+    readonly property var about: Backend.about
     readonly property string graphics: view ? view.graphics : ""
     readonly property string glVersion: view && view.details ? (view.details.glVersion || "") : ""
     readonly property string qtLine: about.qt === about.qtBuilt ? about.qt
@@ -26,7 +26,7 @@ Rectangle {
             [qsTr("Compiler"), about.compiler],
             [qsTr("Sound"), about.sound],
             [qsTr("Track titles"), about.titles],
-            [qsTr("Colors"), theme.fromDesktop ? qsTr("The desktop theme's") : qsTr("The built-in set")]
+            [qsTr("Colors"), Theme.fromDesktop ? qsTr("The desktop theme's") : qsTr("The built-in set")]
         ] },
         { title: qsTr("This computer"), rows: [
             [qsTr("System"), about.system],
@@ -63,7 +63,7 @@ Rectangle {
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 720)
         height: Math.min(parent.height - 48, body.implicitHeight + heading.height + footer.implicitHeight + 92)
-        radius: theme.radius
+        radius: Theme.radius
         color: Ui.popup
         border.color: Ui.line
 
@@ -77,8 +77,8 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: 44
                 Layout.preferredHeight: 44
-                radius: Math.min(10, Math.max(4, theme.radius))
-                color: theme.accent
+                radius: Math.min(10, Math.max(4, Theme.radius))
+                color: Theme.accent
                 Row {
                     anchors.centerIn: parent
                     spacing: 2
@@ -90,7 +90,7 @@ Rectangle {
                             width: 4
                             height: modelData * 0.6
                             radius: 2
-                            color: theme.accentForeground
+                            color: Theme.accentForeground
                         }
                     }
                 }
@@ -206,7 +206,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
                                 implicitHeight: 58
-                                radius: Math.min(4, theme.radius)
+                                radius: Math.min(4, Theme.radius)
                                 color: Ui.card
                                 Column {
                                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 12; rightMargin: 12 }
@@ -270,7 +270,7 @@ Rectangle {
                             IconButton {
                                 glyph: "folder"
                                 tip: qsTr("Open the folder")
-                                onClicked: backend.openFolder(file.modelData[2])
+                                onClicked: Backend.openFolder(file.modelData[2])
                             }
                         }
                     }
@@ -301,7 +301,7 @@ Rectangle {
                 primary: true
                 text: qsTr("Copy details")
                 onClicked: {
-                    backend.copyText(overlay.details())
+                    Backend.copyText(overlay.details())
                     overlay.copied()
                 }
             }

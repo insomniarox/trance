@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -14,15 +15,20 @@ Rectangle {
     signal toggled()
 
     readonly property string base: "layers." + layerIndex + "."
-    readonly property var fields: backend.schema.layers[type] || []
-    readonly property var enabledValue: { backend.revision; return backend.param(base + "enabled") }
+    readonly property var fields: Backend.schema.layers[type] || []
+    // Each binding that asks Backend for a value reads Backend.revision
+    // (never below 0) or Backend.problems in a way that is used, so that it
+    // runs again after an edit, an undo or another preset. A bare read, or
+    // one into an unused name, is left out when the QML is compiled, and the
+    // binding then never runs again; windowLoadsEveryPanel checks a row.
+    readonly property var enabledValue: Backend.revision >= 0 ? Backend.param(base + "enabled") : undefined
     readonly property bool on: enabledValue !== false && enabledValue !== 0
-    readonly property var kind: backend.schema.types[type] || ({ label: type, help: "" })
+    readonly property var kind: Backend.schema.types[type] || ({ label: type, help: "" })
     // Anything in this layer differs from the saved preset.
-    readonly property bool edited: { backend.revision; return backend.isEdited("layers." + layerIndex) }
+    readonly property bool edited: Backend.revision >= 0 ? Backend.isEdited("layers." + layerIndex) : false
 
     implicitHeight: column.implicitHeight
-    radius: Math.min(4, theme.radius)
+    radius: Math.min(4, Theme.radius)
     color: Ui.card
 
     ColumnLayout {
@@ -55,7 +61,7 @@ Rectangle {
                     text: card.kind.label
                     font.weight: Font.DemiBold
                     font.pixelSize: Ui.body
-                    color: card.edited ? theme.accent : Ui.text
+                    color: card.edited ? Theme.accent : Ui.text
                     opacity: card.on ? 1 : 0.5
                     elide: Text.ElideRight
                 }
@@ -66,22 +72,22 @@ Rectangle {
                     width: 6
                     height: 6
                     radius: 3
-                    color: theme.accent
+                    color: Theme.accent
                 }
                 TapHandler { onTapped: card.toggled() }
                 HoverHandler {
-                    onHoveredChanged: hovered ? win.showHelp(title, card.kind.label, card.kind.help, "") : win.hideHelp(title)
+                    onHoveredChanged: hovered ? Ui.window.showHelp(title, card.kind.label, card.kind.help, "") : Ui.window.hideHelp(title)
                 }
             }
-            IconButton { glyph: "up"; tip: qsTr("Move up"); glyphSize: 14; enabled: card.layerIndex > 0; onClicked: backend.moveLayer(card.layerIndex, -1) }
-            IconButton { glyph: "down"; tip: qsTr("Move down"); glyphSize: 14; enabled: card.layerIndex < card.total - 1; onClicked: backend.moveLayer(card.layerIndex, 1) }
-            IconButton { glyph: "copy"; tip: qsTr("Duplicate"); glyphSize: 14; onClicked: backend.duplicateLayer(card.layerIndex) }
-            IconButton { glyph: "trash"; tip: qsTr("Remove"); glyphSize: 14; onClicked: backend.removeLayer(card.layerIndex) }
+            IconButton { glyph: "up"; tip: qsTr("Move up"); glyphSize: 14; enabled: card.layerIndex > 0; onClicked: Backend.moveLayer(card.layerIndex, -1) }
+            IconButton { glyph: "down"; tip: qsTr("Move down"); glyphSize: 14; enabled: card.layerIndex < card.total - 1; onClicked: Backend.moveLayer(card.layerIndex, 1) }
+            IconButton { glyph: "copy"; tip: qsTr("Duplicate"); glyphSize: 14; onClicked: Backend.duplicateLayer(card.layerIndex) }
+            IconButton { glyph: "trash"; tip: qsTr("Remove"); glyphSize: 14; onClicked: Backend.removeLayer(card.layerIndex) }
             Toggle {
                 Layout.leftMargin: 6
                 Layout.rightMargin: 4
                 checked: card.on
-                onToggled: backend.setParam(card.base + "enabled", checked)
+                onToggled: Backend.setParam(card.base + "enabled", checked)
             }
         }
 

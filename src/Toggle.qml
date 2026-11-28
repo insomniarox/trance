@@ -16,7 +16,7 @@ Switch {
         width: 36
         height: 20
         radius: 10
-        color: toggle.checked ? theme.accent : toggle.hovered ? "#40ffffff" : "#30ffffff"
+        color: toggle.checked ? Theme.accent : toggle.hovered ? "#40ffffff" : "#30ffffff"
         Behavior on color { ColorAnimation { duration: 120 } }
         Rectangle {
             y: 3
@@ -24,7 +24,7 @@ Switch {
             width: 14
             height: 14
             radius: 7
-            color: toggle.checked ? theme.accentForeground : "#e8ffffff"
+            color: toggle.checked ? Theme.accentForeground : "#e8ffffff"
             Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
     }

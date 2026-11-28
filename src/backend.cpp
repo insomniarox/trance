@@ -101,6 +101,7 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
 
 Backend::~Backend() = default;
 
+
 void Backend::setTheme(Theme *theme) {
     m_theme = theme;
     if (!theme)

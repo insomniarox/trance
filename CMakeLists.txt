@@ -72,8 +72,9 @@ add_library(trance_core STATIC
     src/engine.cpp src/engine.h
     src/expr.cpp src/expr.h
     src/library.cpp src/library.h
-    src/nowplaying.h
+    src/nowplaying.cpp src/nowplaying.h
     src/preset.cpp src/preset.h
+    src/qmlsingletons.h
     src/presetdocs.cpp
     src/remote.cpp src/remote.h
     src/rotation.cpp src/rotation.h

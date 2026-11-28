@@ -18,14 +18,19 @@ class NowPlaying : public QObject {
 public:
     explicit NowPlaying(QObject *parent = nullptr);
 
+    // The one QML is given as the singleton NowPlaying, made by whoever made
+    // the window and outliving its engine.
+    static void setShared(NowPlaying *playing);
+    static NowPlaying *shared();
+
     QString title() const { return m_title; }
     QString artist() const { return m_artist; }
 
 signals:
     void changed();
 
-private:
-    // For the system's side: what is playing now. A track without a title,
+protected:
+    // For the system's side (and a test's stand-in): what is playing now. A track without a title,
     // or the one already showing, changes nothing.
     void take(const QString &title, const QString &artist) {
         if (title.isEmpty() || (title == m_title && artist == m_artist))
@@ -35,5 +40,6 @@ private:
         emit changed();
     }
 
+private:
     QString m_title, m_artist;
 };

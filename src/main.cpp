@@ -6,7 +6,6 @@
 #include <QOffscreenSurface>
 #include <QQmlApplicationEngine>
 #include <QQmlEngineExtensionPlugin>
-#include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSurfaceFormat>
@@ -111,9 +110,10 @@ int main(int argc, char *argv[]) {
     new remote::Server(&backend);
 
     QQmlApplicationEngine engine;
-    engine.rootContext()->setContextProperty("theme", &theme);
-    engine.rootContext()->setContextProperty("backend", &backend);
-    engine.rootContext()->setContextProperty("nowPlaying", &nowPlaying);
+    // QML's singletons Theme and NowPlaying; Backend's is the one the
+    // visualizer was given above.
+    Theme::setShared(&theme);
+    NowPlaying::setShared(&nowPlaying);
 
     engine.loadFromModule("Trance", "Main");
     if (engine.rootObjects().isEmpty())

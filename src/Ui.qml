@@ -4,8 +4,12 @@ import QtQuick
 // The look every panel shares: one set of surfaces, text strengths and
 // sizes, so the browser, the editor, the settings and the overlays read as
 // one app. The accent and the corner radius are not here; those follow the
-// desktop and come from `theme`.
+// desktop and come from Theme.
 QtObject {
+    // The window the panels are in, for its help tips and dialogs (showHelp,
+    // askName, confirm and the like). Main.qml sets it once it is up.
+    property var window: null
+
     // Panels sit over the picture, so they are dark whatever the theme.
     readonly property color panel: "#f40f0f13"
     readonly property color popup: "#ff1a1a20"

@@ -93,3 +93,11 @@ void Theme::reload() {
         emit changed();
     }
 }
+
+namespace {
+Theme *sharedTheme = nullptr;
+}
+
+void Theme::setShared(Theme *theme) { sharedTheme = theme; }
+
+Theme *Theme::shared() { return sharedTheme; }

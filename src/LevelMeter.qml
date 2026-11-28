@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 
 // Bass, mid, treble, and the beat as the presets hear them: what a formula
@@ -13,14 +14,14 @@ Row {
             required property int index
             width: 5
             height: meter.barHeight
-            radius: Math.min(2, theme.radius)
+            radius: Math.min(2, Theme.radius)
             color: "#1cffffff"
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 radius: parent.radius
                 height: parent.height * Math.max(0, Math.min(1, Audio.levels[bar.index] || 0))
-                color: bar.index === 3 ? "white" : theme.accent
+                color: bar.index === 3 ? "white" : Theme.accent
             }
         }
     }

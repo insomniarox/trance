@@ -22,6 +22,7 @@
 #include <QtTest>
 #include <algorithm>
 #include <atomic>
+#include <functional>
 #include <chrono>
 #include <cmath>
 #include <thread>
@@ -37,6 +38,7 @@
 #include "remote.h"
 #include "shaderworker.h"
 #include "visualizeritem.h"
+#include "nowplaying.h"
 #include "theme.h"
 
 #ifdef Q_OS_WIN
@@ -141,17 +143,10 @@ QStringList playersWindowsLists() {
 
 // What the window reads of the track playing, without a media player to
 // ask: the real one needs D-Bus on Linux, which the tests don't link.
-class Playing : public QObject {
-    Q_OBJECT
-    Q_PROPERTY(QString title READ title NOTIFY changed)
-    Q_PROPERTY(QString artist READ artist NOTIFY changed)
-
+// A player that says one track, for the window test, as QML's NowPlaying.
+class Playing : public NowPlaying {
 public:
-    QString title() const { return "A Track"; }
-    QString artist() const { return "Someone"; }
-
-signals:
-    void changed();
+    Playing() { take("A Track", "Someone"); }
 };
 
 // The window's QML module, which is in a static library (see CMakeLists.txt).
@@ -3468,9 +3463,8 @@ private slots:
             for (const QQmlError &warning : warnings)
                 said << warning.toString();
         });
-        engine.rootContext()->setContextProperty("theme", &theme);
-        engine.rootContext()->setContextProperty("backend", &backend);
-        engine.rootContext()->setContextProperty("nowPlaying", &playing);
+        Theme::setShared(&theme);
+        NowPlaying::setShared(&playing);
 
         const QStringList files = QDir(":/qt/qml/Trance").entryList({"*.qml"}, QDir::Files);
         QVERIFY(files.contains("Main.qml") && files.contains("PresetBrowser.qml"));
@@ -3483,6 +3477,13 @@ private slots:
         QCOMPARE(engine.rootObjects().size(), 1);
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(window);
+        // QML's singletons are the objects made here, not new ones of its own,
+        // which would read the real settings and listen to the music.
+        for (const auto &[name, object] : std::initializer_list<std::pair<const char *, QObject *>>{
+                 {"Backend", &backend}, {"Theme", &theme}, {"NowPlaying", &playing}, {"Audio", &backend.audio()}}) {
+            QQmlExpression expression(qmlContext(window), window, name);
+            QCOMPARE(qvariant_cast<QObject *>(expression.evaluate()), object);
+        }
         const auto run = [&](const QString &script) {
             QQmlExpression expression(qmlContext(window), window, script);
             expression.evaluate();
@@ -3491,11 +3492,11 @@ private slots:
         };
         QTest::qWait(300);
         backend.newList("Late night", "Aurora");
-        for (const char *script : {"win.toggleBrowser()", "backend.filterList = 'Late night'", "win.toggleBrowser()",
+        for (const char *script : {"win.toggleBrowser()", "Backend.filterList = 'Late night'", "win.toggleBrowser()",
                                    "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",
                                    "win.editorTab = 3", "win.toggleSide('settings')", "win.toggleSide('settings')",
                                    "win.toggleHelp()", "win.toggleHelp()", "win.toggleAbout()", "win.toggleAbout()",
-                                   "backend.debug = true",
+                                   "Backend.debug = true",
                                    "win.confirm('Delete list', 'Sure?', 'Delete', function () {})",
                                    "win.askName('New list', '', function (name) {})"})
             run(script);
@@ -3532,11 +3533,36 @@ private slots:
                                       Qt::Key_Right, Qt::Key_Left, Qt::Key_Right, Qt::Key_B, Qt::Key_A})
                 QTest::keyClick(window, key);
             QTest::qWait(150);
-            QCOMPARE(value("backend.currentName").toString(), QString("Night Drive"));
+            QCOMPARE(value("Backend.currentName").toString(), QString("Night Drive"));
             QCOMPARE(value("win.aboutVisible").toBool(), false);
         } else {
             qWarning("The window never had the keyboard here, so its keys were not tried");
         }
+
+        // The editor's rows follow the preset: each reads Backend.revision,
+        // which is what makes it look again after an edit or an undo.
+        run("win.sidePanel = 'editor'; win.editorTab = 0");
+        QQuickItem *decay = nullptr;
+        QStringList paths;
+        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+            const QString path = item->property("path").toString();
+            if (!path.isEmpty())
+                paths << path;
+            if (path == "feedback.decay")
+                decay = item;
+            for (QQuickItem *child : item->childItems())
+                look(child);
+        };
+        QTRY_VERIFY2((paths.clear(), look(window->contentItem()), decay != nullptr), qPrintable(paths.join(", ")));
+        const double before = decay->property("current").toDouble();
+        const double edited = before > 0.5 ? 0.5 : 0.9;
+        QVERIFY(!decay->property("edited").toBool());
+        backend.setParam("feedback.decay", edited);
+        QTRY_COMPARE(decay->property("current").toDouble(), edited);
+        QTRY_VERIFY(decay->property("edited").toBool());
+        backend.undo();
+        QTRY_COMPARE(decay->property("current").toDouble(), before);
+        QTRY_VERIFY(!decay->property("edited").toBool());
         QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
     }
 

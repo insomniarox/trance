@@ -1,6 +1,4 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // The controls that come up over the picture while the pointer is moving,
@@ -22,7 +20,7 @@ Rectangle {
 
     width: row.implicitWidth + 12
     height: 42
-    radius: Math.min(21, theme.radius)
+    radius: Math.min(21, Theme.radius)
     color: "#d0101014"
     border.color: Ui.line
 

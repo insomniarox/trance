@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -13,12 +14,17 @@ ColumnLayout {
     property string hint
     // What this block is for, shown when the pointer rests on its name.
     property string help
-    readonly property bool edited: { backend.revision; return backend.isEdited(block.path) }
+    // Each binding that asks Backend for a value reads Backend.revision
+    // (never below 0) or Backend.problems in a way that is used, so that it
+    // runs again after an edit, an undo or another preset. A bare read, or
+    // one into an unused name, is left out when the QML is compiled, and the
+    // binding then never runs again; windowLoadsEveryPanel checks a row.
+    readonly property bool edited: Backend.revision >= 0 ? Backend.isEdited(block.path) : false
     spacing: 4
     Layout.topMargin: 4
 
-    readonly property var current: { backend.revision; return backend.param(block.path) }
-    readonly property string problem: { backend.problems; return backend.problemAt(block.path) }
+    readonly property var current: Backend.revision >= 0 ? Backend.param(block.path) : undefined
+    readonly property string problem: Backend.problems ? Backend.problemAt(block.path) : ""
     onCurrentChanged: if (!edit.activeFocus) edit.text = current === undefined ? "" : String(current)
     Component.onCompleted: edit.text = current === undefined ? "" : String(current)
 
@@ -30,10 +36,10 @@ ColumnLayout {
             font.family: Ui.mono
             font.pixelSize: Ui.body
             font.weight: block.edited ? Font.DemiBold : Font.Normal
-            color: block.edited ? theme.accent : Ui.text
+            color: block.edited ? Theme.accent : Ui.text
             HoverHandler {
                 enabled: block.help.length > 0
-                onHoveredChanged: hovered ? win.showHelp(name, block.label, block.help, "") : win.hideHelp(name)
+                onHoveredChanged: hovered ? Ui.window.showHelp(name, block.label, block.help, "") : Ui.window.hideHelp(name)
             }
         }
         Label {
@@ -47,25 +53,25 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: Math.max(52, edit.implicitHeight + 16)
-        radius: Math.min(4, theme.radius)
+        radius: Math.min(4, Theme.radius)
         color: edit.activeFocus ? Ui.fieldActive : Ui.field
         border.width: 1
-        border.color: block.problem.length > 0 ? Ui.danger : edit.activeFocus ? theme.accent : "transparent"
+        border.color: block.problem.length > 0 ? Ui.danger : edit.activeFocus ? Theme.accent : "transparent"
         TextEdit {
             id: edit
             anchors.fill: parent
             anchors.margins: 8
             color: Ui.text
-            selectionColor: theme.accent
-            selectedTextColor: theme.accentForeground
+            selectionColor: Theme.accent
+            selectedTextColor: Theme.accentForeground
             selectByMouse: true
             wrapMode: TextEdit.Wrap
             font.family: Ui.mono
             font.pixelSize: Ui.body
             onTextChanged: if (activeFocus) apply.restart()
-            onActiveFocusChanged: if (!activeFocus && apply.running) { apply.stop(); backend.setParam(block.path, text) }
+            onActiveFocusChanged: if (!activeFocus && apply.running) { apply.stop(); Backend.setParam(block.path, text) }
             Keys.onEscapePressed: focus = false
-            Timer { id: apply; interval: 450; onTriggered: backend.setParam(block.path, edit.text) }
+            Timer { id: apply; interval: 450; onTriggered: Backend.setParam(block.path, edit.text) }
         }
     }
     Label {

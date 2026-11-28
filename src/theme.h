@@ -23,6 +23,11 @@ public:
     // hyprland is the directory its sockets are in, found when left empty.
     explicit Theme(const QString &currentDirectory = {}, QObject *parent = nullptr, const QString &hyprland = {});
 
+    // The one QML is given as the singleton Theme, made by whoever made the
+    // window and outliving its engine.
+    static void setShared(Theme *theme);
+    static Theme *shared();
+
     QString accent() const { return m_accent; }
     QString accentForeground() const;
     int radius() const { return m_radius; }

@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 
 // What is running right now, for when something looks or sounds wrong: the
@@ -11,8 +11,8 @@ Item {
     id: overlay
     // The Visualizer whose drawing is being reported.
     property var view
-    // The backend's side of it, asked for a few times a second.
-    property var stats: backend.stats()
+    // The Backend's side of it, asked for a few times a second.
+    property var stats: Backend.stats()
     readonly property var details: view ? view.details : ({})
 
     readonly property int padX: 10
@@ -23,7 +23,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Math.min(4, theme.radius)
+        radius: Math.min(4, Theme.radius)
         color: "#73000000"
     }
 
@@ -32,7 +32,7 @@ Item {
         repeat: true
         running: overlay.visible
         triggeredOnStart: true
-        onTriggered: overlay.stats = backend.stats()
+        onTriggered: overlay.stats = Backend.stats()
     }
 
     readonly property int nameSize: 9
@@ -44,9 +44,9 @@ Item {
     function join(parts) { return parts.filter(function (p) { return p && String(p).length > 0 }).join("  ·  ") }
 
     readonly property string presetLine: join([
-        backend.currentName,
-        backend.currentShadowsBuiltin ? qsTr("your copy of a built-in") : backend.currentIsYours ? qsTr("yours") : qsTr("built-in"),
-        backend.dirty ? qsTr("unsaved") : ""])
+        Backend.currentName,
+        Backend.currentShadowsBuiltin ? qsTr("your copy of a built-in") : Backend.currentIsYours ? qsTr("yours") : qsTr("built-in"),
+        Backend.dirty ? qsTr("unsaved") : ""])
     readonly property string layerLine: stats.layerSummary && stats.layerSummary.length > 0 ? stats.layerSummary : qsTr("no layers")
     readonly property string problemLine: {
         const parts = []
@@ -54,8 +54,8 @@ Item {
             parts.push(Ui.count(stats.errors, qsTr("1 error"), qsTr("%1 errors")))
         if (stats.warnings > 0)
             parts.push(Ui.count(stats.warnings, qsTr("1 warning"), qsTr("%1 warnings")))
-        if (backend.problems.length > 0)
-            parts.push(backend.problems[0].message)
+        if (Backend.problems.length > 0)
+            parts.push(Backend.problems[0].message)
         return join(parts)
     }
     readonly property string nextLine: {
@@ -67,9 +67,9 @@ Item {
         if (waiting === "alone") return qsTr("nothing to change to")
         const left = Math.ceil(stats.nextIn)
         return join([left > 0 ? qsTr("in %1 s").arg(left) : qsTr("on the next beat"),
-                     backend.shuffle ? qsTr("shuffle") : qsTr("in order"),
-                     backend.keepToFilter && backend.filtering && backend.matchCount > 0 ? qsTr("among %1 filtered").arg(backend.matchCount) : "",
-                     qsTr("%1 s blend, %2").arg(number(backend.blendSeconds, 1)).arg(backend.transition)])
+                     Backend.shuffle ? qsTr("shuffle") : qsTr("in order"),
+                     Backend.keepToFilter && Backend.filtering && Backend.matchCount > 0 ? qsTr("among %1 filtered").arg(Backend.matchCount) : "",
+                     qsTr("%1 s blend, %2").arg(number(Backend.blendSeconds, 1)).arg(Backend.transition)])
     }
     readonly property string changeLine: join([
         view && view.blending ? qsTr("%1 %2 %").arg(details.changePattern || "").arg(Math.round(100 * (details.changeProgress || 0))) : "",
@@ -89,8 +89,8 @@ Item {
         const drawn = view.pictureWidth + "×" + view.pictureHeight
         const shown = view.pixelWidth + "×" + view.pixelHeight
         return join([drawn === shown ? drawn : qsTr("%1 drawn, %2 shown").arg(drawn).arg(shown),
-                     qsTr("quality %1 %").arg(Math.round(100 * backend.quality)),
-                     backend.glass ? qsTr("glass %1 %").arg(Math.round(100 * backend.glassOpacity)) : ""])
+                     qsTr("quality %1 %").arg(Math.round(100 * Backend.quality)),
+                     Backend.glass ? qsTr("glass %1 %").arg(Math.round(100 * Backend.glassOpacity)) : ""])
     }
     readonly property string graphicsLine: view
         ? join([view.graphics, details.glVersion,
@@ -118,7 +118,7 @@ Item {
     }
     readonly property string visitorLine: {
         const names = details.visitorNames || []
-        return names.length > 0 ? names.join(", ") : backend.visitors ? qsTr("none right now") : qsTr("off")
+        return names.length > 0 ? names.join(", ") : Backend.visitors ? qsTr("none right now") : qsTr("off")
     }
     readonly property string soundLine: join([
         stats.source, number(stats.sampleRate / 1000, 0) + " kHz",
@@ -127,10 +127,10 @@ Item {
         stats.tempo > 0 ? qsTr("%1 BPM").arg(Math.round(stats.tempo)) : qsTr("no steady beat"),
         stats.beats === 1 ? qsTr("1 beat") : qsTr("%1 beats").arg(thousands(stats.beats)),
         qsTr("sensitivity ×%1").arg(number(stats.sensitivity, 2))])
-    readonly property string trackLine: join([nowPlaying.title, nowPlaying.artist])
+    readonly property string trackLine: join([NowPlaying.title, NowPlaying.artist])
     readonly property string colorLine: join([
-        backend.activePalette.length === 0 ? qsTr("each preset's own") : backend.activePalette,
-        backend.colorDrift ? qsTr("drifting") : ""])
+        Backend.activePalette.length === 0 ? qsTr("each preset's own") : Backend.activePalette,
+        Backend.colorDrift ? qsTr("drifting") : ""])
 
     component Name: Text {
         font.pixelSize: overlay.nameSize
@@ -186,7 +186,7 @@ Item {
             Rectangle {
                 height: parent.height
                 width: parent.width * Math.max(0, Math.min(1, meter.value / meter.full))
-                color: meter.full === 1 ? "white" : theme.accent
+                color: meter.full === 1 ? "white" : Theme.accent
             }
         }
         Text {

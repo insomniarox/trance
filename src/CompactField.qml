@@ -25,10 +25,10 @@ Rectangle {
     }
 
     implicitHeight: Ui.control
-    radius: Math.min(4, theme.radius)
+    radius: Math.min(4, Theme.radius)
     color: input.activeFocus ? Ui.fieldActive : hover.hovered ? Ui.fieldHover : Ui.field
     border.width: 1
-    border.color: invalid ? Ui.danger : input.activeFocus ? theme.accent : "transparent"
+    border.color: invalid ? Ui.danger : input.activeFocus ? Theme.accent : "transparent"
     clip: true
 
     HoverHandler { id: hover; cursorShape: Qt.IBeamCursor }
@@ -49,10 +49,10 @@ Rectangle {
         anchors.rightMargin: 9
         verticalAlignment: TextInput.AlignVCenter
         color: Ui.text
-        selectionColor: theme.accent
-        selectedTextColor: theme.accentForeground
+        selectionColor: Theme.accent
+        selectedTextColor: Theme.accentForeground
         selectByMouse: true
-        font.family: box.mono ? Ui.mono : Qt.application.font.family
+        font.family: box.mono ? Ui.mono : Application.font.family
         font.pixelSize: box.textSize
         font.weight: box.textWeight
         onEditingFinished: box.committed(text)

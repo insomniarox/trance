@@ -16,8 +16,8 @@ AbstractButton {
     readonly property bool lit: primary && enabled
 
     background: Rectangle {
-        radius: Math.min(4, theme.radius)
-        color: button.lit ? theme.accent
+        radius: Math.min(4, Theme.radius)
+        color: button.lit ? Theme.accent
              : button.down ? Ui.fieldActive : button.hovered && button.enabled ? Ui.fieldHover : Ui.field
         opacity: button.lit && button.down ? 0.8 : 1
     }
@@ -26,7 +26,7 @@ AbstractButton {
         text: button.text
         font.pixelSize: button.font.pixelSize
         font.weight: button.lit ? Font.DemiBold : Font.Normal
-        color: button.lit ? theme.accentForeground : Ui.text
+        color: button.lit ? Theme.accentForeground : Ui.text
         opacity: button.enabled ? 1 : 0.35
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

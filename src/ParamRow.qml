@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -12,16 +13,21 @@ ColumnLayout {
     property var field
     spacing: 2
 
-    readonly property var current: { backend.revision; return backend.param(row.path) }
-    readonly property string problem: { backend.problems; return backend.problemAt(row.path) }
+    // Each binding that asks Backend for a value reads Backend.revision
+    // (never below 0) or Backend.problems in a way that is used, so that it
+    // runs again after an edit, an undo or another preset. A bare read, or
+    // one into an unused name, is left out when the QML is compiled, and the
+    // binding then never runs again; windowLoadsEveryPanel checks a row.
+    readonly property var current: Backend.revision >= 0 ? Backend.param(row.path) : undefined
+    readonly property string problem: Backend.problems ? Backend.problemAt(row.path) : ""
     readonly property bool numeric: field.type === "number" || field.type === "integer" || field.type === "toggle"
     readonly property bool formula: numeric && typeof current === "string"
     // A setting the preset says nothing about runs on its default, and
     // shows fainter for it, without the dot of one the preset sets.
-    readonly property bool changed: { backend.revision; return backend.isSet(row.path) }
+    readonly property bool changed: Backend.revision >= 0 ? Backend.isSet(row.path) : false
     // One that no longer matches the saved preset is marked until it is
     // saved or put back.
-    readonly property bool edited: { backend.revision; return backend.isEdited(row.path) }
+    readonly property bool edited: Backend.revision >= 0 ? Backend.isEdited(row.path) : false
     // The setting's range and default, and its name in the file.
     readonly property string detail: {
         const parts = [row.path.replace(/^layers\.\d+\./, "")]
@@ -59,7 +65,7 @@ ColumnLayout {
             elide: Text.ElideRight
             font.pixelSize: Ui.body
             font.weight: row.edited ? Font.DemiBold : Font.Normal
-            color: row.edited ? theme.accent : row.changed ? Ui.text : Ui.textDim
+            color: row.edited ? Theme.accent : row.changed ? Ui.text : Ui.textDim
             // The mark of a setting the preset sets, which gives way to the
             // bar below once it is changed.
             Rectangle {
@@ -77,14 +83,14 @@ ColumnLayout {
                 x: -9
                 width: 3
                 height: parent.height
-                radius: Math.min(1.5, theme.radius)
-                color: theme.accent
+                radius: Math.min(1.5, Theme.radius)
+                color: Theme.accent
             }
             // Double-click a name to put the setting back to its default.
-            TapHandler { onDoubleTapped: backend.resetParam(row.path) }
+            TapHandler { onDoubleTapped: Backend.resetParam(row.path) }
             HoverHandler {
-                onHoveredChanged: hovered ? win.showHelp(name, row.field.label, row.field.help, row.detail)
-                                          : win.hideHelp(name)
+                onHoveredChanged: hovered ? Ui.window.showHelp(name, row.field.label, row.field.help, row.detail)
+                                          : Ui.window.hideHelp(name)
             }
         }
         Loader {
@@ -107,6 +113,7 @@ ColumnLayout {
     Component {
         id: numberControl
         RowLayout {
+            id: numberRow
             spacing: 10
             function sync() {
                 if (!slider.pressed)
@@ -115,7 +122,7 @@ ColumnLayout {
                     box.text = row.display(row.current)
             }
             Component.onCompleted: sync()
-            Connections { target: row; function onCurrentChanged() { sync() } }
+            Connections { target: row; function onCurrentChanged() { numberRow.sync() } }
             ValueSlider {
                 id: slider
                 visible: !row.formula && row.field.type !== "toggle"
@@ -123,14 +130,14 @@ ColumnLayout {
                 from: row.field.min
                 to: row.field.max
                 stepSize: row.field.type === "integer" ? 1 : 0
-                onMoved: backend.setParam(row.path, row.rounded(value))
+                onMoved: Backend.setParam(row.path, row.rounded(value))
             }
             CompactField {
                 id: box
                 Layout.fillWidth: row.formula || row.field.type === "toggle"
                 Layout.preferredWidth: 78
                 invalid: row.problem.length > 0
-                onCommitted: function (text) { backend.setParam(row.path, text) }
+                onCommitted: function (text) { Backend.setParam(row.path, text) }
                 onCancelled: text = row.display(row.current)
             }
         }
@@ -141,7 +148,7 @@ ColumnLayout {
         RowLayout {
             Toggle {
                 checked: row.current === true || row.current === 1
-                onToggled: backend.setParam(row.path, checked)
+                onToggled: Backend.setParam(row.path, checked)
             }
             Item { Layout.fillWidth: true }
         }
@@ -150,33 +157,35 @@ ColumnLayout {
     Component {
         id: choiceControl
         Picker {
+            id: choiceBox
             model: row.field.options
             function sync() { currentIndex = row.field.options.indexOf(row.current) }
             Component.onCompleted: sync()
-            Connections { target: row; function onCurrentChanged() { sync() } }
-            onActivated: backend.setParam(row.path, currentText)
+            Connections { target: row; function onCurrentChanged() { choiceBox.sync() } }
+            onActivated: Backend.setParam(row.path, currentText)
         }
     }
 
     Component {
         id: colorControl
         RowLayout {
+            id: colorRow
             spacing: 8
             function sync() {
                 if (!box.editing)
                     box.text = row.display(row.current)
             }
             Component.onCompleted: sync()
-            Connections { target: row; function onCurrentChanged() { sync() } }
+            Connections { target: row; function onCurrentChanged() { colorRow.sync() } }
             // A fixed color shows as itself; one that moves with the music
             // or the palette shows the palette it draws from.
             Rectangle {
                 id: swatch
-                readonly property string fixed: { backend.revision; return backend.colorPreview(row.display(row.current)) }
-                readonly property var stops: backend.paletteColors
+                readonly property string fixed: Backend.revision >= 0 ? Backend.colorPreview(row.display(row.current)) : ""
+                readonly property var stops: Backend.paletteColors
                 Layout.preferredWidth: Ui.control
                 Layout.preferredHeight: Ui.control
-                radius: Math.min(4, theme.radius)
+                radius: Math.min(4, Theme.radius)
                 border.color: Ui.line
                 border.width: 1
                 color: fixed.length > 0 ? fixed : "transparent"
@@ -193,7 +202,7 @@ ColumnLayout {
                 id: box
                 Layout.fillWidth: true
                 invalid: row.problem.length > 0
-                onCommitted: function (text) { backend.setParam(row.path, text) }
+                onCommitted: function (text) { Backend.setParam(row.path, text) }
                 onCancelled: text = row.display(row.current)
             }
         }

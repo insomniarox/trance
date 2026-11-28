@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -9,8 +10,8 @@ import QtQuick.Layouts
 SidePanel {
     id: browser
     title: qsTr("Presets")
-    scope: backend.filtering ? qsTr("%1 of %2").arg(backend.matchCount).arg(Ui.count(backend.presets.length, qsTr("1 preset"), qsTr("%1 presets")))
-                             : Ui.count(backend.presets.length, qsTr("1 preset"), qsTr("%1 presets"))
+    scope: Backend.filtering ? qsTr("%1 of %2").arg(Backend.matchCount).arg(Ui.count(Backend.presets.length, qsTr("1 preset"), qsTr("%1 presets")))
+                             : Ui.count(Backend.presets.length, qsTr("1 preset"), qsTr("%1 presets"))
     pictureOnLeft: false
     readonly property bool searching: search.editing
     // A preset clicked in the list, after which the keys go back to the
@@ -41,12 +42,12 @@ SidePanel {
     // A function rather than a binding, so it is never read before it has
     // caught up with a change.
     function query() {
-        return [search.text.trim().toLowerCase(), backend.filterColor,
-                backend.filterFeatures.join(","), backend.filterList].join("|")
+        return [search.text.trim().toLowerCase(), Backend.filterColor,
+                Backend.filterFeatures.join(","), Backend.filterList].join("|")
     }
     readonly property var shown: {
         const needle = search.text.trim().toLowerCase()
-        return backend.presets.filter(function (p) {
+        return Backend.presets.filter(function (p) {
             return p.matches && (needle.length === 0 || p.name.toLowerCase().indexOf(needle) >= 0)
         })
     }
@@ -57,12 +58,12 @@ SidePanel {
         id: swatch
         required property var modelData
         readonly property var family: modelData
-        readonly property bool chosen: backend.filterColor === family.name
+        readonly property bool chosen: Backend.filterColor === family.name
         implicitWidth: 26
         implicitHeight: 26
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
-        onClicked: backend.filterColor = chosen ? "" : family.name
+        onClicked: Backend.filterColor = chosen ? "" : family.name
         background: Rectangle {
             radius: width / 2
             color: "transparent"
@@ -97,22 +98,22 @@ SidePanel {
         id: chip
         required property var modelData
         readonly property var feature: modelData
-        readonly property bool chosen: backend.filterFeatures.indexOf(feature.name) >= 0
+        readonly property bool chosen: Backend.filterFeatures.indexOf(feature.name) >= 0
         implicitWidth: chipLabel.implicitWidth + 20
         implicitHeight: 24
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
-        onClicked: backend.toggleFeature(feature.name)
+        onClicked: Backend.toggleFeature(feature.name)
         background: Rectangle {
-            radius: Math.min(height / 2, Math.max(4, theme.radius))
-            color: chip.chosen ? theme.accent : chip.hovered ? Ui.fieldHover : Ui.field
+            radius: Math.min(height / 2, Math.max(4, Theme.radius))
+            color: chip.chosen ? Theme.accent : chip.hovered ? Ui.fieldHover : Ui.field
         }
         contentItem: Label {
             id: chipLabel
             text: chip.feature.label
             font.pixelSize: Ui.small
             font.weight: chip.chosen ? Font.DemiBold : Font.Normal
-            color: chip.chosen ? theme.accentForeground : Ui.textDim
+            color: chip.chosen ? Theme.accentForeground : Ui.textDim
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
@@ -124,20 +125,20 @@ SidePanel {
         id: listChip
         required property var modelData
         required property int index
-        readonly property bool chosen: backend.filterList === modelData.name
+        readonly property bool chosen: Backend.filterList === modelData.name
         readonly property bool flashing: browser.flashList === modelData.name
         implicitWidth: listLabel.implicitWidth + listCount.implicitWidth + 26
         implicitHeight: 24
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
-        onClicked: backend.filterList = chosen ? "" : modelData.name
+        onClicked: Backend.filterList = chosen ? "" : modelData.name
         background: Rectangle {
-            radius: Math.min(height / 2, Math.max(4, theme.radius))
-            color: listChip.chosen ? theme.accent : listChip.hovered ? Ui.fieldHover : Ui.field
+            radius: Math.min(height / 2, Math.max(4, Theme.radius))
+            color: listChip.chosen ? Theme.accent : listChip.hovered ? Ui.fieldHover : Ui.field
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: listChip.chosen ? theme.accentForeground : theme.accent
+                color: listChip.chosen ? Theme.accentForeground : Theme.accent
                 opacity: listChip.flashing ? 0.4 : 0
                 Behavior on opacity { NumberAnimation { duration: listChip.flashing ? 80 : 600; easing.type: Easing.OutQuad } }
             }
@@ -151,14 +152,14 @@ SidePanel {
                 text: listChip.modelData.name
                 font.pixelSize: Ui.small
                 font.weight: listChip.chosen ? Font.DemiBold : Font.Normal
-                color: listChip.chosen ? theme.accentForeground : Ui.textDim
+                color: listChip.chosen ? Theme.accentForeground : Ui.textDim
             }
             Label {
                 id: listCount
                 anchors.verticalCenter: parent.verticalCenter
                 text: listChip.modelData.count
                 font.pixelSize: Ui.tiny
-                color: listChip.chosen ? theme.accentForeground : Ui.textFaint
+                color: listChip.chosen ? Theme.accentForeground : Ui.textFaint
                 opacity: listChip.chosen ? 0.75 : 1
             }
         }
@@ -169,11 +170,11 @@ SidePanel {
                 const name = listChip.modelData.name
                 menu.show(listChip, point.position.x, point.position.y, [
                     { text: qsTr("Rename…"), run: function () {
-                        win.askName(qsTr("Rename list"), name, function (to) { backend.renameList(name, to) })
+                        Ui.window.askName(qsTr("Rename list"), name, function (to) { Backend.renameList(name, to) })
                     } },
                     { text: qsTr("Delete…"), run: function () {
-                        win.confirm(qsTr("Delete list"), qsTr("Delete the list %1? The presets in it stay.").arg(name),
-                                    qsTr("Delete"), function () { backend.deleteList(name) })
+                        Ui.window.confirm(qsTr("Delete list"), qsTr("Delete the list %1? The presets in it stay.").arg(name),
+                                    qsTr("Delete"), function () { Backend.deleteList(name) })
                     } }
                 ])
             }
@@ -182,16 +183,16 @@ SidePanel {
 
     // Every list, ticked where the preset is in it, and a new one.
     function listEntries(preset) {
-        const entries = backend.presetLists.map(function (list) {
+        const entries = Backend.presetLists.map(function (list) {
             return { text: list.name, ticked: preset.lists.indexOf(list.name) >= 0,
                      run: function () {
-                         if (backend.toggleInList(list.name, preset.name))
+                         if (Backend.toggleInList(list.name, preset.name))
                              browser.flash(list.name, preset.name)
                      } }
         })
         entries.push({ line: true })
         entries.push({ text: qsTr("New list…"), run: function () {
-            win.askName(qsTr("New list"), "", function (name) { backend.newList(name, preset.name) })
+            Ui.window.askName(qsTr("New list"), "", function (name) { Backend.newList(name, preset.name) })
         } })
         return entries
     }
@@ -202,10 +203,10 @@ SidePanel {
         search.take()
     }
     function pick(name) {
-        win.guarded(function () { backend.select(name) })
+        Ui.window.guarded(function () { Backend.select(name) })
     }
 
-    tools: IconButton { glyph: "plus"; tip: qsTr("New preset"); onClicked: win.newPreset() }
+    tools: IconButton { glyph: "plus"; tip: qsTr("New preset"); onClicked: Ui.window.newPreset() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -235,7 +236,7 @@ SidePanel {
             Layout.rightMargin: 9
             spacing: 2
             Repeater {
-                model: backend.colorFamilies
+                model: Backend.colorFamilies
                 delegate: Swatch {}
             }
         }
@@ -246,7 +247,7 @@ SidePanel {
             Layout.topMargin: 8
             spacing: 6
             Repeater {
-                model: backend.featureList
+                model: Backend.featureList
                 delegate: Chip {}
             }
         }
@@ -257,7 +258,7 @@ SidePanel {
             Layout.topMargin: 8
             spacing: 6
             Repeater {
-                model: backend.presetLists
+                model: Backend.presetLists
                 delegate: ListChip {}
             }
             IconButton {
@@ -266,11 +267,11 @@ SidePanel {
                 glyph: "plus"
                 glyphSize: 14
                 tip: qsTr("New list")
-                onClicked: win.askName(qsTr("New list"), "", function (name) { backend.newList(name) })
+                onClicked: Ui.window.askName(qsTr("New list"), "", function (name) { Backend.newList(name) })
             }
         }
         ColumnLayout {
-            visible: backend.filtering
+            visible: Backend.filtering
             Layout.fillWidth: true
             Layout.leftMargin: 12
             Layout.rightMargin: 12
@@ -280,12 +281,12 @@ SidePanel {
                 Layout.fillWidth: true
                 Label {
                     Layout.fillWidth: true
-                    text: backend.matchCount === 0 ? qsTr("Nothing matches")
-                        : Ui.count(backend.matchCount, qsTr("1 matches"), qsTr("%1 match"))
+                    text: Backend.matchCount === 0 ? qsTr("Nothing matches")
+                        : Ui.count(Backend.matchCount, qsTr("1 matches"), qsTr("%1 match"))
                     font.pixelSize: Ui.small
                     color: Ui.textDim
                 }
-                TextButton { text: qsTr("Clear"); implicitHeight: 24; onClicked: backend.clearFilter() }
+                TextButton { text: qsTr("Clear"); implicitHeight: 24; onClicked: Backend.clearFilter() }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -297,9 +298,9 @@ SidePanel {
                     elide: Text.ElideRight
                 }
                 Toggle {
-                    checked: backend.keepToFilter
-                    enabled: backend.matchCount > 0
-                    onToggled: backend.keepToFilter = checked
+                    checked: Backend.keepToFilter
+                    enabled: Backend.matchCount > 0
+                    onToggled: Backend.keepToFilter = checked
                 }
             }
         }
@@ -335,13 +336,13 @@ SidePanel {
                 wrapMode: Text.WordWrap
                 // The list picked, if nothing has been put in it yet, rather
                 // than everything in it filtered out.
-                readonly property var emptyList: backend.presetLists.find(function (list) {
-                    return list.name === backend.filterList && list.count === 0
+                readonly property var emptyList: Backend.presetLists.find(function (list) {
+                    return list.name === Backend.filterList && list.count === 0
                 }) || null
                 text: search.text.trim().length > 0 ? qsTr("No preset by that name here")
-                    : emptyList && emptyList.name === backend.presetLists[0].name
+                    : emptyList && emptyList.name === Backend.presetLists[0].name
                       ? qsTr("Nothing in %1 yet: star a preset to put it here").arg(emptyList.name)
-                    : emptyList && emptyList.name === backend.presetLists[1].name
+                    : emptyList && emptyList.name === Backend.presetLists[1].name
                       ? qsTr("Nothing in %1: the button beside a preset's star keeps it out of the changes").arg(emptyList.name)
                     : emptyList
                       ? qsTr("Nothing in %1 yet: put a preset in it with the button beside its star").arg(emptyList.name)
@@ -355,17 +356,17 @@ SidePanel {
                 required property int index
                 width: list.width
                 height: list.rowHeight
-                readonly property bool current: modelData.name === backend.currentName
+                readonly property bool current: modelData.name === Backend.currentName
                 readonly property bool flashing: browser.flashPreset === modelData.name
                 // The lists it is in besides Favorites and Skipped, which have
                 // buttons of their own.
                 readonly property var inLists: modelData.lists.filter(function (name) {
-                    return name !== backend.presetLists[0].name && name !== backend.presetLists[1].name
+                    return name !== Backend.presetLists[0].name && name !== Backend.presetLists[1].name
                 })
                 Rectangle {
                     anchors.fill: parent
                     anchors.rightMargin: 8
-                    radius: Math.min(4, theme.radius)
+                    radius: Math.min(4, Theme.radius)
                     color: entry.current ? Ui.fieldActive : list.currentIndex === entry.index && search.editing ? Ui.fieldHover
                          : hover.hovered ? Ui.hover : "transparent"
                     // The preset on screen.
@@ -374,13 +375,13 @@ SidePanel {
                         width: 3
                         height: parent.height - 12
                         anchors.verticalCenter: parent.verticalCenter
-                        radius: Math.min(1.5, theme.radius)
-                        color: theme.accent
+                        radius: Math.min(1.5, Theme.radius)
+                        color: Theme.accent
                     }
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
-                        color: theme.accent
+                        color: Theme.accent
                         opacity: entry.flashing ? 0.3 : 0
                         Behavior on opacity { NumberAnimation { duration: entry.flashing ? 80 : 600; easing.type: Easing.OutQuad } }
                     }
@@ -403,7 +404,7 @@ SidePanel {
                         text: entry.modelData.duplicate ? qsTr("duplicate")
                               : entry.modelData.shadowsBuiltin ? qsTr("your copy") : qsTr("yours")
                         font.pixelSize: Ui.tiny
-                        color: theme.accent
+                        color: Theme.accent
                     }
                     // Skipped, or not, which shows while pointed at.
                     AbstractButton {
@@ -414,13 +415,13 @@ SidePanel {
                         hoverEnabled: true
                         opacity: entry.modelData.skipped || hover.hovered ? 1 : 0
                         onClicked: {
-                            if (backend.toggleInList(backend.presetLists[1].name, entry.modelData.name))
-                                browser.flash(backend.presetLists[1].name, entry.modelData.name)
+                            if (Backend.toggleInList(Backend.presetLists[1].name, entry.modelData.name))
+                                browser.flash(Backend.presetLists[1].name, entry.modelData.name)
                         }
                         contentItem: Glyph {
                             name: "skip"
                             size: 14
-                            color: entry.modelData.skipped ? theme.accent : skip.hovered ? Ui.text : Ui.textFaint
+                            color: entry.modelData.skipped ? Theme.accent : skip.hovered ? Ui.text : Ui.textFaint
                         }
                         ToolTip.visible: hovered
                         ToolTip.delay: 600
@@ -441,7 +442,7 @@ SidePanel {
                             id: listMarkRow
                             spacing: 3
                             leftPadding: 3
-                            readonly property color tint: entry.inLists.length > 0 ? theme.accent
+                            readonly property color tint: entry.inLists.length > 0 ? Theme.accent
                                                         : listMark.hovered ? Ui.text : Ui.textFaint
                             Glyph {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -471,14 +472,14 @@ SidePanel {
                         hoverEnabled: true
                         opacity: entry.modelData.favorite || hover.hovered ? 1 : 0
                         onClicked: {
-                            if (backend.toggleFavorite(entry.modelData.name))
-                                browser.flash(backend.presetLists[0].name, entry.modelData.name)
+                            if (Backend.toggleFavorite(entry.modelData.name))
+                                browser.flash(Backend.presetLists[0].name, entry.modelData.name)
                         }
                         contentItem: Glyph {
                             name: "star"
                             size: 14
                             filled: entry.modelData.favorite
-                            color: entry.modelData.favorite ? theme.accent : star.hovered ? Ui.text : Ui.textFaint
+                            color: entry.modelData.favorite ? Theme.accent : star.hovered ? Ui.text : Ui.textFaint
                         }
                     }
                 }
@@ -503,8 +504,8 @@ SidePanel {
             Layout.fillWidth: true
             Layout.margins: 12
             spacing: 8
-            TextButton { Layout.fillWidth: true; text: qsTr("New"); onClicked: win.newPreset() }
-            TextButton { Layout.fillWidth: true; text: qsTr("Delete"); enabled: backend.currentIsYours; onClicked: win.askDelete() }
+            TextButton { Layout.fillWidth: true; text: qsTr("New"); onClicked: Ui.window.newPreset() }
+            TextButton { Layout.fillWidth: true; text: qsTr("Delete"); enabled: Backend.currentIsYours; onClicked: Ui.window.askDelete() }
         }
     }
 }

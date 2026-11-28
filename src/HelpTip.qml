@@ -46,7 +46,7 @@ Popup {
     Timer { id: wait; interval: 450; onTriggered: if (tip.owner) tip.open() }
 
     background: Rectangle {
-        radius: Math.min(4, theme.radius)
+        radius: Math.min(4, Theme.radius)
         color: Ui.popup
         border.width: 1
         border.color: Ui.line

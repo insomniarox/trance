@@ -16,13 +16,13 @@ Slider {
         y: slider.topPadding + (slider.availableHeight - height) / 2
         width: slider.availableWidth
         height: 3
-        radius: Math.min(1.5, theme.radius)
+        radius: Math.min(1.5, Theme.radius)
         color: "#2cffffff"
         Rectangle {
             width: slider.visualPosition * parent.width
             height: parent.height
             radius: parent.radius
-            color: theme.accent
+            color: Theme.accent
         }
     }
     handle: Rectangle {

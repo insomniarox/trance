@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -28,7 +29,7 @@ Popup {
     // Takes the keys while it is up, so Esc closes it, not what is behind.
     focus: true
     background: Rectangle {
-        radius: Math.min(4, theme.radius)
+        radius: Math.min(4, Theme.radius)
         color: Ui.popup
         border.width: 1
         border.color: Ui.line
@@ -51,7 +52,7 @@ Popup {
                 Rectangle {
                     visible: !entry.modelData.line
                     anchors.fill: parent
-                    radius: Math.min(4, theme.radius)
+                    radius: Math.min(4, Theme.radius)
                     color: hover.hovered ? Ui.fieldHover : "transparent"
                     Label {
                         anchors { left: parent.left; right: tick.left; leftMargin: 10; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -65,7 +66,7 @@ Popup {
                         anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
                         name: "check"
                         size: 14
-                        color: theme.accent
+                        color: Theme.accent
                         visible: !!entry.modelData.ticked
                     }
                 }
