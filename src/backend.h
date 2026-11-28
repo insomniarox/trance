@@ -9,8 +9,7 @@
 #include <QVariant>
 #include <memory>
 
-#include "audio.h"
-#include "audiocapture.h"
+#include "audioinput.h"
 #include "library.h"
 #include "preset.h"
 #include "rotation.h"
@@ -49,8 +48,6 @@ class Backend : public QObject {
     Q_PROPERTY(double glassOpacity READ glassOpacity WRITE setGlassOpacity NOTIFY settingsChanged)
     Q_PROPERTY(QString titleStyle READ titleStyle WRITE setTitleStyle NOTIFY settingsChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY settingsChanged)
-    Q_PROPERTY(QVariantList sources READ sources NOTIFY sourcesChanged)
-    Q_PROPERTY(QString sourceLabel READ sourceLabel NOTIFY sourcesChanged)
     Q_PROPERTY(double blendSeconds READ blendSeconds WRITE setBlendSeconds NOTIFY settingsChanged)
     Q_PROPERTY(QString transition READ transition WRITE setTransition NOTIFY settingsChanged)
     Q_PROPERTY(bool mashups READ mashups WRITE setMashups NOTIFY settingsChanged)
@@ -60,12 +57,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool debug READ debug WRITE setDebug NOTIFY settingsChanged)
     Q_PROPERTY(QString activePalette READ effectivePalette NOTIFY paletteChanged)
     Q_PROPERTY(bool editing READ editing WRITE setEditing NOTIFY settingsChanged)
-    Q_PROPERTY(bool metering READ metering WRITE setMetering NOTIFY meteringChanged)
 
-    Q_PROPERTY(QString audioError READ audioError NOTIFY audioChanged)
-    Q_PROPERTY(bool silent READ silent NOTIFY audioChanged)
-    Q_PROPERTY(QVariantList levels READ levels NOTIFY levelsChanged)
-    Q_PROPERTY(QVariantList bands READ bands NOTIFY levelsChanged)
     // The browser's filters: a family of colors (empty for any) and features
     // a preset must all have. Kept to, the changes move among those that
     // match, so the filters can set a mood for a while.
@@ -143,9 +135,6 @@ public:
     // "picture" (drawn into it, for the flow to carry off), or "off".
     QString titleStyle() const { return m_titleStyle; }
     QString source() const { return m_source; }
-    QVariantList sources() const;
-    // The name of what is being listened to, as the list of sources has it.
-    QString sourceLabel() const;
     double blendSeconds() const { return m_blendSeconds; }
     QString transition() const { return m_transition; }
     bool mashups() const { return m_mashups; }
@@ -156,9 +145,6 @@ public:
     // The overlay of what is running: preset, frame rate, sound.
     bool debug() const { return m_debug; }
     bool editing() const { return m_editing; }
-    // While something on screen shows the levels, they are announced as
-    // they change; otherwise nobody is told.
-    bool metering() const { return m_metering; }
     void setSensitivity(double sensitivity);
     void setCycleSeconds(int seconds);
     void setShuffle(bool shuffle);
@@ -180,14 +166,6 @@ public:
     void setShowNames(bool show);
     void setDebug(bool debug);
     void setEditing(bool editing);
-    void setMetering(bool metering);
-
-    QString audioError() const { return m_capture ? m_capture->error() : QString(); }
-    bool silent() const { return m_silent; }
-    QVariantList levels() const;
-    // The six narrow ranges' _att, lowest first, as formulas have them: 1 is
-    // as loud as usual for the track.
-    QVariantList bands() const;
 
     // Changing preset.
     Q_INVOKABLE void next();
@@ -216,7 +194,6 @@ public:
     Q_INVOKABLE bool renameList(const QString &from, const QString &to);
     Q_INVOKABLE bool deleteList(const QString &name);
     Q_INVOKABLE void clearFilter();
-    Q_INVOKABLE void refreshSources();
     Q_INVOKABLE QString cycleTitleStyle();
     // What is going on right now, for the debug overlay: when the preset
     // changes next and why not, the levels as formulas see them, and so on.
@@ -261,7 +238,6 @@ public:
     Q_INVOKABLE bool openFolder(const QString &which);
 
     // For the renderer, called while the window's thread is paused.
-    const AudioFrame &audioFrame();
     const CompiledPreset &compiled() const { return m_compiled; }
     int compiledRevision() const { return m_compiledRevision; }
     double pendingBlend() const { return m_blend; }
@@ -284,7 +260,9 @@ public:
     int themeRevision() const { return m_themeRevision; }
     void setEngineError(const QString &error);
 
-    Analyzer &analyzer() { return m_analyzer; }
+    // What Trance hears (QML's Audio). It goes with the backend, which
+    // outlives the window and so the thread that draws.
+    AudioInput &audio() { return m_audio; }
     Library &library() { return m_library; }
 
 signals:
@@ -298,10 +276,6 @@ signals:
     // one, so the bindings that are worked out again for nothing cost nothing
     // that shows; a signal each would be twenty more of these.
     void settingsChanged();
-    void audioChanged();
-    void levelsChanged();
-    void meteringChanged();
-    void sourcesChanged();
     // A short message for the window to show and let fade.
     void notice(const QString &message);
 
@@ -371,15 +345,9 @@ private:
     QImage m_titleImage;
     int m_titleRevision = 0;
     bool m_showNames = false, m_debug = false;
-    bool m_editing = false, m_metering = false;
+    bool m_editing = false;
 
-    Analyzer m_analyzer;
-    AudioCapture *m_capture = nullptr;
-    QElapsedTimer m_sinceAnalysis, m_sinceChange;
-    // When the last few beats landed, for a tempo in the debug overlay.
-    QElapsedTimer m_clock;
-    QList<qint64> m_beatTimes;
-    int m_lastBeats = 0;
-    bool m_silent = true;
+    AudioInput m_audio;
+    QElapsedTimer m_sinceChange;
     QTimer m_tick;
 };

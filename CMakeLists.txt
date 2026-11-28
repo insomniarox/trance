@@ -66,6 +66,7 @@ endif()
 add_library(trance_core STATIC
     src/audio.cpp src/audio.h
     src/audiocapture.cpp src/audiocapture.h
+    src/audioinput.cpp src/audioinput.h
     src/backend.cpp src/backend.h
     src/cli.cpp src/cli.h
     src/engine.cpp src/engine.h

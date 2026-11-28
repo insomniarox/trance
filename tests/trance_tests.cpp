@@ -3184,26 +3184,27 @@ private slots:
 
             // What is being listened to goes by its plain name until
             // PipeWire has said whether it is there.
-            QCOMPARE(backend.sourceLabel(), QString("Everything that's playing"));
+            AudioInput &audio = backend.audio();
+            QCOMPARE(audio.sourceLabel(), QString("Everything that's playing"));
             backend.setSource("app:Spotify");
-            QCOMPARE(backend.sourceLabel(), QString("Spotify"));
+            QCOMPARE(audio.sourceLabel(), QString("Spotify"));
             backend.setSource("output:alsa_output.speaker");
-            QCOMPARE(backend.sourceLabel(), QString("alsa_output.speaker"));
+            QCOMPARE(audio.sourceLabel(), QString("alsa_output.speaker"));
             // The window is told when that name may have changed.
-            QSignalSpy relabelled(&backend, &Backend::sourcesChanged);
+            QSignalSpy relabelled(&audio, &AudioInput::sourcesChanged);
             backend.setSource("system");
             QCOMPARE(relabelled.count(), 1);
-            const QMetaProperty label = backend.metaObject()->property(backend.metaObject()->indexOfProperty("sourceLabel"));
+            const QMetaProperty label = audio.metaObject()->property(audio.metaObject()->indexOfProperty("sourceLabel"));
             QCOMPARE(label.notifySignal().name(), QByteArray("sourcesChanged"));
-            QCOMPARE(label.read(&backend).toString(), QString("Everything that's playing"));
+            QCOMPARE(label.read(&audio).toString(), QString("Everything that's playing"));
             backend.setSource("demo");
-            QCOMPARE(backend.sourceLabel(), QString("Demo track"));
+            QCOMPARE(audio.sourceLabel(), QString("Demo track"));
 
             // The levels are announced only while something is showing them.
-            QSignalSpy levels(&backend, &Backend::levelsChanged);
+            QSignalSpy levels(&audio, &AudioInput::levelsChanged);
             QTest::qWait(160);
             QCOMPARE(levels.count(), 0);
-            backend.setMetering(true);
+            audio.setMetering(true);
             QTRY_VERIFY(levels.count() > 0);
         }
         Backend again(dir.path(), false);
@@ -3454,6 +3455,7 @@ private slots:
         backend.setTheme(&theme);
         Playing playing;
         VisualizerItem::setBackend(&backend);
+        AudioInput::setShared(&backend.audio());
         QOffscreenSurface buildSurface;
         buildSurface.setFormat(format);
         buildSurface.create();

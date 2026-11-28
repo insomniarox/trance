@@ -57,7 +57,6 @@ public:
         Backend *backend = sharedBackend;
         if (!backend)
             return;
-        m_audio = backend->audioFrame();
         if (backend->compiledRevision() != m_presetRevision) {
             m_presetRevision = backend->compiledRevision();
             m_engine.setPreset(backend->compiled(), backend->pendingBlend());
@@ -115,11 +114,16 @@ public:
         }
         const double dt = m_clock.isValid() ? m_clock.nsecsElapsed() / 1e9 : 1.0 / 60;
         m_clock.start();
+        // The music as it stands, analysed here rather than in synchronize(),
+        // so the window's thread isn't held for it. The backend, and with it
+        // what it hears, outlives the window and so this thread.
+        static const AudioFrame quiet;
+        const AudioFrame &audio = sharedBackend ? sharedBackend->audio().analyze(dt) : quiet;
         // The time the engine takes to hand a frame to the graphics card;
         // the card's own work runs on after it.
         QElapsedTimer engineClock;
         engineClock.start();
-        m_engine.render(m_audio, dt, framebufferObject()->handle(), m_size.width(), m_size.height());
+        m_engine.render(audio, dt, framebufferObject()->handle(), m_size.width(), m_size.height());
         m_engineSeconds += engineClock.nsecsElapsed() / 1e9;
         QQuickOpenGLUtils::resetOpenGLState();
 
@@ -167,7 +171,6 @@ private:
     Engine m_engine;
     std::unique_ptr<ShaderWorker> m_worker;
     bool m_workerTried = false;
-    AudioFrame m_audio;
     QSize m_size;
     QElapsedTimer m_clock;
     int m_presetRevision = -1, m_themeRevision = -1, m_titleRevision = 0;

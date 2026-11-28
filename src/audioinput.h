@@ -1,0 +1,98 @@
+#pragma once
+
+#include <QElapsedTimer>
+#include <QObject>
+#include <QTimer>
+#include <QVariantList>
+#include <QtQml/qqmlregistration.h>
+
+#include "audio.h"
+
+class AudioCapture;
+class QJSEngine;
+class QQmlEngine;
+
+// What Trance hears: the source it listens to, the analysis of it, and how
+// that shows in the window (the meters, silence, the tempo). QML reaches it
+// as the singleton Audio.
+//
+// Three threads meet here. The capture's thread pushes the sound into the
+// analyzer; the thread that draws asks analyze() for each frame; and this
+// object's own thread, the window's, reads copies of the newest frame. The
+// analyzer is the only thing they share, and it locks what it shares.
+class AudioInput : public QObject {
+    Q_OBJECT
+    QML_NAMED_ELEMENT(Audio)
+    QML_SINGLETON
+    // What is keeping the music from arriving; empty while it does.
+    Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    Q_PROPERTY(bool silent READ silent NOTIFY silentChanged)
+    // Bass, mid and treble, smoothed and scaled to 0..1, and the beat, for
+    // the meters while something on screen shows them (metering).
+    Q_PROPERTY(QVariantList levels READ levels NOTIFY levelsChanged)
+    Q_PROPERTY(QVariantList bands READ bands NOTIFY levelsChanged)
+    Q_PROPERTY(bool metering READ metering WRITE setMetering NOTIFY meteringChanged)
+    // What there is to listen to, and what the one listened to is called.
+    Q_PROPERTY(QVariantList sources READ sources NOTIFY sourcesChanged)
+    Q_PROPERTY(QString sourceLabel READ sourceLabel NOTIFY sourcesChanged)
+
+public:
+    // Tests pass listen = false, so nothing touches the sound system.
+    explicit AudioInput(bool listen, QObject *parent = nullptr);
+    ~AudioInput() override;
+
+    // The one QML is given, made by whoever made the window, and outliving
+    // its engine.
+    static void setShared(AudioInput *input);
+    static AudioInput *create(QQmlEngine *, QJSEngine *);
+
+    // Listens to the source given ("system", "microphone", "demo",
+    // "app:<name>", "output:<name>", "input:<name>"), or to everything if
+    // it is none of those.
+    void listenTo(const QString &source);
+    QString source() const { return m_source; }
+    void setSensitivity(double sensitivity) { m_analyzer.setSensitivity(sensitivity); }
+    Q_INVOKABLE void refreshSources();
+
+    QString error() const;
+    bool silent() const { return m_silent; }
+    QVariantList levels() const;
+    QVariantList bands() const;
+    bool metering() const { return m_metering; }
+    void setMetering(bool metering);
+    QVariantList sources() const;
+    QString sourceLabel() const;
+
+    // On the thread that draws, once a frame. Two frames asked for almost
+    // at once, as by two windows, share one analysis.
+    const AudioFrame &analyze(double dt);
+    // The newest frame, for this object's thread.
+    AudioFrame latest() const { return m_analyzer.latest(); }
+    // Beats a minute, from the gaps between the last few beats; 0 until
+    // there are enough of them, or once they have stopped for a while.
+    double tempo() const;
+    int sampleRate() const { return m_analyzer.sampleRate(); }
+
+signals:
+    void errorChanged();
+    void silentChanged();
+    void levelsChanged();
+    void meteringChanged();
+    void sourcesChanged();
+
+private:
+    void tick();
+
+    Analyzer m_analyzer;
+    AudioCapture *m_capture = nullptr;
+    QString m_source = "system";
+    bool m_listened = false;
+    QTimer m_tick;
+    bool m_silent = true, m_metering = false;
+    // When the beats came, by the clock that started with the first.
+    QElapsedTimer m_clock;
+    QList<qint64> m_beatTimes;
+    int m_lastBeats = 0;
+    // The thread that draws only.
+    QElapsedTimer m_sinceAnalysis;
+};

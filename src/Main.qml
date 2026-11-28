@@ -43,7 +43,7 @@ ApplicationWindow {
 
     onEditorVisibleChanged: backend.editing = editorVisible
     // The levels are only worth announcing while something shows them.
-    Binding { target: backend; property: "metering"; value: win.sidePanel.length > 0 || backend.debug || startLogo.active }
+    Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || backend.debug || startLogo.active }
 
     function toggleSide(name) { sidePanel = sidePanel === name ? "" : name }
     // The list opens and closes without taking the keyboard, so the
@@ -349,11 +349,11 @@ ApplicationWindow {
                 readonly property int fadeOut: 6000
                 onControlsGoneChanged: if (controlsGone) waited = true
                 onDueChanged: if (due) leaving = true
-                Timer { running: !backend.silent; interval: 3000; onTriggered: startLogo.heard = true }
+                Timer { running: !Audio.silent; interval: 3000; onTriggered: startLogo.heard = true }
                 sourceComponent: Logo {
                     id: shownLogo
-                    kick: backend.levels[3] || 0
-                    bands: backend.bands
+                    kick: Audio.levels[3] || 0
+                    bands: Audio.bands
                     opacity: 0
                     NumberAnimation on opacity { to: 0.8; duration: 400 }
                     // Slowly, and easing out of sight rather than stopping
@@ -441,7 +441,7 @@ ApplicationWindow {
                 width: Math.min(statusLabel.implicitWidth + 32, parent.width - 48)
                 height: statusLabel.implicitHeight + 16
                 radius: Math.min(height / 2, theme.radius)
-                color: backend.audioError.length > 0 ? "#d0401010" : "#d0101014"
+                color: Audio.error.length > 0 ? "#d0401010" : "#d0101014"
                 border.color: Ui.line
                 visible: statusLabel.text.length > 0 && titleBox.opacity === 0
                 Label {
@@ -452,11 +452,11 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     color: Ui.text
                     font.pixelSize: Ui.body
-                    text: backend.audioError.length > 0 ? backend.audioError
-                        : quietTimer.waited && backend.silent
+                    text: Audio.error.length > 0 ? Audio.error
+                        : quietTimer.waited && Audio.silent
                             ? (backend.source === "system" ? qsTr("Waiting for music. Play something and the picture follows.")
                                : backend.source === "microphone" ? qsTr("Waiting for sound from the microphone.")
-                               : qsTr("Waiting for sound from %1.").arg(backend.sourceLabel))
+                               : qsTr("Waiting for sound from %1.").arg(Audio.sourceLabel))
                         : hintTimer.running ? qsTr("Press ? for the shortcuts") : ""
                 }
                 // Silence between songs is not worth a message; lasting silence is.
@@ -464,7 +464,7 @@ ApplicationWindow {
                     id: quietTimer
                     property bool waited: false
                     interval: 4000
-                    running: backend.silent
+                    running: Audio.silent
                     onRunningChanged: if (!running) waited = false
                     onTriggered: waited = true
                 }

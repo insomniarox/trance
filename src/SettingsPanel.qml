@@ -94,7 +94,7 @@ SidePanel {
         repeat: true
         triggeredOnStart: true
         running: panel.visible
-        onTriggered: backend.refreshSources()
+        onTriggered: Audio.refreshSources()
     }
 
     Flickable {
@@ -115,26 +115,26 @@ SidePanel {
                 heading: qsTr("Sound")
                 Setting {
                     label: qsTr("Listen to")
-                    alert: backend.audioError.length > 0
-                    note: backend.audioError.length > 0 ? backend.audioError
+                    alert: Audio.error.length > 0
+                    note: Audio.error.length > 0 ? Audio.error
                         : backend.source === "demo" ? qsTr("A short trance loop played through your speakers, to try the presets with. Next time Trance starts on everything that's playing.")
                         : qsTr("Pick one application to follow only its sound. It keeps playing through your speakers as before.")
                     Picker {
                         // Everything, each application making sound, then
                         // the outputs and inputs there is a choice between.
-                        model: backend.sources
+                        model: Audio.sources
                         textRole: "label"
                         sectionRole: "section"
                         function place() {
-                            for (let i = 0; i < backend.sources.length; ++i)
-                                if (backend.sources[i].id === backend.source)
+                            for (let i = 0; i < Audio.sources.length; ++i)
+                                if (Audio.sources[i].id === backend.source)
                                     return i
                             return 0
                         }
                         currentIndex: place()
                         onModelChanged: currentIndex = place()
-                        onActivated: backend.source = backend.sources[currentIndex].id
-                        onPressedChanged: if (pressed) backend.refreshSources()
+                        onActivated: backend.source = Audio.sources[currentIndex].id
+                        onPressedChanged: if (pressed) Audio.refreshSources()
                     }
                 }
                 Setting {

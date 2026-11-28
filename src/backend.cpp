@@ -1,5 +1,7 @@
 #include "backend.h"
 
+#include "audiocapture.h"
+
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QFontMetrics>
@@ -40,7 +42,8 @@ QString joined(const QJsonValue &value) {
 Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     : QObject(parent), m_library(configPath(configDirectory) + "/presets"),
       m_rotation(m_library, configPath(configDirectory) + "/lists.json"),
-      m_settings(std::make_unique<QSettings>(configPath(configDirectory) + "/settings.ini", QSettings::IniFormat)) {
+      m_settings(std::make_unique<QSettings>(configPath(configDirectory) + "/settings.ini", QSettings::IniFormat)),
+      m_audio(listen) {
     m_sensitivity = qBound(0.2, m_settings->value("sensitivity", 1.0).toDouble(), 4.0);
     m_cycleSeconds = qBound(0, m_settings->value("cycleSeconds", 30).toInt(), 3600);
     m_shuffle = m_settings->value("shuffle", true).toBool();
@@ -80,19 +83,8 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
             m_visitorPool.append(compiled);
     }
     m_sinceDrift.start();
-    m_analyzer.setSensitivity(m_sensitivity);
-
-    if (listen) {
-        m_capture = new AudioCapture(&m_analyzer, this);
-        connect(m_capture, &AudioCapture::errorChanged, this, &Backend::audioChanged);
-        connect(m_capture, &AudioCapture::sourcesChanged, this, &Backend::sourcesChanged);
-        m_capture->start(m_source);
-        // An application or a device is called by its name from the start,
-        // without the settings having been opened first. Everything and the
-        // microphone need no name, so PipeWire isn't asked for one.
-        if (m_source != "system" && m_source != "microphone")
-            m_capture->refreshSources();
-    }
+    m_audio.setSensitivity(m_sensitivity);
+    m_audio.listenTo(m_source);
 
     m_tick.setInterval(50);
     connect(&m_tick, &QTimer::timeout, this, &Backend::tick);
@@ -107,13 +99,7 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     m_starting = false;
 }
 
-Backend::~Backend() {
-    // The capture goes first, by hand. Left to QObject it would outlive the
-    // analyzer it feeds (members go before children), and stopping pw-cat
-    // delivers whatever sound was still in the pipe.
-    delete m_capture;
-    m_capture = nullptr;
-}
+Backend::~Backend() = default;
 
 void Backend::setTheme(Theme *theme) {
     m_theme = theme;
@@ -138,58 +124,17 @@ void Backend::store(const QString &key, const QVariant &value) {
 
 // --------------------------------------------------------------- the music
 
-const AudioFrame &Backend::audioFrame() {
-    if (!m_sinceAnalysis.isValid()) {
-        m_sinceAnalysis.start();
-        return m_analyzer.analyze(1.0 / 60);
-    }
-    // Two frames asked for almost at once share one analysis.
-    const double dt = m_sinceAnalysis.nsecsElapsed() / 1e9;
-    if (dt < 0.003)
-        return m_analyzer.frame();
-    m_sinceAnalysis.restart();
-    return m_analyzer.analyze(dt);
-}
-
-QVariantList Backend::levels() const {
-    const AudioFrame &frame = m_analyzer.frame();
-    return {qBound(0.0, frame.bassAtt / 2.0, 1.0), qBound(0.0, frame.midAtt / 2.0, 1.0),
-            qBound(0.0, frame.trebAtt / 2.0, 1.0), double(frame.beat)};
-}
-
-QVariantList Backend::bands() const {
-    const AudioFrame &frame = m_analyzer.frame();
-    QVariantList bands;
-    for (const float value : frame.bandAtt)
-        bands << double(value);
-    return bands;
-}
-
 double Backend::progress() const {
     return m_cycleSeconds > 0 ? qBound(0.0, m_sinceChange.elapsed() / 1000.0 / m_cycleSeconds, 1.0) : 0.0;
 }
 
 void Backend::tick() {
-    const AudioFrame &frame = m_analyzer.frame();
-    if (frame.beats != m_lastBeats) {
-        m_lastBeats = frame.beats;
-        if (!m_clock.isValid())
-            m_clock.start();
-        m_beatTimes << m_clock.elapsed();
-        while (m_beatTimes.size() > 9)
-            m_beatTimes.removeFirst();
-    }
-    if (frame.silent != m_silent) {
-        m_silent = frame.silent;
-        emit audioChanged();
-    }
-    if (m_metering)
-        emit levelsChanged();
+    const AudioFrame frame = m_audio.latest();
     // The debug overlay names what is being listened to and says whether it
     // is there, so while it is up that is looked into now and then.
-    if (m_debug && m_capture && (!m_sinceSources.isValid() || m_sinceSources.elapsed() > 5000)) {
+    if (m_debug && (!m_sinceSources.isValid() || m_sinceSources.elapsed() > 5000)) {
         m_sinceSources.restart();
-        m_capture->refreshSources();
+        m_audio.refreshSources();
     }
     // Colors drifting on their own, the way G-Force cycles its ColorMaps
     // apart from everything else: the engine fades each new palette in.
@@ -1087,7 +1032,7 @@ void Backend::setSensitivity(double sensitivity) {
     if (qFuzzyCompare(sensitivity, m_sensitivity))
         return;
     m_sensitivity = sensitivity;
-    m_analyzer.setSensitivity(sensitivity);
+    m_audio.setSensitivity(sensitivity);
     store("sensitivity", sensitivity);
     emit settingsChanged();
 }
@@ -1225,34 +1170,8 @@ void Backend::setSource(const QString &source) {
         return;
     m_source = wanted;
     store("source", wanted);
-    if (m_capture) {
-        m_capture->start(wanted);
-        m_capture->refreshSources();
-    }
+    m_audio.listenTo(wanted);
     emit settingsChanged();
-    emit sourcesChanged();
-}
-
-QVariantList Backend::sources() const {
-    QVariantList list = m_capture ? m_capture->sources() : QVariantList();
-    if (list.isEmpty())
-        list = AudioCapture::describe({}, m_source);
-    return list;
-}
-
-void Backend::refreshSources() {
-    if (m_capture)
-        m_capture->refreshSources();
-}
-
-QString Backend::sourceLabel() const {
-    // Until PipeWire has been asked there is no knowing whether a device is
-    // plugged in or an application playing, so nothing is said about it.
-    const QVariantList known = m_capture ? m_capture->sources() : QVariantList();
-    for (const auto &entry : known.isEmpty() ? AudioCapture::describe({}, {}) : known)
-        if (entry.toMap().value("id").toString() == m_source)
-            return entry.toMap().value("label").toString();
-    return m_source.section(':', 1);
 }
 
 void Backend::setTransition(const QString &style) {
@@ -1316,15 +1235,8 @@ void Backend::setDebug(bool debug) {
     emit settingsChanged();
 }
 
-void Backend::setMetering(bool metering) {
-    if (metering == m_metering)
-        return;
-    m_metering = metering;
-    emit meteringChanged();
-}
-
 QVariantMap Backend::stats() const {
-    const AudioFrame &frame = m_analyzer.frame();
+    const AudioFrame frame = m_audio.latest();
     // Why the preset isn't about to change, in the order tick() checks.
     QString waiting;
     if (m_cycleSeconds <= 0)
@@ -1340,19 +1252,6 @@ QVariantMap Backend::stats() const {
     QVariantList bands;
     for (int band = 0; band < AudioFrame::Bands; ++band)
         bands << QVariantMap{{"name", QString(bandInfo(band).name)}, {"level", frame.bandAtt[band]}};
-    // A tempo from the gaps between the last few beats: the middle one, so
-    // a missed or doubled beat doesn't throw it. Nothing until there are
-    // enough of them, or once they have stopped for a while.
-    double tempo = 0;
-    if (m_beatTimes.size() >= 5 && m_clock.elapsed() - m_beatTimes.last() < 3000) {
-        QList<qint64> gaps;
-        for (int i = 1; i < m_beatTimes.size(); ++i)
-            gaps << m_beatTimes[i] - m_beatTimes[i - 1];
-        std::sort(gaps.begin(), gaps.end());
-        const qint64 gap = gaps[gaps.size() / 2];
-        if (gap > 0)
-            tempo = 60000.0 / double(gap);
-    }
     // What the preset is made of, kind by kind, with how each kind's light
     // meets what is under it: "wave ×6 add, bars over".
     QList<std::pair<QString, QString>> kinds;
@@ -1388,21 +1287,21 @@ QVariantMap Backend::stats() const {
             {"bands", bands},
             {"nextIn", qMax(0.0, m_cycleSeconds - m_sinceChange.elapsed() / 1000.0)},
             {"layers", int(m_json.value("layers").toArray().size())},
-            {"sampleRate", m_analyzer.sampleRate()},
+            {"sampleRate", m_audio.sampleRate()},
             {"bass", frame.bassAtt},
             {"mid", frame.midAtt},
             {"treb", frame.trebAtt},
             {"vol", frame.volAtt},
             {"beat", frame.beat},
             {"beats", frame.beats},
-            {"tempo", tempo},
+            {"tempo", m_audio.tempo()},
             {"layerSummary", layerSummary.join(", ")},
             {"parts", m_mashupParts},
             {"errors", errors},
             {"warnings", warnings},
             {"path", path},
             {"sensitivity", m_sensitivity},
-            {"source", sourceLabel()}};
+            {"source", m_audio.sourceLabel()}};
 }
 
 void Backend::setEditing(bool editing) {

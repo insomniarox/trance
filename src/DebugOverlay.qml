@@ -122,7 +122,7 @@ Item {
     }
     readonly property string soundLine: join([
         stats.source, number(stats.sampleRate / 1000, 0) + " kHz",
-        backend.audioError.length > 0 ? backend.audioError : backend.silent ? qsTr("silent") : qsTr("playing")])
+        Audio.error.length > 0 ? Audio.error : Audio.silent ? qsTr("silent") : qsTr("playing")])
     readonly property string tempoLine: join([
         stats.tempo > 0 ? qsTr("%1 BPM").arg(Math.round(stats.tempo)) : qsTr("no steady beat"),
         stats.beats === 1 ? qsTr("1 beat") : qsTr("%1 beats").arg(thousands(stats.beats)),
