@@ -5,11 +5,11 @@
 #include <QIcon>
 #include <QOffscreenSurface>
 #include <QQmlApplicationEngine>
+#include <QQmlEngineExtensionPlugin>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSurfaceFormat>
-#include <QUrl>
 #include <cstdio>
 
 #ifdef Q_OS_WIN
@@ -23,7 +23,13 @@
 #include "theme.h"
 #include "visualizeritem.h"
 
+// The window's QML module, which is in a static library (see CMakeLists.txt).
+Q_IMPORT_QML_PLUGIN(TrancePlugin)
+
 int main(int argc, char *argv[]) {
+    // The presets and the rest of resources.qrc are in a static library,
+    // which the linker leaves out unless something asks for them.
+    Q_INIT_RESOURCE(resources);
     const QString command = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
 
 #ifdef Q_OS_WIN
@@ -90,7 +96,6 @@ int main(int argc, char *argv[]) {
     buildSurface.setFormat(format);
     buildSurface.create();
     VisualizerItem::setBuildSurface(&buildSurface);
-    qmlRegisterType<VisualizerItem>("Trance", 1, 0, "Visualizer");
 
     if (!arguments.isEmpty()) {
         QString error;
@@ -109,7 +114,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("nowPlaying", &nowPlaying);
 
-    engine.load(QUrl("qrc:/Main.qml"));
+    engine.loadFromModule("Trance", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
     return app.exec();

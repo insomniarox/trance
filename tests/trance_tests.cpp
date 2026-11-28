@@ -10,6 +10,7 @@
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
 #include <QQmlApplicationEngine>
+#include <QQmlEngineExtensionPlugin>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlExpression>
@@ -152,10 +153,17 @@ signals:
     void changed();
 };
 
+// The window's QML module, which is in a static library (see CMakeLists.txt).
+Q_IMPORT_QML_PLUGIN(TrancePlugin)
+
 class TranceTests : public QObject {
     Q_OBJECT
 
 private slots:
+    // The presets and the rest of resources.qrc are in a static library,
+    // which the linker leaves out unless something asks for them.
+    void initTestCase() { Q_INIT_RESOURCE(resources); }
+
     // ------------------------------------------------------------ formulas
 
     void formulasFollowTheUsualRules()
@@ -3395,7 +3403,6 @@ private slots:
         buildSurface.setFormat(format);
         buildSurface.create();
         VisualizerItem::setBuildSurface(&buildSurface);
-        qmlRegisterType<VisualizerItem>("Trance", 1, 0, "Visualizer");
 
         QStringList said;
         QQmlApplicationEngine engine;
@@ -3408,14 +3415,14 @@ private slots:
         engine.rootContext()->setContextProperty("backend", &backend);
         engine.rootContext()->setContextProperty("nowPlaying", &playing);
 
-        const QStringList files = QDir(":/").entryList({"*.qml"}, QDir::Files);
+        const QStringList files = QDir(":/qt/qml/Trance").entryList({"*.qml"}, QDir::Files);
         QVERIFY(files.contains("Main.qml") && files.contains("PresetBrowser.qml"));
         for (const QString &file : files) {
-            QQmlComponent component(&engine, QUrl("qrc:/" + file));
+            QQmlComponent component(&engine, QUrl("qrc:/qt/qml/Trance/" + file));
             QVERIFY2(!component.isError(), qPrintable(component.errorString()));
         }
 
-        engine.load(QUrl("qrc:/Main.qml"));
+        engine.loadFromModule("Trance", "Main");
         QCOMPARE(engine.rootObjects().size(), 1);
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(window);

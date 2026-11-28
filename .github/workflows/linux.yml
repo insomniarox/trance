@@ -34,6 +34,15 @@ jobs:
       - name: Build
         run: bin/build
 
+      # What qmllint finds in the window's QML. It reports and doesn't fail
+      # yet: the owner's call is that it fails by the end of stage 2 of the
+      # audit's plan, once the warnings there are now are fixed.
+      - name: qmllint
+        continue-on-error: true
+        run: |
+          cmake --build build --target all_qmllint 2>&1 | tee qmllint.log
+          echo "::notice title=qmllint::$(grep -c '^Warning' qmllint.log) warnings"
+
       # Tests that need OpenGL skip without it, and a run that skipped them
       # would still be green, so a skip for that reason fails it here.
       - name: Test

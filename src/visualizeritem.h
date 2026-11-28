@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QQuickFramebufferObject>
+#include <QtQml/qqmlregistration.h>
 #include <QString>
 #include <QVariantMap>
 
@@ -11,6 +12,7 @@ class QOffscreenSurface;
 // It draws continuously with the engine, into whatever size it is given.
 class VisualizerItem : public QQuickFramebufferObject {
     Q_OBJECT
+    QML_NAMED_ELEMENT(Visualizer)
     // How the drawing is going, twice a second, for the debug overlay.
     Q_PROPERTY(double fps READ fps NOTIFY statsChanged)
     Q_PROPERTY(double frameMs READ frameMs NOTIFY statsChanged)

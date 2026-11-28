@@ -13,6 +13,9 @@ endif()
 if(UNIX)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
 endif()
+# Qt's defaults as of 6.8, the oldest Qt Trance builds with: among them, QML
+# modules under qrc:/qt/qml, where the engine looks for them.
+qt_standard_project_setup(REQUIRES 6.8)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Release unless asked otherwise" FORCE)
@@ -20,7 +23,6 @@ endif()
 
 # build/compile_commands.json, from which editors (clangd) know the flags.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 # C++20 on Windows, for C++/WinRT, which the media controls are asked
 # through: under C++17 it leans on a coroutine header Microsoft is taking
@@ -57,10 +59,11 @@ if(NOT TRANCE_TSAN_ANNOTATIONS)
     add_compile_definitions(TRANCE_NO_TSAN_ANNOTATIONS)
 endif()
 
-# Everything but main(), built once for the program and the tests. An object
-# library rather than a static one, so that the resources, which nothing
-# refers to by name, aren't dropped by the linker.
-add_library(trance_core OBJECT
+# Everything but main(), built once for the program and the tests, and the
+# backing library of the QML module below. Each main() calls
+# Q_INIT_RESOURCE(resources), or the linker would leave the presets out:
+# nothing else refers to them by name.
+add_library(trance_core STATIC
     src/audio.cpp src/audio.h
     src/audiocapture.cpp src/audiocapture.h
     src/backend.cpp src/backend.h
@@ -97,13 +100,59 @@ else()
     target_link_libraries(trance_core PUBLIC Qt6::DBus)
 endif()
 
+# The window, as the QML module Trance, compiled ahead and with its types
+# known to qmllint (cmake --build build --target all_qmllint). Each file is
+# at qrc:/qt/qml/Trance/<name>, whatever folder it is kept in; the presets
+# and the rest of the data stay in resources.qrc, at the paths they had.
+set(TRANCE_QML
+    src/AboutOverlay.qml
+    src/CodeField.qml
+    src/CompactField.qml
+    src/ControlBar.qml
+    src/DebugOverlay.qml
+    src/EditorPanel.qml
+    src/Glyph.qml
+    src/HelpOverlay.qml
+    src/HelpTip.qml
+    src/IconButton.qml
+    src/LayerCard.qml
+    src/LevelMeter.qml
+    src/Logo.qml
+    src/Main.qml
+    src/ParamRow.qml
+    src/Picker.qml
+    src/PopupDialog.qml
+    src/PopupMenu.qml
+    src/PresetBrowser.qml
+    src/SettingsPanel.qml
+    src/SidePanel.qml
+    src/TextButton.qml
+    src/Toggle.qml
+    src/Ui.qml
+    src/ValueSlider.qml)
+foreach(file IN LISTS TRANCE_QML)
+    get_filename_component(name "${file}" NAME)
+    set_source_files_properties("${file}" PROPERTIES QT_RESOURCE_ALIAS "${name}")
+endforeach()
+set_source_files_properties(src/Ui.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# In a static library, the module's types reach the engine through a static
+# plugin, which each main() names with Q_IMPORT_QML_PLUGIN(TrancePlugin).
+qt_add_qml_module(trance_core
+    URI Trance
+    VERSION 1.0
+    OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml/Trance"
+    QML_FILES ${TRANCE_QML})
+
 # A stock Qt's thread joins, made visible to ThreadSanitizer (see the file).
+# In each program itself: from a static library the linker would leave it
+# out, as only Qt's shared library asks for it.
+set(TRANCE_TSAN_SHIM "")
 if("thread" IN_LIST TRANCE_SANITIZE)
-    target_sources(trance_core PRIVATE src/tsan_shim.cpp)
+    set(TRANCE_TSAN_SHIM src/tsan_shim.cpp)
 endif()
 
-add_executable(trance src/main.cpp)
-target_link_libraries(trance PRIVATE trance_core)
+add_executable(trance src/main.cpp ${TRANCE_TSAN_SHIM})
+target_link_libraries(trance PRIVATE trance_core trance_coreplugin)
 target_compile_definitions(trance PRIVATE TRANCE_VERSION="${PROJECT_VERSION}")
 if(WIN32)
     # A console program, so that a shell waits for a command and gets its
@@ -129,8 +178,8 @@ option(BUILD_TESTING "Build the tests" ON)
 if(BUILD_TESTING)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    add_executable(trance_tests tests/trance_tests.cpp)
-    target_link_libraries(trance_tests PRIVATE trance_core Qt6::Test)
+    add_executable(trance_tests tests/trance_tests.cpp ${TRANCE_TSAN_SHIM})
+    target_link_libraries(trance_tests PRIVATE trance_core trance_coreplugin Qt6::Test)
     # Where the README is, so the counts it gives can be checked.
     target_compile_definitions(trance_tests PRIVATE TRANCE_ROOT="${CMAKE_SOURCE_DIR}")
     set_target_properties(trance_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
