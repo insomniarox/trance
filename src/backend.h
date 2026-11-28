@@ -4,12 +4,12 @@
 #include <QImage>
 #include <QJsonObject>
 #include <QObject>
-#include <QSettings>
 #include <QTimer>
 #include <QVariant>
 #include <memory>
 
 #include "audioinput.h"
+#include "settings.h"
 #include "library.h"
 #include "preset.h"
 #include "rotation.h"
@@ -35,28 +35,10 @@ class Backend : public QObject {
     Q_PROPERTY(QVariantMap schema READ schema CONSTANT)
     Q_PROPERTY(QStringList paletteColors READ paletteColors NOTIFY paletteChanged)
 
-    Q_PROPERTY(double sensitivity READ sensitivity WRITE setSensitivity NOTIFY settingsChanged)
-    Q_PROPERTY(int cycleSeconds READ cycleSeconds WRITE setCycleSeconds NOTIFY settingsChanged)
-    Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY settingsChanged)
-    Q_PROPERTY(bool locked READ locked WRITE setLocked NOTIFY settingsChanged)
-    Q_PROPERTY(QString paletteOverride READ paletteOverride WRITE setPaletteOverride NOTIFY settingsChanged)
-    Q_PROPERTY(double quality READ quality WRITE setQuality NOTIFY settingsChanged)
-    Q_PROPERTY(int maxLines READ maxLines WRITE setMaxLines NOTIFY settingsChanged)
-    Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY settingsChanged)
     // Set by the window while glass can't work, whatever the setting says.
     Q_PROPERTY(bool glassHeld MEMBER m_glassHeld)
-    Q_PROPERTY(double glassOpacity READ glassOpacity WRITE setGlassOpacity NOTIFY settingsChanged)
-    Q_PROPERTY(QString titleStyle READ titleStyle WRITE setTitleStyle NOTIFY settingsChanged)
-    Q_PROPERTY(QString source READ source WRITE setSource NOTIFY settingsChanged)
-    Q_PROPERTY(double blendSeconds READ blendSeconds WRITE setBlendSeconds NOTIFY settingsChanged)
-    Q_PROPERTY(QString transition READ transition WRITE setTransition NOTIFY settingsChanged)
-    Q_PROPERTY(bool mashups READ mashups WRITE setMashups NOTIFY settingsChanged)
-    Q_PROPERTY(bool visitors READ visitors WRITE setVisitors NOTIFY settingsChanged)
-    Q_PROPERTY(bool colorDrift READ colorDrift WRITE setColorDrift NOTIFY settingsChanged)
-    Q_PROPERTY(bool showNames READ showNames WRITE setShowNames NOTIFY settingsChanged)
-    Q_PROPERTY(bool debug READ debug WRITE setDebug NOTIFY settingsChanged)
     Q_PROPERTY(QString activePalette READ effectivePalette NOTIFY paletteChanged)
-    Q_PROPERTY(bool editing READ editing WRITE setEditing NOTIFY settingsChanged)
+    Q_PROPERTY(bool editing READ editing WRITE setEditing NOTIFY editingChanged)
 
     // The browser's filters: a family of colors (empty for any) and features
     // a preset must all have. Kept to, the changes move among those that
@@ -118,53 +100,17 @@ public:
     QStringList paletteColors() const;
     QJsonObject json() const { return m_json; }
 
-    double sensitivity() const { return m_sensitivity; }
-    int cycleSeconds() const { return m_cycleSeconds; }
-    bool shuffle() const { return m_shuffle; }
-    bool locked() const { return m_locked; }
-    QString paletteOverride() const { return m_paletteOverride; }
-    double quality() const { return m_quality; }
     // The tallest picture worked out: 1440 lines, or 2160 for a 4K screen.
-    int maxLines() const { return m_maxLines; }
-    bool glass() const { return m_glass; }
     bool glassHeld() const { return m_glassHeld; }
     // How dark the glass is: 0 is clear wherever the picture is black, 1 is
     // solid, which looks the same as no glass at all.
-    double glassOpacity() const { return m_glassOpacity; }
     // Where a new track's name appears: "corner" (over the picture),
     // "picture" (drawn into it, for the flow to carry off), or "off".
-    QString titleStyle() const { return m_titleStyle; }
-    QString source() const { return m_source; }
-    double blendSeconds() const { return m_blendSeconds; }
-    QString transition() const { return m_transition; }
-    bool mashups() const { return m_mashups; }
-    bool visitors() const { return m_visitors; }
-    bool colorDrift() const { return m_colorDrift; }
     // Whether a preset's name is shown when it comes on.
-    bool showNames() const { return m_showNames; }
     // The overlay of what is running: preset, frame rate, sound.
-    bool debug() const { return m_debug; }
     bool editing() const { return m_editing; }
-    void setSensitivity(double sensitivity);
-    void setCycleSeconds(int seconds);
-    void setShuffle(bool shuffle);
-    void setLocked(bool locked);
-    void setPaletteOverride(const QString &name);
-    void setQuality(double quality);
-    void setMaxLines(int lines);
-    void setGlass(bool glass);
-    void setGlassOpacity(double opacity);
-    void setTitleStyle(const QString &style);
-    void setSource(const QString &source);
-    void setBlendSeconds(double seconds);
-    void setTransition(const QString &style);
-    void setMashups(bool on);
-    void setVisitors(bool on);
-    void setColorDrift(bool on);
     // The track now playing, for the title drawn into the picture.
     void setTrack(const QString &title, const QString &artist);
-    void setShowNames(bool show);
-    void setDebug(bool debug);
     void setEditing(bool editing);
 
     // Changing preset.
@@ -194,7 +140,6 @@ public:
     Q_INVOKABLE bool renameList(const QString &from, const QString &to);
     Q_INVOKABLE bool deleteList(const QString &name);
     Q_INVOKABLE void clearFilter();
-    Q_INVOKABLE QString cycleTitleStyle();
     // What is going on right now, for the debug overlay: when the preset
     // changes next and why not, the levels as formulas see them, and so on.
     Q_INVOKABLE QVariantMap stats() const;
@@ -229,7 +174,6 @@ public:
     // By name rather than whichever is showing, which may have changed
     // since the question was asked.
     Q_INVOKABLE bool deletePreset(const QString &name);
-    Q_INVOKABLE QString cyclePalette();
 
     // For the About screen: puts text on the clipboard, and opens the
     // folder of your presets ("presets") or of the settings ("settings") in
@@ -248,12 +192,12 @@ public:
         // The secret preset keeps its own colors: its look is the point.
         if (m_editing || m_secret)
             return QString();
-        return m_colorDrift && !m_driftPalette.isNull() ? m_driftPalette : m_paletteOverride;
+        return m_settings.colorDrift() && !m_driftPalette.isNull() ? m_driftPalette : m_settings.paletteOverride();
     }
-    int transitionIndex() const { return qMax(0, int(presets::transitionStyles().indexOf(m_transition))); }
+    int transitionIndex() const { return qMax(0, int(presets::transitionStyles().indexOf(m_settings.transition()))); }
     const QList<CompiledPreset> &visitorPool() const { return m_visitorPool; }
-    double visitorRate() const { return m_visitors ? 1.0 : 0.0; }
-    QImage titleImage() const { return m_titleStyle == "picture" ? m_titleImage : QImage(); }
+    double visitorRate() const { return m_settings.visitors() ? 1.0 : 0.0; }
+    QImage titleImage() const { return m_settings.titleStyle() == "picture" ? m_titleImage : QImage(); }
     int titleRevision() const { return m_titleRevision; }
     double progress() const;
     ThemeColors themeColors() const;
@@ -263,6 +207,8 @@ public:
     // What Trance hears (QML's Audio). It goes with the backend, which
     // outlives the window and so the thread that draws.
     AudioInput &audio() { return m_audio; }
+    // What the user has set (QML's Settings), which goes with the backend too.
+    Settings &settings() { return m_settings; }
     Library &library() { return m_library; }
 
 signals:
@@ -275,7 +221,7 @@ signals:
     // One signal for every setting. They change only when the user changes
     // one, so the bindings that are worked out again for nothing cost nothing
     // that shows; a signal each would be twenty more of these.
-    void settingsChanged();
+    void editingChanged();
     // A short message for the window to show and let fade.
     void notice(const QString &message);
 
@@ -287,7 +233,7 @@ private:
                bool secret = false);
     void advance(bool automatic);
     bool mashup(double blend);
-    double quickBlend() const { return qMin(m_blendSeconds, 1.2); }
+    double quickBlend() const { return qMin(m_settings.blendSeconds(), 1.2); }
     void recompile(double blend);
     void pushUndo(const QString &key);
     void changed(bool structure);
@@ -300,7 +246,8 @@ private:
 
     Library m_library;
     Rotation m_rotation;
-    std::unique_ptr<QSettings> m_settings;
+    // What the user has set (QML's Settings), and the file it is kept in.
+    Settings m_settings;
     bool m_starting = true;
     Theme *m_theme = nullptr;
     int m_themeRevision = 0;
@@ -318,20 +265,7 @@ private:
     QList<Problem> m_problems;
     QString m_engineError;
 
-    double m_sensitivity = 1.0;
-    int m_cycleSeconds = 30;
-    bool m_shuffle = true;
-    bool m_locked = false;
-    QString m_paletteOverride;
-    double m_quality = 1.0;
-    int m_maxLines = 1440;
-    bool m_glass = false, m_glassHeld = false;
-    double m_glassOpacity = 0;
-    QString m_titleStyle = "corner";
-    QString m_source = "system";
-    double m_blendSeconds = 4.0;
-    QString m_transition = "mixed";
-    bool m_mashups = false, m_visitors = true, m_colorDrift = false;
+    bool m_glassHeld = false;
     // Where the mash-up showing took each part from: motion, layers, look
     // and background. Empty for anything else.
     QStringList m_mashupParts;
@@ -344,7 +278,6 @@ private:
     QList<CompiledPreset> m_visitorPool;
     QImage m_titleImage;
     int m_titleRevision = 0;
-    bool m_showNames = false, m_debug = false;
     bool m_editing = false;
 
     AudioInput m_audio;

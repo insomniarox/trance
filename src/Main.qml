@@ -14,7 +14,7 @@ ApplicationWindow {
     minimumHeight: 420
     visible: true
     title: Backend.currentName.length > 0 ? Backend.currentName + " — Trance" : "Trance"
-    color: Backend.glass && !glassHeld ? "transparent" : "black"
+    color: Settings.glass && !glassHeld ? "transparent" : "black"
 
     Material.theme: Material.Dark
     Material.accent: Theme.accent
@@ -41,11 +41,11 @@ ApplicationWindow {
     readonly property bool glassHeld: fullScreen && Qt.platform.os === "windows"
     readonly property string glassHeldText: qsTr("Glass is unavailable in full screen")
     Binding { target: Backend; property: "glassHeld"; value: win.glassHeld }
-    onGlassHeldChanged: if (glassHeld && Backend.glass) toast(glassHeldText)
+    onGlassHeldChanged: if (glassHeld && Settings.glass) toast(glassHeldText)
 
     onEditorVisibleChanged: Backend.editing = editorVisible
     // The levels are only worth announcing while something shows them.
-    Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || Backend.debug || startLogo.active }
+    Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || Settings.debug || startLogo.active }
 
     function toggleSide(name) { sidePanel = sidePanel === name ? "" : name }
     // The list opens and closes without taking the keyboard, so the
@@ -146,8 +146,8 @@ ApplicationWindow {
     Shortcut {
         sequence: "L"; enabled: !win.typing
         onActivated: {
-            Backend.locked = !Backend.locked
-            win.toast(Backend.locked ? qsTr("Holding this preset") : qsTr("Changing presets again"))
+            Settings.locked = !Settings.locked
+            win.toast(Settings.locked ? qsTr("Holding this preset") : qsTr("Changing presets again"))
         }
     }
     Shortcut {
@@ -168,7 +168,7 @@ ApplicationWindow {
     Shortcut { sequence: "E"; enabled: !win.typing; onActivated: win.toggleSide("editor") }
     Shortcut { sequence: "S"; enabled: !win.typing; onActivated: win.toggleSide("settings") }
     Shortcut { sequence: "Ctrl+,"; onActivated: win.toggleSide("settings") }
-    Shortcut { sequence: "D"; enabled: !win.typing; onActivated: Backend.debug = !Backend.debug }
+    Shortcut { sequence: "D"; enabled: !win.typing; onActivated: Settings.debug = !Settings.debug }
     Shortcut { sequence: "Ctrl+Tab"; enabled: win.editorVisible; onActivated: win.editorTab = (win.editorTab + 1) % (editor.item as EditorPanel).tabNames.length }
     Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.editorVisible; onActivated: win.editorTab = (win.editorTab + (editor.item as EditorPanel).tabNames.length - 1) % (editor.item as EditorPanel).tabNames.length }
     Shortcut {
@@ -178,7 +178,7 @@ ApplicationWindow {
     Shortcut {
         sequence: "T"; enabled: !win.typing
         onActivated: {
-            const name = Backend.cyclePalette()
+            const name = Settings.cyclePalette()
             win.toast(name.length === 0 ? qsTr("Colors: each preset's own")
                       : Backend.editing ? qsTr("Colors: %1, once the editor is closed").arg(name)
                       : qsTr("Colors: %1").arg(name))
@@ -191,14 +191,14 @@ ApplicationWindow {
                 win.toast(win.glassHeldText)
                 return
             }
-            Backend.glass = !Backend.glass
-            win.toast(Backend.glass ? qsTr("Glass on") : qsTr("Glass off"))
+            Settings.glass = !Settings.glass
+            win.toast(Settings.glass ? qsTr("Glass on") : qsTr("Glass off"))
         }
     }
     Shortcut {
         sequence: "N"; enabled: !win.typing
         onActivated: {
-            const style = Backend.cycleTitleStyle()
+            const style = Settings.cycleTitleStyle()
             win.toast(style === "corner" ? qsTr("Track titles in the corner")
                     : style === "picture" ? qsTr("Track titles in the picture") : qsTr("Track titles off"))
         }
@@ -206,22 +206,22 @@ ApplicationWindow {
     Shortcut {
         sequence: "M"; enabled: !win.typing
         onActivated: {
-            Backend.source = Backend.source === "microphone" ? "system" : "microphone"
-            win.toast(Backend.source === "system" ? qsTr("Listening to what's playing") : qsTr("Listening to the microphone"))
+            Settings.source = Settings.source === "microphone" ? "system" : "microphone"
+            win.toast(Settings.source === "system" ? qsTr("Listening to what's playing") : qsTr("Listening to the microphone"))
         }
     }
     Shortcut {
         sequences: ["+", "="]; enabled: !win.typing
         onActivated: {
-            Backend.sensitivity = Backend.sensitivity * 1.15
-            win.toast(qsTr("Sensitivity %1%").arg(Math.round(Backend.sensitivity * 100)))
+            Settings.sensitivity = Settings.sensitivity * 1.15
+            win.toast(qsTr("Sensitivity %1%").arg(Math.round(Settings.sensitivity * 100)))
         }
     }
     Shortcut {
         sequence: "-"; enabled: !win.typing
         onActivated: {
-            Backend.sensitivity = Backend.sensitivity / 1.15
-            win.toast(qsTr("Sensitivity %1%").arg(Math.round(Backend.sensitivity * 100)))
+            Settings.sensitivity = Settings.sensitivity / 1.15
+            win.toast(qsTr("Sensitivity %1%").arg(Math.round(Settings.sensitivity * 100)))
         }
     }
     Shortcut { sequences: [StandardKey.Save]; onActivated: win.save() }
@@ -252,7 +252,7 @@ ApplicationWindow {
         target: Backend
         // Off unless asked for: the picture changing says enough.
         function onCurrentChanged() {
-            if (Backend.showNames)
+            if (Settings.showNames)
                 win.toast(Backend.currentName)
         }
         function onNotice(message) { win.toast(message) }
@@ -260,7 +260,7 @@ ApplicationWindow {
     Connections {
         target: NowPlaying
         function onChanged() {
-            if (Backend.titleStyle === "corner")
+            if (Settings.titleStyle === "corner")
                 titleBox.show()
         }
     }
@@ -374,7 +374,7 @@ ApplicationWindow {
             DebugOverlay {
                 id: debug
                 anchors { left: parent.left; top: parent.top; margins: 14 }
-                visible: Backend.debug
+                visible: Settings.debug
                 view: picture
             }
 
@@ -455,8 +455,8 @@ ApplicationWindow {
                     font.pixelSize: Ui.body
                     text: Audio.error.length > 0 ? Audio.error
                         : quietTimer.waited && Audio.silent
-                            ? (Backend.source === "system" ? qsTr("Waiting for music. Play something and the picture follows.")
-                               : Backend.source === "microphone" ? qsTr("Waiting for sound from the microphone.")
+                            ? (Settings.source === "system" ? qsTr("Waiting for music. Play something and the picture follows.")
+                               : Settings.source === "microphone" ? qsTr("Waiting for sound from the microphone.")
                                : qsTr("Waiting for sound from %1.").arg(Audio.sourceLabel))
                         : hintTimer.running ? qsTr("Press ? for the shortcuts") : ""
                 }

@@ -60,7 +60,7 @@ QString Server::answer(const QString &word, const QString &argument) {
     else if (word == "Random")
         m_backend->random();
     else if (word == "ToggleLock")
-        m_backend->setLocked(!m_backend->locked());
+        m_backend->settings().setLocked(!m_backend->settings().locked());
     else if (word == "Select")
         return yes(m_backend->select(argument));
     else if (word == "Mashup")
@@ -72,7 +72,7 @@ QString Server::answer(const QString &word, const QString &argument) {
         // or an application's name.
         if (argument.trimmed().isEmpty())
             return "no";
-        m_backend->setSource(AudioCapture::isSource(argument) ? argument : "app:" + argument);
+        m_backend->settings().setSource(AudioCapture::isSource(argument) ? argument : "app:" + argument);
     } else
         return "no";
     return "ok";

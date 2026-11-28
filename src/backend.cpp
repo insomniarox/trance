@@ -42,56 +42,42 @@ QString joined(const QJsonValue &value) {
 Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     : QObject(parent), m_library(configPath(configDirectory) + "/presets"),
       m_rotation(m_library, configPath(configDirectory) + "/lists.json"),
-      m_settings(std::make_unique<QSettings>(configPath(configDirectory) + "/settings.ini", QSettings::IniFormat)),
+      m_settings(configPath(configDirectory) + "/settings.ini"),
       m_audio(listen) {
-    m_sensitivity = qBound(0.2, m_settings->value("sensitivity", 1.0).toDouble(), 4.0);
-    m_cycleSeconds = qBound(0, m_settings->value("cycleSeconds", 30).toInt(), 3600);
-    m_shuffle = m_settings->value("shuffle", true).toBool();
-    m_locked = m_settings->value("locked", false).toBool();
-    m_paletteOverride = m_settings->value("paletteOverride").toString();
-    if (!presets::paletteNames().contains(m_paletteOverride))
-        m_paletteOverride.clear();
-    m_quality = qBound(0.25, m_settings->value("quality", 1.0).toDouble(), 1.0);
-    m_maxLines = m_settings->value("maxLines", 1440).toInt() >= 2160 ? 2160 : 1440;
-    m_glass = m_settings->value("glass", false).toBool();
-    m_glassOpacity = qBound(0.0, m_settings->value("glassOpacity", 0.0).toDouble(), 1.0);
-    // Older settings only said whether titles were shown at all.
-    m_titleStyle = m_settings->value("titleStyle", m_settings->value("showTitles", true).toBool() ? "corner" : "off")
-                       .toString();
-    if (!QStringList{"corner", "picture", "off"}.contains(m_titleStyle))
-        m_titleStyle = "corner";
-    m_source = m_settings->value("source", "system").toString();
-    // The demo track is for a try: Trance doesn't start out playing music.
-    if (!AudioCapture::isSource(m_source) || m_source == "demo")
-        m_source = "system";
-    m_blendSeconds = qBound(0.0, m_settings->value("blendSeconds", 4.0).toDouble(), 20.0);
-    m_transition = m_settings->value("transition", "mixed").toString();
-    if (!presets::transitionStyles().contains(m_transition))
-        m_transition = "mixed";
-    m_mashups = m_settings->value("mashups", false).toBool();
-    m_visitors = m_settings->value("visitors", true).toBool();
-    m_colorDrift = m_settings->value("colorDrift", false).toBool();
-    m_rotation.setColor(m_settings->value("filterColor").toString());
-    m_rotation.setFeatures(m_settings->value("filterFeatures").toStringList());
-    m_rotation.setList(m_settings->value("filterList").toString());
-    m_rotation.setKeep(m_settings->value("keepToFilter", false).toBool());
-    m_showNames = m_settings->value("showNames", false).toBool();
-    m_debug = m_settings->value("debug", false).toBool();
+    m_rotation.setColor(m_settings.file().value("filterColor").toString());
+    m_rotation.setFeatures(m_settings.file().value("filterFeatures").toStringList());
+    m_rotation.setList(m_settings.file().value("filterList").toString());
+    m_rotation.setKeep(m_settings.file().value("keepToFilter", false).toBool());
     for (const QJsonObject &visitor : Library::visitors()) {
         CompiledPreset compiled = presets::compile(visitor);
         if (compiled.ok())
             m_visitorPool.append(compiled);
     }
     m_sinceDrift.start();
-    m_audio.setSensitivity(m_sensitivity);
-    m_audio.listenTo(m_source);
+    m_audio.setSensitivity(m_settings.sensitivity());
+    m_audio.listenTo(m_settings.source());
+    // What a setting's change sets off here. The values loaded at the start
+    // were handed on just above, as these only follow changes.
+    connect(&m_settings, &Settings::sensitivityChanged, this,
+            [this] { m_audio.setSensitivity(m_settings.sensitivity()); });
+    connect(&m_settings, &Settings::sourceChanged, this, [this] { m_audio.listenTo(m_settings.source()); });
+    // A new pace, or let go of, the time to the next change starts over.
+    connect(&m_settings, &Settings::cycleSecondsChanged, this, [this] { m_sinceChange.restart(); });
+    connect(&m_settings, &Settings::lockedChanged, this, [this] { m_sinceChange.restart(); });
+    connect(&m_settings, &Settings::paletteOverrideChanged, this, &Backend::paletteChanged);
+    connect(&m_settings, &Settings::colorDriftChanged, this, [this] {
+        m_driftPalette = QString();
+        m_sinceDrift.restart();
+        m_driftAfter = 12;
+        emit paletteChanged();
+    });
 
     m_tick.setInterval(50);
     connect(&m_tick, &QTimer::timeout, this, &Backend::tick);
     m_tick.start();
     m_sinceChange.start();
 
-    int index = m_library.indexOf(m_settings->value("lastPreset").toString());
+    int index = m_library.indexOf(m_settings.file().value("lastPreset").toString());
     if (index < 0)
         index = qMax(0, m_library.indexOf("Neon Tunnel"));
     if (!m_library.presets().isEmpty())
@@ -120,26 +106,26 @@ ThemeColors Backend::themeColors() const { return m_theme ? m_theme->colors() : 
 void Backend::store(const QString &key, const QVariant &value) {
     // Showing the remembered preset at startup is not a change worth writing.
     if (!m_starting)
-        m_settings->setValue(key, value);
+        m_settings.file().setValue(key, value);
 }
 
 // --------------------------------------------------------------- the music
 
 double Backend::progress() const {
-    return m_cycleSeconds > 0 ? qBound(0.0, m_sinceChange.elapsed() / 1000.0 / m_cycleSeconds, 1.0) : 0.0;
+    return m_settings.cycleSeconds() > 0 ? qBound(0.0, m_sinceChange.elapsed() / 1000.0 / m_settings.cycleSeconds(), 1.0) : 0.0;
 }
 
 void Backend::tick() {
     const AudioFrame frame = m_audio.latest();
     // The debug overlay names what is being listened to and says whether it
     // is there, so while it is up that is looked into now and then.
-    if (m_debug && (!m_sinceSources.isValid() || m_sinceSources.elapsed() > 5000)) {
+    if (m_settings.debug() && (!m_sinceSources.isValid() || m_sinceSources.elapsed() > 5000)) {
         m_sinceSources.restart();
         m_audio.refreshSources();
     }
     // Colors drifting on their own, the way G-Force cycles its ColorMaps
     // apart from everything else: the engine fades each new palette in.
-    if (m_colorDrift && m_sinceDrift.elapsed() / 1000.0 > m_driftAfter) {
+    if (m_settings.colorDrift() && m_sinceDrift.elapsed() / 1000.0 > m_driftAfter) {
         m_sinceDrift.restart();
         m_driftAfter = 22 + QRandomGenerator::global()->bounded(20.0);
         // Kept to a family of colors, the drift stays in it too.
@@ -150,10 +136,10 @@ void Backend::tick() {
     // Moving on: when the time is up, wait for the next beat (a few seconds
     // at most) so the change lands with the music. Never while a preset is
     // being edited or has unsaved work.
-    if (m_cycleSeconds <= 0 || m_locked || m_editing || dirty())
+    if (m_settings.cycleSeconds() <= 0 || m_settings.locked() || m_editing || dirty())
         return;
     const double elapsed = m_sinceChange.elapsed() / 1000.0;
-    if (elapsed >= m_cycleSeconds && (frame.beat > 0.75f || frame.silent || elapsed >= m_cycleSeconds + 4) &&
+    if (elapsed >= m_settings.cycleSeconds() && (frame.beat > 0.75f || frame.silent || elapsed >= m_settings.cycleSeconds() + 4) &&
         m_rotation.pool().size() >= 2)
         advance(true);
 }
@@ -257,7 +243,7 @@ QVariantMap Backend::about() const {
             {"palettes", int(presets::paletteNames().size()) - 2},
             {"visitors", int(m_visitorPool.size())},
             {"presetsFolder", QDir::toNativeSeparators(m_library.userDirectory())},
-            {"settingsFile", QDir::toNativeSeparators(m_settings->fileName())}};
+            {"settingsFile", QDir::toNativeSeparators(m_settings.file().fileName())}};
 }
 
 void Backend::copyText(const QString &text) {
@@ -267,7 +253,7 @@ void Backend::copyText(const QString &text) {
 
 bool Backend::openFolder(const QString &which) {
     const QString folder = which == "presets"    ? m_library.userDirectory()
-                           : which == "settings" ? QFileInfo(m_settings->fileName()).absolutePath()
+                           : which == "settings" ? QFileInfo(m_settings.file().fileName()).absolutePath()
                                                  : QString();
     if (folder.isEmpty() || !QDir().mkpath(folder))
         return false;
@@ -480,12 +466,12 @@ void Backend::showSecret() {
 }
 
 void Backend::advance(bool automatic) {
-    const double blend = automatic ? m_blendSeconds : quickBlend();
+    const double blend = automatic ? m_settings.blendSeconds() : quickBlend();
     if (m_library.presets().isEmpty())
         return;
-    if (m_mashups && QRandomGenerator::global()->bounded(100) < 40 && mashup(blend))
+    if (m_settings.mashups() && QRandomGenerator::global()->bounded(100) < 40 && mashup(blend))
         return;
-    load(m_shuffle ? m_rotation.random(m_currentName) : m_rotation.step(m_currentName, 1), blend);
+    load(m_settings.shuffle() ? m_rotation.random(m_currentName) : m_rotation.step(m_currentName, 1), blend);
 }
 
 bool Backend::mashup() { return mashup(quickBlend()); }
@@ -990,7 +976,7 @@ bool Backend::newPreset(const QString &name) {
         emit notice(tr("There is already a preset called %1").arg(wanted));
         return false;
     }
-    adopt(presets::blank(wanted), wanted, false, m_blendSeconds);
+    adopt(presets::blank(wanted), wanted, false, m_settings.blendSeconds());
     return true;
 }
 
@@ -1020,7 +1006,7 @@ bool Backend::deletePreset(const QString &name) {
     // Showing, it makes way for that built-in, or otherwise whatever now
     // sits in its place in the list.
     if (showing)
-        load(builtin >= 0 ? builtin : qMin(index, int(m_library.presets().size()) - 1), m_blendSeconds);
+        load(builtin >= 0 ? builtin : qMin(index, int(m_library.presets().size()) - 1), m_settings.blendSeconds());
     else
         emit currentChanged();
     return true;
@@ -1028,109 +1014,17 @@ bool Backend::deletePreset(const QString &name) {
 
 // ---------------------------------------------------------------- settings
 
-void Backend::setSensitivity(double sensitivity) {
-    sensitivity = qBound(0.2, sensitivity, 4.0);
-    if (qFuzzyCompare(sensitivity, m_sensitivity))
-        return;
-    m_sensitivity = sensitivity;
-    m_audio.setSensitivity(sensitivity);
-    store("sensitivity", sensitivity);
-    emit settingsChanged();
-}
 
-void Backend::setCycleSeconds(int seconds) {
-    seconds = qBound(0, seconds, 3600);
-    if (seconds == m_cycleSeconds)
-        return;
-    m_cycleSeconds = seconds;
-    m_sinceChange.restart();
-    store("cycleSeconds", seconds);
-    emit settingsChanged();
-}
 
-void Backend::setShuffle(bool shuffle) {
-    if (shuffle == m_shuffle)
-        return;
-    m_shuffle = shuffle;
-    store("shuffle", shuffle);
-    emit settingsChanged();
-}
 
-void Backend::setLocked(bool locked) {
-    if (locked == m_locked)
-        return;
-    m_locked = locked;
-    m_sinceChange.restart();
-    store("locked", locked);
-    emit settingsChanged();
-}
 
-void Backend::setPaletteOverride(const QString &name) {
-    const QString wanted = presets::paletteNames().contains(name) ? name : QString();
-    if (wanted == m_paletteOverride)
-        return;
-    m_paletteOverride = wanted;
-    store("paletteOverride", wanted);
-    emit settingsChanged();
-    emit paletteChanged();
-}
 
-// Steps through "each preset's own colors", then every named palette.
-QString Backend::cyclePalette() {
-    const QStringList names = presets::paletteNames();
-    const int index = names.indexOf(m_paletteOverride);
-    setPaletteOverride(index + 1 < names.size() ? names[index + 1] : QString());
-    return m_paletteOverride;
-}
 
-void Backend::setQuality(double quality) {
-    quality = qBound(0.25, quality, 1.0);
-    if (qFuzzyCompare(quality, m_quality))
-        return;
-    m_quality = quality;
-    store("quality", quality);
-    emit settingsChanged();
-}
 
-void Backend::setMaxLines(int lines) {
-    lines = lines >= 2160 ? 2160 : 1440;
-    if (lines == m_maxLines)
-        return;
-    m_maxLines = lines;
-    store("maxLines", lines);
-    emit settingsChanged();
-}
 
-void Backend::setGlass(bool glass) {
-    if (glass == m_glass)
-        return;
-    m_glass = glass;
-    store("glass", glass);
-    emit settingsChanged();
-}
 
-void Backend::setGlassOpacity(double opacity) {
-    opacity = qBound(0.0, opacity, 1.0);
-    if (qFuzzyCompare(opacity + 1, m_glassOpacity + 1))
-        return;
-    m_glassOpacity = opacity;
-    store("glassOpacity", opacity);
-    emit settingsChanged();
-}
 
-void Backend::setTitleStyle(const QString &style) {
-    if (style == m_titleStyle || !QStringList{"corner", "picture", "off"}.contains(style))
-        return;
-    m_titleStyle = style;
-    store("titleStyle", style);
-    emit settingsChanged();
-}
 
-QString Backend::cycleTitleStyle() {
-    static const QStringList order{"corner", "picture", "off"};
-    setTitleStyle(order.at((order.indexOf(m_titleStyle) + 1) % order.size()));
-    return m_titleStyle;
-}
 
 // The title as a picture: white letters on nothing, for the engine to tint
 // and draw. Made here because fonts belong to the window's thread.
@@ -1165,84 +1059,21 @@ void Backend::setTrack(const QString &title, const QString &artist) {
     ++m_titleRevision;
 }
 
-void Backend::setSource(const QString &source) {
-    const QString wanted = AudioCapture::isSource(source) ? source : QString("system");
-    if (wanted == m_source)
-        return;
-    m_source = wanted;
-    store("source", wanted);
-    m_audio.listenTo(wanted);
-    emit settingsChanged();
-}
 
-void Backend::setTransition(const QString &style) {
-    if (style == m_transition || !presets::transitionStyles().contains(style))
-        return;
-    m_transition = style;
-    store("transition", style);
-    emit settingsChanged();
-}
 
-void Backend::setMashups(bool on) {
-    if (on == m_mashups)
-        return;
-    m_mashups = on;
-    store("mashups", on);
-    emit settingsChanged();
-}
 
-void Backend::setVisitors(bool on) {
-    if (on == m_visitors)
-        return;
-    m_visitors = on;
-    store("visitors", on);
-    emit settingsChanged();
-}
 
-void Backend::setColorDrift(bool on) {
-    if (on == m_colorDrift)
-        return;
-    m_colorDrift = on;
-    m_driftPalette = QString();
-    m_sinceDrift.restart();
-    m_driftAfter = 12;
-    store("colorDrift", on);
-    emit settingsChanged();
-    emit paletteChanged();
-}
 
-void Backend::setBlendSeconds(double seconds) {
-    seconds = qBound(0.0, seconds, 20.0);
-    if (qFuzzyCompare(seconds + 1, m_blendSeconds + 1))
-        return;
-    m_blendSeconds = seconds;
-    store("blendSeconds", seconds);
-    emit settingsChanged();
-}
 
-void Backend::setShowNames(bool show) {
-    if (show == m_showNames)
-        return;
-    m_showNames = show;
-    store("showNames", show);
-    emit settingsChanged();
-}
 
-void Backend::setDebug(bool debug) {
-    if (debug == m_debug)
-        return;
-    m_debug = debug;
-    store("debug", debug);
-    emit settingsChanged();
-}
 
 QVariantMap Backend::stats() const {
     const AudioFrame frame = m_audio.latest();
     // Why the preset isn't about to change, in the order tick() checks.
     QString waiting;
-    if (m_cycleSeconds <= 0)
+    if (m_settings.cycleSeconds() <= 0)
         waiting = "never";
-    else if (m_locked)
+    else if (m_settings.locked())
         waiting = "held";
     else if (m_editing)
         waiting = "editing";
@@ -1286,7 +1117,7 @@ QVariantMap Backend::stats() const {
     const QString path = index >= 0 && !m_library.presets()[index].builtin ? m_library.presets()[index].path : QString();
     return {{"waiting", waiting},
             {"bands", bands},
-            {"nextIn", qMax(0.0, m_cycleSeconds - m_sinceChange.elapsed() / 1000.0)},
+            {"nextIn", qMax(0.0, m_settings.cycleSeconds() - m_sinceChange.elapsed() / 1000.0)},
             {"layers", int(m_json.value("layers").toArray().size())},
             {"sampleRate", m_audio.sampleRate()},
             {"bass", frame.bassAtt},
@@ -1301,7 +1132,7 @@ QVariantMap Backend::stats() const {
             {"errors", errors},
             {"warnings", warnings},
             {"path", path},
-            {"sensitivity", m_sensitivity},
+            {"sensitivity", m_settings.sensitivity()},
             {"source", m_audio.sourceLabel()}};
 }
 
@@ -1310,6 +1141,6 @@ void Backend::setEditing(bool editing) {
         return;
     m_editing = editing;
     m_sinceChange.restart();
-    emit settingsChanged();
+    emit editingChanged();
     emit paletteChanged();
 }

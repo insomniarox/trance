@@ -67,9 +67,9 @@ Item {
         if (waiting === "alone") return qsTr("nothing to change to")
         const left = Math.ceil(stats.nextIn)
         return join([left > 0 ? qsTr("in %1 s").arg(left) : qsTr("on the next beat"),
-                     Backend.shuffle ? qsTr("shuffle") : qsTr("in order"),
+                     Settings.shuffle ? qsTr("shuffle") : qsTr("in order"),
                      Backend.keepToFilter && Backend.filtering && Backend.matchCount > 0 ? qsTr("among %1 filtered").arg(Backend.matchCount) : "",
-                     qsTr("%1 s blend, %2").arg(number(Backend.blendSeconds, 1)).arg(Backend.transition)])
+                     qsTr("%1 s blend, %2").arg(number(Settings.blendSeconds, 1)).arg(Settings.transition)])
     }
     readonly property string changeLine: join([
         view && view.blending ? qsTr("%1 %2 %").arg(details.changePattern || "").arg(Math.round(100 * (details.changeProgress || 0))) : "",
@@ -89,8 +89,8 @@ Item {
         const drawn = view.pictureWidth + "×" + view.pictureHeight
         const shown = view.pixelWidth + "×" + view.pixelHeight
         return join([drawn === shown ? drawn : qsTr("%1 drawn, %2 shown").arg(drawn).arg(shown),
-                     qsTr("quality %1 %").arg(Math.round(100 * Backend.quality)),
-                     Backend.glass ? qsTr("glass %1 %").arg(Math.round(100 * Backend.glassOpacity)) : ""])
+                     qsTr("quality %1 %").arg(Math.round(100 * Settings.quality)),
+                     Settings.glass ? qsTr("glass %1 %").arg(Math.round(100 * Settings.glassOpacity)) : ""])
     }
     readonly property string graphicsLine: view
         ? join([view.graphics, details.glVersion,
@@ -118,7 +118,7 @@ Item {
     }
     readonly property string visitorLine: {
         const names = details.visitorNames || []
-        return names.length > 0 ? names.join(", ") : Backend.visitors ? qsTr("none right now") : qsTr("off")
+        return names.length > 0 ? names.join(", ") : Settings.visitors ? qsTr("none right now") : qsTr("off")
     }
     readonly property string soundLine: join([
         stats.source, number(stats.sampleRate / 1000, 0) + " kHz",
@@ -130,7 +130,7 @@ Item {
     readonly property string trackLine: join([NowPlaying.title, NowPlaying.artist])
     readonly property string colorLine: join([
         Backend.activePalette.length === 0 ? qsTr("each preset's own") : Backend.activePalette,
-        Backend.colorDrift ? qsTr("drifting") : ""])
+        Settings.colorDrift ? qsTr("drifting") : ""])
 
     component Name: Text {
         font.pixelSize: overlay.nameSize

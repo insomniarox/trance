@@ -118,7 +118,7 @@ SidePanel {
                     label: qsTr("Listen to")
                     alert: Audio.error.length > 0
                     note: Audio.error.length > 0 ? Audio.error
-                        : Backend.source === "demo" ? qsTr("A short trance loop played through your speakers, to try the presets with. Next time Trance starts on everything that's playing.")
+                        : Settings.source === "demo" ? qsTr("A short trance loop played through your speakers, to try the presets with. Next time Trance starts on everything that's playing.")
                         : qsTr("Pick one application to follow only its sound. It keeps playing through your speakers as before.")
                     Picker {
                         // Everything, each application making sound, then
@@ -128,13 +128,13 @@ SidePanel {
                         sectionRole: "section"
                         function place() {
                             for (let i = 0; i < Audio.sources.length; ++i)
-                                if (Audio.sources[i].id === Backend.source)
+                                if (Audio.sources[i].id === Settings.source)
                                     return i
                             return 0
                         }
                         currentIndex: place()
                         onModelChanged: currentIndex = place()
-                        onActivated: Backend.source = Audio.sources[currentIndex].id
+                        onActivated: Settings.source = Audio.sources[currentIndex].id
                         onPressedChanged: if (pressed) Audio.refreshSources()
                     }
                 }
@@ -145,10 +145,10 @@ SidePanel {
                     ValueSlider {
                         Layout.preferredWidth: 115
                         from: 0.2; to: 4
-                        value: Backend.sensitivity
-                        onMoved: Backend.sensitivity = value
+                        value: Settings.sensitivity
+                        onMoved: Settings.sensitivity = value
                     }
-                    Amount { text: Math.round(Backend.sensitivity * 100) + "%" }
+                    Amount { text: Math.round(Settings.sensitivity * 100) + "%" }
                 }
             }
 
@@ -164,21 +164,21 @@ SidePanel {
                         currentIndex: {
                             let best = 0
                             for (let i = 0; i < steps.length; ++i)
-                                if (Math.abs(steps[i] - Backend.cycleSeconds) < Math.abs(steps[best] - Backend.cycleSeconds))
+                                if (Math.abs(steps[i] - Settings.cycleSeconds) < Math.abs(steps[best] - Settings.cycleSeconds))
                                     best = i
                             return best
                         }
-                        onActivated: Backend.cycleSeconds = steps[currentIndex]
+                        onActivated: Settings.cycleSeconds = steps[currentIndex]
                     }
                 }
                 Setting {
                     label: qsTr("Shuffle")
                     note: qsTr("Every preset is shown once before any comes round again.")
-                    Toggle { checked: Backend.shuffle; onToggled: Backend.shuffle = checked }
+                    Toggle { checked: Settings.shuffle; onToggled: Settings.shuffle = checked }
                 }
                 Setting {
                     label: qsTr("Hold this preset")
-                    Toggle { checked: Backend.locked; onToggled: Backend.locked = checked }
+                    Toggle { checked: Settings.locked; onToggled: Settings.locked = checked }
                 }
                 Setting {
                     label: qsTr("Transition")
@@ -187,8 +187,8 @@ SidePanel {
                         model: [qsTr("Mixed"), qsTr("Dissolve"), qsTr("From the middle"), qsTr("From the edges"),
                                 qsTr("Sweep"), qsTr("Clouds"), qsTr("Wipe"), qsTr("Blinds"), qsTr("Tiles"),
                                 qsTr("Spiral"), qsTr("Shards")]
-                        currentIndex: Math.max(0, Backend.schema.transitions.indexOf(Backend.transition))
-                        onActivated: Backend.transition = Backend.schema.transitions[currentIndex]
+                        currentIndex: Math.max(0, Backend.schema.transitions.indexOf(Settings.transition))
+                        onActivated: Settings.transition = Backend.schema.transitions[currentIndex]
                     }
                 }
                 Setting {
@@ -196,20 +196,20 @@ SidePanel {
                     ValueSlider {
                         Layout.preferredWidth: 154
                         from: 0; to: 12
-                        value: Backend.blendSeconds
-                        onMoved: Backend.blendSeconds = Math.round(value * 10) / 10
+                        value: Settings.blendSeconds
+                        onMoved: Settings.blendSeconds = Math.round(value * 10) / 10
                     }
-                    Amount { text: Backend.blendSeconds.toFixed(1) + " s" }
+                    Amount { text: Settings.blendSeconds.toFixed(1) + " s" }
                 }
                 Setting {
                     label: qsTr("Mash-ups")
                     note: qsTr("Now and then, a preset put together from parts of others: one's motion, another's layers, a third's colors.")
-                    Toggle { checked: Backend.mashups; onToggled: Backend.mashups = checked }
+                    Toggle { checked: Settings.mashups; onToggled: Settings.mashups = checked }
                 }
                 Setting {
                     label: qsTr("Visitors")
                     note: qsTr("Small extras that drop in over any preset for a while and leave again.")
-                    Toggle { checked: Backend.visitors; onToggled: Backend.visitors = checked }
+                    Toggle { checked: Settings.visitors; onToggled: Settings.visitors = checked }
                 }
             }
 
@@ -220,32 +220,32 @@ SidePanel {
                     note: qsTr("One palette for every preset, in place of its own. The editor shows the preset's own.")
                     Picker {
                         model: [qsTr("Each preset's own")].concat(Backend.schema.palettes)
-                        currentIndex: Backend.schema.palettes.indexOf(Backend.paletteOverride) + 1
-                        onActivated: Backend.paletteOverride = currentIndex === 0 ? "" : Backend.schema.palettes[currentIndex - 1]
+                        currentIndex: Backend.schema.palettes.indexOf(Settings.paletteOverride) + 1
+                        onActivated: Settings.paletteOverride = currentIndex === 0 ? "" : Backend.schema.palettes[currentIndex - 1]
                     }
                 }
                 Setting {
                     label: qsTr("Colors drift")
                     note: qsTr("The palette changes by itself every half minute or so.")
-                    Toggle { checked: Backend.colorDrift; onToggled: Backend.colorDrift = checked }
+                    Toggle { checked: Settings.colorDrift; onToggled: Settings.colorDrift = checked }
                 }
                 Setting {
                     label: qsTr("Glass")
                     note: qsTr("Black turns see-through, so the desktop shows behind the picture.")
-                    Toggle { checked: Backend.glass; onToggled: Backend.glass = checked }
+                    Toggle { checked: Settings.glass; onToggled: Settings.glass = checked }
                 }
                 Setting {
                     label: qsTr("Glass opacity")
                     note: qsTr("How dark the glass is, from clear to solid black.")
-                    opacity: Backend.glass ? 1 : 0.4
+                    opacity: Settings.glass ? 1 : 0.4
                     ValueSlider {
                         Layout.preferredWidth: 154
-                        enabled: Backend.glass
+                        enabled: Settings.glass
                         from: 0; to: 1
-                        value: Backend.glassOpacity
-                        onMoved: Backend.glassOpacity = Math.round(value * 100) / 100
+                        value: Settings.glassOpacity
+                        onMoved: Settings.glassOpacity = Math.round(value * 100) / 100
                     }
-                    Amount { text: Math.round(Backend.glassOpacity * 100) + "%" }
+                    Amount { text: Math.round(Settings.glassOpacity * 100) + "%" }
                 }
                 Setting {
                     label: qsTr("Detail")
@@ -253,8 +253,8 @@ SidePanel {
                     Picker {
                         readonly property var steps: [1, 0.75, 0.5]
                         model: ["100%", "75%", "50%"]
-                        currentIndex: Backend.quality > 0.9 ? 0 : Backend.quality > 0.6 ? 1 : 2
-                        onActivated: Backend.quality = steps[currentIndex]
+                        currentIndex: Settings.quality > 0.9 ? 0 : Settings.quality > 0.6 ? 1 : 2
+                        onActivated: Settings.quality = steps[currentIndex]
                     }
                 }
                 Setting {
@@ -263,8 +263,8 @@ SidePanel {
                     Picker {
                         readonly property var steps: [1440, 2160]
                         model: [qsTr("Up to 1440p"), qsTr("Up to 4K")]
-                        currentIndex: Backend.maxLines >= 2160 ? 1 : 0
-                        onActivated: Backend.maxLines = steps[currentIndex]
+                        currentIndex: Settings.maxLines >= 2160 ? 1 : 0
+                        onActivated: Settings.maxLines = steps[currentIndex]
                     }
                 }
             }
@@ -274,21 +274,21 @@ SidePanel {
                 Setting {
                     label: qsTr("Preset names")
                     note: qsTr("Show a preset's name when it comes on.")
-                    Toggle { checked: Backend.showNames; onToggled: Backend.showNames = checked }
+                    Toggle { checked: Settings.showNames; onToggled: Settings.showNames = checked }
                 }
                 Setting {
                     label: qsTr("Track titles")
                     Picker {
                         readonly property var styles: ["corner", "picture", "off"]
                         model: [qsTr("In the corner"), qsTr("In the picture"), qsTr("Off")]
-                        currentIndex: Math.max(0, styles.indexOf(Backend.titleStyle))
-                        onActivated: Backend.titleStyle = styles[currentIndex]
+                        currentIndex: Math.max(0, styles.indexOf(Settings.titleStyle))
+                        onActivated: Settings.titleStyle = styles[currentIndex]
                     }
                 }
                 Setting {
                     label: qsTr("Debug overlay")
                     note: qsTr("The preset and its file, frame rate and load, the graphics card, the tempo, and every level formulas can read.")
-                    Toggle { checked: Backend.debug; onToggled: Backend.debug = checked }
+                    Toggle { checked: Settings.debug; onToggled: Settings.debug = checked }
                 }
             }
 

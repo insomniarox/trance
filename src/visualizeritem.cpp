@@ -78,10 +78,11 @@ public:
             m_titleRevision = backend->titleRevision();
             m_engine.showText(backend->titleImage());
         }
-        m_engine.setGlass(backend->glass() && !backend->glassHeld());
-        m_engine.setGlassOpacity(backend->glassOpacity());
-        m_engine.setQuality(backend->quality());
-        m_engine.setMaxLines(backend->maxLines());
+        const Settings &settings = backend->settings();
+        m_engine.setGlass(settings.glass() && !backend->glassHeld());
+        m_engine.setGlassOpacity(settings.glassOpacity());
+        m_engine.setQuality(settings.quality());
+        m_engine.setMaxLines(settings.maxLines());
         m_engine.setProgress(backend->progress());
         // A shader the driver rejects is reported like any other problem.
         // This runs on the render thread, so both are handed over rather

@@ -40,6 +40,7 @@
 #include "shaderworker.h"
 #include "visualizeritem.h"
 #include "nowplaying.h"
+#include "settings.h"
 #include "theme.h"
 
 #ifdef Q_OS_WIN
@@ -989,7 +990,7 @@ private slots:
         Backend backend(dir.path(), false);
         const QString name = json.value("name").toString();
         QCOMPARE(backend.library().indexOf(name), -1);
-        backend.setPaletteOverride("fire");
+        backend.settings().setPaletteOverride("fire");
         backend.showSecret();
         QCOMPARE(backend.currentName(), name);
         // Its colors are its own, whatever T or the drift has picked.
@@ -1160,7 +1161,7 @@ private slots:
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
         QVERIFY(backend.select("Terraces"));
-        backend.setPaletteOverride("fire");
+        backend.settings().setPaletteOverride("fire");
         QCOMPARE(backend.effectivePalette(), QString("fire"));
         QSignalSpy changed(&backend, &Backend::paletteChanged);
         backend.setEditing(true);
@@ -1383,8 +1384,8 @@ private slots:
         backend.random();
         QVERIFY(backend.currentName() != first);
         QVERIFY(!backend.select("No Such Preset"));
-        QCOMPARE(backend.cyclePalette(), QString("theme"));
-        backend.setPaletteOverride("fire");
+        QCOMPARE(backend.settings().cyclePalette(), QString("theme"));
+        backend.settings().setPaletteOverride("fire");
         QCOMPARE(backend.paletteColors().first(), QString("#000000"));
     }
 
@@ -3165,41 +3166,41 @@ private slots:
         QTemporaryDir dir;
         {
             Backend backend(dir.path(), false);
-            QVERIFY(!backend.showNames());
-            QVERIFY(!backend.debug());
-            backend.setShowNames(true);
-            backend.setDebug(true);
+            QVERIFY(!backend.settings().showNames());
+            QVERIFY(!backend.settings().debug());
+            backend.settings().setShowNames(true);
+            backend.settings().setDebug(true);
 
             const QVariantMap stats = backend.stats();
             QCOMPARE(stats.value("waiting").toString(), QString());
-            QVERIFY(stats.value("nextIn").toDouble() > 0 && stats.value("nextIn").toDouble() <= backend.cycleSeconds());
+            QVERIFY(stats.value("nextIn").toDouble() > 0 && stats.value("nextIn").toDouble() <= backend.settings().cycleSeconds());
             QVERIFY(stats.value("layers").toInt() > 0);
             QCOMPARE(stats.value("sampleRate").toInt(), 48000);
-            backend.setLocked(true);
+            backend.settings().setLocked(true);
             QCOMPARE(backend.stats().value("waiting").toString(), QString("held"));
-            backend.setLocked(false);
+            backend.settings().setLocked(false);
             backend.setEditing(true);
             QCOMPARE(backend.stats().value("waiting").toString(), QString("editing"));
             backend.setEditing(false);
-            backend.setCycleSeconds(0);
+            backend.settings().setCycleSeconds(0);
             QCOMPARE(backend.stats().value("waiting").toString(), QString("never"));
 
             // What is being listened to goes by its plain name until
             // PipeWire has said whether it is there.
             AudioInput &audio = backend.audio();
             QCOMPARE(audio.sourceLabel(), QString("Everything that's playing"));
-            backend.setSource("app:Spotify");
+            backend.settings().setSource("app:Spotify");
             QCOMPARE(audio.sourceLabel(), QString("Spotify"));
-            backend.setSource("output:alsa_output.speaker");
+            backend.settings().setSource("output:alsa_output.speaker");
             QCOMPARE(audio.sourceLabel(), QString("alsa_output.speaker"));
             // The window is told when that name may have changed.
             QSignalSpy relabelled(&audio, &AudioInput::sourcesChanged);
-            backend.setSource("system");
+            backend.settings().setSource("system");
             QCOMPARE(relabelled.count(), 1);
             const QMetaProperty label = audio.metaObject()->property(audio.metaObject()->indexOfProperty("sourceLabel"));
             QCOMPARE(label.notifySignal().name(), QByteArray("sourcesChanged"));
             QCOMPARE(label.read(&audio).toString(), QString("Everything that's playing"));
-            backend.setSource("demo");
+            backend.settings().setSource("demo");
             QCOMPARE(audio.sourceLabel(), QString("Demo track"));
 
             // The levels are announced only while something is showing them.
@@ -3210,25 +3211,149 @@ private slots:
             QTRY_VERIFY(levels.count() > 0);
         }
         Backend again(dir.path(), false);
-        QVERIFY(again.showNames());
-        QVERIFY(again.debug());
+        QVERIFY(again.settings().showNames());
+        QVERIFY(again.settings().debug());
         // The demo track was a try: the next start is on what's playing.
-        QCOMPARE(again.source(), QString("system"));
+        QCOMPARE(again.settings().source(), QString("system"));
 
         // How dark the glass is: clear unless asked, kept, and held in range.
-        QCOMPARE(again.glassOpacity(), 0.0);
-        again.setGlassOpacity(0.35);
-        again.setGlassOpacity(7);
-        QCOMPARE(again.glassOpacity(), 1.0);
-        again.setGlassOpacity(0.35);
+        QCOMPARE(again.settings().glassOpacity(), 0.0);
+        again.settings().setGlassOpacity(0.35);
+        again.settings().setGlassOpacity(7);
+        QCOMPARE(again.settings().glassOpacity(), 1.0);
+        again.settings().setGlassOpacity(0.35);
         Backend third(dir.path(), false);
-        QCOMPARE(third.glassOpacity(), 0.35);
+        QCOMPARE(third.settings().glassOpacity(), 0.35);
 
         // Settings from before there were title styles: titles turned off
         // stay off.
         QTemporaryDir older;
         write(older.path() + "/settings.ini", "[General]\nshowTitles=false\n");
-        QCOMPARE(Backend(older.path(), false).titleStyle(), QString("off"));
+        QCOMPARE(Backend(older.path(), false).settings().titleStyle(), QString("off"));
+    }
+
+    // Each setting says it changed, and nothing else does: no one setting
+    // asks everything that depends on any setting again. The few that set
+    // off something more say that too, and only that.
+    void eachSettingSaysOnlyItsOwnChange()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Settings &settings = backend.settings();
+        // What else changing each one is expected to say, besides its own.
+        const QHash<QString, QStringList> alsoSaid{{"paletteOverride", {"Backend::paletteChanged"}},
+                                                   {"colorDrift", {"Backend::paletteChanged"}},
+                                                   {"source", {"AudioInput::sourcesChanged"}}};
+        QList<std::pair<QString, QSignalSpy *>> spies;
+        const auto watch = [&](QObject *object, const QString &owner) {
+            const QMetaObject *meta = object->metaObject();
+            for (int i = meta->methodOffset(); i < meta->methodCount(); ++i)
+                if (meta->method(i).methodType() == QMetaMethod::Signal)
+                    spies.append({owner + "::" + meta->method(i).name(), new QSignalSpy(object, meta->method(i))});
+        };
+        watch(&settings, "Settings");
+        watch(&backend, "Backend");
+        watch(&backend.audio(), "AudioInput");
+        const QMetaObject *meta = settings.metaObject();
+        int checked = 0;
+        for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
+            const QMetaProperty property = meta->property(i);
+            const QVariant was = property.read(&settings);
+            QVariant other;
+            switch (was.typeId()) {
+            case QMetaType::Bool: other = !was.toBool(); break;
+            case QMetaType::Int: other = property.name() == QByteArray("maxLines") ? 2160 : was.toInt() + 7; break;
+            case QMetaType::Double: other = was.toDouble() > 0.5 ? 0.4 : 0.6; break;
+            default:
+                other = QHash<QString, QString>{{"source", "microphone"}, {"transition", "wipe"},
+                                                {"paletteOverride", "fire"}, {"titleStyle", "off"}}
+                            .value(property.name());
+            }
+            for (auto &[name, spy] : spies)
+                spy->clear();
+            QVERIFY2(property.write(&settings, other), property.name());
+            QStringList said;
+            for (auto &[name, spy] : spies)
+                if (!spy->isEmpty())
+                    said << name;
+            QStringList expected{"Settings::" + QString(property.name()) + "Changed"};
+            expected += alsoSaid.value(property.name());
+            said.sort();
+            expected.sort();
+            QCOMPARE(said, expected);
+            ++checked;
+        }
+        QCOMPARE(checked, 18);
+        // Nor does anything else make the settings speak: a favorite, say.
+        for (auto &[name, spy] : spies)
+            spy->clear();
+        QVERIFY(backend.toggleFavorite("Aurora"));
+        for (auto &[name, spy] : spies)
+            QVERIFY2(!name.startsWith("Settings::") || spy->isEmpty(), qPrintable(name));
+        for (auto &[name, spy] : spies)
+            delete spy;
+    }
+
+    // settings.ini as 0.3.5 left it reads the same: the same keys, the same
+    // limits, and reading it writes nothing back.
+    void settingsReadAsBefore()
+    {
+        QTemporaryDir dir;
+        const QByteArray saved = "[General]\nblendSeconds=25\ncolorDrift=true\ncycleSeconds=-5\ndebug=true\n"
+                                 "glass=true\nglassOpacity=1.7\nlastPreset=Wisteria\nlocked=true\nmashups=true\n"
+                                 "maxLines=1800\npaletteOverride=no-such-palette\nquality=0.1\nsensitivity=9\n"
+                                 "showNames=true\nshuffle=false\nsource=demo\ntitleStyle=sideways\n"
+                                 "transition=no-such-transition\nvisitors=false\n";
+        write(dir.path() + "/settings.ini", saved);
+        {
+            Backend backend(dir.path(), false);
+            const Settings &settings = backend.settings();
+            QCOMPARE(settings.blendSeconds(), 20.0);
+            QVERIFY(settings.colorDrift());
+            QCOMPARE(settings.cycleSeconds(), 0);
+            QVERIFY(settings.debug());
+            QVERIFY(settings.glass());
+            QCOMPARE(settings.glassOpacity(), 1.0);
+            QVERIFY(settings.locked());
+            QVERIFY(settings.mashups());
+            QCOMPARE(settings.maxLines(), 1440);
+            QCOMPARE(settings.paletteOverride(), QString());
+            QCOMPARE(settings.quality(), 0.25);
+            QCOMPARE(settings.sensitivity(), 4.0);
+            QVERIFY(settings.showNames());
+            QVERIFY(!settings.shuffle());
+            // The demo track is a try, not where Trance starts.
+            QCOMPARE(settings.source(), QString("system"));
+            QCOMPARE(settings.titleStyle(), QString("corner"));
+            QCOMPARE(settings.transition(), QString("mixed"));
+            QVERIFY(!settings.visitors());
+            QCOMPARE(backend.currentName(), QString("Wisteria"));
+        }
+        QFile file(dir.path() + "/settings.ini");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), saved);
+    }
+
+    // What a setting's change sets off elsewhere still happens.
+    void settingsReachWhatTheyDrive()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Settings &settings = backend.settings();
+        // The sensitivity reaches the analysis, the source the listening.
+        settings.setSensitivity(2.5);
+        QCOMPARE(backend.audio().analyze(1.0 / 60).sensitivity, 2.5f);
+        settings.setSource("microphone");
+        QCOMPARE(backend.audio().source(), QString("microphone"));
+        // Locking, or a new pace, starts the time to the next change over.
+        settings.setCycleSeconds(60);
+        QTest::qWait(1100);
+        QVERIFY(backend.stats().value("nextIn").toDouble() < 59.5);
+        settings.setLocked(true);
+        QVERIFY(backend.stats().value("nextIn").toDouble() > 59.5);
+        QTest::qWait(1100);
+        settings.setCycleSeconds(90);
+        QVERIFY(backend.stats().value("nextIn").toDouble() > 89.5);
     }
 
     // `trance next` and friends, as the window hears them. The command waits
@@ -3262,9 +3387,9 @@ private slots:
         QCOMPARE(backend.currentName(), QString("Whitecaps"));
         QCOMPARE(ask("Select Nothing By This Name"), QString("no"));
         QCOMPARE(backend.currentName(), QString("Whitecaps"));
-        const bool locked = backend.locked();
+        const bool locked = backend.settings().locked();
         QCOMPARE(ask("ToggleLock"), QString("ok"));
-        QCOMPARE(backend.locked(), !locked);
+        QCOMPARE(backend.settings().locked(), !locked);
         QCOMPARE(ask("Next"), QString("ok"));
         // Unsaved changes are not thrown away from a key binding: the preset
         // stays, edits and all, and the command is told why.
@@ -3280,9 +3405,9 @@ private slots:
         QCOMPARE(ask("Next"), QString("ok"));
         // An application goes by its name alone; anything else by its id.
         QCOMPARE(ask("Source Spotify"), QString("ok"));
-        QCOMPARE(backend.source(), QString("app:Spotify"));
+        QCOMPARE(backend.settings().source(), QString("app:Spotify"));
         QCOMPARE(ask("Source microphone"), QString("ok"));
-        QCOMPARE(backend.source(), QString("microphone"));
+        QCOMPARE(backend.settings().source(), QString("microphone"));
         QCOMPARE(ask("Source"), QString("no"));
         QCOMPARE(ask("Dance"), QString("no"));
 
@@ -3458,6 +3583,7 @@ private slots:
         Playing playing;
         VisualizerItem::setBackend(&backend);
         AudioInput::setShared(&backend.audio());
+        Settings::setShared(&backend.settings());
         QOffscreenSurface buildSurface;
         buildSurface.setFormat(format);
         buildSurface.create();
@@ -3487,7 +3613,7 @@ private slots:
         // QML's singletons are the objects made here, not new ones of its own,
         // which would read the real settings and listen to the music.
         for (const auto &[name, object] : std::initializer_list<std::pair<const char *, QObject *>>{
-                 {"Backend", &backend}, {"Theme", &theme}, {"NowPlaying", &playing}, {"Audio", &backend.audio()}}) {
+                 {"Backend", &backend}, {"Settings", &backend.settings()}, {"Theme", &theme}, {"NowPlaying", &playing}, {"Audio", &backend.audio()}}) {
             QQmlExpression expression(qmlContext(window), window, name);
             QCOMPARE(qvariant_cast<QObject *>(expression.evaluate()), object);
         }
@@ -3503,7 +3629,7 @@ private slots:
                                    "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",
                                    "win.editorTab = 3", "win.toggleSide('settings')", "win.toggleSide('settings')",
                                    "win.toggleHelp()", "win.toggleHelp()", "win.toggleAbout()", "win.toggleAbout()",
-                                   "Backend.debug = true",
+                                   "Settings.debug = true",
                                    "win.confirm('Delete list', 'Sure?', 'Delete', function () {})",
                                    "win.askName('New list', '', function (name) {})"})
             run(script);
