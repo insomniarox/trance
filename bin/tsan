@@ -1,0 +1,62 @@
+#!/bin/sh
+# ThreadSanitizer: builds the tsan preset into build-tsan, runs the tests and
+# then the window for a minute, steered over the remote, and fails if
+# tests/tsan_check.py finds a report in Trance's code. It runs on a display of
+# its own (Xvfb), so nothing shows and nothing plays.
+#
+# TRANCE_QT=/path/to/qt-tsan runs it against a Qt built for ThreadSanitizer,
+# with Trance's announcements of Qt's handoffs switched off (src/tsan.h).
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+if [ -z "${TRANCE_TSAN_XVFB:-}" ]; then
+  TRANCE_TSAN_XVFB=1 exec xvfb-run -a -s "-screen 0 1280x800x24" "$0" "$@"
+fi
+cd "$ROOT"
+
+# A folder of its own for each Qt: CMake keeps the Qt it found the first time.
+if [ -n "${TRANCE_QT:-}" ]; then
+  build=build-tsan-qt
+  cmake --preset tsan -B "$build" -DCMAKE_PREFIX_PATH="$TRANCE_QT" -DTRANCE_TSAN_ANNOTATIONS=OFF
+else
+  build=build-tsan
+  cmake --preset tsan -B "$build" -DTRANCE_TSAN_ANNOTATIONS=ON
+fi
+cmake --build "$build" -j"$(nproc)"
+
+logs="$ROOT/$build/tsan-logs"
+rm -rf "$logs"
+mkdir -p "$logs"
+export TSAN_OPTIONS="halt_on_error=0 second_deadlock_stack=1 report_thread_leaks=0 log_path=$logs/tsan"
+
+# The tests. A run with reports exits 66; the test results decide here.
+cd "$build/tests"
+QT_QPA_PLATFORM=offscreen ./trance_tests -o results.txt,txt >/dev/null 2>&1 || true
+grep -E '^Totals' results.txt
+grep -qE '^Totals: [0-9]+ passed, 0 failed' results.txt || { grep -E '^FAIL' results.txt; exit 1; }
+
+# The window, with its render thread, while presets change, mash-ups are
+# made and the source moves between the system's output and the microphone.
+cd "$ROOT"
+run=$(mktemp -d)
+config=$(mktemp -d)
+mkdir -p "$config/trance"
+printf '[General]\nlastPreset=Aurora\nsource=system\ncycleSeconds=3\nlocked=false\nshuffle=true\nmashups=true\nblendSeconds=1\n' \
+  > "$config/trance/settings.ini"
+XDG_RUNTIME_DIR="$run" XDG_CONFIG_HOME="$config" QT_QPA_PLATFORM=xcb QSG_RENDER_LOOP=threaded \
+  "$build/trance" >"$logs/window.log" 2>&1 &
+window=$!
+remote() { XDG_RUNTIME_DIR="$run" TSAN_OPTIONS=report_bugs=0 "$build/trance" "$@" >/dev/null 2>&1 || true; }
+sleep 15
+for source in microphone system microphone system; do
+  remote next; sleep 2
+  remote mashup; sleep 2
+  remote random; sleep 2
+  remote source "$source"; sleep 4
+done
+remote current
+kill "$window" 2>/dev/null || true
+wait "$window" 2>/dev/null || true
+rm -rf "$run" "$config"
+
+python3 "$ROOT/tests/tsan_check.py" "$logs"/tsan.*

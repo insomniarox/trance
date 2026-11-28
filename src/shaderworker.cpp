@@ -20,31 +20,32 @@ ShaderWorker::ShaderWorker(QOffscreenSurface *surface) : m_surface(surface) {
     start();
     // Whether the context can be made current over there is only known
     // once it has been tried.
-    QMutexLocker lock(&m_mutex);
-    while (!m_started)
-        m_ready.wait(&m_mutex);
+    std::unique_lock lock(m_mutex);
+    m_ready.wait(lock, [this] { return m_started; });
 }
 
 ShaderWorker::~ShaderWorker() {
     if (isRunning()) {
         {
-            QMutexLocker lock(&m_mutex);
+            std::lock_guard lock(m_mutex);
             m_quit = true;
-            m_wake.wakeAll();
         }
+        m_wake.notify_all();
         wait();
     }
     delete m_context;
 }
 
 void ShaderWorker::request(int id, const QString &warp, const QString &composite) {
-    QMutexLocker lock(&m_mutex);
-    m_jobs.push_back(Job{id, warp, composite});
-    m_wake.wakeAll();
+    {
+        std::lock_guard lock(m_mutex);
+        m_jobs.push_back(Job{id, warp, composite});
+    }
+    m_wake.notify_all();
 }
 
 bool ShaderWorker::take(Result *result) {
-    QMutexLocker lock(&m_mutex);
+    std::lock_guard lock(m_mutex);
     if (m_results.empty())
         return false;
     *result = m_results.front();
@@ -55,20 +56,19 @@ bool ShaderWorker::take(Result *result) {
 void ShaderWorker::run() {
     const bool current = m_context->makeCurrent(m_surface);
     {
-        QMutexLocker lock(&m_mutex);
+        std::lock_guard lock(m_mutex);
         m_usable = current;
         m_started = true;
-        m_ready.wakeAll();
     }
+    m_ready.notify_all();
     if (current) {
         QOpenGLExtraFunctions *gl = m_context->extraFunctions();
         const bool es = m_context->isOpenGLES();
         for (;;) {
             Job job;
             {
-                QMutexLocker lock(&m_mutex);
-                while (m_jobs.empty() && !m_quit)
-                    m_wake.wait(&m_mutex);
+                std::unique_lock lock(m_mutex);
+                m_wake.wait(lock, [this] { return !m_jobs.empty() || m_quit; });
                 if (m_quit)
                     break;
                 // Only the latest is wanted: anything asked for before it
@@ -89,7 +89,7 @@ void ShaderWorker::run() {
             // What was made here is only certain to be there for the other
             // context once this one has finished with it.
             gl->glFinish();
-            QMutexLocker lock(&m_mutex);
+            std::lock_guard lock(m_mutex);
             m_results.push_back(result);
         }
         // Whatever nobody came for.

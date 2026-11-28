@@ -1,0 +1,23 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "tsan",
+            "displayName": "ThreadSanitizer, into build-tsan",
+            "binaryDir": "${sourceDir}/build-tsan",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "TRANCE_SANITIZE": "thread"
+            }
+        },
+        {
+            "name": "asan",
+            "displayName": "AddressSanitizer and UndefinedBehaviorSanitizer, into build-asan",
+            "binaryDir": "${sourceDir}/build-asan",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "TRANCE_SANITIZE": "address;undefined"
+            }
+        }
+    ]
+}

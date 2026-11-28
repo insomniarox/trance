@@ -1,5 +1,6 @@
 #include "visualizeritem.h"
 
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QOffscreenSurface>
 #include <memory>
@@ -12,11 +13,30 @@
 #include "backend.h"
 #include "engine.h"
 #include "shaderworker.h"
+#include "tsan.h"
 
 namespace {
 
 Backend *sharedBackend = nullptr;
 QOffscreenSurface *buildSurface = nullptr;
+
+// The frame's sync, for ThreadSanitizer (see tsan.h). Qt pauses the GUI
+// thread while the render thread runs synchronize(): the GUI thread hands
+// over when it asks for the sync (QQuickWindow::afterAnimating, which Qt
+// emits on the GUI thread just before asking), the render thread takes over
+// at the start of synchronize() and hands back at its end, and the GUI
+// thread takes back before the next event it handles, which is the first
+// thing it can do once the sync has let it go.
+char syncToken;
+
+class SyncTaker : public QObject {
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject *, QEvent *) override {
+        tsan::acquire(&syncToken);
+        return false;
+    }
+};
 
 class VisualizerRenderer : public QQuickFramebufferObject::Renderer {
 public:
@@ -28,6 +48,12 @@ public:
     // Runs with the window's thread paused, so reading the backend is safe;
     // everything the frame needs is copied across here.
     void synchronize(QQuickFramebufferObject *item) override {
+        tsan::acquire(&syncToken);
+        sync(item);
+        tsan::release(&syncToken);
+    }
+
+    void sync(QQuickFramebufferObject *item) {
         Backend *backend = sharedBackend;
         if (!backend)
             return;
@@ -172,10 +198,19 @@ VisualizerItem::VisualizerItem(QQuickItem *parent) : QQuickFramebufferObject(par
     // nothing asks for the next frame and the picture stands still. After
     // the sync the item is never waiting, so the update always asks.
     connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow *window) {
-        if (window)
-            connect(window, &QQuickWindow::afterAnimating, this, &QQuickItem::update,
-                    Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
+        if (!window)
+            return;
+        connect(window, &QQuickWindow::afterAnimating, this, &QQuickItem::update,
+                Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
+        if (tsan::annotating)
+            connect(window, &QQuickWindow::afterAnimating, this, [] { tsan::release(&syncToken); },
+                    Qt::DirectConnection);
     });
+    static bool taking = false;
+    if (tsan::annotating && !taking && QCoreApplication::instance()) {
+        taking = true;
+        QCoreApplication::instance()->installEventFilter(new SyncTaker(QCoreApplication::instance()));
+    }
 }
 
 QQuickFramebufferObject::Renderer *VisualizerItem::createRenderer() const { return new VisualizerRenderer; }

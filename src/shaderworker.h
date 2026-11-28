@@ -1,9 +1,9 @@
 #pragma once
 
-#include <QMutex>
 #include <QThread>
-#include <QWaitCondition>
+#include <condition_variable>
 #include <deque>
+#include <mutex>
 
 #include "engine.h"
 
@@ -44,8 +44,10 @@ private:
     QOffscreenSurface *m_surface;
     QOpenGLContext *m_context = nullptr;
     bool m_usable = false, m_started = false, m_quit = false;
-    QMutex m_mutex;
-    QWaitCondition m_wake, m_ready;
+    // The standard library's rather than Qt's, so that ThreadSanitizer sees
+    // them whichever Qt it is built against.
+    std::mutex m_mutex;
+    std::condition_variable m_wake, m_ready;
     std::deque<Job> m_jobs;
     std::deque<Result> m_results;
 };

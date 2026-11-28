@@ -381,6 +381,7 @@ as a decay of 1.2 or 9999 samples, and says what it draws as.
 ```sh
 bin/build    # CMake + make into build/trance
 bin/test     # the test suite, offscreen
+bin/tsan     # the tests and a minute of the window under ThreadSanitizer
 ```
 
 The tests also hold an audit, skipped unless asked for: it renders every

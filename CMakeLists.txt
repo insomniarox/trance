@@ -42,6 +42,21 @@ else()
     string(REPLACE "-O3" "-O2" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
 endif()
 
+# A sanitizer build, as the presets in CMakePresets.json make: thread, or
+# address;undefined. Not with MSVC.
+set(TRANCE_SANITIZE "" CACHE STRING "Sanitizers to build with: thread, or address;undefined")
+if(TRANCE_SANITIZE AND NOT MSVC)
+    list(JOIN TRANCE_SANITIZE "," TRANCE_SANITIZE_FLAGS)
+    add_compile_options(-fsanitize=${TRANCE_SANITIZE_FLAGS} -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=${TRANCE_SANITIZE_FLAGS})
+endif()
+# Built against a Qt made for ThreadSanitizer, Qt's own handoffs are checked
+# rather than announced (see src/tsan.h).
+option(TRANCE_TSAN_ANNOTATIONS "Announce Qt's handoffs to ThreadSanitizer" ON)
+if(NOT TRANCE_TSAN_ANNOTATIONS)
+    add_compile_definitions(TRANCE_NO_TSAN_ANNOTATIONS)
+endif()
+
 # Everything but main(), built once for the program and the tests. An object
 # library rather than a static one, so that the resources, which nothing
 # refers to by name, aren't dropped by the linker.
@@ -60,6 +75,7 @@ add_library(trance_core OBJECT
     src/rotation.cpp src/rotation.h
     src/shaderworker.cpp src/shaderworker.h
     src/theme.cpp src/theme.h
+    src/tsan.h
     src/visualizeritem.cpp src/visualizeritem.h
     src/resources.qrc)
 target_include_directories(trance_core PUBLIC src)
@@ -79,6 +95,11 @@ else()
     target_sources(trance_core PRIVATE
         src/audiocapture_pipewire.cpp src/nowplaying_mpris.cpp src/theme_hyprland.cpp)
     target_link_libraries(trance_core PUBLIC Qt6::DBus)
+endif()
+
+# A stock Qt's thread joins, made visible to ThreadSanitizer (see the file).
+if("thread" IN_LIST TRANCE_SANITIZE)
+    target_sources(trance_core PRIVATE src/tsan_shim.cpp)
 endif()
 
 add_executable(trance src/main.cpp)
