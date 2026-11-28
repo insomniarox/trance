@@ -5,6 +5,10 @@ name: Windows
 on:
   push:
     branches: [master]
+  # A pull request is tried before it is merged; release.yml takes only the
+  # runs of pushes to master.
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 # Reading the code is all the run needs to do with the repository.

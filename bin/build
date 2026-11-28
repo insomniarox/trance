@@ -2,10 +2,7 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-mkdir -p "$ROOT/build"
-cd "$ROOT/build"
-
-qmake6 "$ROOT/trance.pro"
-make -j"$(nproc)"
+cmake -S "$ROOT" -B "$ROOT/build"
+cmake --build "$ROOT/build" --target trance -j"$(nproc)"
 
 echo "Built $ROOT/build/trance"

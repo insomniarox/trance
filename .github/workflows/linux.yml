@@ -3,6 +3,10 @@ name: Linux
 on:
   push:
     branches: [master]
+  # A pull request is tried before it is merged; release.yml takes only the
+  # runs of pushes to master.
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 # Reading the code is all the run needs to do with the repository.
@@ -21,7 +25,7 @@ jobs:
       # display that is only in memory.
       - name: Tools and Qt
         run: |
-          pacman -Syu --noconfirm --needed base-devel qt6-base qt6-declarative qt6-wayland \
+          pacman -Syu --noconfirm --needed base-devel cmake qt6-base qt6-declarative qt6-wayland \
             pipewire pipewire-audio mesa xorg-server-xvfb
 
       # GitHub's own actions are taken by version, as in the Windows run.
@@ -54,13 +58,13 @@ jobs:
           su builder -c 'cd pkgbuild && makepkg --nodeps --noconfirm'
           ls pkgbuild/*.pkg.tar.*
 
-  # The oldest Qt Trance says it builds with (trance.pro asks for 6.8), so
+  # The oldest Qt Trance says it builds with (CMakeLists.txt asks for 6.8), so
   # that nothing newer creeps in unnoticed, built by Clang rather than GCC.
   oldest-qt:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      QMAKESPEC: linux-clang
+      CXX: clang++
     steps:
       - uses: actions/checkout@v7
 
@@ -73,10 +77,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang xvfb libgl1-mesa-dri libegl1 libxcb-cursor0
-          # bin/build asks for qmake6, which Qt's own installs may only call qmake.
-          command -v qmake6 || sudo ln -s "$(command -v qmake)" /usr/local/bin/qmake6
 
+      # The Qt installed above, not one the runner may have of its own.
       - name: Build
+        env:
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
         run: bin/build
 
       - name: Test

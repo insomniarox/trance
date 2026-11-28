@@ -3,6 +3,6 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\msvc.ps1"
 
 $root = Split-Path -Parent $PSScriptRoot
-Invoke-Build "$root\tests\trance_tests.pro" "$root\build\tests"
+Invoke-Build trance_tests
 & "$root\build\tests\trance_tests.exe"
 exit $LASTEXITCODE

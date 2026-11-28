@@ -9,4 +9,4 @@ if command -v makepkg >/dev/null 2>&1; then
   cd "$ROOT/pkgbuild"
   exec makepkg -fsi "$@"
 fi
-exec sudo make -C "$ROOT/build" install
+exec sudo cmake --install "$ROOT/build"

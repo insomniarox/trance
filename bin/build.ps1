@@ -3,5 +3,5 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\msvc.ps1"
 
 $root = Split-Path -Parent $PSScriptRoot
-Invoke-Build "$root\trance.pro" "$root\build"
+Invoke-Build trance
 Write-Output "Built $root\build\trance.exe"

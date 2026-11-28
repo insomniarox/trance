@@ -2,9 +2,7 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-mkdir -p "$ROOT/build/tests"
+cmake -S "$ROOT" -B "$ROOT/build"
+cmake --build "$ROOT/build" --target trance_tests -j"$(nproc)"
 cd "$ROOT/build/tests"
-
-qmake6 "$ROOT/tests/trance_tests.pro"
-make -j"$(nproc)"
-QT_QPA_PLATFORM=offscreen ./trance_tests
+QT_QPA_PLATFORM=offscreen ./trance_tests "$@"

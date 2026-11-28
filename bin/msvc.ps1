@@ -2,8 +2,9 @@
 # says which version of Trance this is, for package.ps1 and installer.ps1.
 #
 # The compiler is Visual Studio 2022's (the free Build Tools will do) and is
-# found on its own. Qt is the MSVC 2022 64-bit kit: found through QTDIR (as in
-# C:\Qt\6.8.3\msvc2022_64), through qmake on the PATH, or under C:\Qt.
+# found on its own, as are the CMake and Ninja that come with it. Qt is the
+# MSVC 2022 64-bit kit: found through QTDIR (as in C:\Qt\6.8.3\msvc2022_64),
+# through qmake on the PATH, or under C:\Qt.
 
 function Enter-Msvc {
     if (Get-Command cl -ErrorAction SilentlyContinue) { return }
@@ -28,30 +29,33 @@ function Find-Qmake {
     throw "Qt's MSVC 2022 64-bit kit was not found. Set QTDIR to it, as in C:\Qt\6.8.3\msvc2022_64."
 }
 
-# qmake and then make, in the directory given.
-function Invoke-Build([string]$project, [string]$directory) {
+# Builds the target given (trance or trance_tests) into build\, with CMake.
+function Invoke-Build([string]$target) {
     Enter-Msvc
-    $qmake = Find-Qmake
-    New-Item -ItemType Directory -Force $directory | Out-Null
-    Push-Location $directory
-    try {
-        & $qmake $project
-        if ($LASTEXITCODE) { throw "qmake failed." }
-        # jom is nmake on every core, and comes with Qt's installer.
-        $make = if (Get-Command jom -ErrorAction SilentlyContinue) { 'jom' } else { 'nmake' }
-        & $make /NOLOGO
-        if ($LASTEXITCODE) { throw "The build failed." }
-    } finally {
-        Pop-Location
+    $qtBin = Split-Path (Find-Qmake)
+    if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+        throw "CMake was not found. Visual Studio's C++ CMake tools bring it, as does Qt's installer."
     }
+    $root = Split-Path -Parent $PSScriptRoot
+    # Ninja builds on every core; NMake, which is always there, on one.
+    $generator = if (Get-Command ninja -ErrorAction SilentlyContinue) { 'Ninja' } else { 'NMake Makefiles' }
+    $configured = Test-Path "$root\build\CMakeCache.txt"
+    if ($configured) {
+        & cmake -S $root -B "$root\build"
+    } else {
+        & cmake -S $root -B "$root\build" -G $generator -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$(Split-Path $qtBin)"
+    }
+    if ($LASTEXITCODE) { throw "CMake could not set up the build." }
+    & cmake --build "$root\build" --target $target
+    if ($LASTEXITCODE) { throw "The build failed." }
     # Where Qt's own libraries are, for running what was built.
-    $env:PATH = (Split-Path $qmake) + ';' + $env:PATH
+    $env:PATH = $qtBin + ';' + $env:PATH
 }
 
-# The version trance.pro gives, as in 0.1.0.
+# The version CMakeLists.txt gives, as in 0.1.0.
 function Get-TranceVersion {
     $root = Split-Path -Parent $PSScriptRoot
-    $line = Select-String -Path "$root\trance.pro" -Pattern '^VERSION\s*=\s*(\S+)' | Select-Object -First 1
-    if (-not $line) { throw "trance.pro gives no VERSION." }
+    $line = Select-String -Path "$root\CMakeLists.txt" -Pattern '^project\(trance VERSION ([0-9.]+)' | Select-Object -First 1
+    if (-not $line) { throw "CMakeLists.txt gives no VERSION." }
     return $line.Matches[0].Groups[1].Value
 }

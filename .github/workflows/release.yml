@@ -25,9 +25,9 @@ jobs:
       # A release has to be the version the program and installer say.
       - name: The tag matches the version
         run: |
-          version=$(sed -n 's/^VERSION[[:space:]]*=[[:space:]]*//p' trance.pro | head -1)
+          version=$(sed -n 's/^project(trance VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error title=Wrong tag::The tag is $GITHUB_REF_NAME, but trance.pro gives VERSION = $version."
+            echo "::error title=Wrong tag::The tag is $GITHUB_REF_NAME, but CMakeLists.txt gives VERSION $version."
             exit 1
           fi
 

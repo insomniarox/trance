@@ -73,7 +73,7 @@ bin/install
 ```
 
 On Arch and Omarchy this builds a package and installs it with pacman; on
-any other distribution it builds and runs `sudo make install` into
+any other distribution it builds and runs `sudo cmake --install build` into
 `/usr/local`. Either way Trance is then in the app launcher. To try it
 without installing:
 
@@ -85,7 +85,8 @@ It needs:
 
 - Qt 6.8 or newer, with Qt Quick, Quick Controls and the Wayland platform
   plugin (on Arch: `qt6-base qt6-declarative qt6-wayland`, which Omarchy
-  already has), and a C++17 compiler with `make` to build it.
+  already has), and a C++17 compiler with CMake 3.21 or newer and `make` to
+  build it.
 - PipeWire with its `pw-cat` and `pw-dump` tools, which is how it hears the
   music. Most current distributions play sound through PipeWire already.
 - A graphics driver with OpenGL 3.3.
@@ -133,7 +134,7 @@ It needs:
 
 - Visual Studio 2022 or later with the C++ build tools: the free Build
   Tools for Visual Studio will do, with "Desktop development with C++",
-  which brings the Windows SDK.
+  which brings the Windows SDK and the C++ CMake tools.
 - Qt 6.8 or newer for MSVC 2022 64-bit, from Qt's online installer. The
   build finds it under `C:\Qt` by itself; elsewhere, set `QTDIR` to the
   kit, as in `C:\Qt\6.8.3\msvc2022_64`.
@@ -378,7 +379,7 @@ as a decay of 1.2 or 9999 samples, and says what it draws as.
 ## Development
 
 ```sh
-bin/build    # qmake6 + make into build/trance
+bin/build    # CMake + make into build/trance
 bin/test     # the test suite, offscreen
 ```
 
@@ -392,7 +393,7 @@ cd build/tests && TRANCE_AUDIT=200 QT_QPA_PLATFORM=offscreen ./trance_tests mash
 
 On Windows, `bin\build.ps1`, `bin\test.ps1`, `bin\package.ps1` and
 `bin\installer.ps1` (see [Windows](#windows)). What differs by system is in files of its own, picked
-in `trance.pro`: `audiocapture_pipewire.cpp` and `audiocapture_wasapi.cpp`
+in `CMakeLists.txt`: `audiocapture_pipewire.cpp` and `audiocapture_wasapi.cpp`
 for listening, `nowplaying_mpris.cpp` and `nowplaying_smtc.cpp` for track
 titles, and `theme_hyprland.cpp` for the corners.
 
@@ -401,8 +402,9 @@ titles, and `theme_hyprland.cpp` for the corners.
 the per-pixel ones into GLSL), `src/preset.cpp` the preset format, and
 `src/audio.cpp` the analysis. The window is Qt Quick, in `src/*.qml`.
 
-A release is made by raising `VERSION` in `trance.pro` (and `pkgver` in
-`pkgbuild/PKGBUILD` with it), then pushing a tag of the same number:
+A release is made by raising the version in `project()` in `CMakeLists.txt`
+(and `pkgver` in `pkgbuild/PKGBUILD` with it), then pushing a tag of the
+same number:
 
 ```sh
 git tag v0.2.1 && git push origin v0.2.1
