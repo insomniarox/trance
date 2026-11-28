@@ -1314,7 +1314,10 @@ void Engine::flowAt(Scene &scene, float x, float y, float *toX, float *toY) {
     }
     // Any power of 1 is exactly 1, so without zoomexp the zoom is the same
     // everywhere.
-    const double z = zoomexp == 1 ? memo.zoomK : std::pow(zoom, std::pow(zoomexp, rad * 2 - 1) * k);
+    // Far off screen a zoomexp over 1 drives the power under what a double
+    // holds, and the zoom to 0; kept above it, the point is only flung away.
+    const double z =
+        std::max(zoomexp == 1 ? memo.zoomK : std::pow(zoom, std::pow(zoomexp, rad * 2 - 1) * k), 1e-9);
     const double cx = value(s.cx), cy = value(s.cy);
     double qx = (px - cx) / z / memo.sxK;
     double qy = (py - cy) / z / memo.syK;
