@@ -218,7 +218,8 @@ QVariantList Backend::presets() const {
     QVariantList list;
     for (const auto &preset : m_library.presets())
         list << QVariantMap{{"name", preset.name}, {"author", preset.author}, {"builtin", preset.builtin},
-                            {"shadowsBuiltin", preset.shadowsBuiltin}, {"family", preset.family},
+                            {"shadowsBuiltin", preset.shadowsBuiltin}, {"duplicate", preset.duplicate},
+                            {"family", preset.family},
                             {"features", preset.features}, {"matches", m_rotation.matches(preset)},
                             {"favorite", m_rotation.contains(Rotation::favorites(), preset.name)},
                             {"skipped", m_rotation.contains(Rotation::skipped(), preset.name)},
@@ -455,7 +456,9 @@ void Backend::load(int index, double blend) {
         emit notice(tr("Could not open %1: %2").arg(info.name, error));
         return;
     }
-    if (json.value("name").toString().trimmed().isEmpty())
+    // A duplicate takes the name it is listed under, so saving it writes its
+    // own file and settles the clash.
+    if (info.duplicate || json.value("name").toString().trimmed().isEmpty())
         json["name"] = info.name;
     adopt(json, info.name, true, blend);
 }

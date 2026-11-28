@@ -35,7 +35,15 @@ void Library::reload() {
             info.author = preset.value("author").toString();
             info.family = presets::colorFamily(presets::presetPalette(preset));
             info.features = presets::features(preset);
-            const int existing = indexOf(info.name);
+            int existing = indexOf(info.name);
+            if (existing >= 0 && !builtin && !m_presets[existing].builtin) {
+                const QString base = QFileInfo(file).completeBaseName();
+                info.name = base;
+                for (int n = 2; indexOf(info.name) >= 0; ++n)
+                    info.name = QString("%1 %2").arg(base).arg(n);
+                info.duplicate = true;
+                existing = -1;
+            }
             if (existing >= 0) {
                 info.shadowsBuiltin = m_presets[existing].builtin;
                 m_presets[existing] = info;

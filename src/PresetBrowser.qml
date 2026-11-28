@@ -400,7 +400,8 @@ SidePanel {
                     }
                     Label {
                         visible: !entry.modelData.builtin
-                        text: entry.modelData.shadowsBuiltin ? qsTr("your copy") : qsTr("yours")
+                        text: entry.modelData.duplicate ? qsTr("duplicate")
+                              : entry.modelData.shadowsBuiltin ? qsTr("your copy") : qsTr("yours")
                         font.pixelSize: Ui.tiny
                         color: theme.accent
                     }

@@ -15,6 +15,9 @@ struct PresetInfo {
     // A file that doesn't parse: listed, so it can be found, but never one
     // the changes land on.
     bool broken = false;
+    // A file of the user's whose name another of theirs already has: listed
+    // under its file name instead, so both can be shown, saved and deleted.
+    bool duplicate = false;
     // Its colors' family and what it is made of, for the browser's filters:
     // see presets::colorFamily and presets::features.
     QString family;

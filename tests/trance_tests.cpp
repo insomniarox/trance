@@ -726,6 +726,44 @@ private slots:
         QCOMPARE(notices.count(), 0);
     }
 
+    // Two of the user's files with one name: the second is listed under its
+    // file name, and saving or deleting either reaches its own file.
+    void duplicateNamesKeepTheirOwnFiles()
+    {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/presets");
+        QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+        preset["name"] = "Twin";
+        const QByteArray text = QJsonDocument(preset).toJson();
+        const QString one = dir.path() + "/presets/one.json", two = dir.path() + "/presets/two.json";
+        write(one, text);
+        write(two, text);
+        Backend backend(dir.path(), false);
+        const auto entry = [&](const QString &name) {
+            for (const QVariant &v : backend.presets())
+                if (v.toMap().value("name").toString() == name)
+                    return v.toMap();
+            return QVariantMap();
+        };
+        QVERIFY(!entry("Twin").isEmpty());
+        QVERIFY(!entry("Twin").value("duplicate").toBool());
+        QVERIFY(entry("two").value("duplicate").toBool());
+
+        QVERIFY(backend.select("two"));
+        QCOMPARE(backend.json().value("name").toString(), QString("two"));
+        QVERIFY(!backend.dirty());
+        backend.setParam("feedback.decay", 0.9);
+        QVERIFY(backend.save());
+        QCOMPARE(Library::readFile(one, nullptr).value("name").toString(), QString("Twin"));
+        QCOMPARE(Library::readFile(two, nullptr).value("name").toString(), QString("two"));
+        QVERIFY(!entry("two").value("duplicate").toBool());
+
+        QVERIFY(backend.deletePreset("two"));
+        QVERIFY(!QFile::exists(two));
+        QVERIFY(QFile::exists(one));
+        QVERIFY(!entry("Twin").isEmpty());
+    }
+
     // ------------------------------------------------------------- filters
 
     // The family comes from the colors themselves, so a palette added later,
