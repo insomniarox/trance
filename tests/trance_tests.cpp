@@ -3356,6 +3356,24 @@ private slots:
         QVERIFY(backend.stats().value("nextIn").toDouble() > 89.5);
     }
 
+    // A palette picked while the colors drift shows, and the drift goes on
+    // from it. (The first drift comes 12 seconds after drifting is turned on.)
+    void pickedPaletteShowsWhileDrifting()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Settings &settings = backend.settings();
+        settings.setColorDrift(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.effectivePalette().isEmpty(), 15000);
+        const QString drifted = backend.effectivePalette();
+        const QString picked = drifted == "fire" ? "ocean" : "fire";
+        settings.setPaletteOverride(picked);
+        QCOMPARE(backend.effectivePalette(), picked);
+        // Each preset's own colors, until the drift moves on again.
+        settings.setPaletteOverride({});
+        QCOMPARE(backend.effectivePalette(), QString());
+    }
+
     // `trance next` and friends, as the window hears them. The command waits
     // for its answer, so it is given a thread of its own to wait on.
     void remoteSteersTheWindow()

@@ -64,7 +64,15 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     // A new pace, or let go of, the time to the next change starts over.
     connect(&m_settings, &Settings::cycleSecondsChanged, this, [this] { m_sinceChange.restart(); });
     connect(&m_settings, &Settings::lockedChanged, this, [this] { m_sinceChange.restart(); });
-    connect(&m_settings, &Settings::paletteOverrideChanged, this, &Backend::paletteChanged);
+    // A palette picked while the colors drift is what they drift on from,
+    // and shows at once, rather than waiting under the drift's own.
+    connect(&m_settings, &Settings::paletteOverrideChanged, this, [this] {
+        if (m_settings.colorDrift()) {
+            m_driftPalette = m_settings.paletteOverride().isEmpty() ? QString() : m_settings.paletteOverride();
+            m_sinceDrift.restart();
+        }
+        emit paletteChanged();
+    });
     connect(&m_settings, &Settings::colorDriftChanged, this, [this] {
         m_driftPalette = QString();
         m_sinceDrift.restart();
