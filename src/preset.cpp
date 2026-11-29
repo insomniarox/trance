@@ -634,6 +634,10 @@ void main() {
   vec3 quantum = u_wide > 0.5 ? exp2(floor(log2(max(c, vec3(6.103515625e-05)))) - 10.0) : vec3(1.0 / 255.0);
   c = floor(c / quantum + f_hash(gl_FragCoord.xy + u_seed * vec2(113.0, 59.0))) * quantum;
   if (u_wide < 0.5) c += 0.25 / 255.0;
+  // A value that is not a number would stay in the picture for good, as
+  // whatever is drawn onto it stays not a number too, unless the card
+  // happens to drop it on the way. Black lets the picture build up again.
+  if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
   o_color = vec4(c, 1.0);
 }
 )";

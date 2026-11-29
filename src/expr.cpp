@@ -127,7 +127,12 @@ float latticeHash(float x, float y) {
 // can't poison a feedback buffer with NaNs.
 double safeDiv(double a, double b) { return std::abs(b) < 1e-9 ? 0.0 : a / b; }
 double safeMod(double a, double b) { return std::abs(b) < 1e-9 ? 0.0 : a - b * std::floor(a / b); }
+// Zero to a power below zero is one divided by zero, so it is zero as well,
+// and zero to the power of zero is one. The card's pow leaves both undefined,
+// so f_pow in the shaders says the same.
 double safePow(double a, double b) {
+    if (a == 0)
+        return b == 0 ? 1.0 : 0.0;
     const double r = std::pow(std::abs(a), b);
     return (a < 0 && std::fmod(std::abs(b), 2.0) == 1.0) ? -r : r;
 }
@@ -842,6 +847,7 @@ float f_sqr(float x) { return x * x; }
 float f_div(float a, float b) { return abs(b) < 1e-9 ? 0.0 : a / b; }
 float f_mod(float a, float b) { return abs(b) < 1e-9 ? 0.0 : a - b * floor(a / b); }
 float f_pow(float a, float b) {
+  if (a == 0.0) return b == 0.0 ? 1.0 : 0.0;
   float r = pow(abs(a), b);
   return (a < 0.0 && mod(abs(b), 2.0) == 1.0) ? -r : r;
 }

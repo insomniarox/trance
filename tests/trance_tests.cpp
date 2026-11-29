@@ -2178,6 +2178,97 @@ private slots:
         QVERIFY2(worst < 3.0 / 255, qPrintable(QString::number(worst * 255) + " levels apart"));
     }
 
+    // pow(0, y) is the same on the CPU as in a shader, where the card's own
+    // pow leaves it undefined for y of 0 or less: 1 for 0, and 0 below it,
+    // as for any division by zero.
+    void powerOfZeroIsTheSameOnTheCpuAndTheGpu()
+    {
+        QCOMPARE(evaluate("pow(0, 0)"), 1.0);
+        QCOMPARE(evaluate("pow(0, -1) + 1"), 1.0);
+        QCOMPARE(evaluate("0 ^ -2"), 0.0);
+        QCOMPARE(evaluate("pow(0, 2)"), 0.0);
+
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // The exponent comes from the preset's code, so the shader compiler
+        // can't work it out for itself.
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(presets::compile(fixture(
+            "{ 'name': 'Zero', 'init': 'nothing = 0', 'feedback': { 'decay': 0 },"
+            " 'shade': 'r = 0.5*pow(0, nothing); g = 0.5 + pow(0, nothing - 1); b = 0',"
+            " 'post': { 'bloom': 0, 'vignette': 0 } }")), 0);
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+        const QColor middle = target.toImage().pixelColor(32, 32);
+        QVERIFY2(std::abs(middle.redF() - 0.5) < 3.0 / 255 && std::abs(middle.greenF() - 0.5) < 3.0 / 255,
+                 qPrintable(middle.name()));
+    }
+
+    // A number the CPU holds but a float can't, as a formula that keeps
+    // adding can reach, comes to the shaders as one they can still work
+    // with, not as infinity. And whatever such a number does to the picture
+    // while it lasts, the picture comes back once it is gone.
+    void hugeNumbersNeverSpoilThePicture()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        QOpenGLFramebufferObject target(64, 64);
+        {
+            Engine engine;
+            engine.setPreset(presets::compile(fixture(
+                "{ 'name': 'Huge', 'frame': 'huge = 1e39', 'feedback': { 'decay': 0 },"
+                " 'shade': 'r = 0.5e-30*huge; g = 0; b = 0', 'post': { 'bloom': 0, 'vignette': 0 } }")), 0);
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+            QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+            QCOMPARE(engine.variable("huge"), 1e39);
+            const QColor middle = target.toImage().pixelColor(32, 32);
+            QVERIFY2(std::abs(middle.redF() - 0.5) < 3.0 / 255, qPrintable(middle.name()));
+        }
+
+        // A layer as bright as that for half a second, then as before.
+        const auto picture = [&](const char *red) {
+            Engine engine;
+            engine.setPreset(presets::compile(fixture(qPrintable(QString(
+                "{ 'name': 'Flash', 'frame': 'big = if(above(time, 0.5)*below(time, 1), 1e39, 0)',"
+                " 'feedback': { 'decay': 0.9 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+                " { 'type': 'shape', 'sides': 4, 'radius': 0.3, 'color': 'rgb(%1, 0.3, 0.3)', 'alpha': 0.5,"
+                " 'blend': 'add' } ] }").arg(red)))), 0);
+            for (int frame = 0; frame < 150; ++frame)
+                engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+            return target.toImage();
+        };
+        const QImage plain = picture("0.3"), flashed = picture("0.3 + big");
+        int worst = 0;
+        for (int y = 0; y < 64; ++y)
+            for (int x = 0; x < 64; ++x)
+                worst = std::max(worst, std::abs(qGray(plain.pixel(x, y)) - qGray(flashed.pixel(x, y))));
+        QVERIFY2(qGray(plain.pixel(32, 32)) > 100, qPrintable(QString::number(qGray(plain.pixel(32, 32)))));
+        QVERIFY2(worst <= 3, qPrintable(QString::number(worst) + " levels apart"));
+    }
+
     // In glass mode the desktop is the background, during a change of preset
     // too: the old preset's background is no more drawn while it hands over
     // than while it showed alone.

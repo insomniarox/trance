@@ -677,8 +677,11 @@ void Engine::evalColor(const ColorSpec *spec, float out[3]) {
 void Engine::uploadVariables(GLuint program, const Scene &scene) {
     const auto &values = scene.p.vars.values;
     m_uniforms.resize(values.size());
+    // Every value is finite, but one past the largest float would reach the
+    // card as infinity. 1e30 leaves room to multiply: the largest float
+    // doubled is infinity again.
     for (size_t i = 0; i < values.size(); ++i)
-        m_uniforms[i] = float(values[i]);
+        m_uniforms[i] = float(clampTo(values[i], -1e30, 1e30));
     glUniform1fv(glGetUniformLocation(program, "V"), GLsizei(m_uniforms.size()), m_uniforms.data());
 }
 
