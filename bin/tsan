@@ -36,10 +36,19 @@ grep -E '^Totals' results.txt
 grep -qE '^Totals: [0-9]+ passed, 0 failed' results.txt || { grep -E '^FAIL' results.txt; exit 1; }
 
 # The window, with its render thread, while presets change, mash-ups are
-# made and the source moves between the system's output and the microphone.
+# made and the source moves between the system's output and the demo track,
+# which plays to it, so that sound comes in on PipeWire's threads meanwhile.
+# Inside tests/pipewire-sandbox the window keeps the sandbox's runtime folder,
+# where its PipeWire is; that folder is the sandbox's own, so the remote's
+# socket is too. Outside it, the window gets a folder of its own, away from a
+# Trance that may be open, and hears nothing.
 cd "$ROOT"
-run=$(mktemp -d)
 config=$(mktemp -d)
+if [ -n "${TRANCE_PIPEWIRE_SANDBOX:-}" ]; then
+  run=$XDG_RUNTIME_DIR
+else
+  run=$(mktemp -d)
+fi
 mkdir -p "$config/trance"
 printf '[General]\nlastPreset=Aurora\nsource=system\ncycleSeconds=3\nlocked=false\nshuffle=true\nmashups=true\nblendSeconds=1\n' \
   > "$config/trance/settings.ini"
@@ -47,16 +56,35 @@ XDG_RUNTIME_DIR="$run" XDG_CONFIG_HOME="$config" QT_QPA_PLATFORM=xcb QSG_RENDER_
   "$build/trance" >"$logs/window.log" 2>&1 &
 window=$!
 remote() { XDG_RUNTIME_DIR="$run" TSAN_OPTIONS=report_bugs=0 "$build/trance" "$@" >/dev/null 2>&1 || true; }
+# Whether the window's recording stream is running in PipeWire's graph. The
+# window says nothing in its log when PipeWire can't be reached, only in its
+# panel, so it is asked of PipeWire instead.
+listening() {
+  pw-dump 2>/dev/null | python3 -c 'import json, sys
+sys.exit(not any(o.get("type") == "PipeWire:Interface:Node" and o["info"]["props"].get("node.name") == "trance"
+                 and o["info"].get("state") == "running" for o in json.load(sys.stdin)))'
+}
+heard=""
 sleep 15
-for source in microphone system microphone system; do
+for source in demo system demo system; do
   remote next; sleep 2
   remote mashup; sleep 2
   remote random; sleep 2
   remote source "$source"; sleep 4
+  if [ -n "${TRANCE_PIPEWIRE_SANDBOX:-}" ] && listening; then heard="$heard $source"; fi
 done
 remote current
 kill "$window" 2>/dev/null || true
 wait "$window" 2>/dev/null || true
-rm -rf "$run" "$config"
+rm -rf "$config"
+[ -n "${TRANCE_PIPEWIRE_SANDBOX:-}" ] || rm -rf "$run"
+
+# In the sandbox, the minute has to have listened to both, or the capture
+# threads were never tried against the render thread.
+if [ -n "${TRANCE_PIPEWIRE_SANDBOX:-}" ]; then
+  echo "The window listened after these source changes:${heard:- none}"
+  case "$heard" in *demo*) ;; *) echo "The window never listened to the demo track."; exit 1 ;; esac
+  case "$heard" in *system*) ;; *) echo "The window never listened to the system's output."; exit 1 ;; esac
+fi
 
 python3 "$ROOT/tests/tsan_check.py" "$logs"/tsan.*
