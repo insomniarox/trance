@@ -308,6 +308,21 @@ int render(const QStringList &arguments) {
     // What is written begins here; the change and the title fall in it.
     const int first = qMin(total - 1, int(std::lround(start * fps)));
     const int written = total - first;
+    // A sheet takes a frame for each of its pictures, and is at most 16384
+    // across and down, which a picture viewer still opens.
+    if (sheet > total)
+        return fail(QString("--sheet %1 takes %1 frames, and there are %2: ask for more --seconds or --fps.")
+                        .arg(sheet)
+                        .arg(total));
+    const int sheetColumns = int(std::ceil(std::sqrt(double(sheet))));
+    const int sheetRows = (sheet + sheetColumns - 1) / sheetColumns;
+    if (sheet > 1 && (width * sheetColumns > 16384 || height * sheetRows > 16384))
+        return fail(QString("A sheet of %1 at %2x%3 would be %4x%5, over 16384: ask for fewer pictures or a smaller --size.")
+                        .arg(sheet)
+                        .arg(width)
+                        .arg(height)
+                        .arg(width * sheetColumns)
+                        .arg(height * sheetRows));
 
     Headless gl;
     if (!gl.create())
@@ -343,8 +358,7 @@ int render(const QStringList &arguments) {
         // rates that don't divide 48 kHz (144, 165 fps) don't drift.
         const qint64 rate = analyzer.sampleRate();
         std::vector<float> chunk(size_t(rate / fps + 1) * 2);
-        const int columns = int(std::ceil(std::sqrt(double(sheet))));
-        const int rows = (sheet + columns - 1) / columns;
+        const int columns = sheetColumns, rows = sheetRows;
         if (sheet > 1) {
             result = QImage(width * columns, height * rows, QImage::Format_RGB32);
             result.fill(Qt::black);
@@ -618,28 +632,46 @@ int skill(const QStringList &arguments) {
         return fail("Use trance skill to print the skill, or trance skill install.");
     const QDir home = QDir::home();
     const QString directory = home.filePath(".agents/skills/trance");
-    QSaveFile file(directory + "/SKILL.md");
-    if (!QDir().mkpath(directory) || !file.open(QIODevice::WriteOnly) || file.write(text) < 0 || !file.commit())
-        return fail("Could not write " + file.fileName());
-    print(stdout, "Installed " + file.fileName());
+    // Writes the skill there. One that differs, edited by hand or an older
+    // Trance's, is kept beside it as SKILL.md.bak first, so nothing typed
+    // into it is lost.
+    const auto install = [&text](const QString &folder) {
+        const QString path = folder + "/SKILL.md";
+        QFile before(path);
+        if (before.open(QIODevice::ReadOnly) && before.readAll() != text) {
+            before.close();
+            QFile::remove(path + ".bak");
+            if (!QFile::copy(path, path + ".bak"))
+                return fail("Could not keep " + path + " as " + path + ".bak; leaving it alone.");
+            print(stdout, "Kept the one that was there as " + path + ".bak");
+        }
+        QSaveFile file(path);
+        if (!QDir().mkpath(folder) || !file.open(QIODevice::WriteOnly) || file.write(text) < 0 || !file.commit())
+            return fail("Could not write " + path);
+        print(stdout, "Installed " + path);
+        return 0;
+    };
+    if (const int failed = install(directory))
+        return failed;
     if (!home.exists(".claude"))
         return 0;
     const QString link = home.filePath(".claude/skills/trance");
 #ifdef Q_OS_WIN
     // A link is not to be had for the asking on Windows, so Claude Code
     // gets a copy of its own.
-    QSaveFile copy(link + "/SKILL.md");
-    if (!QDir().mkpath(link) || !copy.open(QIODevice::WriteOnly) || copy.write(text) < 0 || !copy.commit())
-        return fail("Could not write " + copy.fileName());
-    print(stdout, "Installed " + copy.fileName());
-    return 0;
+    return install(link);
 #else
+    // A link of Trance's own is made again; anything else there, a folder
+    // or a link to somewhere else, is the user's and left alone. The link
+    // names the folder in full, so it holds wherever ~/.claude really is.
     const QFileInfo existing(link);
+    if (existing.isSymLink() && QFileInfo(existing.symLinkTarget()).canonicalFilePath() != QFileInfo(directory).canonicalFilePath())
+        return fail(link + " links to " + existing.symLinkTarget() + "; leaving it alone.");
     if (existing.isSymLink())
         QFile::remove(link);
     else if (existing.exists())
         return fail(link + " exists and is not a link; leaving it alone.");
-    if (!home.mkpath(".claude/skills") || !QFile::link("../../.agents/skills/trance", link))
+    if (!home.mkpath(".claude/skills") || !QFile::link(QFileInfo(directory).absoluteFilePath(), link))
         return fail("Could not link " + link);
     print(stdout, "Linked " + link);
     return 0;

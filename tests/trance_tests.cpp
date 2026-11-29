@@ -1294,15 +1294,20 @@ private slots:
             QCOMPARE(app.catalog().presetLists().size(), 2);
         }
         // A file of lists that can't be read is left as it is, never
-        // written over.
-        write(dir.path() + "/lists.json", "{ broken");
-        App app(dir.path(), false);
-        QSignalSpy notices(&app, &App::notice);
-        QVERIFY(!app.catalog().toggleFavorite("Aurora"));
-        QVERIFY(notices.last().first().toString().contains("could not be read"));
-        QFile file(dir.path() + "/lists.json");
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        QCOMPARE(file.readAll(), QByteArray("{ broken"));
+        // written over; nor is one that reads but isn't lists as Trance
+        // writes them, whose rest the next star would lose (B13).
+        for (const QByteArray &text : {QByteArray("{ broken"), QByteArray("[1, 2]"),
+                                       QByteArray("{\"lists\": {\"Late\": [\"Aurora\"]}}"),
+                                       QByteArray("{\"lists\": [\"Late\"]}")}) {
+            write(dir.path() + "/lists.json", text);
+            App app(dir.path(), false);
+            QSignalSpy notices(&app, &App::notice);
+            QVERIFY2(!app.catalog().toggleFavorite("Aurora"), text.constData());
+            QVERIFY(notices.last().first().toString().contains("could not be read"));
+            QFile file(dir.path() + "/lists.json");
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), text);
+        }
     }
 
     // A skipped preset never comes by itself: not by Space, Backspace, R, a
@@ -1419,7 +1424,7 @@ private slots:
         QCOMPARE(app.editor().name(), all[1].name);
     }
 
-    void backendKeepsToTheFilter()
+    void changesKeepToTheFilter()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -1508,7 +1513,7 @@ private slots:
 
     // ------------------------------------------------------------- backend
 
-    void backendEditsUndoesAndSaves()
+    void editorEditsUndoesAndSaves()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -1562,7 +1567,7 @@ private slots:
 
     // The editor marks what has been changed since the save, down to the
     // one setting, and stops marking it once it is saved or put back.
-    void backendKnowsWhatWasEdited()
+    void editorKnowsWhatWasEdited()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -1602,7 +1607,7 @@ private slots:
         QVERIFY(!app.editor().isEdited("feedback.decay"));
     }
 
-    void backendManagesLayersAndText()
+    void editorManagesLayersAndText()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -1639,7 +1644,7 @@ private slots:
     // Saving under a new name renames one of your presets, in place of
     // leaving a copy behind; save as copies. Neither writes over another of
     // yours, however its name is typed.
-    void backendRenamesAndNeverWritesOverAnother()
+    void editorRenamesAndNeverWritesOverAnother()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -1704,7 +1709,7 @@ private slots:
                  QString("%1 isn't one of your presets, so there is nothing to delete").arg(app.editor().name()));
     }
 
-    void backendMovesThroughPresets()
+    void showMovesThroughPresets()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -3754,7 +3759,7 @@ private slots:
 
     // What shows over the picture is the user's to ask for: nothing does
     // until they have, and what they choose is remembered.
-    void backendKeepsThePictureClearUnlessAsked()
+    void showKeepsThePictureClearUnlessAsked()
     {
         QTemporaryDir dir;
         {
@@ -4545,6 +4550,58 @@ private slots:
         QCOMPARE(runCli(render + QStringList{"--start", "1", "-o", dir.filePath("one.png")}), 1);
         QCOMPARE(runCli(render + QStringList{"--frames", frames, "--start", "2"}), 1);
         QVERIFY(!QFile::exists(dir.filePath("one.png")));
+        // A sheet takes a frame for each picture, and has a size it can be
+        // written at, rather than coming out black, or not at all (B12).
+        const QString sheet = dir.filePath("sheet.png");
+        QCOMPARE(runCli(render + QStringList{"--sheet", "30", "-o", sheet}), 1);
+        QCOMPARE(runCli(QStringList{"trance", "render", "Whitecaps", "--size", "8192x8192", "--sheet", "9", "-o", sheet}), 1);
+        QVERIFY(!QFile::exists(sheet));
+        QCOMPARE(runCli(render + QStringList{"--sheet", "4", "-o", sheet}), 0);
+        QCOMPARE(QImage(sheet).size(), QSize(128, 72));
+    }
+
+    // Small things the second audit found, each told apart here: an empty
+    // preset says so (B15); a save ends the undo step it was in, so undo
+    // comes back to what was saved (B14); and skill install keeps what was
+    // there, and links by the folder's whole path (X4).
+    void smallThingsHoldUp()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("empty.json"), "{}");
+        QString error;
+        QVERIFY(Library::readFile(dir.filePath("empty.json"), &error).isEmpty());
+        QVERIFY2(error.contains("empty"), qPrintable(error));
+
+        App app(dir.path(), false);
+        Editor &editor = app.editor();
+        QVERIFY(editor.newPreset("Mine"));
+        editor.setParam("feedback.decay", 0.5);
+        QVERIFY(editor.save());
+        editor.setParam("feedback.decay", 0.6);
+        editor.undo();
+        QCOMPARE(editor.param("feedback.decay").toDouble(), 0.5);
+        QVERIFY(!editor.dirty());
+
+#ifndef Q_OS_WIN
+        const QByteArray home = qgetenv("HOME");
+        qputenv("HOME", dir.filePath("home").toUtf8());
+        QDir().mkpath(dir.filePath("home/.claude"));
+        QCOMPARE(runCli({"trance", "skill", "install"}), 0);
+        const QString skill = dir.filePath("home/.agents/skills/trance/SKILL.md");
+        const QFileInfo link(dir.filePath("home/.claude/skills/trance"));
+        QVERIFY(link.isSymLink());
+        QVERIFY(QFileInfo(link.symLinkTarget()).isAbsolute());
+        write(skill, "mine");
+        QCOMPARE(runCli({"trance", "skill", "install"}), 0);
+        QFile kept(skill + ".bak");
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.readAll(), QByteArray("mine"));
+        QVERIFY(QFile::remove(link.filePath()));
+        QVERIFY(QFile::link(dir.path(), link.filePath()));
+        QCOMPARE(runCli({"trance", "skill", "install"}), 1);
+        QCOMPARE(QFileInfo(link.filePath()).symLinkTarget(), dir.path());
+        qputenv("HOME", home);
+#endif
     }
 
     // Colors drifting on their own always go somewhere new, never to mono,

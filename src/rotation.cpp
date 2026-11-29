@@ -24,8 +24,14 @@ Rotation::Rotation(const Library &library, const QString &listsFile)
     QFile file(listsFile);
     if (!listsFile.isEmpty() && file.exists()) {
         const QJsonDocument document = QJsonDocument::fromJson(file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray());
-        m_unreadable = !document.isObject();
-        for (const auto &value : document.object().value("lists").toArray()) {
+        // Not lists as Trance writes them (an object holding an array of
+        // them, each an object), it is left as it is, never written over:
+        // what doesn't fit would be lost on the next star.
+        const QJsonValue lists = document.object().value("lists");
+        m_unreadable = !document.isObject() || !lists.isArray();
+        for (const auto &value : lists.toArray())
+            m_unreadable = m_unreadable || !value.isObject() || !value.toObject().value("name").isString();
+        for (const auto &value : lists.toArray()) {
             const QJsonObject object = value.toObject();
             List list{object.value("name").toString().trimmed(), {}};
             if (list.name.isEmpty() || indexOfList(list.name) >= 0)

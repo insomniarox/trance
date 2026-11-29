@@ -1,6 +1,5 @@
 #include "show.h"
 
-#include "audiocapture.h"
 
 #include <QFileInfo>
 #include <QFontMetrics>

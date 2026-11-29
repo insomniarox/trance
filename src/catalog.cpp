@@ -20,9 +20,9 @@ PresetModel::PresetModel(const Catalog &catalog, QObject *parent) : QAbstractLis
 int PresetModel::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : int(m_rows.size()); }
 
 QHash<int, QByteArray> PresetModel::roleNames() const {
-    return {{Name, "name"},         {Author, "author"},     {Builtin, "builtin"}, {ShadowsBuiltin, "shadowsBuiltin"},
-            {Duplicate, "duplicate"}, {Family, "family"},   {Features, "features"}, {Favorite, "favorite"},
-            {Skipped, "skipped"},   {Lists, "lists"}};
+    return {{Name, "name"},           {Builtin, "builtin"},   {ShadowsBuiltin, "shadowsBuiltin"},
+            {Duplicate, "duplicate"}, {Favorite, "favorite"}, {Skipped, "skipped"},
+            {Lists, "lists"}};
 }
 
 // The library's place a row stands for, or -1: a guard, as a change to the
@@ -41,12 +41,9 @@ QVariant PresetModel::data(const QModelIndex &index, int role) const {
     const Rotation &rotation = m_catalog.rotation();
     switch (role) {
     case Name: return preset.name;
-    case Author: return preset.author;
     case Builtin: return preset.builtin;
     case ShadowsBuiltin: return preset.shadowsBuiltin;
     case Duplicate: return preset.duplicate;
-    case Family: return preset.family;
-    case Features: return preset.features;
     case Favorite: return rotation.contains(Rotation::favorites(), preset.name);
     case Skipped: return rotation.contains(Rotation::skipped(), preset.name);
     case Lists: return rotation.listsOf(preset.name);

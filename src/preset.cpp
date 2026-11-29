@@ -1105,37 +1105,42 @@ QStringList features(const QJsonObject &json) {
     return found;
 }
 
+// Every setting of the format, which never changes: built the first time
+// it is asked for and kept, as the editor's cards each ask for it.
 QVariantMap schema() {
-    auto describe = [](const QString &section) {
-        QVariantList list;
-        static const char *const types[] = {"number", "integer", "toggle", "choice", "color", "code"};
-        for (const Field &field : fields(section)) {
-            const QString key = QString::fromLatin1(field.key);
-            const FieldDoc doc = fieldDoc(section, key);
-            list << QVariantMap{{"key", key}, {"type", types[field.type]},
-                                {"def", field.def}, {"min", field.min}, {"max", field.max},
-                                {"text", field.text}, {"options", field.options},
-                                {"label", doc.label}, {"help", doc.help}};
-        }
-        return list;
-    };
-    auto named = [](const QString &section, const QStringList &keys) {
-        QVariantMap map;
-        for (const auto &key : keys) {
-            const FieldDoc doc = fieldDoc(section, key);
-            map.insert(key, QVariantMap{{"label", doc.label}, {"help", doc.help}});
-        }
-        return map;
-    };
-    QVariantMap layers;
-    for (const auto &type : layerTypes())
-        layers.insert(type, describe(type));
-    return {{"feedback", describe("feedback")}, {"post", describe("post")},
-            {"background", describe("background")}, {"layers", layers},
-            {"code", named("code", {"init", "frame", "pixel", "shade"})}, {"types", named("type", layerTypes())},
-            {"transitions", transitionStyles()},
-            {"layerTypes", layerTypes()}, {"palettes", paletteNames()}, {"themeColors", themeColorNames()},
-            {"variables", variableNames()}, {"functions", expr::functionNames()}};
+    static const QVariantMap built = []() -> QVariantMap {
+        auto describe = [](const QString &section) {
+            QVariantList list;
+            static const char *const types[] = {"number", "integer", "toggle", "choice", "color", "code"};
+            for (const Field &field : fields(section)) {
+                const QString key = QString::fromLatin1(field.key);
+                const FieldDoc doc = fieldDoc(section, key);
+                list << QVariantMap{{"key", key}, {"type", types[field.type]},
+                                    {"def", field.def}, {"min", field.min}, {"max", field.max},
+                                    {"text", field.text}, {"options", field.options},
+                                    {"label", doc.label}, {"help", doc.help}};
+            }
+            return list;
+        };
+        auto named = [](const QString &section, const QStringList &keys) {
+            QVariantMap map;
+            for (const auto &key : keys) {
+                const FieldDoc doc = fieldDoc(section, key);
+                map.insert(key, QVariantMap{{"label", doc.label}, {"help", doc.help}});
+            }
+            return map;
+        };
+        QVariantMap layers;
+        for (const auto &type : layerTypes())
+            layers.insert(type, describe(type));
+        return {{"feedback", describe("feedback")}, {"post", describe("post")},
+                {"background", describe("background")}, {"layers", layers},
+                {"code", named("code", {"init", "frame", "pixel", "shade"})}, {"types", named("type", layerTypes())},
+                {"transitions", transitionStyles()},
+                {"layerTypes", layerTypes()}, {"palettes", paletteNames()}, {"themeColors", themeColorNames()},
+                {"variables", variableNames()}, {"functions", expr::functionNames()}};
+    }();
+    return built;
 }
 
 CompiledPreset compile(const QJsonObject &json) {

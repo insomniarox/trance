@@ -63,8 +63,9 @@ public:
     QVariantList sources() const;
     QString sourceLabel() const;
 
-    // On the thread that draws, once a frame. Two frames asked for almost
-    // at once, as by two windows, share one analysis.
+    // On the thread that draws, once a frame: one thread only, as there is
+    // one window. Two frames asked for almost at once share one analysis,
+    // but its state is not guarded for two threads asking (C9, audit 2).
     const AudioFrame &analyze(double dt);
     // The newest frame, for this object's thread.
     AudioFrame latest() const { return m_analyzer.latest(); }

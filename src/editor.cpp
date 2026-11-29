@@ -614,6 +614,9 @@ bool Editor::write(bool rename) {
                                               : tr("Saved %1 (%2)").arg(name, error);
     const bool renamed = name != m_name;
     m_saved = m_json;
+    // A drag that goes on after the save is a step of its own, so undo
+    // comes back to what was saved rather than past it.
+    m_lastEditKey.clear();
     m_name = name;
     // Saved, it is in the library now, whatever it was opened from.
     m_fromLibrary = true;

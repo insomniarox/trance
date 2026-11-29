@@ -94,6 +94,13 @@ QJsonObject Library::readFile(const QString &path, QString *error) {
         }
         return {};
     }
+    // Empty is how a preset that couldn't be read comes back, so an empty
+    // one says so here, rather than failing with nothing said (B15).
+    if (document.object().isEmpty()) {
+        if (error)
+            *error = QString("The preset is empty: {} has nothing in it to draw");
+        return {};
+    }
     return presets::upgrade(document.object());
 }
 

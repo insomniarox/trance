@@ -45,7 +45,7 @@ public:
         return new QOpenGLFramebufferObject(size, QOpenGLFramebufferObject::NoAttachment);
     }
 
-    // Runs with the window's thread paused, so reading the backend is safe;
+    // Runs with the window's thread paused, so reading the Show is safe;
     // everything the frame needs is copied across here.
     void synchronize(QQuickFramebufferObject *item) override {
         tsan::acquire(&syncToken);
@@ -116,7 +116,7 @@ public:
         const double dt = m_clock.isValid() ? m_clock.nsecsElapsed() / 1e9 : 1.0 / 60;
         m_clock.start();
         // The music as it stands, analysed here rather than in synchronize(),
-        // so the window's thread isn't held for it. The backend, and with it
+        // so the window's thread isn't held for it. The Show, and with it
         // what it hears, outlives the window and so this thread.
         static const AudioFrame quiet;
         const AudioFrame &audio = sharedShow ? sharedShow->audio().analyze(dt) : quiet;

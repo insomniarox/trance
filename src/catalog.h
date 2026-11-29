@@ -27,12 +27,9 @@ class PresetModel : public QAbstractListModel {
 public:
     enum Role {
         Name = Qt::UserRole + 1,
-        Author,
         Builtin,
         ShadowsBuiltin,
         Duplicate,
-        Family,
-        Features,
         Favorite,
         Skipped,
         Lists,

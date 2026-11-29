@@ -45,8 +45,10 @@ App::App(const QString &configDirectory, bool listen, QObject *parent)
     connect(&m_catalog, &Catalog::libraryChanged, this, &App::aboutChanged);
 
     // What you've set that the music depends on, which belongs to no part:
-    // the settings know nothing of the music, nor the music of them. The
-    // values loaded are handed on first, as these only follow changes.
+    // the settings know only which sources there are (to keep a saved one
+    // that is gone from coming back), nothing of the listening, and the
+    // music nothing of them. The values loaded are handed on first, as
+    // these only follow changes.
     m_audio.setSensitivity(m_settings.sensitivity());
     m_audio.listenTo(m_settings.source());
     connect(&m_settings, &Settings::sensitivityChanged, this,

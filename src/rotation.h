@@ -11,7 +11,7 @@ struct PresetInfo;
 // Which presets the changes come from, and in what order: the browser's
 // filters, kept to or not, the user's lists of presets, and the rounds a
 // shuffle goes in. It only chooses; showing the preset chosen is the
-// backend's.
+// Show's.
 class Rotation {
 public:
     // One of the user's lists: presets by name, in the order they were put
