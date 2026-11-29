@@ -16,6 +16,11 @@ endif()
 # Qt's defaults as of 6.8, the oldest Qt Trance builds with: among them, QML
 # modules under qrc:/qt/qml, where the engine looks for them.
 qt_standard_project_setup(REQUIRES 6.8)
+# How CMake 3.29+ trims libraries named twice on a link line, by what the
+# linker needs: the NEW way. Qt 6.8 forces the OLD way on every target it
+# makes unless asked, and newer CMake warns that OLD is going away, which
+# would break the build once it has; Qt 6.9 and later leave it to us.
+set(QT_FORCE_CMP0156_TO_NEW ON)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Release unless asked otherwise" FORCE)
