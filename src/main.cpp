@@ -91,6 +91,7 @@ int main(int argc, char *argv[]) {
     VisualizerItem::setBackend(&backend);
     AudioInput::setShared(&backend.audio());
     Settings::setShared(&backend.settings());
+    Catalog::setShared(&backend.catalog());
     // The next preset's shaders are built on a thread of their own, which
     // needs a surface made here to work on. It is declared before the
     // window so that it outlasts it.

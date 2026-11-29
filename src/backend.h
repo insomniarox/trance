@@ -9,10 +9,9 @@
 #include <memory>
 
 #include "audioinput.h"
-#include "settings.h"
-#include "library.h"
+#include "catalog.h"
 #include "preset.h"
-#include "rotation.h"
+#include "settings.h"
 
 class Theme;
 
@@ -21,7 +20,6 @@ class Theme;
 // `backend`; the renderer reads the compiled preset and the audio from it.
 class Backend : public QObject {
     Q_OBJECT
-    Q_PROPERTY(QVariantList presets READ presets NOTIFY presetsChanged)
     Q_PROPERTY(QString currentName READ currentName NOTIFY currentChanged)
     Q_PROPERTY(bool currentIsYours READ currentIsYours NOTIFY currentChanged)
     Q_PROPERTY(bool currentShadowsBuiltin READ currentShadowsBuiltin NOTIFY currentChanged)
@@ -40,24 +38,9 @@ class Backend : public QObject {
     Q_PROPERTY(QString activePalette READ effectivePalette NOTIFY paletteChanged)
     Q_PROPERTY(bool editing READ editing WRITE setEditing NOTIFY editingChanged)
 
-    // The browser's filters: a family of colors (empty for any) and features
-    // a preset must all have. Kept to, the changes move among those that
-    // match, so the filters can set a mood for a while.
-    Q_PROPERTY(QString filterColor READ filterColor WRITE setFilterColor NOTIFY presetsChanged)
-    Q_PROPERTY(QStringList filterFeatures READ filterFeatures WRITE setFilterFeatures NOTIFY presetsChanged)
-    // One of the user's lists of presets, which a preset must be in.
-    Q_PROPERTY(QString filterList READ filterList WRITE setFilterList NOTIFY presetsChanged)
-    // The lists, Favorites and Skipped first: each one's name and how many presets of
-    // the library are in it.
-    Q_PROPERTY(QVariantList presetLists READ presetLists NOTIFY presetsChanged)
-    Q_PROPERTY(bool keepToFilter READ keepToFilter WRITE setKeepToFilter NOTIFY presetsChanged)
-    Q_PROPERTY(bool filtering READ filtering NOTIFY presetsChanged)
-    Q_PROPERTY(int matchCount READ matchCount NOTIFY presetsChanged)
-    Q_PROPERTY(QVariantList colorFamilies READ colorFamilies NOTIFY paletteChanged)
-    Q_PROPERTY(QVariantList featureList READ featureList CONSTANT)
     // What the About screen shows: this copy's version and build, the
     // system it runs on, what is in its library, and where it keeps things.
-    Q_PROPERTY(QVariantMap about READ about NOTIFY presetsChanged)
+    Q_PROPERTY(QVariantMap about READ about NOTIFY aboutChanged)
 
 public:
     // Tests pass a temporary folder and listen = false, so nothing touches
@@ -69,21 +52,7 @@ public:
     // Shows the named preset or preset file; false with a message if it can't.
     bool open(const QString &nameOrPath, QString *error = nullptr);
 
-    QVariantList presets() const;
-    QString filterColor() const { return m_rotation.color(); }
-    QStringList filterFeatures() const { return m_rotation.features(); }
-    QString filterList() const { return m_rotation.list(); }
-    QVariantList presetLists() const;
-    bool keepToFilter() const { return m_rotation.keep(); }
-    bool filtering() const { return m_rotation.filtering(); }
-    int matchCount() const { return m_rotation.matchCount(); }
-    QVariantList colorFamilies() const;
-    QVariantList featureList() const;
     QVariantMap about() const;
-    void setFilterColor(const QString &family);
-    void setFilterFeatures(const QStringList &features);
-    void setFilterList(const QString &list);
-    void setKeepToFilter(bool keep);
     QString currentName() const { return m_currentName; }
     bool currentIsYours() const;
     // Yours, and standing in for a built-in of the same name, which is
@@ -125,21 +94,12 @@ public:
     // A new preset put together from parts of others: one's motion, another's
     // layers, a third's colors and finish. False if nothing workable came up.
     Q_INVOKABLE bool mashup();
-    Q_INVOKABLE void toggleFeature(const QString &feature);
-    // The user's lists. A preset goes in by name, and stays there when it is
-    // renamed; a mash-up has to be saved first.
-    Q_INVOKABLE bool toggleInList(const QString &list, const QString &preset);
-    // A preset in Favorites or out of it again; the one showing when none
-    // is named, which says which it was.
-    Q_INVOKABLE bool toggleFavorite(const QString &preset = {});
+    // The one showing in Favorites or out of it again, which says which it
+    // was. (Any other preset goes in or out through the Catalog.)
+    Q_INVOKABLE bool toggleFavorite();
     // The one showing in Skipped or out of it again, which says which it
     // was; true when it is skipped now, for the window to move on.
     Q_INVOKABLE bool toggleSkipped();
-    // A new list, with the preset in it when one is named.
-    Q_INVOKABLE bool newList(const QString &name, const QString &preset = {});
-    Q_INVOKABLE bool renameList(const QString &from, const QString &to);
-    Q_INVOKABLE bool deleteList(const QString &name);
-    Q_INVOKABLE void clearFilter();
     // What is going on right now, for the debug overlay: when the preset
     // changes next and why not, the levels as formulas see them, and so on.
     Q_INVOKABLE QVariantMap stats() const;
@@ -209,19 +169,18 @@ public:
     AudioInput &audio() { return m_audio; }
     // What the user has set (QML's Settings), which goes with the backend too.
     Settings &settings() { return m_settings; }
-    Library &library() { return m_library; }
+    // The presets and the lists (QML's Catalog), which go with it too.
+    Catalog &catalog() { return m_catalog; }
+    Library &library() { return m_catalog.library(); }
 
 signals:
-    void presetsChanged();
     void currentChanged();
     void presetChanged();
     void layersChanged();
     void problemsChanged();
     void paletteChanged();
-    // One signal for every setting. They change only when the user changes
-    // one, so the bindings that are worked out again for nothing cost nothing
-    // that shows; a signal each would be twenty more of these.
     void editingChanged();
+    void aboutChanged();
     // A short message for the window to show and let fade.
     void notice(const QString &message);
 
@@ -244,10 +203,10 @@ private:
     bool takenByAnother(const QString &name) const;
     const Field *fieldAt(const QStringList &parts) const;
 
-    Library m_library;
-    Rotation m_rotation;
-    // What the user has set (QML's Settings), and the file it is kept in.
+    // What the user has set (QML's Settings), and the file it is kept in;
+    // then the presets, whose filters are kept in that file too.
     Settings m_settings;
+    Catalog m_catalog;
     bool m_starting = true;
     Theme *m_theme = nullptr;
     int m_themeRevision = 0;

@@ -68,7 +68,7 @@ Item {
         const left = Math.ceil(stats.nextIn)
         return join([left > 0 ? qsTr("in %1 s").arg(left) : qsTr("on the next beat"),
                      Settings.shuffle ? qsTr("shuffle") : qsTr("in order"),
-                     Backend.keepToFilter && Backend.filtering && Backend.matchCount > 0 ? qsTr("among %1 filtered").arg(Backend.matchCount) : "",
+                     Catalog.keepToFilter && Catalog.filtering && Catalog.matchCount > 0 ? qsTr("among %1 filtered").arg(Catalog.matchCount) : "",
                      qsTr("%1 s blend, %2").arg(number(Settings.blendSeconds, 1)).arg(Settings.transition)])
     }
     readonly property string changeLine: join([

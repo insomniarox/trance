@@ -536,7 +536,7 @@ ApplicationWindow {
                     const action = win.pendingAction
                     win.pendingAction = null
                     if (Backend.dirty)
-                        Backend.select(Backend.presets.length > 0 ? Backend.presets[0].name : "")
+                        Backend.select(Catalog.first())
                     if (action)
                         action()
                 }

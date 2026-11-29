@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -52,4 +53,6 @@ public:
 private:
     QString m_userDirectory;
     QList<PresetInfo> m_presets;
+    // Each preset's place in the list, by its name with the case folded.
+    QHash<QString, int> m_index;
 };

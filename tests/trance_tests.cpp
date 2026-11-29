@@ -155,6 +155,74 @@ public:
 // The window's QML module, which is in a static library (see CMakeLists.txt).
 Q_IMPORT_QML_PLUGIN(TrancePlugin)
 
+// The whole window, made as main() makes it, on a folder of its own: the
+// objects QML is handed, the engine and Main.qml. ok() is false where there
+// is no OpenGL to draw with.
+struct TestWindow {
+    QTemporaryDir dir;
+    std::unique_ptr<Theme> theme;
+    std::unique_ptr<Backend> backend;
+    Playing playing;
+    QOffscreenSurface buildSurface;
+    QStringList said;
+    std::unique_ptr<QQmlApplicationEngine> engine;
+    QQuickWindow *window = nullptr;
+
+    bool ok() const { return window; }
+    void open()
+    {
+        QOpenGLContext probe;
+        if (!probe.create())
+            return;
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        format.setAlphaBufferSize(8);
+        QSurfaceFormat::setDefaultFormat(format);
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+        QQuickStyle::setStyle("Material");
+
+        theme = std::make_unique<Theme>(dir.path(), nullptr, dir.path());
+        backend = std::make_unique<Backend>(dir.path(), false);
+        backend->setTheme(theme.get());
+        VisualizerItem::setBackend(backend.get());
+        AudioInput::setShared(&backend->audio());
+        Settings::setShared(&backend->settings());
+        Catalog::setShared(&backend->catalog());
+        Theme::setShared(theme.get());
+        NowPlaying::setShared(&playing);
+        buildSurface.setFormat(format);
+        buildSurface.create();
+        VisualizerItem::setBuildSurface(&buildSurface);
+
+        engine = std::make_unique<QQmlApplicationEngine>();
+        engine->setOutputWarningsToStandardError(false);
+        QObject::connect(engine.get(), &QQmlEngine::warnings, [this](const QList<QQmlError> &warnings) {
+            for (const QQmlError &warning : warnings)
+                said << warning.toString();
+        });
+        engine->loadFromModule("Trance", "Main");
+        if (!engine->rootObjects().isEmpty())
+            window = qobject_cast<QQuickWindow *>(engine->rootObjects().first());
+    }
+    // A QML expression in the window's scope, where win and the rest of
+    // Main.qml's ids are known.
+    QVariant evaluate(const QString &script, QString *error = nullptr)
+    {
+        QQmlExpression expression(qmlContext(window), window, script);
+        const QVariant value = expression.evaluate();
+        if (error)
+            *error = expression.hasError() ? expression.error().toString() : QString();
+        return value;
+    }
+    ~TestWindow()
+    {
+        // The window goes before what it was handed.
+        engine.reset();
+        VisualizerItem::setBackend(nullptr);
+    }
+};
+
 class TranceTests : public QObject {
     Q_OBJECT
 
@@ -828,14 +896,15 @@ private slots:
         write(two, text);
         Backend backend(dir.path(), false);
         const auto entry = [&](const QString &name) {
-            for (const QVariant &v : backend.presets())
-                if (v.toMap().value("name").toString() == name)
-                    return v.toMap();
-            return QVariantMap();
+            const PresetModel &rows = *backend.catalog().presets();
+            for (int row = 0; row < rows.rowCount(); ++row)
+                if (rows.nameAt(row) == name)
+                    return rows.data(rows.index(row), PresetModel::Duplicate);
+            return QVariant();
         };
-        QVERIFY(!entry("Twin").isEmpty());
-        QVERIFY(!entry("Twin").value("duplicate").toBool());
-        QVERIFY(entry("two").value("duplicate").toBool());
+        QVERIFY(entry("Twin").isValid());
+        QVERIFY(!entry("Twin").toBool());
+        QVERIFY(entry("two").toBool());
 
         QVERIFY(backend.select("two"));
         QCOMPARE(backend.json().value("name").toString(), QString("two"));
@@ -844,12 +913,12 @@ private slots:
         QVERIFY(backend.save());
         QCOMPARE(Library::readFile(one, nullptr).value("name").toString(), QString("Twin"));
         QCOMPARE(Library::readFile(two, nullptr).value("name").toString(), QString("two"));
-        QVERIFY(!entry("two").value("duplicate").toBool());
+        QVERIFY(!entry("two").toBool());
 
         QVERIFY(backend.deletePreset("two"));
         QVERIFY(!QFile::exists(two));
         QVERIFY(QFile::exists(one));
-        QVERIFY(!entry("Twin").isEmpty());
+        QVERIFY(entry("Twin").isValid());
     }
 
     // ------------------------------------------------------------- filters
@@ -918,26 +987,26 @@ private slots:
         {
             Backend backend(dir.path(), false);
             QSignalSpy notices(&backend, &Backend::notice);
-            QCOMPARE(backend.presetLists().size(), 2);
-            QCOMPARE(backend.presetLists().first().toMap().value("name").toString(), QString("Favorites"));
-            QCOMPARE(backend.presetLists().at(1).toMap().value("name").toString(), QString("Skipped"));
+            QCOMPARE(backend.catalog().presetLists().size(), 2);
+            QCOMPARE(backend.catalog().presetLists().first().toMap().value("name").toString(), QString("Favorites"));
+            QCOMPARE(backend.catalog().presetLists().at(1).toMap().value("name").toString(), QString("Skipped"));
 
             QVERIFY(backend.select("Aurora"));
             QVERIFY(backend.toggleFavorite());
             QCOMPARE(notices.last().first().toString(), QString("Added Aurora to Favorites"));
-            QVERIFY(backend.toggleFavorite("skyline"));
-            QCOMPARE(backend.presetLists().first().toMap().value("count").toInt(), 2);
+            QVERIFY(backend.catalog().toggleFavorite("skyline"));
+            QCOMPARE(backend.catalog().presetLists().first().toMap().value("count").toInt(), 2);
             QVERIFY(backend.toggleFavorite());
             QCOMPARE(notices.last().first().toString(), QString("Took Aurora out of Favorites"));
 
-            QVERIFY(backend.newList("Late night", "Borehole"));
-            QVERIFY(!backend.newList("late NIGHT"));
+            QVERIFY(backend.catalog().newList("Late night", "Borehole"));
+            QVERIFY(!backend.catalog().newList("late NIGHT"));
             QCOMPARE(notices.last().first().toString(), QString("There is already a list called late NIGHT"));
-            QVERIFY(backend.toggleInList("Late night", "Corona"));
-            backend.setFilterList("late night");
-            QCOMPARE(backend.filterList(), QString("Late night"));
-            QCOMPARE(backend.matchCount(), 2);
-            backend.setKeepToFilter(true);
+            QVERIFY(backend.catalog().toggleInList("Late night", "Corona"));
+            backend.catalog().setFilterList("late night");
+            QCOMPARE(backend.catalog().filterList(), QString("Late night"));
+            QCOMPARE(backend.catalog().matchCount(), 2);
+            backend.catalog().setKeepToFilter(true);
             QVERIFY(backend.select("Borehole"));
             backend.next();
             QCOMPARE(backend.currentName(), QString("Corona"));
@@ -948,45 +1017,45 @@ private slots:
             // it leaves.
             QVERIFY(backend.newPreset("Glow"));
             QVERIFY(backend.save());
-            QVERIFY(backend.toggleInList("Late night", "Glow"));
+            QVERIFY(backend.catalog().toggleInList("Late night", "Glow"));
             backend.setParam("name", "Glow Two");
             QVERIFY(backend.save());
-            QCOMPARE(backend.presetLists().at(2).toMap().value("count").toInt(), 3);
-            QVERIFY(backend.presets().at(backend.library().indexOf("Glow Two")).toMap().value("lists").toStringList()
+            QCOMPARE(backend.catalog().presetLists().at(2).toMap().value("count").toInt(), 3);
+            QVERIFY(backend.catalog().rotation().listsOf("Glow Two")
                         .contains("Late night"));
             QVERIFY(backend.deletePreset("Glow Two"));
-            QCOMPARE(backend.presetLists().at(2).toMap().value("count").toInt(), 2);
+            QCOMPARE(backend.catalog().presetLists().at(2).toMap().value("count").toInt(), 2);
 
             // Neither a mash-up nor Favorites' own name and place can be had.
             // (A mash-up kept to two presets has too few to draw from.)
             QVERIFY(!backend.mashup());
-            backend.setKeepToFilter(false);
+            backend.catalog().setKeepToFilter(false);
             QVERIFY(backend.mashup());
             QVERIFY(!backend.toggleFavorite());
             QCOMPARE(notices.last().first().toString(), QString("Save %1 first to put it in a list").arg(backend.currentName()));
-            QVERIFY(!backend.deleteList("Favorites"));
-            QVERIFY(!backend.renameList("Favorites", "Best"));
-            QVERIFY(!backend.deleteList("Skipped"));
-            QVERIFY(!backend.renameList("Skipped", "Never"));
-            QVERIFY(backend.renameList("Late night", "Late"));
-            QCOMPARE(backend.filterList(), QString("Late"));
+            QVERIFY(!backend.catalog().deleteList("Favorites"));
+            QVERIFY(!backend.catalog().renameList("Favorites", "Best"));
+            QVERIFY(!backend.catalog().deleteList("Skipped"));
+            QVERIFY(!backend.catalog().renameList("Skipped", "Never"));
+            QVERIFY(backend.catalog().renameList("Late night", "Late"));
+            QCOMPARE(backend.catalog().filterList(), QString("Late"));
         }
         {
             // All of it is there again on the next start.
             Backend backend(dir.path(), false);
-            QCOMPARE(backend.filterList(), QString("Late"));
-            QCOMPARE(backend.matchCount(), 2);
-            QVERIFY(backend.presets().at(backend.library().indexOf("Skyline")).toMap().value("favorite").toBool());
-            QVERIFY(backend.deleteList("Late"));
-            QCOMPARE(backend.filterList(), QString());
-            QCOMPARE(backend.presetLists().size(), 2);
+            QCOMPARE(backend.catalog().filterList(), QString("Late"));
+            QCOMPARE(backend.catalog().matchCount(), 2);
+            QVERIFY(backend.catalog().rotation().contains(Catalog::favorites(), "Skyline"));
+            QVERIFY(backend.catalog().deleteList("Late"));
+            QCOMPARE(backend.catalog().filterList(), QString());
+            QCOMPARE(backend.catalog().presetLists().size(), 2);
         }
         // A file of lists that can't be read is left as it is, never
         // written over.
         write(dir.path() + "/lists.json", "{ broken");
         Backend backend(dir.path(), false);
         QSignalSpy notices(&backend, &Backend::notice);
-        QVERIFY(!backend.toggleFavorite("Aurora"));
+        QVERIFY(!backend.catalog().toggleFavorite("Aurora"));
         QVERIFY(notices.last().first().toString().contains("could not be read"));
         QFile file(dir.path() + "/lists.json");
         QVERIFY(file.open(QIODevice::ReadOnly));
@@ -1039,11 +1108,11 @@ private slots:
         QVERIFY(all.size() >= 8);
         QStringList skipped;
         for (int i = 0; i < all.size(); i += 2) {
-            QVERIFY(backend.toggleInList("Skipped", all[i].name));
+            QVERIFY(backend.catalog().toggleInList("Skipped", all[i].name));
             skipped << all[i].name;
         }
-        QVERIFY(backend.presets().at(0).toMap().value("skipped").toBool());
-        QVERIFY(!backend.presets().at(1).toMap().value("skipped").toBool());
+        QVERIFY(backend.catalog().rotation().contains(Catalog::skipped(), all[0].name));
+        QVERIFY(!backend.catalog().rotation().contains(Catalog::skipped(), all[1].name));
 
         // K on the one showing: true when it is skipped now, so the window
         // moves on; false when let back in, or when it isn't saved.
@@ -1053,7 +1122,7 @@ private slots:
         QCOMPARE(notices.last().first().toString(), QString("Added %1 to Skipped").arg(all[1].name));
         QVERIFY(!backend.toggleSkipped());
         QCOMPARE(notices.last().first().toString(), QString("Took %1 out of Skipped").arg(all[1].name));
-        QVERIFY(!backend.presets().at(1).toMap().value("skipped").toBool());
+        QVERIFY(!backend.catalog().rotation().contains(Catalog::skipped(), all[1].name));
         QVERIFY(backend.newPreset("Unsaved"));
         QVERIFY(!backend.toggleSkipped());
         QCOMPARE(notices.last().first().toString(), QString("Save Unsaved first to put it in a list"));
@@ -1079,11 +1148,11 @@ private slots:
         }
 
         // A favorite that is skipped stays out, even kept to Favorites.
-        QVERIFY(backend.toggleFavorite(all[0].name));
-        QVERIFY(backend.toggleFavorite(all[1].name));
-        QVERIFY(backend.toggleFavorite(all[3].name));
-        backend.setFilterList("Favorites");
-        backend.setKeepToFilter(true);
+        QVERIFY(backend.catalog().toggleFavorite(all[0].name));
+        QVERIFY(backend.catalog().toggleFavorite(all[1].name));
+        QVERIFY(backend.catalog().toggleFavorite(all[3].name));
+        backend.catalog().setFilterList("Favorites");
+        backend.catalog().setKeepToFilter(true);
         QVERIFY(backend.select(all[1].name));
         for (int i = 0; i < 4; ++i) {
             backend.next();
@@ -1091,17 +1160,17 @@ private slots:
         }
 
         // Kept to Skipped itself, the changes are among the skipped.
-        backend.setFilterList("Skipped");
+        backend.catalog().setFilterList("Skipped");
         for (int i = 0; i < 6; ++i) {
             backend.next();
             QVERIFY2(skipped.contains(backend.currentName()), qPrintable(backend.currentName()));
         }
 
         // Everything skipped: the changes go on among all of them.
-        backend.setKeepToFilter(false);
-        backend.setFilterList("");
+        backend.catalog().setKeepToFilter(false);
+        backend.catalog().setFilterList("");
         for (int i = 1; i < all.size(); i += 2)
-            QVERIFY(backend.toggleInList("Skipped", all[i].name));
+            QVERIFY(backend.catalog().toggleInList("Skipped", all[i].name));
         QVERIFY(backend.select(all[0].name));
         backend.next();
         QCOMPARE(backend.currentName(), all[1].name);
@@ -1121,13 +1190,10 @@ private slots:
         }();
         QVERIFY(wireframes.size() >= 3);
 
-        backend.setFilterFeatures({"ranges", "wireframe", "no such feature"});
-        QCOMPARE(backend.filterFeatures(), QStringList({"wireframe", "ranges"}));
-        QCOMPARE(backend.matchCount(), int(wireframes.size()));
-        int shown = 0;
-        for (const QVariant &preset : backend.presets())
-            shown += preset.toMap().value("matches").toBool();
-        QCOMPARE(shown, int(wireframes.size()));
+        backend.catalog().setFilterFeatures({"ranges", "wireframe", "no such feature"});
+        QCOMPARE(backend.catalog().filterFeatures(), QStringList({"wireframe", "ranges"}));
+        QCOMPARE(backend.catalog().matchCount(), int(wireframes.size()));
+        QCOMPARE(backend.catalog().presets()->rowCount(), int(wireframes.size()));
 
         // Not kept to, the filters only narrow the list.
         QVERIFY(backend.select("Aurora"));
@@ -1136,7 +1202,7 @@ private slots:
 
         // Kept to, every way of moving on stays among those that match,
         // and comes back to them from one that doesn't.
-        backend.setKeepToFilter(true);
+        backend.catalog().setKeepToFilter(true);
         QVERIFY(backend.select("Aurora"));
         backend.next();
         QVERIFY2(wireframes.contains(backend.currentName()), qPrintable(backend.currentName()));
@@ -1155,27 +1221,27 @@ private slots:
         }
 
         // The filters and keeping to them are remembered.
-        backend.setFilterColor("blue");
-        backend.setFilterColor("no such color");
-        QCOMPARE(backend.filterColor(), QString());
-        backend.setFilterColor("violet");
+        backend.catalog().setFilterColor("blue");
+        backend.catalog().setFilterColor("no such color");
+        QCOMPARE(backend.catalog().filterColor(), QString());
+        backend.catalog().setFilterColor("violet");
         {
             Backend again(dir.path(), false);
-            QCOMPARE(again.filterColor(), QString("violet"));
-            QCOMPARE(again.filterFeatures(), QStringList({"wireframe", "ranges"}));
-            QVERIFY(again.keepToFilter());
+            QCOMPARE(again.catalog().filterColor(), QString("violet"));
+            QCOMPARE(again.catalog().filterFeatures(), QStringList({"wireframe", "ranges"}));
+            QVERIFY(again.catalog().keepToFilter());
         }
 
         // When nothing matches, the changes fall back to every preset.
-        backend.setFilterColor("gray");
-        backend.setFilterFeatures({"terrain", "wireframe", "vectors"});
-        QCOMPARE(backend.matchCount(), 0);
+        backend.catalog().setFilterColor("gray");
+        backend.catalog().setFilterFeatures({"terrain", "wireframe", "vectors"});
+        QCOMPARE(backend.catalog().matchCount(), 0);
         QVERIFY(backend.select("Aurora"));
         backend.next();
         QVERIFY(backend.currentName() != "Aurora");
-        backend.clearFilter();
-        QVERIFY(!backend.filtering());
-        QCOMPARE(backend.matchCount(), int(all.size()));
+        backend.catalog().clearFilter();
+        QVERIFY(!backend.catalog().filtering());
+        QCOMPARE(backend.catalog().matchCount(), int(all.size()));
     }
 
     // The editor shows the preset's own palette, so one picked there is
@@ -3096,7 +3162,7 @@ private slots:
     {
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
-        const int count = int(backend.presets().size());
+        const int count = backend.catalog().count();
         QVERIFY(count > 8);
         QStringList shown{backend.currentName()};
         for (int i = 1; i < 4 * count; ++i) {
@@ -3123,7 +3189,7 @@ private slots:
     {
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
-        const int count = int(backend.presets().size());
+        const int count = backend.catalog().count();
         QStringList shown{backend.currentName()};
         for (int i = 1; i < 3 * count; ++i) {
             if (i % 2)
@@ -3150,11 +3216,11 @@ private slots:
     {
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
-        const QVariantList all = backend.presets();
+        const QList<PresetInfo> &all = backend.library().presets();
         const int count = int(all.size());
         QHash<QString, QStringList> families;
-        for (const QVariant &preset : all)
-            families[preset.toMap().value("family").toString()] << preset.toMap().value("name").toString();
+        for (const PresetInfo &preset : all)
+            families[preset.family] << preset.name;
         QString family;
         for (auto it = families.constBegin(); it != families.constEnd(); ++it)
             if (!it.key().isEmpty() && it->size() >= 3 && it->size() <= count / 6 &&
@@ -3168,13 +3234,13 @@ private slots:
             backend.random();
             before << backend.currentName();
         }
-        backend.setFilterColor(family);
-        backend.setKeepToFilter(true);
+        backend.catalog().setFilterColor(family);
+        backend.catalog().setKeepToFilter(true);
         for (int i = 0; i < 2 * matching.size(); ++i) {
             backend.random();
             QVERIFY(matching.contains(backend.currentName()));
         }
-        backend.setKeepToFilter(false);
+        backend.catalog().setKeepToFilter(false);
         for (const QString &name : matching)
             before.removeAll(name);
         for (int i = 0; i < 12; ++i) {
@@ -3311,7 +3377,7 @@ private slots:
         // Nor does anything else make the settings speak: a favorite, say.
         for (auto &[name, spy] : spies)
             spy->clear();
-        QVERIFY(backend.toggleFavorite("Aurora"));
+        QVERIFY(backend.catalog().toggleFavorite("Aurora"));
         for (auto &[name, spy] : spies)
             QVERIFY2(!name.startsWith("Settings::") || spy->isEmpty(), qPrintable(name));
         for (auto &[name, spy] : spies)
@@ -3378,6 +3444,123 @@ private slots:
         QTest::qWait(1100);
         settings.setCycleSeconds(90);
         QVERIFY(backend.stats().value("nextIn").toDouble() > 89.5);
+    }
+
+    // A star, a skip or a list changes the one row it is on, or takes it
+    // out or puts it in when the rows are picked out by that list. Only a
+    // new search, filter or library starts the rows over.
+    void catalogChangesOneRow()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Catalog &catalog = backend.catalog();
+        PresetModel &rows = *catalog.presets();
+        QCOMPARE(rows.rowCount(), catalog.count());
+        const int aurora = catalog.library().indexOf("Aurora");
+        QCOMPARE(rows.nameAt(aurora), QString("Aurora"));
+        QCOMPARE(rows.nameAt(rows.rowCount()), QString());
+
+        QSignalSpy reset(&rows, &QAbstractItemModel::modelReset), data(&rows, &QAbstractItemModel::dataChanged),
+            removed(&rows, &QAbstractItemModel::rowsRemoved), inserted(&rows, &QAbstractItemModel::rowsInserted);
+        QVERIFY(catalog.toggleFavorite("Aurora"));
+        QCOMPARE(reset.size(), 0);
+        QCOMPARE(data.size(), 1);
+        QCOMPARE(data.first().at(0).toModelIndex().row(), aurora);
+        QCOMPARE(data.first().at(1).toModelIndex().row(), aurora);
+        QVERIFY(rows.data(rows.index(aurora), PresetModel::Favorite).toBool());
+        QVERIFY(catalog.toggleInList(Catalog::skipped(), "Aurora"));
+        QVERIFY(rows.data(rows.index(aurora), PresetModel::Skipped).toBool());
+        QCOMPARE(rows.data(rows.index(aurora), PresetModel::Lists).toStringList(),
+                 QStringList({Catalog::favorites(), Catalog::skipped()}));
+        QCOMPARE(reset.size(), 0);
+
+        // Picked out by Favorites, a star taken off is a row taken out, and
+        // one put on a row put in, in its place.
+        catalog.setFilterList(Catalog::favorites());
+        QCOMPARE(reset.size(), 1);
+        QCOMPARE(rows.rowCount(), 1);
+        QVERIFY(catalog.toggleFavorite("Borehole"));
+        QCOMPARE(inserted.size(), 1);
+        QCOMPARE(rows.rowCount(), 2);
+        QCOMPARE(rows.nameAt(0), QString("Aurora"));
+        QCOMPARE(rows.nameAt(1), QString("Borehole"));
+        QVERIFY(catalog.toggleFavorite("Aurora"));
+        QCOMPARE(removed.size(), 1);
+        QCOMPARE(rows.rowCount(), 1);
+        QCOMPARE(rows.nameAt(0), QString("Borehole"));
+        QCOMPARE(catalog.matchCount(), 1);
+        QCOMPARE(reset.size(), 1);
+
+        // The search narrows the rows, not what the changes keep to.
+        catalog.setFilterList({});
+        catalog.setSearch("  AUR ");
+        QVERIFY(rows.rowCount() >= 1);
+        for (int row = 0; row < rows.rowCount(); ++row)
+            QVERIFY(rows.nameAt(row).contains("aur", Qt::CaseInsensitive));
+        QCOMPARE(catalog.matchCount(), catalog.count());
+    }
+
+    // Each of the Catalog's changes says so with its own signal, and only
+    // what it changes: the bindings on the others aren't asked again.
+    void eachCatalogChangeSaysOnlyItsOwn()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Catalog &catalog = backend.catalog();
+        const QStringList signalNames{"libraryChanged", "searchChanged", "filtersChanged", "matchCountChanged",
+                                      "listsChanged", "colorFamiliesChanged"};
+        std::map<QString, std::unique_ptr<QSignalSpy>> spies;
+        for (const QString &name : signalNames)
+            spies[name] = std::make_unique<QSignalSpy>(
+                &catalog, QByteArray("2" + name.toLatin1() + "()").constData());
+        const auto said = [&] {
+            QStringList names;
+            for (auto &[name, spy] : spies) {
+                if (!spy->isEmpty())
+                    names << name;
+                spy->clear();
+            }
+            return names;
+        };
+        const std::vector<std::pair<std::function<void()>, QStringList>> changes{
+            {[&] { catalog.setSearch("aur"); }, {"searchChanged"}},
+            {[&] { catalog.setFilterColor("blue"); }, {"filtersChanged", "matchCountChanged"}},
+            {[&] { catalog.setKeepToFilter(true); }, {"filtersChanged"}},
+            {[&] { catalog.clearFilter(); }, {"filtersChanged", "matchCountChanged"}},
+            {[&] { catalog.toggleFavorite("Aurora"); }, {"listsChanged"}},
+            {[&] { catalog.newList("Late night"); }, {"listsChanged"}},
+            {[&] { catalog.setFilterList("Late night"); }, {"filtersChanged", "matchCountChanged"}},
+            {[&] { catalog.toggleInList("Late night", "Aurora"); }, {"listsChanged", "matchCountChanged"}},
+            {[&] { catalog.renameList("Late night", "Late"); }, {"filtersChanged", "listsChanged"}},
+            {[&] { catalog.deleteList("Late"); }, {"filtersChanged", "listsChanged", "matchCountChanged"}},
+            // A preset more: with no filter, one more matches too.
+            {[&] { QVERIFY(backend.newPreset("Mine")); QVERIFY(backend.save()); }, {"libraryChanged", "listsChanged", "matchCountChanged"}},
+        };
+        for (int i = 0; i < int(changes.size()); ++i) {
+            changes[i].first();
+            QStringList got = said(), wanted = changes[i].second;
+            got.sort();
+            wanted.sort();
+            QVERIFY2(got == wanted, qPrintable(QString("change %1 said %2").arg(i).arg(got.join(", "))));
+        }
+    }
+
+    // What Backend shows QML, which the stages of taking it apart make
+    // smaller: what is left is the preset showing, its editing, and the
+    // app. A property put back, or one gone that wasn't meant to, fails it.
+    void backendShowsQmlOnlyWhatIsLeft()
+    {
+        QStringList names;
+        const QMetaObject &meta = Backend::staticMetaObject;
+        for (int i = meta.propertyOffset(); i < meta.propertyCount(); ++i)
+            names << meta.property(i).name();
+        names.sort();
+        QStringList expected{"about",     "activePalette", "canRedo",       "canUndo",
+                             "currentIsYours", "currentName", "currentShadowsBuiltin", "dirty",
+                             "editing",   "glassHeld",     "layers",        "paletteColors",
+                             "presetText", "problems",     "revision",      "schema"};
+        expected.sort();
+        QCOMPARE(names, expected);
     }
 
     // A palette picked while the colors drift shows, and the drift goes on
@@ -3609,39 +3792,15 @@ private slots:
     // the Qt Trance asks for fails here, on the oldest Qt CI builds with.
     void windowLoadsEveryPanel()
     {
-        QOpenGLContext probe;
-        if (!probe.create())
+        TestWindow test;
+        test.open();
+        if (!test.ok())
             QSKIP("No OpenGL context here");
-        QSurfaceFormat format;
-        format.setVersion(3, 3);
-        format.setProfile(QSurfaceFormat::CoreProfile);
-        format.setAlphaBufferSize(8);
-        QSurfaceFormat::setDefaultFormat(format);
-        QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
-        QQuickStyle::setStyle("Material");
-
-        QTemporaryDir dir;
-        Theme theme(dir.path(), nullptr, dir.path());
-        Backend backend(dir.path(), false);
-        backend.setTheme(&theme);
-        Playing playing;
-        VisualizerItem::setBackend(&backend);
-        AudioInput::setShared(&backend.audio());
-        Settings::setShared(&backend.settings());
-        QOffscreenSurface buildSurface;
-        buildSurface.setFormat(format);
-        buildSurface.create();
-        VisualizerItem::setBuildSurface(&buildSurface);
-
-        QStringList said;
-        QQmlApplicationEngine engine;
-        engine.setOutputWarningsToStandardError(false);
-        connect(&engine, &QQmlEngine::warnings, this, [&said](const QList<QQmlError> &warnings) {
-            for (const QQmlError &warning : warnings)
-                said << warning.toString();
-        });
-        Theme::setShared(&theme);
-        NowPlaying::setShared(&playing);
+        QQuickWindow *window = test.window;
+        Backend &backend = *test.backend;
+        Catalog &catalog = backend.catalog();
+        QStringList &said = test.said;
+        QQmlApplicationEngine &engine = *test.engine;
 
         const QStringList files = QDir(":/qt/qml/Trance").entryList({"*.qml"}, QDir::Files);
         QVERIFY(files.contains("Main.qml") && files.contains("PresetBrowser.qml"));
@@ -3650,14 +3809,12 @@ private slots:
             QVERIFY2(!component.isError(), qPrintable(component.errorString()));
         }
 
-        engine.loadFromModule("Trance", "Main");
         QCOMPARE(engine.rootObjects().size(), 1);
-        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-        QVERIFY(window);
         // QML's singletons are the objects made here, not new ones of its own,
         // which would read the real settings and listen to the music.
         for (const auto &[name, object] : std::initializer_list<std::pair<const char *, QObject *>>{
-                 {"Backend", &backend}, {"Settings", &backend.settings()}, {"Theme", &theme}, {"NowPlaying", &playing}, {"Audio", &backend.audio()}}) {
+                 {"Backend", &backend}, {"Settings", &backend.settings()}, {"Catalog", &catalog}, {"Theme", test.theme.get()},
+                 {"NowPlaying", &test.playing}, {"Audio", &backend.audio()}}) {
             QQmlExpression expression(qmlContext(window), window, name);
             QCOMPARE(qvariant_cast<QObject *>(expression.evaluate()), object);
         }
@@ -3668,8 +3825,8 @@ private slots:
             QTest::qWait(150);
         };
         QTest::qWait(300);
-        backend.newList("Late night", "Aurora");
-        for (const char *script : {"win.toggleBrowser()", "Backend.filterList = 'Late night'", "win.toggleBrowser()",
+        catalog.newList("Late night", "Aurora");
+        for (const char *script : {"win.toggleBrowser()", "Catalog.filterList = 'Late night'", "win.toggleBrowser()",
                                    "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",
                                    "win.editorTab = 3", "win.toggleSide('settings')", "win.toggleSide('settings')",
                                    "win.toggleHelp()", "win.toggleHelp()", "win.toggleAbout()", "win.toggleAbout()",
@@ -3740,7 +3897,55 @@ private slots:
         backend.undo();
         QTRY_COMPARE(decay->property("current").toDouble(), before);
         QTRY_VERIFY(!decay->property("edited").toBool());
+
+        // The browser's search picks out its rows, and Enter shows the one
+        // at the top: the one place a row is read by its number.
+        if (QTest::qWaitForWindowActive(window)) {
+            run("Catalog.clearFilter(); win.sidePanel = ''; win.searchPresets()");
+            for (const char letter : {'t', 'i', 'd', 'e'})
+                QTest::keyClick(window, letter);
+            QTRY_COMPARE(catalog.search(), QString("tide"));
+            const QString top = catalog.presets()->nameAt(0);
+            QVERIFY2(top.contains("tide", Qt::CaseInsensitive), qPrintable(top));
+            QTest::keyClick(window, Qt::Key_Return);
+            QTRY_COMPARE(backend.currentName(), top);
+        }
         QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
+    }
+
+    // Not a check but a tool, run when asked: TRANCE_BENCH=N stars a preset
+    // N times with the browser open, and says how much longer a frame takes
+    // for it, everything the window does for the change included (the
+    // bindings, the browser's rows, drawing it).
+    void browserStarCost()
+    {
+        const int count = qEnvironmentVariableIntValue("TRANCE_BENCH");
+        if (count <= 0)
+            QSKIP("A tool: set TRANCE_BENCH to how many stars to time");
+        TestWindow test;
+        test.open();
+        if (!test.ok())
+            QSKIP("No OpenGL context here");
+        test.evaluate("win.toggleBrowser()");
+        QTest::qWait(1000);
+        test.window->grabWindow();
+        QList<double> plain, starred;
+        QElapsedTimer timer;
+        for (int i = 0; i < count; ++i) {
+            timer.start();
+            test.window->grabWindow();
+            plain << timer.nsecsElapsed() / 1e6;
+            timer.start();
+            test.backend->catalog().toggleFavorite("Aurora");
+            test.window->grabWindow();
+            starred << timer.nsecsElapsed() / 1e6;
+            QTest::qWait(20);
+        }
+        std::sort(plain.begin(), plain.end());
+        std::sort(starred.begin(), starred.end());
+        qInfo("A frame: median %.2f ms, worst %.2f. With a star: median %.2f ms, worst %.2f", plain[count / 2],
+              plain.last(), starred[count / 2], starred.last());
+        QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
     }
 
 private:

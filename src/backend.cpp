@@ -40,14 +40,11 @@ QString joined(const QJsonValue &value) {
 } // namespace
 
 Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
-    : QObject(parent), m_library(configPath(configDirectory) + "/presets"),
-      m_rotation(m_library, configPath(configDirectory) + "/lists.json"),
-      m_settings(configPath(configDirectory) + "/settings.ini"),
+    : QObject(parent), m_settings(configPath(configDirectory) + "/settings.ini"),
+      m_catalog(configPath(configDirectory) + "/presets", configPath(configDirectory) + "/lists.json", m_settings.file()),
       m_audio(listen) {
-    m_rotation.setColor(m_settings.file().value("filterColor").toString());
-    m_rotation.setFeatures(m_settings.file().value("filterFeatures").toStringList());
-    m_rotation.setList(m_settings.file().value("filterList").toString());
-    m_rotation.setKeep(m_settings.file().value("keepToFilter", false).toBool());
+    connect(&m_catalog, &Catalog::notice, this, &Backend::notice);
+    connect(&m_catalog, &Catalog::libraryChanged, this, &Backend::aboutChanged);
     for (const QJsonObject &visitor : Library::visitors()) {
         CompiledPreset compiled = presets::compile(visitor);
         if (compiled.ok())
@@ -85,10 +82,10 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     m_tick.start();
     m_sinceChange.start();
 
-    int index = m_library.indexOf(m_settings.file().value("lastPreset").toString());
+    int index = m_catalog.library().indexOf(m_settings.file().value("lastPreset").toString());
     if (index < 0)
-        index = qMax(0, m_library.indexOf("Neon Tunnel"));
-    if (!m_library.presets().isEmpty())
+        index = qMax(0, m_catalog.library().indexOf("Neon Tunnel"));
+    if (!m_catalog.library().presets().isEmpty())
         load(index, 0);
     m_starting = false;
 }
@@ -98,6 +95,7 @@ Backend::~Backend() = default;
 
 void Backend::setTheme(Theme *theme) {
     m_theme = theme;
+    m_catalog.setTheme(theme);
     if (!theme)
         return;
     connect(theme, &Theme::changed, this, [this] {
@@ -138,7 +136,7 @@ void Backend::tick() {
         m_driftAfter = 22 + QRandomGenerator::global()->bounded(20.0);
         // Kept to a family of colors, the drift stays in it too.
         m_driftPalette =
-            presets::driftPalette(m_driftPalette, m_rotation.keep() ? m_rotation.color() : QString());
+            presets::driftPalette(m_driftPalette, m_catalog.rotation().keep() ? m_catalog.rotation().color() : QString());
         emit paletteChanged();
     }
     // Moving on: when the time is up, wait for the next beat (a few seconds
@@ -148,65 +146,11 @@ void Backend::tick() {
         return;
     const double elapsed = m_sinceChange.elapsed() / 1000.0;
     if (elapsed >= m_settings.cycleSeconds() && (frame.beat > 0.75f || frame.silent || elapsed >= m_settings.cycleSeconds() + 4) &&
-        m_rotation.pool().size() >= 2)
+        m_catalog.rotation().pool().size() >= 2)
         advance(true);
 }
 
 // ----------------------------------------------------------- which preset
-
-QVariantList Backend::presets() const {
-    QVariantList list;
-    for (const auto &preset : m_library.presets())
-        list << QVariantMap{{"name", preset.name}, {"author", preset.author}, {"builtin", preset.builtin},
-                            {"shadowsBuiltin", preset.shadowsBuiltin}, {"duplicate", preset.duplicate},
-                            {"family", preset.family},
-                            {"features", preset.features}, {"matches", m_rotation.matches(preset)},
-                            {"favorite", m_rotation.contains(Rotation::favorites(), preset.name)},
-                            {"skipped", m_rotation.contains(Rotation::skipped(), preset.name)},
-                            {"lists", m_rotation.listsOf(preset.name)}};
-    return list;
-}
-
-QVariantList Backend::presetLists() const {
-    QVariantList lists;
-    for (const Rotation::List &list : m_rotation.lists()) {
-        int count = 0;
-        for (const QString &name : list.presets)
-            count += m_library.indexOf(name) >= 0;
-        lists << QVariantMap{{"name", list.name}, {"count", count}};
-    }
-    return lists;
-}
-
-// ------------------------------------------------------------ the filters
-
-QVariantList Backend::colorFamilies() const {
-    // Each family's swatch, with every hue round the wheel for many and the
-    // desktop's own colors for the theme.
-    static const QList<std::pair<QString, QStringList>> labels = {
-        {"Reds and pinks", {"#ff4d6d"}},     {"Oranges and yellows", {"#ffa62b"}},
-        {"Greens", {"#3ccf6e"}},             {"Blues and teals", {"#2f8cff"}},
-        {"Violets", {"#9b6bff"}},            {"Many colors", {"#ff0040", "#ffe600", "#00e5ff", "#b400ff"}},
-        {"Grays", {"#9aa3ad"}},              {"The desktop theme's colors", {}}};
-    QVariantList list;
-    const QStringList names = presets::colorFamilies();
-    for (int i = 0; i < names.size(); ++i) {
-        QStringList colors = labels.value(i).second;
-        if (names[i] == "theme")
-            for (const QString &stop : presets::paletteStops("theme").mid(0, 4))
-                colors << presets::resolveColor(stop, themeColors()).name();
-        list << QVariantMap{{"name", names[i]}, {"label", labels.value(i).first}, {"colors", colors}};
-    }
-    return list;
-}
-
-QVariantList Backend::featureList() const {
-    QVariantList list;
-    for (const QString &feature : presets::featureNames())
-        list << QVariantMap{{"name", feature},
-                            {"label", feature == "ranges" ? QString("Six ranges") : presets::fieldDoc("type", feature).label}};
-    return list;
-}
 
 // ------------------------------------------------------------------ about
 
@@ -228,7 +172,7 @@ QString compiler() {
 
 QVariantMap Backend::about() const {
     int yours = 0;
-    for (const auto &preset : m_library.presets())
+    for (const auto &preset : m_catalog.library().presets())
         yours += preset.builtin ? 0 : 1;
 #ifdef Q_OS_WIN
     const QString sound = "WASAPI", titles = "Windows media controls";
@@ -245,12 +189,12 @@ QVariantMap Backend::about() const {
             {"display", QGuiApplication::platformName()},
             {"sound", sound},
             {"titles", titles},
-            {"builtinPresets", int(m_library.presets().size()) - yours},
+            {"builtinPresets", int(m_catalog.library().presets().size()) - yours},
             {"yourPresets", yours},
             // theme and accent are the desktop theme's, and counted apart.
             {"palettes", int(presets::paletteNames().size()) - 2},
             {"visitors", int(m_visitorPool.size())},
-            {"presetsFolder", QDir::toNativeSeparators(m_library.userDirectory())},
+            {"presetsFolder", QDir::toNativeSeparators(m_catalog.library().userDirectory())},
             {"settingsFile", QDir::toNativeSeparators(m_settings.file().fileName())}};
 }
 
@@ -260,7 +204,7 @@ void Backend::copyText(const QString &text) {
 }
 
 bool Backend::openFolder(const QString &which) {
-    const QString folder = which == "presets"    ? m_library.userDirectory()
+    const QString folder = which == "presets"    ? m_catalog.library().userDirectory()
                            : which == "settings" ? QFileInfo(m_settings.file().fileName()).absolutePath()
                                                  : QString();
     if (folder.isEmpty() || !QDir().mkpath(folder))
@@ -268,130 +212,40 @@ bool Backend::openFolder(const QString &which) {
     return QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
 
-void Backend::setFilterColor(const QString &family) {
-    if (!m_rotation.setColor(family))
-        return;
-    store("filterColor", m_rotation.color());
-    emit presetsChanged();
-}
-
-void Backend::setFilterFeatures(const QStringList &features) {
-    if (!m_rotation.setFeatures(features))
-        return;
-    store("filterFeatures", m_rotation.features());
-    emit presetsChanged();
-}
-
-void Backend::setFilterList(const QString &list) {
-    if (!m_rotation.setList(list))
-        return;
-    store("filterList", m_rotation.list());
-    emit presetsChanged();
-}
-
-bool Backend::toggleInList(const QString &list, const QString &preset) {
-    QString error;
-    if (!m_rotation.toggle(list, preset, &error)) {
-        emit notice(error);
-        return false;
-    }
-    emit presetsChanged();
-    return true;
-}
-
-bool Backend::toggleFavorite(const QString &preset) {
-    if (!preset.isEmpty())
-        return toggleInList(Rotation::favorites(), preset);
-    return toggleCurrentIn(Rotation::favorites());
-}
+bool Backend::toggleFavorite() { return toggleCurrentIn(Rotation::favorites()); }
 
 bool Backend::toggleSkipped() {
-    return toggleCurrentIn(Rotation::skipped()) && m_rotation.contains(Rotation::skipped(), m_currentName);
+    return toggleCurrentIn(Rotation::skipped()) && m_catalog.rotation().contains(Rotation::skipped(), m_currentName);
 }
 
 bool Backend::toggleCurrentIn(const QString &list) {
-    if (m_library.indexOf(m_currentName) < 0) {
+    if (m_catalog.library().indexOf(m_currentName) < 0) {
         emit notice(tr("Save %1 first to put it in a list").arg(m_currentName));
         return false;
     }
-    if (!toggleInList(list, m_currentName))
+    if (!m_catalog.toggleInList(list, m_currentName))
         return false;
-    emit notice(m_rotation.contains(list, m_currentName) ? tr("Added %1 to %2").arg(m_currentName, list)
+    emit notice(m_catalog.rotation().contains(list, m_currentName) ? tr("Added %1 to %2").arg(m_currentName, list)
                                                          : tr("Took %1 out of %2").arg(m_currentName, list));
     return true;
 }
 
-bool Backend::newList(const QString &name, const QString &preset) {
-    QString error;
-    if (!m_rotation.addList(name, &error) ||
-        (!preset.isEmpty() && !m_rotation.toggle(name, preset, &error))) {
-        emit notice(error);
-        emit presetsChanged();
-        return false;
-    }
-    emit presetsChanged();
-    return true;
-}
-
-bool Backend::renameList(const QString &from, const QString &to) {
-    QString error;
-    if (!m_rotation.renameList(from, to, &error)) {
-        emit notice(error);
-        return false;
-    }
-    store("filterList", m_rotation.list());
-    emit presetsChanged();
-    return true;
-}
-
-bool Backend::deleteList(const QString &name) {
-    QString error;
-    if (!m_rotation.removeList(name, &error)) {
-        emit notice(error);
-        return false;
-    }
-    store("filterList", m_rotation.list());
-    emit presetsChanged();
-    emit notice(tr("Deleted the list %1").arg(name.trimmed()));
-    return true;
-}
-
-void Backend::toggleFeature(const QString &feature) {
-    QStringList features = m_rotation.features();
-    if (!features.removeAll(feature))
-        features << feature;
-    setFilterFeatures(features);
-}
-
-void Backend::clearFilter() {
-    setFilterColor({});
-    setFilterFeatures({});
-    setFilterList({});
-}
-
-void Backend::setKeepToFilter(bool keep) {
-    if (!m_rotation.setKeep(keep))
-        return;
-    store("keepToFilter", keep);
-    emit presetsChanged();
-}
-
 bool Backend::currentIsYours() const {
-    const int index = m_library.indexOf(m_currentName);
-    return index >= 0 && !m_library.presets()[index].builtin;
+    const int index = m_catalog.library().indexOf(m_currentName);
+    return index >= 0 && !m_catalog.library().presets()[index].builtin;
 }
 
 bool Backend::currentShadowsBuiltin() const {
-    const int index = m_library.indexOf(m_currentName);
-    return index >= 0 && m_library.presets()[index].shadowsBuiltin;
+    const int index = m_catalog.library().indexOf(m_currentName);
+    return index >= 0 && m_catalog.library().presets()[index].shadowsBuiltin;
 }
 
 void Backend::load(int index, double blend) {
-    if (index < 0 || index >= m_library.presets().size())
+    if (index < 0 || index >= m_catalog.library().presets().size())
         return;
-    const PresetInfo info = m_library.presets()[index];
+    const PresetInfo info = m_catalog.library().presets()[index];
     QString error;
-    QJsonObject json = m_library.load(index, &error);
+    QJsonObject json = m_catalog.library().load(index, &error);
     if (json.isEmpty()) {
         emit notice(tr("Could not open %1: %2").arg(info.name, error));
         return;
@@ -410,7 +264,7 @@ void Backend::adopt(const QJsonObject &json, const QString &name, bool saved, do
     m_currentName = name;
     m_mashupParts.clear();
     m_secret = secret;
-    m_rotation.shown(name);
+    m_catalog.rotation().shown(name);
     m_undo.clear();
     m_redo.clear();
     m_lastEditKey.clear();
@@ -427,13 +281,13 @@ void Backend::adopt(const QJsonObject &json, const QString &name, bool saved, do
 }
 
 bool Backend::open(const QString &nameOrPath, QString *error) {
-    const int index = m_library.indexOf(nameOrPath);
+    const int index = m_catalog.library().indexOf(nameOrPath);
     if (index >= 0) {
         load(index, 0);
         return true;
     }
     QString message;
-    QJsonObject json = m_library.find(nameOrPath, &message);
+    QJsonObject json = m_catalog.library().find(nameOrPath, &message);
     if (json.isEmpty()) {
         if (error)
             *error = message;
@@ -447,14 +301,14 @@ bool Backend::open(const QString &nameOrPath, QString *error) {
 
 // A change asked for by hand is quick; one that comes round by itself takes
 // its time (G-Force keeps the same two speeds).
-void Backend::next() { load(m_rotation.step(m_currentName, 1), quickBlend()); }
+void Backend::next() { load(m_catalog.rotation().step(m_currentName, 1), quickBlend()); }
 
-void Backend::previous() { load(m_rotation.step(m_currentName, -1), quickBlend()); }
+void Backend::previous() { load(m_catalog.rotation().step(m_currentName, -1), quickBlend()); }
 
-void Backend::random() { load(m_rotation.random(m_currentName), quickBlend()); }
+void Backend::random() { load(m_catalog.rotation().random(m_currentName), quickBlend()); }
 
 bool Backend::select(const QString &name) {
-    const int index = m_library.indexOf(name);
+    const int index = m_catalog.library().indexOf(name);
     if (index < 0)
         return false;
     load(index, quickBlend());
@@ -475,11 +329,11 @@ void Backend::showSecret() {
 
 void Backend::advance(bool automatic) {
     const double blend = automatic ? m_settings.blendSeconds() : quickBlend();
-    if (m_library.presets().isEmpty())
+    if (m_catalog.library().presets().isEmpty())
         return;
     if (m_settings.mashups() && QRandomGenerator::global()->bounded(100) < 40 && mashup(blend))
         return;
-    load(m_settings.shuffle() ? m_rotation.random(m_currentName) : m_rotation.step(m_currentName, 1), blend);
+    load(m_settings.shuffle() ? m_catalog.rotation().random(m_currentName) : m_catalog.rotation().step(m_currentName, 1), blend);
 }
 
 bool Backend::mashup() { return mashup(quickBlend()); }
@@ -490,9 +344,9 @@ bool Backend::mashup() { return mashup(quickBlend()); }
 // fourth. Parts that lean on each other's variables don't always fit, so a
 // draw that doesn't compile is thrown back and another is tried.
 bool Backend::mashup(double blend) {
-    const auto &all = m_library.presets();
+    const auto &all = m_catalog.library().presets();
     // Kept to the filters, the parts come from the presets that match.
-    const QList<int> from = m_rotation.pool();
+    const QList<int> from = m_catalog.rotation().pool();
     if (from.size() < 3)
         return false;
     auto *dice = QRandomGenerator::global();
@@ -502,8 +356,8 @@ bool Backend::mashup(double blend) {
         const int lookIndex = draw(), backIndex = draw();
         if (motionIndex == layersIndex)
             continue;
-        const QJsonObject motion = m_library.load(motionIndex), drawn = m_library.load(layersIndex);
-        const QJsonObject look = m_library.load(lookIndex), back = m_library.load(backIndex);
+        const QJsonObject motion = m_catalog.library().load(motionIndex), drawn = m_catalog.library().load(layersIndex);
+        const QJsonObject look = m_catalog.library().load(lookIndex), back = m_catalog.library().load(backIndex);
         if (motion.isEmpty() || drawn.isEmpty() || look.isEmpty())
             continue;
         // Some presets move only through their layers (a pendulum, a train
@@ -917,8 +771,8 @@ bool Backend::saveAs(const QString &name) {
 }
 
 bool Backend::takenByAnother(const QString &name) const {
-    const int index = m_library.indexOf(name);
-    return index >= 0 && !m_library.presets()[index].builtin &&
+    const int index = m_catalog.library().indexOf(name);
+    return index >= 0 && !m_catalog.library().presets()[index].builtin &&
            name.trimmed().compare(m_currentName, Qt::CaseInsensitive) != 0;
 }
 
@@ -946,22 +800,22 @@ bool Backend::write(bool rename) {
     const QString was =
         rename && currentIsYours() && name.compare(m_currentName, Qt::CaseInsensitive) != 0 ? m_currentName : QString();
     QString error;
-    if (m_library.save(m_json, &error).isEmpty()) {
+    if (m_catalog.library().save(m_json, &error).isEmpty()) {
         emit notice(error);
         return false;
     }
     QString message = tr("Saved %1").arg(name);
-    if (!was.isEmpty() && m_library.remove(was, &error)) {
+    if (!was.isEmpty() && m_catalog.library().remove(was, &error)) {
         message = tr("Renamed %1 to %2").arg(was, name);
         // Its places in the lists go with it.
-        m_rotation.renamed(was, name);
+        m_catalog.rotation().renamed(was, name);
     } else if (!was.isEmpty()) {
         message = tr("Saved %1 (%2)").arg(name, error);
     }
     m_saved = m_json;
     m_currentName = name;
     store("lastPreset", name);
-    emit presetsChanged();
+    m_catalog.reloaded();
     emit currentChanged();
     emit presetChanged();
     emit notice(message);
@@ -980,7 +834,7 @@ bool Backend::newPreset(const QString &name) {
     const QString wanted = name.trimmed();
     if (wanted.isEmpty())
         return false;
-    if (m_library.indexOf(wanted) >= 0) {
+    if (m_catalog.library().indexOf(wanted) >= 0) {
         emit notice(tr("There is already a preset called %1").arg(wanted));
         return false;
     }
@@ -989,32 +843,32 @@ bool Backend::newPreset(const QString &name) {
 }
 
 bool Backend::deletePreset(const QString &name) {
-    const int index = m_library.indexOf(name);
+    const int index = m_catalog.library().indexOf(name);
     if (index < 0) {
         emit notice(tr("%1 isn't one of your presets, so there is nothing to delete").arg(name));
         return false;
     }
-    if (m_library.presets()[index].builtin) {
+    if (m_catalog.library().presets()[index].builtin) {
         emit notice(tr("Built-in presets can't be deleted"));
         return false;
     }
-    const QString deleted = m_library.presets()[index].name;
-    const bool showing = index == m_library.indexOf(m_currentName);
+    const QString deleted = m_catalog.library().presets()[index].name;
+    const bool showing = index == m_catalog.library().indexOf(m_currentName);
     QString error;
-    if (!m_library.remove(deleted, &error)) {
+    if (!m_catalog.library().remove(deleted, &error)) {
         emit notice(error);
         return false;
     }
-    m_rotation.removed(deleted);
-    emit presetsChanged();
+    m_catalog.rotation().removed(deleted);
+    m_catalog.reloaded();
     // A built-in the deleted preset stood in for is back.
-    const int builtin = m_library.indexOf(deleted);
+    const int builtin = m_catalog.library().indexOf(deleted);
     emit notice(builtin >= 0 ? tr("Deleted your copy of %1; the built-in is back").arg(deleted)
                              : tr("Deleted %1").arg(deleted));
     // Showing, it makes way for that built-in, or otherwise whatever now
     // sits in its place in the list.
     if (showing)
-        load(builtin >= 0 ? builtin : qMin(index, int(m_library.presets().size()) - 1), m_settings.blendSeconds());
+        load(builtin >= 0 ? builtin : qMin(index, int(m_catalog.library().presets().size()) - 1), m_settings.blendSeconds());
     else
         emit currentChanged();
     return true;
@@ -1087,7 +941,7 @@ QVariantMap Backend::stats() const {
         waiting = "editing";
     else if (dirty())
         waiting = "unsaved";
-    else if (m_rotation.pool().size() < 2)
+    else if (m_catalog.rotation().pool().size() < 2)
         waiting = "alone";
     QVariantList bands;
     for (int band = 0; band < AudioFrame::Bands; ++band)
@@ -1121,8 +975,8 @@ QVariantMap Backend::stats() const {
         ++(problem.error ? errors : warnings);
     if (!m_engineError.isEmpty())
         ++errors;
-    const int index = m_library.indexOf(m_currentName);
-    const QString path = index >= 0 && !m_library.presets()[index].builtin ? m_library.presets()[index].path : QString();
+    const int index = m_catalog.library().indexOf(m_currentName);
+    const QString path = index >= 0 && !m_catalog.library().presets()[index].builtin ? m_catalog.library().presets()[index].path : QString();
     return {{"waiting", waiting},
             {"bands", bands},
             {"nextIn", qMax(0.0, m_settings.cycleSeconds() - m_sinceChange.elapsed() / 1000.0)},

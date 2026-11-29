@@ -17,8 +17,17 @@ Library::Library(const QString &userDirectory)
     reload();
 }
 
+namespace {
+
+// What names are found by: as compare() with Qt::CaseInsensitive matches
+// them, which folds case rather than lowering it (ß, the final sigma).
+QString key(const QString &name) { return name.trimmed().toCaseFolded(); }
+
+} // namespace
+
 void Library::reload() {
     m_presets.clear();
+    m_index.clear();
     auto scan = [&](const QString &directory, bool builtin) {
         const QDir dir(directory);
         for (const auto &file : dir.entryList({"*.json"}, QDir::Files, QDir::Name)) {
@@ -48,6 +57,7 @@ void Library::reload() {
                 info.shadowsBuiltin = m_presets[existing].builtin;
                 m_presets[existing] = info;
             } else {
+                m_index.insert(key(info.name), int(m_presets.size()));
                 m_presets.append(info);
             }
         }
@@ -57,14 +67,13 @@ void Library::reload() {
     std::sort(m_presets.begin(), m_presets.end(), [](const PresetInfo &a, const PresetInfo &b) {
         return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
     });
+    // The sort moved every one.
+    m_index.clear();
+    for (int i = 0; i < m_presets.size(); ++i)
+        m_index.insert(key(m_presets[i].name), i);
 }
 
-int Library::indexOf(const QString &name) const {
-    for (int i = 0; i < m_presets.size(); ++i)
-        if (m_presets[i].name.compare(name.trimmed(), Qt::CaseInsensitive) == 0)
-            return i;
-    return -1;
-}
+int Library::indexOf(const QString &name) const { return m_index.value(key(name), -1); }
 
 QJsonObject Library::readFile(const QString &path, QString *error) {
     QFile file(path);
