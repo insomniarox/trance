@@ -44,9 +44,9 @@ Item {
     function join(parts) { return parts.filter(function (p) { return p && String(p).length > 0 }).join("  ·  ") }
 
     readonly property string presetLine: join([
-        Backend.currentName,
-        Backend.currentShadowsBuiltin ? qsTr("your copy of a built-in") : Backend.currentIsYours ? qsTr("yours") : qsTr("built-in"),
-        Backend.dirty ? qsTr("unsaved") : ""])
+        Editor.name,
+        Editor.shadowsBuiltin ? qsTr("your copy of a built-in") : Editor.yours ? qsTr("yours") : qsTr("built-in"),
+        Editor.dirty ? qsTr("unsaved") : ""])
     readonly property string layerLine: stats.layerSummary && stats.layerSummary.length > 0 ? stats.layerSummary : qsTr("no layers")
     readonly property string problemLine: {
         const parts = []
@@ -54,8 +54,8 @@ Item {
             parts.push(Ui.count(stats.errors, qsTr("1 error"), qsTr("%1 errors")))
         if (stats.warnings > 0)
             parts.push(Ui.count(stats.warnings, qsTr("1 warning"), qsTr("%1 warnings")))
-        if (Backend.problems.length > 0)
-            parts.push(Backend.problems[0].message)
+        if (Editor.problems.length > 0)
+            parts.push(Editor.problems[0].message)
         return join(parts)
     }
     readonly property string nextLine: {

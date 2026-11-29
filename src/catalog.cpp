@@ -1,5 +1,6 @@
 #include "catalog.h"
 
+#include <QFileInfo>
 #include <QJSEngine>
 #include <algorithm>
 
@@ -24,11 +25,8 @@ QHash<int, QByteArray> PresetModel::roleNames() const {
             {Skipped, "skipped"},   {Lists, "lists"}};
 }
 
-// The library's place a row stands for, or -1. Between the library being
-// read again (a save, a delete) and the rows being made again after it, a
-// row may stand for a place past the library's end. Nothing reads them
-// then, as no events run in between, but should anything, it gets nothing.
-// (Stage 4 has saving and deleting start the rows over first.)
+// The library's place a row stands for, or -1: a guard, as a change to the
+// library starts the rows over before it is made (beginRefill).
 int PresetModel::presetAt(int row) const {
     if (row < 0 || row >= m_rows.size() || m_rows[row] >= m_catalog.library().presets().size())
         return -1;
@@ -68,7 +66,13 @@ bool PresetModel::shows(int preset) const {
 }
 
 void PresetModel::refill() {
-    beginResetModel();
+    beginRefill();
+    endRefill();
+}
+
+void PresetModel::beginRefill() { beginResetModel(); }
+
+void PresetModel::endRefill() {
     m_rows.clear();
     for (int i = 0; i < m_catalog.library().presets().size(); ++i)
         if (shows(i))
@@ -128,8 +132,38 @@ void Catalog::setTheme(Theme *theme) {
     emit colorFamiliesChanged();
 }
 
-void Catalog::reloaded() {
-    m_model.refill();
+QString Catalog::save(const QJsonObject &preset, const QString &replacing, QString *error) {
+    // The file it replaces, unless that is the one it is written to (a name
+    // that only differs in how the file name is made of it).
+    const int was = replacing.isEmpty() ? -1 : m_library.indexOf(replacing);
+    const QString wasPath = was >= 0 ? QFileInfo(m_library.presets()[was].path).absoluteFilePath() : QString();
+    m_model.beginRefill();
+    const QString path = m_library.save(preset, error);
+    if (!path.isEmpty() && was >= 0 && QFileInfo(path).absoluteFilePath() != wasPath) {
+        QString removing;
+        if (m_library.remove(replacing, &removing))
+            m_rotation.renamed(replacing, preset.value("name").toString().trimmed());
+        else if (error)
+            *error = removing;
+    } else if (!path.isEmpty() && was >= 0) {
+        m_rotation.renamed(replacing, preset.value("name").toString().trimmed());
+    }
+    m_model.endRefill();
+    libraryChanges();
+    return path;
+}
+
+bool Catalog::remove(const QString &name, QString *error) {
+    m_model.beginRefill();
+    const bool removed = m_library.remove(name, error);
+    if (removed)
+        m_rotation.removed(name);
+    m_model.endRefill();
+    libraryChanges();
+    return removed;
+}
+
+void Catalog::libraryChanges() {
     countMatches();
     emit libraryChanged();
     emit listsChanged();

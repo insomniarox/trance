@@ -13,21 +13,21 @@ ColumnLayout {
     property var field
     spacing: 2
 
-    // Each binding that asks Backend for a value reads Backend.revision
-    // (never below 0) or Backend.problems in a way that is used, so that it
-    // runs again after an edit, an undo or another preset. A bare read, or
-    // one into an unused name, is left out when the QML is compiled, and the
-    // binding then never runs again; windowLoadsEveryPanel checks a row.
-    readonly property var current: Backend.revision >= 0 ? Backend.param(row.path) : undefined
-    readonly property string problem: Backend.problems ? Backend.problemAt(row.path) : ""
+    // Each binding that asks the Editor for a value passes Editor.revision
+    // (or Editor.problems) along, so that it runs again after an edit, an
+    // undo or another preset. An argument is always worked out, so the
+    // compiler can't leave the read out, as it does a bare one, which would
+    // leave the binding never running again; windowLoadsEveryPanel checks a row.
+    readonly property var current: Editor.param(row.path, Editor.revision)
+    readonly property string problem: Editor.problemAt(row.path, Editor.problems)
     readonly property bool numeric: field.type === "number" || field.type === "integer" || field.type === "toggle"
     readonly property bool formula: numeric && typeof current === "string"
     // A setting the preset says nothing about runs on its default, and
     // shows fainter for it, without the dot of one the preset sets.
-    readonly property bool changed: Backend.revision >= 0 ? Backend.isSet(row.path) : false
+    readonly property bool changed: Editor.isSet(row.path, Editor.revision)
     // One that no longer matches the saved preset is marked until it is
     // saved or put back.
-    readonly property bool edited: Backend.revision >= 0 ? Backend.isEdited(row.path) : false
+    readonly property bool edited: Editor.isEdited(row.path, Editor.revision)
     // The setting's range and default, and its name in the file.
     readonly property string detail: {
         const parts = [row.path.replace(/^layers\.\d+\./, "")]
@@ -87,7 +87,7 @@ ColumnLayout {
                 color: Theme.accent
             }
             // Double-click a name to put the setting back to its default.
-            TapHandler { onDoubleTapped: Backend.resetParam(row.path) }
+            TapHandler { onDoubleTapped: Editor.resetParam(row.path) }
             HoverHandler {
                 onHoveredChanged: hovered ? Ui.window.showHelp(name, row.field.label, row.field.help, row.detail)
                                           : Ui.window.hideHelp(name)
@@ -130,14 +130,14 @@ ColumnLayout {
                 from: row.field.min
                 to: row.field.max
                 stepSize: row.field.type === "integer" ? 1 : 0
-                onMoved: Backend.setParam(row.path, row.rounded(value))
+                onMoved: Editor.setParam(row.path, row.rounded(value))
             }
             CompactField {
                 id: box
                 Layout.fillWidth: row.formula || row.field.type === "toggle"
                 Layout.preferredWidth: 78
                 invalid: row.problem.length > 0
-                onCommitted: function (text) { Backend.setParam(row.path, text) }
+                onCommitted: function (text) { Editor.setParam(row.path, text) }
                 onCancelled: text = row.display(row.current)
             }
         }
@@ -148,7 +148,7 @@ ColumnLayout {
         RowLayout {
             Toggle {
                 checked: row.current === true || row.current === 1
-                onToggled: Backend.setParam(row.path, checked)
+                onToggled: Editor.setParam(row.path, checked)
             }
             Item { Layout.fillWidth: true }
         }
@@ -162,7 +162,7 @@ ColumnLayout {
             function sync() { currentIndex = row.field.options.indexOf(row.current) }
             Component.onCompleted: sync()
             Connections { target: row; function onCurrentChanged() { choiceBox.sync() } }
-            onActivated: Backend.setParam(row.path, currentText)
+            onActivated: Editor.setParam(row.path, currentText)
         }
     }
 
@@ -181,7 +181,7 @@ ColumnLayout {
             // or the palette shows the palette it draws from.
             Rectangle {
                 id: swatch
-                readonly property string fixed: Backend.revision >= 0 ? Backend.colorPreview(row.display(row.current)) : ""
+                readonly property string fixed: Editor.colorPreview(row.display(row.current), Editor.revision)
                 readonly property var stops: Backend.paletteColors
                 Layout.preferredWidth: Ui.control
                 Layout.preferredHeight: Ui.control
@@ -202,7 +202,7 @@ ColumnLayout {
                 id: box
                 Layout.fillWidth: true
                 invalid: row.problem.length > 0
-                onCommitted: function (text) { Backend.setParam(row.path, text) }
+                onCommitted: function (text) { Editor.setParam(row.path, text) }
                 onCancelled: text = row.display(row.current)
             }
         }

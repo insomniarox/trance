@@ -367,7 +367,7 @@ SidePanel {
                 required property var lists
                 width: list.width
                 height: list.rowHeight
-                readonly property bool current: name === Backend.currentName
+                readonly property bool current: name === Editor.name
                 readonly property bool flashing: browser.flashPreset === name
                 // The lists it is in besides Favorites and Skipped, which have
                 // buttons of their own.
@@ -516,7 +516,7 @@ SidePanel {
             Layout.margins: 12
             spacing: 8
             TextButton { Layout.fillWidth: true; text: qsTr("New"); onClicked: Ui.window.newPreset() }
-            TextButton { Layout.fillWidth: true; text: qsTr("Delete"); enabled: Backend.currentIsYours; onClicked: Ui.window.askDelete() }
+            TextButton { Layout.fillWidth: true; text: qsTr("Delete"); enabled: Editor.yours; onClicked: Ui.window.askDelete() }
         }
     }
 }

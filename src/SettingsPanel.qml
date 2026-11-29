@@ -187,8 +187,8 @@ SidePanel {
                         model: [qsTr("Mixed"), qsTr("Dissolve"), qsTr("From the middle"), qsTr("From the edges"),
                                 qsTr("Sweep"), qsTr("Clouds"), qsTr("Wipe"), qsTr("Blinds"), qsTr("Tiles"),
                                 qsTr("Spiral"), qsTr("Shards")]
-                        currentIndex: Math.max(0, Backend.schema.transitions.indexOf(Settings.transition))
-                        onActivated: Settings.transition = Backend.schema.transitions[currentIndex]
+                        currentIndex: Math.max(0, Editor.schema.transitions.indexOf(Settings.transition))
+                        onActivated: Settings.transition = Editor.schema.transitions[currentIndex]
                     }
                 }
                 Setting {
@@ -219,9 +219,9 @@ SidePanel {
                     label: qsTr("Colors")
                     note: qsTr("One palette for every preset, in place of its own. The editor shows the preset's own.")
                     Picker {
-                        model: [qsTr("Each preset's own")].concat(Backend.schema.palettes)
-                        currentIndex: Backend.schema.palettes.indexOf(Settings.paletteOverride) + 1
-                        onActivated: Settings.paletteOverride = currentIndex === 0 ? "" : Backend.schema.palettes[currentIndex - 1]
+                        model: [qsTr("Each preset's own")].concat(Editor.schema.palettes)
+                        currentIndex: Editor.schema.palettes.indexOf(Settings.paletteOverride) + 1
+                        onActivated: Settings.paletteOverride = currentIndex === 0 ? "" : Editor.schema.palettes[currentIndex - 1]
                     }
                 }
                 Setting {

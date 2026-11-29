@@ -69,6 +69,7 @@ add_library(trance_core STATIC
     src/audioinput.cpp src/audioinput.h
     src/backend.cpp src/backend.h
     src/catalog.cpp src/catalog.h
+    src/editor.cpp src/editor.h
     src/cli.cpp src/cli.h
     src/engine.cpp src/engine.h
     src/expr.cpp src/expr.h

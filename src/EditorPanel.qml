@@ -11,27 +11,26 @@ import QtQuick.Layouts
 SidePanel {
     id: panel
     title: qsTr("Preset")
-    scope: Backend.dirty ? qsTr("Unsaved changes")
-         : Backend.currentShadowsBuiltin ? qsTr("Your copy, in place of the built-in. Delete it to get the built-in back.")
-         : Backend.currentIsYours ? qsTr("Yours, saved") : qsTr("Built-in. Changes are saved as your own copy.")
+    scope: Editor.dirty ? qsTr("Unsaved changes")
+         : Editor.shadowsBuiltin ? qsTr("Your copy, in place of the built-in. Delete it to get the built-in back.")
+         : Editor.yours ? qsTr("Yours, saved") : qsTr("Built-in. Changes are saved as your own copy.")
 
     // Which layer cards are folded open, by position.
     property var open: ({})
-    readonly property var schema: Backend.schema
+    readonly property var schema: Editor.schema
     property int knownLayers: 0
-    Component.onCompleted: knownLayers = Backend.layers.length
+    Component.onCompleted: knownLayers = Editor.layers.length
 
     readonly property var tabNames: [qsTr("Motion"), qsTr("Layers"), qsTr("Look"), "JSON"]
-    // Each binding that asks Backend for a value reads Backend.revision
-    // (never below 0) or Backend.problems in a way that is used, so that it
-    // runs again after an edit, an undo or another preset. A bare read, or
-    // one into an unused name, is left out when the QML is compiled, and the
-    // binding then never runs again; windowLoadsEveryPanel checks a row.
+    // Each binding that asks the Editor for a value passes Editor.revision
+    // (or Editor.problems) along, so that it runs again after an edit, an
+    // undo or another preset. An argument is always worked out, so the
+    // compiler can't leave the read out, as it does a bare one, which would
+    // leave the binding never running again; windowLoadsEveryPanel checks a row.
     // Which tabs hold something that differs from the saved preset.
     readonly property var tabEdited: {
-        if (Backend.revision < 0)
-            return []
-        const any = function (paths) { return paths.some(function (path) { return Backend.isEdited(path) }) }
+        const revision = Editor.revision
+        const any = function (paths) { return paths.some(function (path) { return Editor.isEdited(path, revision) }) }
         return [any(["feedback", "pixel", "frame", "init"]), any(["layers"]),
                 any(["palette", "background", "post", "shade"]), false]
     }
@@ -69,24 +68,24 @@ SidePanel {
     }
 
     tools: [
-        IconButton { glyph: "undo"; tip: qsTr("Undo"); enabled: Backend.canUndo; onClicked: Backend.undo() },
-        IconButton { glyph: "redo"; tip: qsTr("Redo"); enabled: Backend.canRedo; onClicked: Backend.redo() }
+        IconButton { glyph: "undo"; tip: qsTr("Undo"); enabled: Editor.canUndo; onClicked: Editor.undo() },
+        IconButton { glyph: "redo"; tip: qsTr("Redo"); enabled: Editor.canRedo; onClicked: Editor.redo() }
     ]
 
     Connections {
-        target: Backend
+        target: Editor
         // A layer that was just added opens, ready to be changed.
         function onLayersChanged() {
-            if (Backend.layers.length > panel.knownLayers) {
+            if (Editor.layers.length > panel.knownLayers) {
                 const next = {}
-                next[Backend.layers.length - 1] = true
+                next[Editor.layers.length - 1] = true
                 panel.open = next
             }
-            panel.knownLayers = Backend.layers.length
+            panel.knownLayers = Editor.layers.length
         }
-        function onCurrentChanged() {
+        function onNameChanged() {
             panel.open = ({})
-            panel.knownLayers = Backend.layers.length
+            panel.knownLayers = Editor.layers.length
         }
     }
 
@@ -111,10 +110,10 @@ SidePanel {
                     textSize: 14
                     textWeight: Font.DemiBold
                     implicitHeight: 34
-                    readonly property var current: Backend.revision >= 0 ? Backend.param("name") : undefined
+                    readonly property var current: Editor.param("name", Editor.revision)
                     onCurrentChanged: if (!editing) text = current
                     Component.onCompleted: text = current
-                    onCommitted: function (text) { Backend.setParam("name", text) }
+                    onCommitted: function (text) { Editor.setParam("name", text) }
                     onCancelled: text = current
                 }
                 LevelMeter { barHeight: 30 }
@@ -122,10 +121,10 @@ SidePanel {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                TextButton { text: qsTr("Save"); primary: true; enabled: Backend.dirty; onClicked: Ui.window.save() }
+                TextButton { text: qsTr("Save"); primary: true; enabled: Editor.dirty; onClicked: Ui.window.save() }
                 TextButton { text: qsTr("Save as"); onClicked: Ui.window.saveAs() }
                 Item { Layout.fillWidth: true }
-                TextButton { text: qsTr("Revert"); enabled: Backend.dirty; onClicked: Backend.revert() }
+                TextButton { text: qsTr("Revert"); enabled: Editor.dirty; onClicked: Editor.revert() }
             }
         }
 
@@ -242,25 +241,25 @@ SidePanel {
                             leftPadding: 22
                             onHoveredChanged: hovered ? Ui.window.showHelp(addButton, kind.label, kind.help, "") : Ui.window.hideHelp(addButton)
                             implicitWidth: implicitContentWidth + 40
-                            onClicked: Backend.addLayer(modelData)
+                            onClicked: Editor.addLayer(modelData)
                             Glyph { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 12; color: Ui.textDim }
                         }
                     }
                 }
                 SectionTitle { text: qsTr("Layers") }
                 Note {
-                    visible: Backend.layers.length === 0
+                    visible: Editor.layers.length === 0
                     text: qsTr("Nothing is drawn yet. Add a layer above.")
                 }
                 Repeater {
-                    model: Backend.layers
+                    model: Editor.layers
                     LayerCard {
                         required property var modelData
                         required property int index
                         Layout.fillWidth: true
                         layerIndex: index
                         type: modelData.type
-                        total: Backend.layers.length
+                        total: Editor.layers.length
                         expanded: panel.open[index] === true
                         onToggled: {
                             const next = Object.assign({}, panel.open)
@@ -281,20 +280,20 @@ SidePanel {
                         id: paletteBox
                         Layout.preferredWidth: 130
                         model: panel.schema.palettes
-                        readonly property var current: Backend.revision >= 0 ? Backend.param("palette") : undefined
+                        readonly property var current: Editor.param("palette", Editor.revision)
                         onCurrentChanged: currentIndex = panel.schema.palettes.indexOf(current)
                         Component.onCompleted: currentIndex = panel.schema.palettes.indexOf(current)
                         displayText: currentIndex < 0 ? qsTr("Custom") : currentText
-                        onActivated: Backend.setParam("palette", currentText)
+                        onActivated: Editor.setParam("palette", currentText)
                     }
                     CompactField {
                         Layout.fillWidth: true
-                        readonly property var current: Backend.revision >= 0 ? Backend.param("palette") : undefined
-                        readonly property string problem: Backend.problems ? Backend.problemAt("palette") : ""
+                        readonly property var current: Editor.param("palette", Editor.revision)
+                        readonly property string problem: Editor.problemAt("palette", Editor.problems)
                         invalid: problem.length > 0
                         onCurrentChanged: if (!editing) text = current
                         Component.onCompleted: text = current
-                        onCommitted: function (text) { Backend.setParam("palette", text) }
+                        onCommitted: function (text) { Editor.setParam("palette", text) }
                         onCancelled: text = current
                     }
                 }
@@ -377,7 +376,10 @@ SidePanel {
                             wrapMode: TextEdit.Wrap
                             font.family: Ui.mono
                             font.pixelSize: Ui.small
-                            readonly property string current: Backend.presetText
+                            // Only while its tab shows: set to the preset's
+                            // text, the box lays all of it out again, and the
+                            // tabs all exist at once.
+                            readonly property string current: panel.tab === 3 ? Editor.presetText : ""
                             onCurrentChanged: if (!activeFocus) text = current
                             Component.onCompleted: text = current
                             onTextChanged: if (activeFocus) jsonApply.restart()
@@ -388,7 +390,7 @@ SidePanel {
                                     return
                                 if (jsonApply.running) {
                                     jsonApply.stop()
-                                    Backend.setPresetText(text)
+                                    Editor.setPresetText(text)
                                 }
                                 text = current
                             }
@@ -400,13 +402,13 @@ SidePanel {
                                 else if (cursorRectangle.y + cursorRectangle.height > jsonView.contentY + jsonView.height)
                                     jsonView.contentY = cursorRectangle.y + cursorRectangle.height - jsonView.height
                             }
-                            Timer { id: jsonApply; interval: 700; onTriggered: Backend.setPresetText(jsonEdit.text) }
+                            Timer { id: jsonApply; interval: 700; onTriggered: Editor.setPresetText(jsonEdit.text) }
                         }
                     }
                 }
                 Label {
                     id: jsonProblem
-                    readonly property string problem: Backend.problems ? Backend.problemAt("json") : ""
+                    readonly property string problem: Editor.problemAt("json", Editor.problems)
                     visible: problem.length > 0
                     text: problem
                     color: Ui.danger
@@ -422,7 +424,7 @@ SidePanel {
         // Everything wrong with the preset as it stands.
         Rectangle {
             Layout.fillWidth: true
-            visible: Backend.problems.length > 0
+            visible: Editor.problems.length > 0
             implicitHeight: problemList.implicitHeight + 20
             color: "#14ff8a8a"
             Rectangle { width: parent.width; height: 1; color: Ui.line }
@@ -431,7 +433,7 @@ SidePanel {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Ui.pad }
                 spacing: 3
                 Repeater {
-                    model: Backend.problems.slice(0, 4)
+                    model: Editor.problems.slice(0, 4)
                     Label {
                         required property var modelData
                         Layout.fillWidth: true

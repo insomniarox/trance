@@ -469,7 +469,7 @@ void Engine::startPending() {
     // second. Numbers live in the variable table, not in the shaders, so
     // those come out word for word the same and the ones already running
     // are handed on: nothing is built and the change shows this frame.
-    if (m_scene && m_pendingBlend <= 0 && m_awaitedId == 0 && m_scene->p.name == m_pending.name &&
+    if (m_scene && m_pendingBlend <= 0 && m_awaitedId == 0 && m_scene->p.sameDocument(m_pending) &&
         m_scene->p.warpShader == m_pending.warpShader && m_scene->p.compositeShader == m_pending.compositeShader) {
         QString error;
         std::unique_ptr<Scene> scene = makeScene(m_pending, true, &error, m_scene->warp, m_scene->composite);
@@ -482,7 +482,7 @@ void Engine::startPending() {
         // An edit to the preset still being built keeps the change it came
         // with: a fade asked for does not become a cut.
         const bool waiting = m_awaitedId != 0;
-        const double blend = waiting && m_pending.name == m_awaited.name ? std::max(m_pendingBlend, m_awaitedBlend)
+        const double blend = waiting && m_pending.sameDocument(m_awaited) ? std::max(m_pendingBlend, m_awaitedBlend)
                                                                           : m_pendingBlend;
         // With the same shaders, what is being built serves this one too. A
         // fresh request each slider tick would overtake every build before
@@ -549,7 +549,7 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
         }
         m_lastPattern = m_pattern;
         m_patternSeed = random();
-    } else if (m_scene && m_scene->p.name == scene->p.name) {
+    } else if (m_scene && m_scene->p.sameDocument(scene->p)) {
         // The same preset with a setting changed, as the editor sends on
         // every keystroke. It carries on: its particles, its terrain, the
         // values its own code has built up, and its colors (so a new

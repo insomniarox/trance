@@ -13,7 +13,7 @@ ApplicationWindow {
     minimumWidth: 640
     minimumHeight: 420
     visible: true
-    title: Backend.currentName.length > 0 ? Backend.currentName + " — Trance" : "Trance"
+    title: Editor.name.length > 0 ? Editor.name + " — Trance" : "Trance"
     color: Settings.glass && !glassHeld ? "transparent" : "black"
 
     Material.theme: Material.Dark
@@ -43,7 +43,7 @@ ApplicationWindow {
     Binding { target: Backend; property: "glassHeld"; value: win.glassHeld }
     onGlassHeldChanged: if (glassHeld && Settings.glass) toast(glassHeldText)
 
-    onEditorVisibleChanged: Backend.editing = editorVisible
+    onEditorVisibleChanged: Editor.editing = editorVisible
     // The levels are only worth announcing while something shows them.
     Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || Settings.debug || startLogo.active }
 
@@ -85,7 +85,7 @@ ApplicationWindow {
 
     // Runs the action now, or after asking what to do with unsaved changes.
     function guarded(action) {
-        if (Backend.dirty) {
+        if (Editor.dirty) {
             pendingAction = action
             discardDialog.open()
         } else {
@@ -108,15 +108,15 @@ ApplicationWindow {
     // so that it is saved too.
     function save() {
         stage.forceActiveFocus()
-        return Backend.save()
+        return Editor.save()
     }
     function saveAs() {
-        askName(qsTr("Save as"), Backend.currentName, function (name) { Backend.saveAs(name) })
+        askName(qsTr("Save as"), Editor.name, function (name) { Editor.saveAs(name) })
     }
     function newPreset() {
         guarded(function () {
             askName(qsTr("New preset"), "", function (name) {
-                if (Backend.newPreset(name))
+                if (Editor.newPreset(name))
                     win.sidePanel = "editor"
             })
         })
@@ -126,7 +126,7 @@ ApplicationWindow {
     }
 
     onClosing: function (close) {
-        if (Backend.dirty) {
+        if (Editor.dirty) {
             close.accepted = false
             quit()
         }
@@ -180,7 +180,7 @@ ApplicationWindow {
         onActivated: {
             const name = Settings.cyclePalette()
             win.toast(name.length === 0 ? qsTr("Colors: each preset's own")
-                      : Backend.editing ? qsTr("Colors: %1, once the editor is closed").arg(name)
+                      : Editor.editing ? qsTr("Colors: %1, once the editor is closed").arg(name)
                       : qsTr("Colors: %1").arg(name))
         }
     }
@@ -227,8 +227,8 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.Save]; onActivated: win.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; onActivated: win.saveAs() }
     Shortcut { sequence: "Ctrl+N"; onActivated: win.newPreset() }
-    Shortcut { sequences: [StandardKey.Undo]; enabled: !win.typing; onActivated: Backend.undo() }
-    Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; enabled: !win.typing; onActivated: Backend.redo() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: !win.typing; onActivated: Editor.undo() }
+    Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; enabled: !win.typing; onActivated: Editor.redo() }
     Shortcut {
         // A text box takes Esc itself, and so does a menu, a list or a
         // question that is up: Qt holds the window's shortcuts back while one
@@ -250,12 +250,15 @@ ApplicationWindow {
 
     Connections {
         target: Backend
-        // Off unless asked for: the picture changing says enough.
-        function onCurrentChanged() {
-            if (Settings.showNames)
-                win.toast(Backend.currentName)
-        }
         function onNotice(message) { win.toast(message) }
+    }
+    Connections {
+        target: Editor
+        // Off unless asked for: the picture changing says enough.
+        function onNameChanged() {
+            if (Settings.showNames)
+                win.toast(Editor.name)
+        }
     }
     Connections {
         target: NowPlaying
@@ -514,7 +517,7 @@ ApplicationWindow {
             wrapMode: Text.WordWrap
             font.pixelSize: Ui.body
             color: Ui.textDim
-            text: qsTr("%1 has changes that aren't saved.").arg(Backend.currentName)
+            text: qsTr("%1 has changes that aren't saved.").arg(Editor.name)
         }
         buttons: [
             TextButton {
@@ -531,11 +534,11 @@ ApplicationWindow {
                 text: qsTr("Discard")
                 onClicked: {
                     discardDialog.close()
-                    Backend.revert()
+                    Editor.revert()
                     // A preset that was never saved has nothing to go back to.
                     const action = win.pendingAction
                     win.pendingAction = null
-                    if (Backend.dirty)
+                    if (Editor.dirty)
                         Backend.select(Catalog.first())
                     if (action)
                         action()
@@ -586,8 +589,8 @@ ApplicationWindow {
         property string name
         property bool shadows
         function ask() {
-            name = Backend.currentName
-            shadows = Backend.currentShadowsBuiltin
+            name = Editor.name
+            shadows = Editor.shadowsBuiltin
             open()
         }
         Label {
@@ -600,7 +603,7 @@ ApplicationWindow {
                   : qsTr("Delete %1? This can't be undone.").arg(deleteDialog.name)
         }
         buttons: [
-            TextButton { text: qsTr("Delete"); primary: true; onClicked: { deleteDialog.close(); Backend.deletePreset(deleteDialog.name) } },
+            TextButton { text: qsTr("Delete"); primary: true; onClicked: { deleteDialog.close(); Editor.deletePreset(deleteDialog.name) } },
             TextButton { text: qsTr("Cancel"); onClicked: deleteDialog.close() }
         ]
     }

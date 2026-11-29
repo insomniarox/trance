@@ -15,17 +15,17 @@ Rectangle {
     signal toggled()
 
     readonly property string base: "layers." + layerIndex + "."
-    readonly property var fields: Backend.schema.layers[type] || []
-    // Each binding that asks Backend for a value reads Backend.revision
-    // (never below 0) or Backend.problems in a way that is used, so that it
-    // runs again after an edit, an undo or another preset. A bare read, or
-    // one into an unused name, is left out when the QML is compiled, and the
-    // binding then never runs again; windowLoadsEveryPanel checks a row.
-    readonly property var enabledValue: Backend.revision >= 0 ? Backend.param(base + "enabled") : undefined
+    readonly property var fields: Editor.schema.layers[type] || []
+    // Each binding that asks the Editor for a value passes Editor.revision
+    // (or Editor.problems) along, so that it runs again after an edit, an
+    // undo or another preset. An argument is always worked out, so the
+    // compiler can't leave the read out, as it does a bare one, which would
+    // leave the binding never running again; windowLoadsEveryPanel checks a row.
+    readonly property var enabledValue: Editor.param(base + "enabled", Editor.revision)
     readonly property bool on: enabledValue !== false && enabledValue !== 0
-    readonly property var kind: Backend.schema.types[type] || ({ label: type, help: "" })
+    readonly property var kind: Editor.schema.types[type] || ({ label: type, help: "" })
     // Anything in this layer differs from the saved preset.
-    readonly property bool edited: Backend.revision >= 0 ? Backend.isEdited("layers." + layerIndex) : false
+    readonly property bool edited: Editor.isEdited("layers." + layerIndex, Editor.revision)
 
     implicitHeight: column.implicitHeight
     radius: Math.min(4, Theme.radius)
@@ -79,15 +79,15 @@ Rectangle {
                     onHoveredChanged: hovered ? Ui.window.showHelp(title, card.kind.label, card.kind.help, "") : Ui.window.hideHelp(title)
                 }
             }
-            IconButton { glyph: "up"; tip: qsTr("Move up"); glyphSize: 14; enabled: card.layerIndex > 0; onClicked: Backend.moveLayer(card.layerIndex, -1) }
-            IconButton { glyph: "down"; tip: qsTr("Move down"); glyphSize: 14; enabled: card.layerIndex < card.total - 1; onClicked: Backend.moveLayer(card.layerIndex, 1) }
-            IconButton { glyph: "copy"; tip: qsTr("Duplicate"); glyphSize: 14; onClicked: Backend.duplicateLayer(card.layerIndex) }
-            IconButton { glyph: "trash"; tip: qsTr("Remove"); glyphSize: 14; onClicked: Backend.removeLayer(card.layerIndex) }
+            IconButton { glyph: "up"; tip: qsTr("Move up"); glyphSize: 14; enabled: card.layerIndex > 0; onClicked: Editor.moveLayer(card.layerIndex, -1) }
+            IconButton { glyph: "down"; tip: qsTr("Move down"); glyphSize: 14; enabled: card.layerIndex < card.total - 1; onClicked: Editor.moveLayer(card.layerIndex, 1) }
+            IconButton { glyph: "copy"; tip: qsTr("Duplicate"); glyphSize: 14; onClicked: Editor.duplicateLayer(card.layerIndex) }
+            IconButton { glyph: "trash"; tip: qsTr("Remove"); glyphSize: 14; onClicked: Editor.removeLayer(card.layerIndex) }
             Toggle {
                 Layout.leftMargin: 6
                 Layout.rightMargin: 4
                 checked: card.on
-                onToggled: Backend.setParam(card.base + "enabled", checked)
+                onToggled: Editor.setParam(card.base + "enabled", checked)
             }
         }
 

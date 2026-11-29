@@ -28,23 +28,25 @@ QString configPath(const QString &directory) {
                                : directory;
 }
 
-const QStringList CodeKeys = {"init", "frame", "pixel", "shade"};
-
-QString joined(const QJsonValue &value) {
-    QStringList lines;
-    for (const auto &line : value.toArray())
-        lines << line.toString();
-    return lines.join('\n');
-}
-
 } // namespace
 
 Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     : QObject(parent), m_settings(configPath(configDirectory) + "/settings.ini"),
       m_catalog(configPath(configDirectory) + "/presets", configPath(configDirectory) + "/lists.json", m_settings.file()),
-      m_audio(listen) {
+      m_editor(m_catalog), m_audio(listen) {
     connect(&m_catalog, &Catalog::notice, this, &Backend::notice);
     connect(&m_catalog, &Catalog::libraryChanged, this, &Backend::aboutChanged);
+    connect(&m_editor, &Editor::notice, this, &Backend::notice);
+    connect(&m_editor, &Editor::documentChanged, this, &Backend::documentChanged);
+    // A preset saved under a new name is the one to open on next time.
+    connect(&m_editor, &Editor::saved, this, [this](const QString &name) { store("lastPreset", name); });
+    // Deleted while showing, it makes way for what is now in its place.
+    connect(&m_editor, &Editor::showingDeleted, this, [this](int place) { load(place, m_settings.blendSeconds()); });
+    // Being edited, the preset holds, and shows its own palette.
+    connect(&m_editor, &Editor::editingChanged, this, [this] {
+        m_sinceChange.restart();
+        emit paletteChanged();
+    });
     for (const QJsonObject &visitor : Library::visitors()) {
         CompiledPreset compiled = presets::compile(visitor);
         if (compiled.ok())
@@ -96,13 +98,12 @@ Backend::~Backend() = default;
 void Backend::setTheme(Theme *theme) {
     m_theme = theme;
     m_catalog.setTheme(theme);
+    m_editor.setTheme(theme);
     if (!theme)
         return;
     connect(theme, &Theme::changed, this, [this] {
         ++m_themeRevision;
-        ++m_revision;
         emit paletteChanged();
-        emit presetChanged();
     });
     ++m_themeRevision;
 }
@@ -142,7 +143,7 @@ void Backend::tick() {
     // Moving on: when the time is up, wait for the next beat (a few seconds
     // at most) so the change lands with the music. Never while a preset is
     // being edited or has unsaved work.
-    if (m_settings.cycleSeconds() <= 0 || m_settings.locked() || m_editing || dirty())
+    if (m_settings.cycleSeconds() <= 0 || m_settings.locked() || m_editor.editing() || m_editor.dirty())
         return;
     const double elapsed = m_sinceChange.elapsed() / 1000.0;
     if (elapsed >= m_settings.cycleSeconds() && (frame.beat > 0.75f || frame.silent || elapsed >= m_settings.cycleSeconds() + 4) &&
@@ -215,29 +216,19 @@ bool Backend::openFolder(const QString &which) {
 bool Backend::toggleFavorite() { return toggleCurrentIn(Rotation::favorites()); }
 
 bool Backend::toggleSkipped() {
-    return toggleCurrentIn(Rotation::skipped()) && m_catalog.rotation().contains(Rotation::skipped(), m_currentName);
+    return toggleCurrentIn(Rotation::skipped()) && m_catalog.rotation().contains(Rotation::skipped(), m_editor.name());
 }
 
 bool Backend::toggleCurrentIn(const QString &list) {
-    if (m_catalog.library().indexOf(m_currentName) < 0) {
-        emit notice(tr("Save %1 first to put it in a list").arg(m_currentName));
+    if (m_catalog.library().indexOf(m_editor.name()) < 0) {
+        emit notice(tr("Save %1 first to put it in a list").arg(m_editor.name()));
         return false;
     }
-    if (!m_catalog.toggleInList(list, m_currentName))
+    if (!m_catalog.toggleInList(list, m_editor.name()))
         return false;
-    emit notice(m_catalog.rotation().contains(list, m_currentName) ? tr("Added %1 to %2").arg(m_currentName, list)
-                                                         : tr("Took %1 out of %2").arg(m_currentName, list));
+    emit notice(m_catalog.rotation().contains(list, m_editor.name()) ? tr("Added %1 to %2").arg(m_editor.name(), list)
+                                                         : tr("Took %1 out of %2").arg(m_editor.name(), list));
     return true;
-}
-
-bool Backend::currentIsYours() const {
-    const int index = m_catalog.library().indexOf(m_currentName);
-    return index >= 0 && !m_catalog.library().presets()[index].builtin;
-}
-
-bool Backend::currentShadowsBuiltin() const {
-    const int index = m_catalog.library().indexOf(m_currentName);
-    return index >= 0 && m_catalog.library().presets()[index].shadowsBuiltin;
 }
 
 void Backend::load(int index, double blend) {
@@ -246,6 +237,14 @@ void Backend::load(int index, double blend) {
     const PresetInfo info = m_catalog.library().presets()[index];
     QString error;
     QJsonObject json = m_catalog.library().load(index, &error);
+    // A file that doesn't parse opens as its text, to be fixed in the
+    // editor; the picture stays as it was until it is.
+    if (json.isEmpty() && info.broken && !info.builtin) {
+        m_catalog.rotation().shown(info.name);
+        m_editor.openBroken(info.path, info.name);
+        emit notice(tr("%1 has a mistake in it: open the editor to fix it").arg(info.name));
+        return;
+    }
     if (json.isEmpty()) {
         emit notice(tr("Could not open %1: %2").arg(info.name, error));
         return;
@@ -259,24 +258,25 @@ void Backend::load(int index, double blend) {
 
 void Backend::adopt(const QJsonObject &json, const QString &name, bool saved, double blend, bool remember,
                     bool secret) {
-    m_json = json;
-    m_saved = saved ? json : QJsonObject();
-    m_currentName = name;
-    m_mashupParts.clear();
-    m_secret = secret;
     m_catalog.rotation().shown(name);
-    m_undo.clear();
-    m_redo.clear();
-    m_lastEditKey.clear();
-    m_engineError.clear();
-    m_sinceChange.restart();
-    ++m_revision;
-    recompile(blend);
+    m_opening = blend;
+    m_editor.open(json, name, saved, secret);
+    m_opening = -1;
     if (saved && remember)
         store("lastPreset", name);
-    emit currentChanged();
-    emit presetChanged();
-    emit layersChanged();
+}
+
+void Backend::documentChanged(Editor::Kind kind) {
+    if (kind == Editor::Replaced) {
+        m_mashupParts.clear();
+        m_sinceChange.restart();
+    }
+    // Only a version that compiled is drawn, and only that one's change is
+    // set: an edit that doesn't compile leaves a fade under way as it was.
+    if (m_editor.compiledRevision() != m_drawnRevision) {
+        m_drawnRevision = m_editor.compiledRevision();
+        m_blend = kind == Editor::Edited ? 0 : m_opening >= 0 ? m_opening : m_settings.blendSeconds();
+    }
     emit paletteChanged();
 }
 
@@ -301,11 +301,11 @@ bool Backend::open(const QString &nameOrPath, QString *error) {
 
 // A change asked for by hand is quick; one that comes round by itself takes
 // its time (G-Force keeps the same two speeds).
-void Backend::next() { load(m_catalog.rotation().step(m_currentName, 1), quickBlend()); }
+void Backend::next() { load(m_catalog.rotation().step(m_editor.name(), 1), quickBlend()); }
 
-void Backend::previous() { load(m_catalog.rotation().step(m_currentName, -1), quickBlend()); }
+void Backend::previous() { load(m_catalog.rotation().step(m_editor.name(), -1), quickBlend()); }
 
-void Backend::random() { load(m_catalog.rotation().random(m_currentName), quickBlend()); }
+void Backend::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
 
 bool Backend::select(const QString &name) {
     const int index = m_catalog.library().indexOf(name);
@@ -324,7 +324,7 @@ void Backend::showSecret() {
     }
     // Not remembered as the last preset, so a restart never opens on it.
     adopt(json, json.value("name").toString(), true, quickBlend(), false, true);
-    emit notice(m_currentName);
+    emit notice(m_editor.name());
 }
 
 void Backend::advance(bool automatic) {
@@ -333,7 +333,7 @@ void Backend::advance(bool automatic) {
         return;
     if (m_settings.mashups() && QRandomGenerator::global()->bounded(100) < 40 && mashup(blend))
         return;
-    load(m_settings.shuffle() ? m_catalog.rotation().random(m_currentName) : m_catalog.rotation().step(m_currentName, 1), blend);
+    load(m_settings.shuffle() ? m_catalog.rotation().random(m_editor.name()) : m_catalog.rotation().step(m_editor.name(), 1), blend);
 }
 
 bool Backend::mashup() { return mashup(quickBlend()); }
@@ -412,466 +412,13 @@ bool Backend::mashup(double blend) {
     return false;
 }
 
-// ---------------------------------------------------------------- editing
-
-void Backend::recompile(double blend) {
-    CompiledPreset result = presets::compile(m_json);
-    m_problems = result.problems;
-    // A preset with a mistake in it keeps showing its last good version, so
-    // typing a formula never blanks the screen.
-    if (result.ok()) {
-        m_compiled = std::move(result);
-        ++m_compiledRevision;
-        m_blend = blend;
-    }
-    emit problemsChanged();
-}
-
-void Backend::setEngineError(const QString &error) {
-    if (error == m_engineError)
-        return;
-    m_engineError = error;
-    emit problemsChanged();
-}
-
-QVariantList Backend::problems() const {
-    QVariantList list;
-    for (const auto &problem : m_problems)
-        list << QVariantMap{{"path", problem.path}, {"message", problem.message}, {"error", problem.error}};
-    if (!m_engineError.isEmpty())
-        list << QVariantMap{{"path", QString()}, {"message", m_engineError}, {"error", true}};
-    return list;
-}
-
-QString Backend::problemAt(const QString &path) const {
-    for (const auto &problem : m_problems)
-        if (problem.path == path)
-            return problem.message;
-    return {};
-}
-
-// Snapshots the preset before a change. Changes to the same setting in
-// quick succession (dragging a slider, typing) share one undo step.
-void Backend::pushUndo(const QString &key) {
-    const bool sameEdit = !key.isEmpty() && key == m_lastEditKey && m_lastEdit.isValid() && m_lastEdit.elapsed() < 1000;
-    m_lastEditKey = key;
-    m_lastEdit.restart();
-    if (sameEdit)
-        return;
-    m_undo.append(m_json);
-    if (m_undo.size() > 200)
-        m_undo.removeFirst();
-    m_redo.clear();
-}
-
-void Backend::changed(bool structure) {
-    ++m_revision;
-    recompile(0);
-    emit presetChanged();
-    if (structure)
-        emit layersChanged();
-    emit paletteChanged();
-}
-
-const Field *Backend::fieldAt(const QStringList &parts) const {
-    QString section, key;
-    if (parts.size() == 2 && (parts[0] == "feedback" || parts[0] == "post" || parts[0] == "background")) {
-        section = parts[0];
-        key = parts[1];
-    } else if (parts.size() == 3 && parts[0] == "layers") {
-        section = m_json.value("layers").toArray().at(parts[1].toInt()).toObject().value("type").toString();
-        key = parts[2];
-    } else {
-        return nullptr;
-    }
-    for (const Field &field : presets::fields(section))
-        if (QLatin1String(field.key) == key)
-            return &field;
-    return nullptr;
-}
-
-QVariant Backend::param(const QString &path) const {
-    const QStringList parts = path.split('.');
-    QJsonValue value;
-    if (parts.size() == 1) {
-        value = m_json.value(path);
-        if (path == "palette") {
-            if (value.isArray()) {
-                QStringList stops;
-                for (const auto &stop : value.toArray())
-                    stops << stop.toString();
-                return stops.join(", ");
-            }
-            return value.isString() ? value.toString() : QString("theme");
-        }
-        return value.isArray() ? joined(value) : value.toString();
-    }
-    if (parts[0] == "layers" && parts.size() == 3)
-        value = m_json.value("layers").toArray().at(parts[1].toInt()).toObject().value(parts[2]);
-    else if (parts.size() == 2)
-        value = m_json.value(parts[0]).toObject().value(parts[1]);
-    const Field *field = fieldAt(parts);
-    if (value.isArray())
-        return joined(value);
-    if (!value.isUndefined() && !value.isNull())
-        return value.toVariant();
-    if (!field)
-        return {};
-    switch (field->type) {
-    case Field::Number:
-    case Field::Integer: return field->def;
-    case Field::Toggle: return field->def != 0;
-    case Field::Choice:
-    case Field::Color: return field->text;
-    case Field::Code: return QString();
-    }
-    return {};
-}
-
-bool Backend::isSet(const QString &path) const {
-    const QStringList parts = path.split('.');
-    if (parts.size() == 1)
-        return m_json.contains(path);
-    if (parts[0] == "layers" && parts.size() == 3)
-        return m_json.value("layers").toArray().at(parts[1].toInt()).toObject().contains(parts[2]);
-    return parts.size() == 2 && m_json.value(parts[0]).toObject().contains(parts[1]);
-}
-
-bool Backend::isEdited(const QString &path) const {
-    // A preset that has never been saved has nothing to differ from.
-    if (m_saved.isEmpty())
-        return false;
-    const QStringList parts = path.split('.');
-    const auto at = [&parts](const QJsonObject &preset) {
-        QJsonValue value = preset.value(parts[0]);
-        for (int i = 1; i < parts.size(); ++i)
-            value = value.isArray() ? value.toArray().at(parts[i].toInt()) : value.toObject().value(parts[i]);
-        return value;
-    };
-    return at(m_json) != at(m_saved);
-}
-
-void Backend::setParam(const QString &path, const QVariant &value) {
-    const QStringList parts = path.split('.');
-    const Field *field = fieldAt(parts);
-    const bool isText = value.typeId() == QMetaType::QString;
-    const QString text = value.toString().trimmed();
-
-    // What goes in the file: a number when it is one, a formula otherwise;
-    // nothing at all (so the default applies) when the box is emptied.
-    QJsonValue json;
-    if (parts.size() == 1) {
-        if (path == "palette" && text.contains(',')) {
-            QJsonArray stops;
-            for (const auto &stop : text.split(',', Qt::SkipEmptyParts))
-                stops.append(stop.trimmed());
-            json = stops;
-        } else if (CodeKeys.contains(path)) {
-            json = value.toString().trimmed().isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(value.toString());
-        } else if (!text.isEmpty() || path == "name") {
-            json = text;
-        } else {
-            json = QJsonValue(QJsonValue::Undefined);
-        }
-    } else if (!field) {
-        return;
-    } else if (field->type == Field::Code) {
-        json = text.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(value.toString());
-    } else if (field->type == Field::Choice || field->type == Field::Color) {
-        json = text.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(text);
-    } else if (isText) {
-        bool isNumber = false;
-        const double number = text.toDouble(&isNumber);
-        if (text.isEmpty())
-            json = QJsonValue(QJsonValue::Undefined);
-        else if (field->type == Field::Toggle && (text == "true" || text == "false"))
-            json = text == "true";
-        else if (isNumber)
-            json = field->type == Field::Integer ? double(qRound64(number)) : number;
-        else
-            json = text;
-    } else if (field->type == Field::Toggle) {
-        json = value.toBool();
-    } else {
-        json = field->type == Field::Integer ? double(qRound64(value.toDouble())) : value.toDouble();
-    }
-
-    auto assign = [&](QJsonObject object, const QString &key) {
-        if (json.isUndefined())
-            object.remove(key);
-        else
-            object[key] = json;
-        return object;
-    };
-    QJsonObject updated = m_json;
-    if (parts.size() == 1) {
-        updated = assign(updated, path);
-    } else if (parts[0] == "layers") {
-        QJsonArray layers = updated.value("layers").toArray();
-        const int index = parts[1].toInt();
-        if (index < 0 || index >= layers.size())
-            return;
-        layers[index] = assign(layers[index].toObject(), parts[2]);
-        updated["layers"] = layers;
-    } else {
-        updated[parts[0]] = assign(updated.value(parts[0]).toObject(), parts[1]);
-    }
-    if (updated == m_json)
-        return;
-    pushUndo(path);
-    m_json = updated;
-    changed(parts.value(2) == "enabled" || parts.value(2) == "name");
-}
-
-void Backend::resetParam(const QString &path) {
-    if (isSet(path) && path != "name")
-        setParam(path, QString());
-}
-
-QString Backend::colorPreview(const QString &color) const {
-    const QString text = color.trimmed();
-    if (text.startsWith('#') || text == "white" || text == "black")
-        return QColor(text).isValid() ? QColor(text).name() : QString();
-    if (presets::themeColorNames().contains(text))
-        return presets::resolveColor(text, themeColors()).name();
-    return {};
-}
-
 QStringList Backend::paletteColors() const {
     const QString palette = effectivePalette();
-    QStringList stops = palette.isEmpty() ? m_compiled.palette : presets::paletteStops(palette);
+    QStringList stops = palette.isEmpty() ? m_editor.compiled().palette : presets::paletteStops(palette);
     QStringList colors;
     for (const auto &stop : stops)
         colors << presets::resolveColor(stop, themeColors()).name();
     return colors;
-}
-
-QVariantList Backend::layers() const {
-    QVariantList list;
-    for (const auto &value : m_json.value("layers").toArray()) {
-        const QJsonObject layer = value.toObject();
-        list << QVariantMap{{"type", layer.value("type").toString()}, {"name", layer.value("name").toString()}};
-    }
-    return list;
-}
-
-void Backend::addLayer(const QString &type) {
-    if (!presets::layerTypes().contains(type))
-        return;
-    QJsonArray layers = m_json.value("layers").toArray();
-    if (layers.size() >= 24) {
-        emit notice(tr("A preset can have at most 24 layers"));
-        return;
-    }
-    pushUndo({});
-    layers.append(presets::starterLayer(type));
-    m_json["layers"] = layers;
-    changed(true);
-}
-
-void Backend::removeLayer(int index) {
-    QJsonArray layers = m_json.value("layers").toArray();
-    if (index < 0 || index >= layers.size())
-        return;
-    pushUndo({});
-    layers.removeAt(index);
-    m_json["layers"] = layers;
-    changed(true);
-}
-
-void Backend::moveLayer(int index, int delta) {
-    QJsonArray layers = m_json.value("layers").toArray();
-    const int target = index + delta;
-    if (index < 0 || index >= layers.size() || target < 0 || target >= layers.size())
-        return;
-    pushUndo({});
-    const QJsonValue moved = layers.takeAt(index);
-    layers.insert(target, moved);
-    m_json["layers"] = layers;
-    changed(true);
-}
-
-void Backend::duplicateLayer(int index) {
-    QJsonArray layers = m_json.value("layers").toArray();
-    if (index < 0 || index >= layers.size() || layers.size() >= 24)
-        return;
-    pushUndo({});
-    layers.insert(index + 1, layers.at(index));
-    m_json["layers"] = layers;
-    changed(true);
-}
-
-QString Backend::presetText() const { return QString::fromUtf8(QJsonDocument(m_json).toJson(QJsonDocument::Indented)); }
-
-bool Backend::setPresetText(const QString &text) {
-    QJsonParseError error;
-    const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        const int line = int(text.toUtf8().left(error.offset).count('\n')) + 1;
-        m_problems = {Problem{"json",
-                              error.error != QJsonParseError::NoError
-                                  ? tr("%1 (line %2)").arg(error.errorString()).arg(line)
-                                  : tr("A preset is a JSON object"),
-                              true}};
-        emit problemsChanged();
-        return false;
-    }
-    if (document.object() == m_json) {
-        recompile(0);
-        return true;
-    }
-    pushUndo("json");
-    m_json = document.object();
-    changed(true);
-    return true;
-}
-
-void Backend::undo() {
-    if (m_undo.isEmpty())
-        return;
-    m_redo.append(m_json);
-    m_json = m_undo.takeLast();
-    m_lastEditKey.clear();
-    changed(true);
-}
-
-void Backend::redo() {
-    if (m_redo.isEmpty())
-        return;
-    m_undo.append(m_json);
-    m_json = m_redo.takeLast();
-    m_lastEditKey.clear();
-    changed(true);
-}
-
-// ------------------------------------------------------------- keeping it
-
-bool Backend::save() { return write(true); }
-
-bool Backend::saveAs(const QString &name) {
-    const QString wanted = name.trimmed();
-    if (wanted.isEmpty())
-        return false;
-    if (m_secret) {
-        emit notice(tr("%1 can't be saved").arg(m_currentName));
-        return false;
-    }
-    if (takenByAnother(wanted)) {
-        emit notice(tr("There is already a preset called %1").arg(wanted));
-        return false;
-    }
-    if (m_json.value("name").toString() != wanted) {
-        pushUndo({});
-        m_json["name"] = wanted;
-        m_json.remove("author");
-        ++m_revision;
-        recompile(0);
-    }
-    return write(false);
-}
-
-bool Backend::takenByAnother(const QString &name) const {
-    const int index = m_catalog.library().indexOf(name);
-    return index >= 0 && !m_catalog.library().presets()[index].builtin &&
-           name.trimmed().compare(m_currentName, Qt::CaseInsensitive) != 0;
-}
-
-bool Backend::write(bool rename) {
-    // Saved, the secret preset would be one of the user's: listed, and
-    // in the changes.
-    if (m_secret) {
-        emit notice(tr("%1 can't be saved").arg(m_currentName));
-        return false;
-    }
-    const QString name = m_json.value("name").toString().trimmed();
-    if (name.isEmpty()) {
-        emit notice(tr("Give the preset a name first"));
-        return false;
-    }
-    // The name typed may be another of the user's presets, whose file the
-    // library would otherwise write this over.
-    if (takenByAnother(name)) {
-        emit notice(tr("There is already a preset called %1").arg(name));
-        return false;
-    }
-    // One of the user's own presets under a new name: once it is written
-    // under that, the file it was in goes, and a built-in it stood in for
-    // comes back.
-    const QString was =
-        rename && currentIsYours() && name.compare(m_currentName, Qt::CaseInsensitive) != 0 ? m_currentName : QString();
-    QString error;
-    if (m_catalog.library().save(m_json, &error).isEmpty()) {
-        emit notice(error);
-        return false;
-    }
-    QString message = tr("Saved %1").arg(name);
-    if (!was.isEmpty() && m_catalog.library().remove(was, &error)) {
-        message = tr("Renamed %1 to %2").arg(was, name);
-        // Its places in the lists go with it.
-        m_catalog.rotation().renamed(was, name);
-    } else if (!was.isEmpty()) {
-        message = tr("Saved %1 (%2)").arg(name, error);
-    }
-    m_saved = m_json;
-    m_currentName = name;
-    store("lastPreset", name);
-    m_catalog.reloaded();
-    emit currentChanged();
-    emit presetChanged();
-    emit notice(message);
-    return true;
-}
-
-void Backend::revert() {
-    if (!dirty() || m_saved.isEmpty())
-        return;
-    pushUndo({});
-    m_json = m_saved;
-    changed(true);
-}
-
-bool Backend::newPreset(const QString &name) {
-    const QString wanted = name.trimmed();
-    if (wanted.isEmpty())
-        return false;
-    if (m_catalog.library().indexOf(wanted) >= 0) {
-        emit notice(tr("There is already a preset called %1").arg(wanted));
-        return false;
-    }
-    adopt(presets::blank(wanted), wanted, false, m_settings.blendSeconds());
-    return true;
-}
-
-bool Backend::deletePreset(const QString &name) {
-    const int index = m_catalog.library().indexOf(name);
-    if (index < 0) {
-        emit notice(tr("%1 isn't one of your presets, so there is nothing to delete").arg(name));
-        return false;
-    }
-    if (m_catalog.library().presets()[index].builtin) {
-        emit notice(tr("Built-in presets can't be deleted"));
-        return false;
-    }
-    const QString deleted = m_catalog.library().presets()[index].name;
-    const bool showing = index == m_catalog.library().indexOf(m_currentName);
-    QString error;
-    if (!m_catalog.library().remove(deleted, &error)) {
-        emit notice(error);
-        return false;
-    }
-    m_catalog.rotation().removed(deleted);
-    m_catalog.reloaded();
-    // A built-in the deleted preset stood in for is back.
-    const int builtin = m_catalog.library().indexOf(deleted);
-    emit notice(builtin >= 0 ? tr("Deleted your copy of %1; the built-in is back").arg(deleted)
-                             : tr("Deleted %1").arg(deleted));
-    // Showing, it makes way for that built-in, or otherwise whatever now
-    // sits in its place in the list.
-    if (showing)
-        load(builtin >= 0 ? builtin : qMin(index, int(m_catalog.library().presets().size()) - 1), m_settings.blendSeconds());
-    else
-        emit currentChanged();
-    return true;
 }
 
 // ---------------------------------------------------------------- settings
@@ -937,9 +484,9 @@ QVariantMap Backend::stats() const {
         waiting = "never";
     else if (m_settings.locked())
         waiting = "held";
-    else if (m_editing)
+    else if (m_editor.editing())
         waiting = "editing";
-    else if (dirty())
+    else if (m_editor.dirty())
         waiting = "unsaved";
     else if (m_catalog.rotation().pool().size() < 2)
         waiting = "alone";
@@ -950,7 +497,8 @@ QVariantMap Backend::stats() const {
     // meets what is under it: "wave ×6 add, bars over".
     QList<std::pair<QString, QString>> kinds;
     QList<int> counts;
-    for (const auto &value : m_json.value("layers").toArray()) {
+    const QJsonObject json = m_editor.json();
+    for (const auto &value : json.value("layers").toArray()) {
         const QJsonObject layer = value.toObject();
         const QString type = layer.value("type").toString();
         QString blend = layer.value("blend").toString();
@@ -971,16 +519,16 @@ QVariantMap Backend::stats() const {
         layerSummary << (kinds[i].first + many + " " + kinds[i].second).trimmed();
     }
     int errors = 0, warnings = 0;
-    for (const auto &problem : m_problems)
+    for (const auto &problem : m_editor.problemList())
         ++(problem.error ? errors : warnings);
-    if (!m_engineError.isEmpty())
+    if (!m_editor.engineError().isEmpty())
         ++errors;
-    const int index = m_catalog.library().indexOf(m_currentName);
+    const int index = m_catalog.library().indexOf(m_editor.name());
     const QString path = index >= 0 && !m_catalog.library().presets()[index].builtin ? m_catalog.library().presets()[index].path : QString();
     return {{"waiting", waiting},
             {"bands", bands},
             {"nextIn", qMax(0.0, m_settings.cycleSeconds() - m_sinceChange.elapsed() / 1000.0)},
-            {"layers", int(m_json.value("layers").toArray().size())},
+            {"layers", int(json.value("layers").toArray().size())},
             {"sampleRate", m_audio.sampleRate()},
             {"bass", frame.bassAtt},
             {"mid", frame.midAtt},
@@ -996,13 +544,4 @@ QVariantMap Backend::stats() const {
             {"path", path},
             {"sensitivity", m_settings.sensitivity()},
             {"source", m_audio.sourceLabel()}};
-}
-
-void Backend::setEditing(bool editing) {
-    if (editing == m_editing)
-        return;
-    m_editing = editing;
-    m_sinceChange.restart();
-    emit editingChanged();
-    emit paletteChanged();
 }

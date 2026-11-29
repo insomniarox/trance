@@ -89,7 +89,7 @@ public:
         // than called: their signals reach QML.
         if (m_engine.error() != m_reportedError) {
             m_reportedError = m_engine.error();
-            QMetaObject::invokeMethod(backend, [backend, error = m_reportedError] { backend->setEngineError(error); },
+            QMetaObject::invokeMethod(backend, [backend, error = m_reportedError] { backend->editor().setEngineError(error); },
                                       Qt::QueuedConnection);
         }
         if (m_statsDue) {

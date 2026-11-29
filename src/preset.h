@@ -63,6 +63,14 @@ struct Block {
 
 struct CompiledPreset {
     QString name;
+    // Which document it was compiled from, given by the editor: the same
+    // number through a preset's edits and renames, a new one for another
+    // preset. 0 is none (a preset compiled for a render, or a test), which
+    // is never the same as anything.
+    quint64 document = 0;
+    // Whether this and that are versions of one document, whose state
+    // (particles, the values formulas built up, colors) carries over.
+    bool sameDocument(const CompiledPreset &other) const { return document != 0 && document == other.document; }
     expr::Vars vars;
     expr::Program init, frame;
     expr::Program pixel;       // the per-pixel code again, to ask on the CPU where the picture is flowing

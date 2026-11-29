@@ -32,6 +32,7 @@
 #include "audiocapture.h"
 #include "backend.h"
 #include "cli.h"
+#include "editor.h"
 #include "engine.h"
 #include "expr.h"
 #include "library.h"
@@ -189,6 +190,7 @@ struct TestWindow {
         AudioInput::setShared(&backend->audio());
         Settings::setShared(&backend->settings());
         Catalog::setShared(&backend->catalog());
+        Editor::setShared(&backend->editor());
         Theme::setShared(theme.get());
         NowPlaying::setShared(&playing);
         buildSurface.setFormat(format);
@@ -875,10 +877,10 @@ private slots:
         QSignalSpy notices(&backend, &Backend::notice);
         QVERIFY(backend.select("Aurora"));
         backend.next();
-        QVERIFY(backend.currentName() != "Aurora");
-        QVERIFY(backend.currentName() != "aurorb");
+        QVERIFY(backend.editor().name() != "Aurora");
+        QVERIFY(backend.editor().name() != "aurorb");
         backend.previous();
-        QCOMPARE(backend.currentName(), QString("Aurora"));
+        QCOMPARE(backend.editor().name(), QString("Aurora"));
         QCOMPARE(notices.count(), 0);
     }
 
@@ -907,15 +909,15 @@ private slots:
         QVERIFY(entry("two").toBool());
 
         QVERIFY(backend.select("two"));
-        QCOMPARE(backend.json().value("name").toString(), QString("two"));
-        QVERIFY(!backend.dirty());
-        backend.setParam("feedback.decay", 0.9);
-        QVERIFY(backend.save());
+        QCOMPARE(backend.editor().json().value("name").toString(), QString("two"));
+        QVERIFY(!backend.editor().dirty());
+        backend.editor().setParam("feedback.decay", 0.9);
+        QVERIFY(backend.editor().save());
         QCOMPARE(Library::readFile(one, nullptr).value("name").toString(), QString("Twin"));
         QCOMPARE(Library::readFile(two, nullptr).value("name").toString(), QString("two"));
         QVERIFY(!entry("two").toBool());
 
-        QVERIFY(backend.deletePreset("two"));
+        QVERIFY(backend.editor().deletePreset("two"));
         QVERIFY(!QFile::exists(two));
         QVERIFY(QFile::exists(one));
         QVERIFY(entry("Twin").isValid());
@@ -1009,21 +1011,21 @@ private slots:
             backend.catalog().setKeepToFilter(true);
             QVERIFY(backend.select("Borehole"));
             backend.next();
-            QCOMPARE(backend.currentName(), QString("Corona"));
+            QCOMPARE(backend.editor().name(), QString("Corona"));
             backend.next();
-            QCOMPARE(backend.currentName(), QString("Borehole"));
+            QCOMPARE(backend.editor().name(), QString("Borehole"));
 
             // A preset of the user's, renamed, keeps its place; deleted,
             // it leaves.
-            QVERIFY(backend.newPreset("Glow"));
-            QVERIFY(backend.save());
+            QVERIFY(backend.editor().newPreset("Glow"));
+            QVERIFY(backend.editor().save());
             QVERIFY(backend.catalog().toggleInList("Late night", "Glow"));
-            backend.setParam("name", "Glow Two");
-            QVERIFY(backend.save());
+            backend.editor().setParam("name", "Glow Two");
+            QVERIFY(backend.editor().save());
             QCOMPARE(backend.catalog().presetLists().at(2).toMap().value("count").toInt(), 3);
             QVERIFY(backend.catalog().rotation().listsOf("Glow Two")
                         .contains("Late night"));
-            QVERIFY(backend.deletePreset("Glow Two"));
+            QVERIFY(backend.editor().deletePreset("Glow Two"));
             QCOMPARE(backend.catalog().presetLists().at(2).toMap().value("count").toInt(), 2);
 
             // Neither a mash-up nor Favorites' own name and place can be had.
@@ -1032,7 +1034,7 @@ private slots:
             backend.catalog().setKeepToFilter(false);
             QVERIFY(backend.mashup());
             QVERIFY(!backend.toggleFavorite());
-            QCOMPARE(notices.last().first().toString(), QString("Save %1 first to put it in a list").arg(backend.currentName()));
+            QCOMPARE(notices.last().first().toString(), QString("Save %1 first to put it in a list").arg(backend.editor().name()));
             QVERIFY(!backend.catalog().deleteList("Favorites"));
             QVERIFY(!backend.catalog().renameList("Favorites", "Best"));
             QVERIFY(!backend.catalog().deleteList("Skipped"));
@@ -1085,18 +1087,18 @@ private slots:
         QCOMPARE(backend.library().indexOf(name), -1);
         backend.settings().setPaletteOverride("fire");
         backend.showSecret();
-        QCOMPARE(backend.currentName(), name);
+        QCOMPARE(backend.editor().name(), name);
         // Its colors are its own, whatever T or the drift has picked.
         QCOMPARE(backend.effectivePalette(), QString());
-        QVERIFY(!backend.save());
-        QVERIFY(!backend.saveAs("Mine now"));
-        QCOMPARE(backend.currentName(), name);
+        QVERIFY(!backend.editor().save());
+        QVERIFY(!backend.editor().saveAs("Mine now"));
+        QCOMPARE(backend.editor().name(), name);
         QVERIFY(QDir(backend.library().userDirectory()).entryList({"*.json"}, QDir::Files).isEmpty());
         QCOMPARE(backend.library().indexOf(name), -1);
         QCOMPARE(backend.library().indexOf("Mine now"), -1);
         // Gone on to another, saving works again.
-        QVERIFY(backend.newPreset("After"));
-        QVERIFY(backend.save());
+        QVERIFY(backend.editor().newPreset("After"));
+        QVERIFY(backend.editor().save());
         QCOMPARE(backend.effectivePalette(), QString("fire"));
     }
 
@@ -1123,23 +1125,23 @@ private slots:
         QVERIFY(!backend.toggleSkipped());
         QCOMPARE(notices.last().first().toString(), QString("Took %1 out of Skipped").arg(all[1].name));
         QVERIFY(!backend.catalog().rotation().contains(Catalog::skipped(), all[1].name));
-        QVERIFY(backend.newPreset("Unsaved"));
+        QVERIFY(backend.editor().newPreset("Unsaved"));
         QVERIFY(!backend.toggleSkipped());
         QCOMPARE(notices.last().first().toString(), QString("Save Unsaved first to put it in a list"));
 
         QVERIFY(backend.select(all[0].name));
-        QCOMPARE(backend.currentName(), all[0].name);
+        QCOMPARE(backend.editor().name(), all[0].name);
         for (int i = 0; i < all.size(); ++i) {
             backend.next();
-            QVERIFY2(!skipped.contains(backend.currentName()), qPrintable(backend.currentName()));
+            QVERIFY2(!skipped.contains(backend.editor().name()), qPrintable(backend.editor().name()));
         }
         for (int i = 0; i < all.size(); ++i) {
             backend.previous();
-            QVERIFY2(!skipped.contains(backend.currentName()), qPrintable(backend.currentName()));
+            QVERIFY2(!skipped.contains(backend.editor().name()), qPrintable(backend.editor().name()));
         }
         for (int i = 0; i < 3 * all.size(); ++i) {
             backend.random();
-            QVERIFY2(!skipped.contains(backend.currentName()), qPrintable(backend.currentName()));
+            QVERIFY2(!skipped.contains(backend.editor().name()), qPrintable(backend.editor().name()));
         }
         for (int i = 0; i < 10; ++i) {
             QVERIFY(backend.mashup());
@@ -1156,14 +1158,14 @@ private slots:
         QVERIFY(backend.select(all[1].name));
         for (int i = 0; i < 4; ++i) {
             backend.next();
-            QVERIFY(backend.currentName() == all[1].name || backend.currentName() == all[3].name);
+            QVERIFY(backend.editor().name() == all[1].name || backend.editor().name() == all[3].name);
         }
 
         // Kept to Skipped itself, the changes are among the skipped.
         backend.catalog().setFilterList("Skipped");
         for (int i = 0; i < 6; ++i) {
             backend.next();
-            QVERIFY2(skipped.contains(backend.currentName()), qPrintable(backend.currentName()));
+            QVERIFY2(skipped.contains(backend.editor().name()), qPrintable(backend.editor().name()));
         }
 
         // Everything skipped: the changes go on among all of them.
@@ -1173,7 +1175,7 @@ private slots:
             QVERIFY(backend.catalog().toggleInList("Skipped", all[i].name));
         QVERIFY(backend.select(all[0].name));
         backend.next();
-        QCOMPARE(backend.currentName(), all[1].name);
+        QCOMPARE(backend.editor().name(), all[1].name);
     }
 
     void backendKeepsToTheFilter()
@@ -1198,26 +1200,26 @@ private slots:
         // Not kept to, the filters only narrow the list.
         QVERIFY(backend.select("Aurora"));
         backend.next();
-        QCOMPARE(backend.currentName(), all[backend.library().indexOf("Aurora") + 1].name);
+        QCOMPARE(backend.editor().name(), all[backend.library().indexOf("Aurora") + 1].name);
 
         // Kept to, every way of moving on stays among those that match,
         // and comes back to them from one that doesn't.
         backend.catalog().setKeepToFilter(true);
         QVERIFY(backend.select("Aurora"));
         backend.next();
-        QVERIFY2(wireframes.contains(backend.currentName()), qPrintable(backend.currentName()));
+        QVERIFY2(wireframes.contains(backend.editor().name()), qPrintable(backend.editor().name()));
         QStringList visited;
         for (int i = 0; i < int(wireframes.size()); ++i) {
             backend.next();
-            visited << backend.currentName();
+            visited << backend.editor().name();
         }
         visited.sort();
         QCOMPARE(visited, wireframes);
         for (int i = 0; i < 20; ++i) {
-            const QString before = backend.currentName();
+            const QString before = backend.editor().name();
             i % 2 ? backend.previous() : backend.random();
-            QVERIFY2(wireframes.contains(backend.currentName()), qPrintable(backend.currentName()));
-            QVERIFY(backend.currentName() != before);
+            QVERIFY2(wireframes.contains(backend.editor().name()), qPrintable(backend.editor().name()));
+            QVERIFY(backend.editor().name() != before);
         }
 
         // The filters and keeping to them are remembered.
@@ -1238,7 +1240,7 @@ private slots:
         QCOMPARE(backend.catalog().matchCount(), 0);
         QVERIFY(backend.select("Aurora"));
         backend.next();
-        QVERIFY(backend.currentName() != "Aurora");
+        QVERIFY(backend.editor().name() != "Aurora");
         backend.catalog().clearFilter();
         QVERIFY(!backend.catalog().filtering());
         QCOMPARE(backend.catalog().matchCount(), int(all.size()));
@@ -1254,12 +1256,12 @@ private slots:
         backend.settings().setPaletteOverride("fire");
         QCOMPARE(backend.effectivePalette(), QString("fire"));
         QSignalSpy changed(&backend, &Backend::paletteChanged);
-        backend.setEditing(true);
+        backend.editor().setEditing(true);
         QCOMPARE(backend.effectivePalette(), QString());
         QVERIFY(!changed.isEmpty());
-        backend.setParam("palette", "cobalt");
+        backend.editor().setParam("palette", "cobalt");
         QCOMPARE(backend.paletteColors(), presets::paletteStops("cobalt"));
-        backend.setEditing(false);
+        backend.editor().setEditing(false);
         QCOMPARE(backend.effectivePalette(), QString("fire"));
     }
 
@@ -1270,51 +1272,51 @@ private slots:
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
         QVERIFY(backend.select("Skyline"));
-        QVERIFY(!backend.dirty());
-        QCOMPARE(backend.param("feedback.decay").toDouble(), 0.9);
-        QCOMPARE(backend.param("feedback.zoom").toDouble(), 1.0); // the default, not set in the file
-        QVERIFY(!backend.isSet("feedback.zoom"));
+        QVERIFY(!backend.editor().dirty());
+        QCOMPARE(backend.editor().param("feedback.decay").toDouble(), 0.9);
+        QCOMPARE(backend.editor().param("feedback.zoom").toDouble(), 1.0); // the default, not set in the file
+        QVERIFY(!backend.editor().isSet("feedback.zoom"));
 
         const int compiledBefore = backend.compiledRevision();
-        backend.setParam("feedback.zoom", "1.02 + 0.1*bass");
-        QVERIFY(backend.dirty());
-        QCOMPARE(backend.param("feedback.zoom").toString(), QString("1.02 + 0.1*bass"));
+        backend.editor().setParam("feedback.zoom", "1.02 + 0.1*bass");
+        QVERIFY(backend.editor().dirty());
+        QCOMPARE(backend.editor().param("feedback.zoom").toString(), QString("1.02 + 0.1*bass"));
         QVERIFY(backend.compiledRevision() > compiledBefore);
-        QVERIFY(backend.problems().isEmpty());
+        QVERIFY(backend.editor().problems().isEmpty());
 
         // A formula with a mistake is kept and reported, while the picture
         // goes on showing the last version that worked.
         const int compiledGood = backend.compiledRevision();
-        backend.setParam("feedback.zoom", "1.02 + ");
-        QCOMPARE(backend.problemAt("feedback.zoom"), QString("Unfinished expression"));
+        backend.editor().setParam("feedback.zoom", "1.02 + ");
+        QCOMPARE(backend.editor().problemAt("feedback.zoom"), QString("Unfinished expression"));
         QCOMPARE(backend.compiledRevision(), compiledGood);
 
-        backend.setParam("feedback.zoom", "1.5"); // typed numbers are stored as numbers
-        QCOMPARE(backend.json().value("feedback").toObject().value("zoom"), QJsonValue(1.5));
-        backend.setParam("layers.0.count", 31.6);
-        QCOMPARE(backend.param("layers.0.count").toDouble(), 32.0);
-        backend.setParam("layers.0.peaks", false);
-        QCOMPARE(backend.param("layers.0.peaks").toBool(), false);
+        backend.editor().setParam("feedback.zoom", "1.5"); // typed numbers are stored as numbers
+        QCOMPARE(backend.editor().json().value("feedback").toObject().value("zoom"), QJsonValue(1.5));
+        backend.editor().setParam("layers.0.count", 31.6);
+        QCOMPARE(backend.editor().param("layers.0.count").toDouble(), 32.0);
+        backend.editor().setParam("layers.0.peaks", false);
+        QCOMPARE(backend.editor().param("layers.0.peaks").toBool(), false);
 
-        backend.undo();
-        QCOMPARE(backend.param("layers.0.peaks").toBool(), true);
-        backend.redo();
-        QCOMPARE(backend.param("layers.0.peaks").toBool(), false);
+        backend.editor().undo();
+        QCOMPARE(backend.editor().param("layers.0.peaks").toBool(), true);
+        backend.editor().redo();
+        QCOMPARE(backend.editor().param("layers.0.peaks").toBool(), false);
 
-        backend.resetParam("feedback.zoom");
-        QVERIFY(!backend.isSet("feedback.zoom"));
+        backend.editor().resetParam("feedback.zoom");
+        QVERIFY(!backend.editor().isSet("feedback.zoom"));
 
         QSignalSpy notices(&backend, &Backend::notice);
-        QVERIFY(backend.save());
-        QVERIFY(!backend.dirty());
-        QVERIFY(backend.currentIsYours());
+        QVERIFY(backend.editor().save());
+        QVERIFY(!backend.editor().dirty());
+        QVERIFY(backend.editor().yours());
         QVERIFY(QFile::exists(dir.path() + "/presets/skyline.json"));
         QCOMPARE(notices.last().first().toString(), QString("Saved Skyline"));
 
         // The saved copy is what a fresh start finds.
         Backend again(dir.path(), false);
-        QCOMPARE(again.currentName(), QString("Skyline"));
-        QCOMPARE(again.param("layers.0.count").toDouble(), 32.0);
+        QCOMPARE(again.editor().name(), QString("Skyline"));
+        QCOMPARE(again.editor().param("layers.0.count").toDouble(), 32.0);
     }
 
     // The editor marks what has been changed since the save, down to the
@@ -1324,73 +1326,73 @@ private slots:
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
         QVERIFY(backend.select("Neon Tunnel"));
-        QVERIFY(!backend.isEdited("feedback.decay"));
-        QVERIFY(!backend.isEdited("feedback"));
-        QVERIFY(!backend.isEdited("layers"));
+        QVERIFY(!backend.editor().isEdited("feedback.decay"));
+        QVERIFY(!backend.editor().isEdited("feedback"));
+        QVERIFY(!backend.editor().isEdited("layers"));
 
-        backend.setParam("feedback.decay", 0.5);
-        QVERIFY(backend.isEdited("feedback.decay"));
-        QVERIFY(backend.isEdited("feedback"));
-        QVERIFY(!backend.isEdited("feedback.zoom"));
-        QVERIFY(!backend.isEdited("post"));
+        backend.editor().setParam("feedback.decay", 0.5);
+        QVERIFY(backend.editor().isEdited("feedback.decay"));
+        QVERIFY(backend.editor().isEdited("feedback"));
+        QVERIFY(!backend.editor().isEdited("feedback.zoom"));
+        QVERIFY(!backend.editor().isEdited("post"));
 
-        backend.setParam("layers.0.thickness", 9);
-        QVERIFY(backend.isEdited("layers.0.thickness"));
-        QVERIFY(backend.isEdited("layers.0"));
-        QVERIFY(backend.isEdited("layers"));
-        QVERIFY(!backend.isEdited("layers.0.color"));
+        backend.editor().setParam("layers.0.thickness", 9);
+        QVERIFY(backend.editor().isEdited("layers.0.thickness"));
+        QVERIFY(backend.editor().isEdited("layers.0"));
+        QVERIFY(backend.editor().isEdited("layers"));
+        QVERIFY(!backend.editor().isEdited("layers.0.color"));
 
-        backend.setParam("pixel", "rot = 0.01");
-        QVERIFY(backend.isEdited("pixel"));
+        backend.editor().setParam("pixel", "rot = 0.01");
+        QVERIFY(backend.editor().isEdited("pixel"));
 
-        backend.revert();
-        QVERIFY(!backend.isEdited("feedback.decay"));
-        QVERIFY(!backend.isEdited("layers.0"));
-        QVERIFY(!backend.isEdited("pixel"));
+        backend.editor().revert();
+        QVERIFY(!backend.editor().isEdited("feedback.decay"));
+        QVERIFY(!backend.editor().isEdited("layers.0"));
+        QVERIFY(!backend.editor().isEdited("pixel"));
 
-        backend.setParam("post.bloom", 2);
-        QVERIFY(backend.isEdited("post.bloom"));
-        QVERIFY(backend.save());
-        QVERIFY(!backend.isEdited("post.bloom"));
+        backend.editor().setParam("post.bloom", 2);
+        QVERIFY(backend.editor().isEdited("post.bloom"));
+        QVERIFY(backend.editor().save());
+        QVERIFY(!backend.editor().isEdited("post.bloom"));
 
         // A preset that was never saved has nothing to differ from.
-        QVERIFY(backend.newPreset("Blank Slate"));
-        backend.setParam("feedback.decay", 0.7);
-        QVERIFY(!backend.isEdited("feedback.decay"));
+        QVERIFY(backend.editor().newPreset("Blank Slate"));
+        backend.editor().setParam("feedback.decay", 0.7);
+        QVERIFY(!backend.editor().isEdited("feedback.decay"));
     }
 
     void backendManagesLayersAndText()
     {
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
-        QVERIFY(backend.newPreset("Scratch"));
-        QVERIFY(backend.dirty());
-        QCOMPARE(backend.layers().size(), 1);
-        backend.addLayer("particles");
-        backend.addLayer("bars");
-        QCOMPARE(backend.layers().size(), 3);
-        backend.moveLayer(2, -2);
-        QCOMPARE(backend.layers().first().toMap().value("type").toString(), QString("bars"));
-        backend.duplicateLayer(0);
-        backend.removeLayer(3);
-        QCOMPARE(backend.layers().size(), 3);
-        QCOMPARE(backend.layers().at(1).toMap().value("type").toString(), QString("bars"));
-        QVERIFY(backend.problems().isEmpty());
+        QVERIFY(backend.editor().newPreset("Scratch"));
+        QVERIFY(backend.editor().dirty());
+        QCOMPARE(backend.editor().layers().size(), 1);
+        backend.editor().addLayer("particles");
+        backend.editor().addLayer("bars");
+        QCOMPARE(backend.editor().layers().size(), 3);
+        backend.editor().moveLayer(2, -2);
+        QCOMPARE(backend.editor().layers().first().toMap().value("type").toString(), QString("bars"));
+        backend.editor().duplicateLayer(0);
+        backend.editor().removeLayer(3);
+        QCOMPARE(backend.editor().layers().size(), 3);
+        QCOMPARE(backend.editor().layers().at(1).toMap().value("type").toString(), QString("bars"));
+        QVERIFY(backend.editor().problems().isEmpty());
 
-        QVERIFY(!backend.setPresetText("{ not json"));
-        QVERIFY(!backend.problemAt("json").isEmpty());
-        QCOMPARE(backend.layers().size(), 3);
-        QVERIFY(backend.setPresetText(
+        QVERIFY(!backend.editor().setPresetText("{ not json"));
+        QVERIFY(!backend.editor().problemAt("json").isEmpty());
+        QCOMPARE(backend.editor().layers().size(), 3);
+        QVERIFY(backend.editor().setPresetText(
             QString("{'name': 'Scratch', 'palette': '#000000, accent', 'layers': []}").replace('\'', '"')));
-        QCOMPARE(backend.layers().size(), 0);
-        QCOMPARE(backend.param("palette").toString(), QString("#000000, accent"));
+        QCOMPARE(backend.editor().layers().size(), 0);
+        QCOMPARE(backend.editor().param("palette").toString(), QString("#000000, accent"));
         QCOMPARE(backend.paletteColors().size(), 2);
 
-        QVERIFY(backend.saveAs("Scratch Two"));
-        QCOMPARE(backend.currentName(), QString("Scratch Two"));
-        QVERIFY(backend.deletePreset(backend.currentName()));
+        QVERIFY(backend.editor().saveAs("Scratch Two"));
+        QCOMPARE(backend.editor().name(), QString("Scratch Two"));
+        QVERIFY(backend.editor().deletePreset(backend.editor().name()));
         QVERIFY(backend.library().indexOf("Scratch Two") < 0);
-        QVERIFY(!backend.deletePreset(backend.currentName())); // back on a built-in
+        QVERIFY(!backend.editor().deletePreset(backend.editor().name())); // back on a built-in
     }
 
     // Saving under a new name renames one of your presets, in place of
@@ -1404,75 +1406,75 @@ private slots:
         const auto zoomOf = [&](const QString &name) {
             return backend.library().find(name, nullptr).value("feedback").toObject().value("zoom").toDouble();
         };
-        QVERIFY(backend.newPreset("Glow"));
-        backend.setParam("feedback.zoom", 1.07);
-        QVERIFY(backend.save());
+        QVERIFY(backend.editor().newPreset("Glow"));
+        backend.editor().setParam("feedback.zoom", 1.07);
+        QVERIFY(backend.editor().save());
 
         QSignalSpy notices(&backend, &Backend::notice);
         QVERIFY(backend.select("Neon Tunnel"));
-        backend.setParam("name", "glow");
-        QVERIFY(!backend.save());
+        backend.editor().setParam("name", "glow");
+        QVERIFY(!backend.editor().save());
         QCOMPARE(notices.last().first().toString(), QString("There is already a preset called glow"));
         QCOMPARE(zoomOf("Glow"), 1.07);
-        QVERIFY(!backend.saveAs("GLOW"));
+        QVERIFY(!backend.editor().saveAs("GLOW"));
         QCOMPARE(zoomOf("Glow"), 1.07);
 
         // A built-in under a new name becomes yours, and stays itself.
-        backend.setParam("name", "Tunnel Two");
-        QVERIFY(backend.save());
-        QVERIFY(backend.currentIsYours());
+        backend.editor().setParam("name", "Tunnel Two");
+        QVERIFY(backend.editor().save());
+        QVERIFY(backend.editor().yours());
         QVERIFY(backend.library().presets()[backend.library().indexOf("Neon Tunnel")].builtin);
 
-        backend.setParam("name", "Tunnel Three");
-        QVERIFY(backend.save());
+        backend.editor().setParam("name", "Tunnel Three");
+        QVERIFY(backend.editor().save());
         QCOMPARE(notices.last().first().toString(), QString("Renamed Tunnel Two to Tunnel Three"));
         QVERIFY(backend.library().indexOf("Tunnel Two") < 0);
         QVERIFY(!QFile::exists(folder + "tunnel-two.json"));
-        QCOMPARE(backend.currentName(), QString("Tunnel Three"));
-        QVERIFY(!backend.dirty());
+        QCOMPARE(backend.editor().name(), QString("Tunnel Three"));
+        QVERIFY(!backend.editor().dirty());
 
         // Only the case changing keeps the file.
         const int count = int(backend.library().presets().size());
-        backend.setParam("name", "tunnel three");
-        QVERIFY(backend.save());
+        backend.editor().setParam("name", "tunnel three");
+        QVERIFY(backend.editor().save());
         QCOMPARE(int(backend.library().presets().size()), count);
         QCOMPARE(backend.library().presets()[backend.library().indexOf("Tunnel Three")].name, QString("tunnel three"));
 
-        QVERIFY(backend.saveAs("Tunnel Copy"));
+        QVERIFY(backend.editor().saveAs("Tunnel Copy"));
         QVERIFY(backend.library().indexOf("tunnel three") >= 0);
 
         // Your copy of a built-in, renamed, gives the built-in back.
         QVERIFY(backend.select("Skyline"));
-        backend.setParam("feedback.zoom", 1.01);
-        QVERIFY(backend.save());
-        QVERIFY(backend.currentShadowsBuiltin());
-        backend.setParam("name", "My Skyline");
-        QVERIFY(backend.save());
+        backend.editor().setParam("feedback.zoom", 1.01);
+        QVERIFY(backend.editor().save());
+        QVERIFY(backend.editor().shadowsBuiltin());
+        backend.editor().setParam("name", "My Skyline");
+        QVERIFY(backend.editor().save());
         QVERIFY(backend.library().presets()[backend.library().indexOf("Skyline")].builtin);
         QVERIFY(backend.library().indexOf("My Skyline") >= 0);
 
         // Deleting goes by the name asked about, not whatever shows by then.
-        QVERIFY(backend.deletePreset("Glow"));
+        QVERIFY(backend.editor().deletePreset("Glow"));
         QVERIFY(backend.library().indexOf("Glow") < 0);
-        QCOMPARE(backend.currentName(), QString("My Skyline"));
+        QCOMPARE(backend.editor().name(), QString("My Skyline"));
         QVERIFY(backend.mashup());
-        QVERIFY(!backend.deletePreset(backend.currentName()));
+        QVERIFY(!backend.editor().deletePreset(backend.editor().name()));
         QCOMPARE(notices.last().first().toString(),
-                 QString("%1 isn't one of your presets, so there is nothing to delete").arg(backend.currentName()));
+                 QString("%1 isn't one of your presets, so there is nothing to delete").arg(backend.editor().name()));
     }
 
     void backendMovesThroughPresets()
     {
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
-        const QString first = backend.currentName();
+        const QString first = backend.editor().name();
         backend.next();
-        const QString second = backend.currentName();
+        const QString second = backend.editor().name();
         QVERIFY(first != second);
         backend.previous();
-        QCOMPARE(backend.currentName(), first);
+        QCOMPARE(backend.editor().name(), first);
         backend.random();
-        QVERIFY(backend.currentName() != first);
+        QVERIFY(backend.editor().name() != first);
         QVERIFY(!backend.select("No Such Preset"));
         QCOMPARE(backend.settings().cyclePalette(), QString("theme"));
         backend.settings().setPaletteOverride("fire");
@@ -2408,15 +2410,15 @@ private slots:
         QVERIFY(backend.visitorPool().size() >= 5);
         for (int round = 0; round < 12; ++round) {
             QVERIFY(backend.mashup());
-            QVERIFY(backend.currentName().contains(" × "));
-            QVERIFY2(backend.problems().isEmpty() || !backend.problems().first().toMap().value("error").toBool(),
-                     qPrintable(backend.currentName()));
-            QVERIFY(!backend.dirty());
+            QVERIFY(backend.editor().name().contains(" × "));
+            QVERIFY2(backend.editor().problems().isEmpty() || !backend.editor().problems().first().toMap().value("error").toBool(),
+                     qPrintable(backend.editor().name()));
+            QVERIFY(!backend.editor().dirty());
         }
         // A mash-up is nobody's until it is saved.
-        QVERIFY(!backend.currentIsYours());
-        QVERIFY(backend.save());
-        QVERIFY(backend.currentIsYours());
+        QVERIFY(!backend.editor().yours());
+        QVERIFY(backend.editor().save());
+        QVERIFY(backend.editor().yours());
     }
 
     // A mash-up takes its motion from one preset and its layers from
@@ -2441,8 +2443,8 @@ private slots:
         for (int i = 0; i < 60; ++i) {
             if (!backend.mashup())
                 continue;
-            const QString lender = backend.currentName().section(" × ", 0, 0);
-            QVERIFY2(!still.contains(lender), qPrintable(backend.currentName()));
+            const QString lender = backend.editor().name().section(" × ", 0, 0);
+            QVERIFY2(!still.contains(lender), qPrintable(backend.editor().name()));
         }
     }
 
@@ -2463,14 +2465,14 @@ private slots:
         for (int i = 0; i < 60; ++i) {
             if (!backend.mashup())
                 continue;
-            const QString drawn = backend.currentName().section(" × ", 1);
+            const QString drawn = backend.editor().name().section(" × ", 1);
             const int index = backend.library().indexOf(drawn);
             QVERIFY2(index >= 0, qPrintable(drawn));
             const QJsonObject from = backend.library().load(index);
             for (const auto &[section, key] : presets::lightSettings()) {
                 const QJsonValue want = from.value(section).toObject().value(key);
-                const QJsonValue got = backend.json().value(section).toObject().value(key);
-                QVERIFY2(got == want, qPrintable(backend.currentName() + ": " + section + "." + key));
+                const QJsonValue got = backend.editor().json().value(section).toObject().value(key);
+                QVERIFY2(got == want, qPrintable(backend.editor().name() + ": " + section + "." + key));
             }
             ++checked;
         }
@@ -2489,7 +2491,7 @@ private slots:
         QVERIFY(backend.mashup());
         const QStringList parts = backend.stats().value("parts").toStringList();
         QCOMPARE(parts.size(), qsizetype(4));
-        QCOMPARE(parts[0] + " × " + parts[1], backend.currentName());
+        QCOMPARE(parts[0] + " × " + parts[1], backend.editor().name());
         QVERIFY(backend.select("Loom"));
         QVERIFY(backend.stats().value("parts").toStringList().isEmpty());
     }
@@ -2517,7 +2519,7 @@ private slots:
         for (int i = 0; i < 40; ++i) {
             if (!backend.mashup())
                 continue;
-            const QString name = backend.currentName();
+            const QString name = backend.editor().name();
             QVERIFY2(!name.section(" × ", 1).startsWith("Bare"), qPrintable(name));
             lent += name.startsWith("Bare");
         }
@@ -2545,7 +2547,7 @@ private slots:
         for (int i = 0; i < 40; ++i) {
             if (!backend.mashup())
                 continue;
-            const QString name = backend.currentName();
+            const QString name = backend.editor().name();
             QVERIFY2(!name.startsWith("Self Fade"), qPrintable(name));
             lent += name.section(" × ", 1).startsWith("Self Fade");
         }
@@ -2638,9 +2640,9 @@ private slots:
         for (int i = 0; i < count; ++i) {
             if (!backend.mashup())
                 continue;
-            const CompiledPreset preset = presets::compile(backend.json());
+            const CompiledPreset preset = presets::compile(backend.editor().json());
             if (preset.ok())
-                all.append({backend.currentName(), true, measure(preset)});
+                all.append({backend.editor().name(), true, measure(preset)});
         }
         std::sort(all.begin(), all.end(), [](const Seen &a, const Seen &b) {
             return a.exposure.clipped > b.exposure.clipped;
@@ -2701,11 +2703,17 @@ private slots:
             QOpenGLFramebufferObject target(160, 90);
             Analyzer analyzer;
             auto draw = [&] { engine.render(analyzer.analyze(1.0 / 60), 1.0 / 60, target.handle(), 160, 90); };
-            const auto preset = [](const char *name, const char *init) {
-                return presets::compile(fixture(QByteArray("{ 'name': '") + name + "', 'init': '" + init +
-                                                "', 'layers': [ { 'type': 'wave' } ] }"));
+            // Each compiled as the editor would, as a version of a document:
+            // its edits share its number, another preset has its own.
+            const auto of = [](quint64 document, CompiledPreset compiled) {
+                compiled.document = document;
+                return compiled;
             };
-            engine.setPreset(preset("First", "mark = 1"), 0);
+            const auto preset = [&](const char *name, const char *init, quint64 document) {
+                return of(document, presets::compile(fixture(QByteArray("{ 'name': '") + name + "', 'init': '" + init +
+                                                             "', 'layers': [ { 'type': 'wave' } ] }")));
+            };
+            engine.setPreset(preset("First", "mark = 1", 1), 0);
             draw();
             draw();
             QCOMPARE(builder.asked.size(), 1);
@@ -2717,8 +2725,8 @@ private slots:
             // The same preset with only a number changed needs no shaders
             // built: it is there on the next frame, and what its code had
             // built up carries over.
-            engine.setPreset(presets::compile(fixture(
-                "{ 'name': 'First', 'init': 'mark = 1', 'feedback': { 'zoom': 1.05 }, 'layers': [ { 'type': 'wave' } ] }")), 0);
+            engine.setPreset(of(1, presets::compile(fixture(
+                "{ 'name': 'First', 'init': 'mark = 1', 'feedback': { 'zoom': 1.05 }, 'layers': [ { 'type': 'wave' } ] }"))), 0);
             draw();
             QCOMPARE(builder.asked.size(), 1);
             QCOMPARE(engine.variable("zoom"), 1.05);
@@ -2726,10 +2734,10 @@ private slots:
 
             // Two more in quick succession with different shaders: only the
             // later one arrives.
-            engine.setPreset(preset("Second", "mark = 2"), 0);
+            engine.setPreset(preset("Second", "mark = 2", 2), 0);
             draw();
-            engine.setPreset(presets::compile(fixture(
-                "{ 'name': 'Third', 'init': 'mark = 3', 'pixel': 'dx = 0.01', 'layers': [ { 'type': 'wave' } ] }")), 0);
+            engine.setPreset(of(3, presets::compile(fixture(
+                "{ 'name': 'Third', 'init': 'mark = 3', 'pixel': 'dx = 0.01', 'layers': [ { 'type': 'wave' } ] }"))), 0);
             draw();
             QCOMPARE(builder.asked.size(), 3);
             QCOMPARE(engine.variable("mark"), 1.0);
@@ -2741,13 +2749,13 @@ private slots:
             // A slider dragged while a change is being built: each tick
             // joins the build under way instead of starting another, and
             // the change still fades in rather than cutting.
-            engine.setPreset(preset("Fourth", "mark = 4"), 4);
+            engine.setPreset(preset("Fourth", "mark = 4", 4), 4);
             draw();
             QCOMPARE(builder.asked.size(), 4);
             for (const char *zoom : {"1.01", "1.02", "1.03"}) {
-                engine.setPreset(presets::compile(fixture(QByteArray("{ 'name': 'Fourth', 'init': 'mark = 4', "
-                                                                     "'feedback': { 'zoom': ") + zoom +
-                                                          " }, 'layers': [ { 'type': 'wave' } ] }")), 0);
+                engine.setPreset(of(4, presets::compile(fixture(QByteArray("{ 'name': 'Fourth', 'init': 'mark = 4', "
+                                                                            "'feedback': { 'zoom': ") + zoom +
+                                                                 " }, 'layers': [ { 'type': 'wave' } ] }"))), 0);
                 draw();
             }
             QCOMPARE(builder.asked.size(), 4);
@@ -2757,6 +2765,40 @@ private slots:
             QCOMPARE(engine.variable("mark"), 4.0);
             QCOMPARE(engine.variable("zoom"), 1.03);
             QVERIFY(engine.changing());
+
+            // What carries over goes by the document, not the name (A3). A
+            // rename is still the same preset, and carries on.
+            const auto counting = [&](const char *name, quint64 document) {
+                return of(document, presets::compile(fixture(QByteArray("{ 'name': '") + name +
+                                                             "', 'init': 'count = 0', 'frame': 'count = count + 1', "
+                                                             "'layers': [ { 'type': 'wave' } ] }")));
+            };
+            engine.setPreset(counting("Twin", 5), 0);
+            draw();
+            builder.ready << builder.asked.last().id;
+            for (int i = 0; i < 10; ++i)
+                draw();
+            const double counted = engine.variable("count");
+            QVERIFY(counted >= 5);
+            engine.setPreset(counting("Twin renamed", 5), 0);
+            draw();
+            QVERIFY(engine.variable("count") > counted);
+            // Another preset of the same name starts from nothing, as does
+            // one with no document at all, like a render's.
+            engine.setPreset(counting("Twin", 6), 0);
+            draw();
+            builder.ready << builder.asked.last().id;
+            for (int i = 0; i < 3; ++i)
+                draw();
+            QVERIFY2(engine.variable("count") < 5, qPrintable(QString::number(engine.variable("count"))));
+            for (int i = 0; i < 10; ++i)
+                draw();
+            engine.setPreset(counting("Twin", 0), 0);
+            draw();
+            builder.ready << builder.asked.last().id;
+            for (int i = 0; i < 3; ++i)
+                draw();
+            QVERIFY2(engine.variable("count") < 5, qPrintable(QString::number(engine.variable("count"))));
         }
         context.doneCurrent();
     }
@@ -3164,10 +3206,10 @@ private slots:
         Backend backend(dir.path(), false);
         const int count = backend.catalog().count();
         QVERIFY(count > 8);
-        QStringList shown{backend.currentName()};
+        QStringList shown{backend.editor().name()};
         for (int i = 1; i < 4 * count; ++i) {
             backend.random();
-            shown << backend.currentName();
+            shown << backend.editor().name();
         }
         for (int round = 0; round < 4; ++round) {
             const QStringList one = shown.mid(round * count, count);
@@ -3190,12 +3232,12 @@ private slots:
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
         const int count = backend.catalog().count();
-        QStringList shown{backend.currentName()};
+        QStringList shown{backend.editor().name()};
         for (int i = 1; i < 3 * count; ++i) {
             if (i % 2)
                 backend.mashup();
             backend.random();
-            shown << backend.currentName();
+            shown << backend.editor().name();
         }
         for (int round = 0; round < 3; ++round) {
             const QStringList one = shown.mid(round * count, count);
@@ -3229,23 +3271,23 @@ private slots:
         QVERIFY(!family.isEmpty());
         const QStringList matching = families[family];
 
-        QStringList before{backend.currentName()};
+        QStringList before{backend.editor().name()};
         for (int i = 0; i < count / 2; ++i) {
             backend.random();
-            before << backend.currentName();
+            before << backend.editor().name();
         }
         backend.catalog().setFilterColor(family);
         backend.catalog().setKeepToFilter(true);
         for (int i = 0; i < 2 * matching.size(); ++i) {
             backend.random();
-            QVERIFY(matching.contains(backend.currentName()));
+            QVERIFY(matching.contains(backend.editor().name()));
         }
         backend.catalog().setKeepToFilter(false);
         for (const QString &name : matching)
             before.removeAll(name);
         for (int i = 0; i < 12; ++i) {
             backend.random();
-            QVERIFY2(!before.contains(backend.currentName()), qPrintable(backend.currentName()));
+            QVERIFY2(!before.contains(backend.editor().name()), qPrintable(backend.editor().name()));
         }
     }
 
@@ -3269,9 +3311,9 @@ private slots:
             backend.settings().setLocked(true);
             QCOMPARE(backend.stats().value("waiting").toString(), QString("held"));
             backend.settings().setLocked(false);
-            backend.setEditing(true);
+            backend.editor().setEditing(true);
             QCOMPARE(backend.stats().value("waiting").toString(), QString("editing"));
-            backend.setEditing(false);
+            backend.editor().setEditing(false);
             backend.settings().setCycleSeconds(0);
             QCOMPARE(backend.stats().value("waiting").toString(), QString("never"));
 
@@ -3417,7 +3459,7 @@ private slots:
             QCOMPARE(settings.titleStyle(), QString("corner"));
             QCOMPARE(settings.transition(), QString("mixed"));
             QVERIFY(!settings.visitors());
-            QCOMPARE(backend.currentName(), QString("Wisteria"));
+            QCOMPARE(backend.editor().name(), QString("Wisteria"));
         }
         QFile file(dir.path() + "/settings.ini");
         QVERIFY(file.open(QIODevice::ReadOnly));
@@ -3491,19 +3533,20 @@ private slots:
         QCOMPARE(catalog.matchCount(), 1);
         QCOMPARE(reset.size(), 1);
 
-        // A row past the library's end, as between a delete and the rows
-        // being made again, gives nothing rather than reading past it.
+        // A delete starts the rows over before the library changes, so no
+        // row ever stands for the library as it was.
         catalog.setFilterList({});
-        QVERIFY(backend.newPreset("Zzz Last"));
-        QVERIFY(backend.save());
-        const int last = rows.rowCount() - 1;
-        QCOMPARE(rows.nameAt(last), QString("Zzz Last"));
+        QVERIFY(backend.editor().newPreset("Zzz Last"));
+        QVERIFY(backend.editor().save());
+        int countAtReset = -1;
+        const auto watch = connect(&rows, &QAbstractItemModel::modelAboutToBeReset, this,
+                                   [&] { countAtReset = catalog.count(); });
+        const int before = catalog.count();
         QString error;
-        QVERIFY(catalog.library().remove("Zzz Last", &error));
-        QCOMPARE(rows.nameAt(last), QString());
-        QVERIFY(!rows.data(rows.index(last), PresetModel::Name).isValid());
-        catalog.reloaded();
-        QCOMPARE(rows.rowCount(), last);
+        QVERIFY(catalog.remove("Zzz Last", &error));
+        disconnect(watch);
+        QCOMPARE(countAtReset, before);
+        QCOMPARE(rows.rowCount(), before - 1);
 
         // The search narrows the rows, not what the changes keep to.
         catalog.setSearch("  AUR ");
@@ -3511,6 +3554,19 @@ private slots:
         for (int row = 0; row < rows.rowCount(); ++row)
             QVERIFY(rows.nameAt(row).contains("aur", Qt::CaseInsensitive));
         QCOMPARE(catalog.matchCount(), catalog.count());
+
+        // And should anything change it behind the rows' back, a row past
+        // the library's end gives nothing rather than reading past it.
+        catalog.setSearch({});
+        QVERIFY(backend.editor().newPreset("Zzz Last"));
+        QVERIFY(backend.editor().save());
+        const int last = rows.rowCount() - 1;
+        QCOMPARE(rows.nameAt(last), QString("Zzz Last"));
+        QVERIFY(catalog.library().remove("Zzz Last", &error));
+        QCOMPARE(rows.nameAt(last), QString());
+        QVERIFY(!rows.data(rows.index(last), PresetModel::Name).isValid());
+        rows.refill();
+        QCOMPARE(rows.rowCount(), last);
     }
 
     // Each of the Catalog's changes says so with its own signal, and only
@@ -3547,7 +3603,7 @@ private slots:
             {[&] { catalog.renameList("Late night", "Late"); }, {"filtersChanged", "listsChanged"}},
             {[&] { catalog.deleteList("Late"); }, {"filtersChanged", "listsChanged", "matchCountChanged"}},
             // A preset more: with no filter, one more matches too.
-            {[&] { QVERIFY(backend.newPreset("Mine")); QVERIFY(backend.save()); }, {"libraryChanged", "listsChanged", "matchCountChanged"}},
+            {[&] { QVERIFY(backend.editor().newPreset("Mine")); QVERIFY(backend.editor().save()); }, {"libraryChanged", "listsChanged", "matchCountChanged"}},
         };
         for (int i = 0; i < int(changes.size()); ++i) {
             changes[i].first();
@@ -3559,8 +3615,8 @@ private slots:
     }
 
     // What Backend shows QML, which the stages of taking it apart make
-    // smaller: what is left is the preset showing, its editing, and the
-    // app. A property put back, or one gone that wasn't meant to, fails it.
+    // smaller: what is left is what shows, its colors, and the app. A
+    // property put back, or one gone that wasn't meant to, fails it.
     void backendShowsQmlOnlyWhatIsLeft()
     {
         QStringList names;
@@ -3568,12 +3624,150 @@ private slots:
         for (int i = meta.propertyOffset(); i < meta.propertyCount(); ++i)
             names << meta.property(i).name();
         names.sort();
-        QStringList expected{"about",     "activePalette", "canRedo",       "canUndo",
-                             "currentIsYours", "currentName", "currentShadowsBuiltin", "dirty",
-                             "editing",   "glassHeld",     "layers",        "paletteColors",
-                             "presetText", "problems",     "revision",      "schema"};
+        QStringList expected{"about", "activePalette", "glassHeld", "paletteColors"};
         expected.sort();
         QCOMPARE(names, expected);
+    }
+
+    // Each change to the document says so once, as an edit or as another
+    // preset, and nothing from the catalog or the settings; a star says
+    // nothing from the editor.
+    void eachDocumentChangeSaysOnlyItsOwn()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Editor &editor = backend.editor();
+        std::map<QString, std::unique_ptr<QSignalSpy>> spies;
+        for (QObject *object : std::initializer_list<QObject *>{&editor, &backend.catalog(), &backend.settings()}) {
+            const QMetaObject *meta = object->metaObject();
+            for (int i = meta->methodOffset(); i < meta->methodCount(); ++i)
+                if (meta->method(i).methodType() == QMetaMethod::Signal)
+                    spies[QString(meta->className()) + "::" + meta->method(i).name()] =
+                        std::make_unique<QSignalSpy>(object, meta->method(i));
+        }
+        const auto said = [&] {
+            QStringList names;
+            for (auto &[name, spy] : spies) {
+                if (!spy->isEmpty())
+                    names << name;
+                spy->clear();
+            }
+            names.sort();
+            return names;
+        };
+        QSignalSpy kinds(&editor, &Editor::documentChanged);
+        const std::vector<std::tuple<const char *, std::function<void()>, QStringList>> changes{
+            {"a slider", [&] { editor.setParam("feedback.zoom", 1.07); }, {"Editor::documentChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+            {"a layer", [&] { editor.addLayer("bars"); }, {"Editor::documentChanged", "Editor::layersChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+            {"an undo", [&] { editor.undo(); }, {"Editor::documentChanged", "Editor::layersChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+            {"editing", [&] { editor.setEditing(true); }, {"Editor::editingChanged"}},
+            {"a star", [&] { backend.catalog().toggleFavorite("Borehole"); }, {"Catalog::listsChanged"}},
+            {"another preset", [&] { QVERIFY(backend.select("Borehole")); },
+             {"Editor::documentChanged", "Editor::layersChanged", "Editor::nameChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+        };
+        said();
+        kinds.clear();
+        QList<Editor::Kind> expectedKinds{Editor::Edited, Editor::Edited, Editor::Edited, Editor::Replaced};
+        for (const auto &[what, change, expected] : changes) {
+            change();
+            QStringList wanted = expected;
+            wanted.sort();
+            const QStringList got = said();
+            QVERIFY2(got == wanted, qPrintable(QString("%1 said %2").arg(what, got.join(", "))));
+        }
+        QCOMPARE(kinds.size(), expectedKinds.size());
+        for (int i = 0; i < kinds.size(); ++i)
+            QCOMPARE(kinds[i].first().value<Editor::Kind>(), expectedKinds[i]);
+    }
+
+    // The editor's document numbers, which tell the renderer what carries
+    // over: one each preset opened, kept through edits and a rename.
+    void editsKeepTheirDocument()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Editor &editor = backend.editor();
+        QVERIFY(backend.select("Aurora"));
+        const quint64 aurora = editor.compiled().document;
+        QVERIFY(aurora != 0);
+        editor.setParam("feedback.zoom", 1.07);
+        editor.setParam("name", "Aurora Mine");
+        QCOMPARE(editor.compiled().document, aurora);
+        QVERIFY(editor.compiled().sameDocument(editor.compiled()));
+        QVERIFY(backend.select("Borehole"));
+        QVERIFY(editor.compiled().document != aurora);
+        // Two mash-ups of one pair share a name, never a document.
+        CompiledPreset a, b;
+        a.name = b.name = "One × Two";
+        QVERIFY(!a.sameDocument(b));
+    }
+
+    // The Editor knows nothing of Backend: it says what became of its
+    // document, and Backend listens. That way round, the Show of stage 5
+    // can be taken out without the Editor.
+    void editorNeverIncludesBackend()
+    {
+        for (const char *file : {"/src/editor.h", "/src/editor.cpp"}) {
+            QFile source(QString(TRANCE_ROOT) + file);
+            QVERIFY(source.open(QIODevice::ReadOnly));
+            const QString text = QString::fromUtf8(source.readAll());
+            QVERIFY2(!text.contains("backend.h") && !text.contains("class Backend"), file);
+        }
+    }
+
+    // A file of yours that doesn't parse opens as its text, to be fixed:
+    // the picture stays as it was, the changes wait once it is typed into,
+    // it can't be saved broken, and fixed, it is a preset again.
+    void brokenFileOpensAsText()
+    {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/presets");
+        const QString path = dir.path() + "/presets/cracked.json";
+        write(path, "{ \"name\": \"Cracked\", ");
+        Backend backend(dir.path(), false);
+        Editor &editor = backend.editor();
+        QSignalSpy notices(&backend, &Backend::notice);
+        QVERIFY(backend.select("Aurora"));
+        const int drawn = editor.compiledRevision();
+        QVERIFY(backend.select("cracked"));
+        QCOMPARE(editor.name(), QString("cracked"));
+        QVERIFY(editor.broken());
+        QCOMPARE(editor.compiledRevision(), drawn);
+        QCOMPARE(editor.presetText(), QString("{ \"name\": \"Cracked\", "));
+        QVERIFY(!editor.problemAt("json").isEmpty());
+        QVERIFY(notices.last().first().toString().contains("mistake"));
+        QVERIFY(!editor.dirty());
+        QVERIFY(!editor.setPresetText("{ \"name\": \"Cracked\", \"layers\": "));
+        QVERIFY(editor.dirty());
+        QCOMPARE(backend.stats().value("waiting").toString(), QString("unsaved"));
+        QVERIFY(!editor.save());
+        QVERIFY(notices.last().first().toString().contains("Fix the mistake"));
+        QCOMPARE(QString::fromUtf8(Library::readFile(path, nullptr).isEmpty() ? "broken" : "fixed"), QString("broken"));
+
+        QVERIFY(editor.setPresetText("{ \"name\": \"Cracked\", \"layers\": [ { \"type\": \"wave\" } ] }"));
+        QVERIFY(!editor.broken());
+        QVERIFY(editor.compiledRevision() > drawn);
+        QVERIFY(editor.dirty());
+        QVERIFY(editor.save());
+        QCOMPARE(Library::readFile(path, nullptr).value("name").toString(), QString("Cracked"));
+        QCOMPARE(backend.library().indexOf("cracked"), backend.library().indexOf("Cracked"));
+        QVERIFY(!backend.library().presets()[backend.library().indexOf("Cracked")].broken);
+        QCOMPARE(QDir(dir.path() + "/presets").entryList({"*.json"}).size(), 1);
+    }
+
+    // Saved under a new name, a preset is the one the next start opens on.
+    void renamedIsWhatOpensNextTime()
+    {
+        QTemporaryDir dir;
+        {
+            Backend backend(dir.path(), false);
+            QVERIFY(backend.editor().newPreset("Mine"));
+            QVERIFY(backend.editor().save());
+            backend.editor().setParam("name", "Mine Renamed");
+            QVERIFY(backend.editor().save());
+        }
+        Backend again(dir.path(), false);
+        QCOMPARE(again.editor().name(), QString("Mine Renamed"));
     }
 
     // A palette picked while the colors drift shows, and the drift goes on
@@ -3622,26 +3816,26 @@ private slots:
         write(name, "left behind");
         remote::Server server(&backend, name);
         QVERIFY(server.isListening());
-        QCOMPARE(ask("Current"), "ok " + backend.currentName());
+        QCOMPARE(ask("Current"), "ok " + backend.editor().name());
         QCOMPARE(ask("Select Whitecaps"), QString("ok"));
-        QCOMPARE(backend.currentName(), QString("Whitecaps"));
+        QCOMPARE(backend.editor().name(), QString("Whitecaps"));
         QCOMPARE(ask("Select Nothing By This Name"), QString("no"));
-        QCOMPARE(backend.currentName(), QString("Whitecaps"));
+        QCOMPARE(backend.editor().name(), QString("Whitecaps"));
         const bool locked = backend.settings().locked();
         QCOMPARE(ask("ToggleLock"), QString("ok"));
         QCOMPARE(backend.settings().locked(), !locked);
         QCOMPARE(ask("Next"), QString("ok"));
         // Unsaved changes are not thrown away from a key binding: the preset
         // stays, edits and all, and the command is told why.
-        const QString editing = backend.currentName();
-        backend.setParam("feedback.zoom", "1.05");
-        QVERIFY(backend.dirty());
+        const QString editing = backend.editor().name();
+        backend.editor().setParam("feedback.zoom", "1.05");
+        QVERIFY(backend.editor().dirty());
         for (const QString &change : QStringList{"Next", "Previous", "Random", "Select Whitecaps", "Mashup"})
             QCOMPARE(ask(change), QString("unsaved"));
-        QCOMPARE(backend.currentName(), editing);
-        QVERIFY(backend.dirty());
+        QCOMPARE(backend.editor().name(), editing);
+        QVERIFY(backend.editor().dirty());
         QCOMPARE(ask("Current"), "ok " + editing);
-        backend.revert();
+        backend.editor().revert();
         QCOMPARE(ask("Next"), QString("ok"));
         // An application goes by its name alone; anything else by its id.
         QCOMPARE(ask("Source Spotify"), QString("ok"));
@@ -3654,7 +3848,7 @@ private slots:
         // The first window keeps the place; one opened beside it is left out.
         remote::Server second(&backend, name);
         QVERIFY(!second.isListening());
-        QCOMPARE(ask("Current"), "ok " + backend.currentName());
+        QCOMPARE(ask("Current"), "ok " + backend.editor().name());
     }
 
     // render --frames: every frame from --start on, numbered from one, for
@@ -3826,7 +4020,8 @@ private slots:
         // QML's singletons are the objects made here, not new ones of its own,
         // which would read the real settings and listen to the music.
         for (const auto &[name, object] : std::initializer_list<std::pair<const char *, QObject *>>{
-                 {"Backend", &backend}, {"Settings", &backend.settings()}, {"Catalog", &catalog}, {"Theme", test.theme.get()},
+                 {"Backend", &backend}, {"Settings", &backend.settings()}, {"Catalog", &catalog}, {"Editor", &backend.editor()},
+                 {"Theme", test.theme.get()},
                  {"NowPlaying", &test.playing}, {"Audio", &backend.audio()}}) {
             QQmlExpression expression(qmlContext(window), window, name);
             QCOMPARE(qvariant_cast<QObject *>(expression.evaluate()), object);
@@ -3880,7 +4075,7 @@ private slots:
                                       Qt::Key_Right, Qt::Key_Left, Qt::Key_Right, Qt::Key_B, Qt::Key_A})
                 QTest::keyClick(window, key);
             QTest::qWait(150);
-            QCOMPARE(value("Backend.currentName").toString(), QString("Night Drive"));
+            QCOMPARE(value("Editor.name").toString(), QString("Night Drive"));
             QCOMPARE(value("win.aboutVisible").toBool(), false);
         } else {
             qWarning("The window never had the keyboard here, so its keys were not tried");
@@ -3904,10 +4099,10 @@ private slots:
         const double before = decay->property("current").toDouble();
         const double edited = before > 0.5 ? 0.5 : 0.9;
         QVERIFY(!decay->property("edited").toBool());
-        backend.setParam("feedback.decay", edited);
+        backend.editor().setParam("feedback.decay", edited);
         QTRY_COMPARE(decay->property("current").toDouble(), edited);
         QTRY_VERIFY(decay->property("edited").toBool());
-        backend.undo();
+        backend.editor().undo();
         QTRY_COMPARE(decay->property("current").toDouble(), before);
         QTRY_VERIFY(!decay->property("edited").toBool());
 
@@ -3921,7 +4116,7 @@ private slots:
             const QString top = catalog.presets()->nameAt(0);
             QVERIFY2(top.contains("tide", Qt::CaseInsensitive), qPrintable(top));
             QTest::keyClick(window, Qt::Key_Return);
-            QTRY_COMPARE(backend.currentName(), top);
+            QTRY_COMPARE(backend.editor().name(), top);
         }
         QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
     }
@@ -3958,6 +4153,42 @@ private slots:
         std::sort(starred.begin(), starred.end());
         qInfo("A frame: median %.2f ms, worst %.2f. With a star: median %.2f ms, worst %.2f", plain[count / 2],
               plain.last(), starred[count / 2], starred.last());
+        QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+    }
+
+    // Not a check but a tool, run when asked: TRANCE_BENCH=N moves a slider
+    // N times with the editor open, and says how much longer a frame takes
+    // for each tick, all the window does for it included: the rows asking
+    // again, the recompile, drawing the frame.
+    void editorTickCost()
+    {
+        const int count = qEnvironmentVariableIntValue("TRANCE_BENCH");
+        if (count <= 0)
+            QSKIP("A tool: set TRANCE_BENCH to how many slider ticks to time");
+        TestWindow test;
+        test.open();
+        if (!test.ok())
+            QSKIP("No OpenGL context here");
+        QVERIFY(test.backend->select("Aurora"));
+        test.evaluate("win.sidePanel = 'editor'; win.editorTab = 0");
+        QTest::qWait(1000);
+        test.window->grabWindow();
+        QList<double> plain, ticked;
+        QElapsedTimer timer;
+        for (int i = 0; i < count; ++i) {
+            timer.start();
+            test.window->grabWindow();
+            plain << timer.nsecsElapsed() / 1e6;
+            timer.start();
+            test.backend->editor().setParam("feedback.zoom", 1.0 + 0.001 * (i % 50));
+            test.window->grabWindow();
+            ticked << timer.nsecsElapsed() / 1e6;
+            QTest::qWait(20);
+        }
+        std::sort(plain.begin(), plain.end());
+        std::sort(ticked.begin(), ticked.end());
+        qInfo("A frame: median %.2f ms, worst %.2f. With a tick: median %.2f ms, worst %.2f", plain[count / 2],
+              plain.last(), ticked[count / 2], ticked.last());
         QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
     }
 

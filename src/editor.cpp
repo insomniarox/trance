@@ -1,0 +1,589 @@
+#include "editor.h"
+
+#include <QColor>
+#include <QFile>
+#include <QJSEngine>
+#include <QJsonArray>
+#include <QJsonDocument>
+
+#include "catalog.h"
+#include "theme.h"
+
+namespace {
+
+Editor *sharedEditor = nullptr;
+
+const QStringList CodeKeys = {"init", "frame", "pixel", "shade"};
+
+QString joined(const QJsonValue &value) {
+    QStringList lines;
+    for (const auto &line : value.toArray())
+        lines << line.toString();
+    return lines.join('\n');
+}
+
+} // namespace
+
+Editor::Editor(Catalog &catalog, QObject *parent) : QObject(parent), m_catalog(catalog) {
+    // Saving or deleting another of your presets may make this one yours,
+    // or no longer stand in for a built-in.
+    connect(&m_catalog, &Catalog::libraryChanged, this, &Editor::nameChanged);
+}
+
+void Editor::setShared(Editor *editor) { sharedEditor = editor; }
+
+Editor *Editor::create(QQmlEngine *, QJSEngine *) {
+    // Made and kept by its owner, not by the engine.
+    if (sharedEditor)
+        QJSEngine::setObjectOwnership(sharedEditor, QJSEngine::CppOwnership);
+    return sharedEditor;
+}
+
+void Editor::setTheme(Theme *theme) {
+    if (m_theme)
+        disconnect(m_theme, nullptr, this, nullptr);
+    m_theme = theme;
+    if (!theme)
+        return;
+    // The color previews show the theme's colors by name.
+    connect(theme, &Theme::changed, this, [this] {
+        ++m_revision;
+        emit revisionChanged();
+    });
+}
+
+// ----------------------------------------------------------- the document
+
+void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bool secret) {
+    m_json = preset;
+    m_saved = saved ? preset : QJsonObject();
+    m_raw = m_rawSaved = QString();
+    m_name = name;
+    m_secret = secret;
+    m_undo.clear();
+    m_redo.clear();
+    m_lastEditKey.clear();
+    m_engineError.clear();
+    ++m_document;
+    emit nameChanged();
+    changed(Replaced, true);
+}
+
+void Editor::openBroken(const QString &path, const QString &name) {
+    QFile file(path);
+    QString text = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    if (text.isNull())
+        text = QString("");
+    m_raw = m_rawSaved = text;
+    m_json = m_saved = QJsonObject();
+    m_name = name;
+    m_secret = false;
+    m_undo.clear();
+    m_redo.clear();
+    m_lastEditKey.clear();
+    m_engineError.clear();
+    ++m_document;
+    ++m_revision;
+    // Its mistake, as the JSON tab reports one; the picture stays as it
+    // was, as nothing compiles.
+    setPresetText(text);
+    emit nameChanged();
+    emit revisionChanged();
+    emit layersChanged();
+    emit documentChanged(Replaced);
+}
+
+bool Editor::yours() const {
+    const int index = m_catalog.library().indexOf(m_name);
+    return index >= 0 && !m_catalog.library().presets()[index].builtin;
+}
+
+bool Editor::shadowsBuiltin() const {
+    const int index = m_catalog.library().indexOf(m_name);
+    return index >= 0 && m_catalog.library().presets()[index].shadowsBuiltin;
+}
+
+bool Editor::dirty() const { return broken() ? m_raw != m_rawSaved : m_json != m_saved; }
+
+void Editor::setEditing(bool editing) {
+    if (editing == m_editing)
+        return;
+    m_editing = editing;
+    emit editingChanged();
+}
+
+void Editor::compile() {
+    CompiledPreset result = presets::compile(m_json);
+    m_problems = result.problems;
+    // A preset with a mistake in it keeps showing its last good version, so
+    // typing a formula never blanks the screen.
+    if (result.ok()) {
+        m_compiled = std::move(result);
+        m_compiled.document = m_document;
+        ++m_compiledRevision;
+    }
+    emit problemsChanged();
+}
+
+void Editor::changed(Kind kind, bool structure) {
+    ++m_revision;
+    compile();
+    emit revisionChanged();
+    if (structure)
+        emit layersChanged();
+    emit documentChanged(kind);
+}
+
+void Editor::setEngineError(const QString &error) {
+    if (error == m_engineError)
+        return;
+    m_engineError = error;
+    emit problemsChanged();
+}
+
+QVariantList Editor::problems() const {
+    QVariantList list;
+    for (const auto &problem : m_problems)
+        list << QVariantMap{{"path", problem.path}, {"message", problem.message}, {"error", problem.error}};
+    if (!m_engineError.isEmpty())
+        list << QVariantMap{{"path", QString()}, {"message", m_engineError}, {"error", true}};
+    return list;
+}
+
+QString Editor::problemAt(const QString &path, const QVariantList &) const {
+    for (const auto &problem : m_problems)
+        if (problem.path == path)
+            return problem.message;
+    return {};
+}
+
+void Editor::pushUndo(const QString &key) {
+    const bool sameEdit = !key.isEmpty() && key == m_lastEditKey && m_lastEdit.isValid() && m_lastEdit.elapsed() < 1000;
+    m_lastEditKey = key;
+    m_lastEdit.restart();
+    if (sameEdit)
+        return;
+    m_undo.append(m_json);
+    if (m_undo.size() > 200)
+        m_undo.removeFirst();
+    m_redo.clear();
+}
+
+// ------------------------------------------------------- reading and editing
+
+const Field *Editor::fieldAt(const QStringList &parts) const {
+    QString section, key;
+    if (parts.size() == 2 && (parts[0] == "feedback" || parts[0] == "post" || parts[0] == "background")) {
+        section = parts[0];
+        key = parts[1];
+    } else if (parts.size() == 3 && parts[0] == "layers") {
+        section = m_json.value("layers").toArray().at(parts[1].toInt()).toObject().value("type").toString();
+        key = parts[2];
+    } else {
+        return nullptr;
+    }
+    for (const Field &field : presets::fields(section))
+        if (QLatin1String(field.key) == key)
+            return &field;
+    return nullptr;
+}
+
+QVariant Editor::param(const QString &path, int) const {
+    const QStringList parts = path.split('.');
+    QJsonValue value;
+    if (parts.size() == 1) {
+        value = m_json.value(path);
+        if (path == "palette") {
+            if (value.isArray()) {
+                QStringList stops;
+                for (const auto &stop : value.toArray())
+                    stops << stop.toString();
+                return stops.join(", ");
+            }
+            return value.isString() ? value.toString() : QString("theme");
+        }
+        return value.isArray() ? joined(value) : value.toString();
+    }
+    if (parts[0] == "layers" && parts.size() == 3)
+        value = m_json.value("layers").toArray().at(parts[1].toInt()).toObject().value(parts[2]);
+    else if (parts.size() == 2)
+        value = m_json.value(parts[0]).toObject().value(parts[1]);
+    const Field *field = fieldAt(parts);
+    if (value.isArray())
+        return joined(value);
+    if (!value.isUndefined() && !value.isNull())
+        return value.toVariant();
+    if (!field)
+        return {};
+    switch (field->type) {
+    case Field::Number:
+    case Field::Integer: return field->def;
+    case Field::Toggle: return field->def != 0;
+    case Field::Choice:
+    case Field::Color: return field->text;
+    case Field::Code: return QString();
+    }
+    return {};
+}
+
+bool Editor::isSet(const QString &path, int) const {
+    const QStringList parts = path.split('.');
+    if (parts.size() == 1)
+        return m_json.contains(path);
+    if (parts[0] == "layers" && parts.size() == 3)
+        return m_json.value("layers").toArray().at(parts[1].toInt()).toObject().contains(parts[2]);
+    return parts.size() == 2 && m_json.value(parts[0]).toObject().contains(parts[1]);
+}
+
+bool Editor::isEdited(const QString &path, int) const {
+    // A preset that has never been saved has nothing to differ from.
+    if (m_saved.isEmpty())
+        return false;
+    const QStringList parts = path.split('.');
+    const auto at = [&parts](const QJsonObject &preset) {
+        QJsonValue value = preset.value(parts[0]);
+        for (int i = 1; i < parts.size(); ++i)
+            value = value.isArray() ? value.toArray().at(parts[i].toInt()) : value.toObject().value(parts[i]);
+        return value;
+    };
+    return at(m_json) != at(m_saved);
+}
+
+void Editor::setParam(const QString &path, const QVariant &value) {
+    if (broken())
+        return;
+    const QStringList parts = path.split('.');
+    const Field *field = fieldAt(parts);
+    const bool isText = value.typeId() == QMetaType::QString;
+    const QString text = value.toString().trimmed();
+
+    // What goes in the file: a number when it is one, a formula otherwise;
+    // nothing at all (so the default applies) when the box is emptied.
+    QJsonValue json;
+    if (parts.size() == 1) {
+        if (path == "palette" && text.contains(',')) {
+            QJsonArray stops;
+            for (const auto &stop : text.split(',', Qt::SkipEmptyParts))
+                stops.append(stop.trimmed());
+            json = stops;
+        } else if (CodeKeys.contains(path)) {
+            json = value.toString().trimmed().isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(value.toString());
+        } else if (!text.isEmpty() || path == "name") {
+            json = text;
+        } else {
+            json = QJsonValue(QJsonValue::Undefined);
+        }
+    } else if (!field) {
+        return;
+    } else if (field->type == Field::Code) {
+        json = text.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(value.toString());
+    } else if (field->type == Field::Choice || field->type == Field::Color) {
+        json = text.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(text);
+    } else if (isText) {
+        bool isNumber = false;
+        const double number = text.toDouble(&isNumber);
+        if (text.isEmpty())
+            json = QJsonValue(QJsonValue::Undefined);
+        else if (field->type == Field::Toggle && (text == "true" || text == "false"))
+            json = text == "true";
+        else if (isNumber)
+            json = field->type == Field::Integer ? double(qRound64(number)) : number;
+        else
+            json = text;
+    } else if (field->type == Field::Toggle) {
+        json = value.toBool();
+    } else {
+        json = field->type == Field::Integer ? double(qRound64(value.toDouble())) : value.toDouble();
+    }
+
+    auto assign = [&](QJsonObject object, const QString &key) {
+        if (json.isUndefined())
+            object.remove(key);
+        else
+            object[key] = json;
+        return object;
+    };
+    QJsonObject updated = m_json;
+    if (parts.size() == 1) {
+        updated = assign(updated, path);
+    } else if (parts[0] == "layers") {
+        QJsonArray layers = updated.value("layers").toArray();
+        const int index = parts[1].toInt();
+        if (index < 0 || index >= layers.size())
+            return;
+        layers[index] = assign(layers[index].toObject(), parts[2]);
+        updated["layers"] = layers;
+    } else {
+        updated[parts[0]] = assign(updated.value(parts[0]).toObject(), parts[1]);
+    }
+    if (updated == m_json)
+        return;
+    pushUndo(path);
+    m_json = updated;
+    changed(Edited, parts.value(2) == "enabled" || parts.value(2) == "name");
+}
+
+void Editor::resetParam(const QString &path) {
+    if (isSet(path) && path != "name")
+        setParam(path, QString());
+}
+
+QString Editor::colorPreview(const QString &color, int) const {
+    const QString text = color.trimmed();
+    if (text.startsWith('#') || text == "white" || text == "black")
+        return QColor(text).isValid() ? QColor(text).name() : QString();
+    if (presets::themeColorNames().contains(text))
+        return presets::resolveColor(text, m_theme ? m_theme->colors() : ThemeColors()).name();
+    return {};
+}
+
+QVariantList Editor::layers() const {
+    QVariantList list;
+    for (const auto &value : m_json.value("layers").toArray()) {
+        const QJsonObject layer = value.toObject();
+        list << QVariantMap{{"type", layer.value("type").toString()}, {"name", layer.value("name").toString()}};
+    }
+    return list;
+}
+
+void Editor::addLayer(const QString &type) {
+    if (broken() || !presets::layerTypes().contains(type))
+        return;
+    QJsonArray layers = m_json.value("layers").toArray();
+    if (layers.size() >= 24) {
+        emit notice(tr("A preset can have at most 24 layers"));
+        return;
+    }
+    pushUndo({});
+    layers.append(presets::starterLayer(type));
+    m_json["layers"] = layers;
+    changed(Edited, true);
+}
+
+void Editor::removeLayer(int index) {
+    QJsonArray layers = m_json.value("layers").toArray();
+    if (index < 0 || index >= layers.size())
+        return;
+    pushUndo({});
+    layers.removeAt(index);
+    m_json["layers"] = layers;
+    changed(Edited, true);
+}
+
+void Editor::moveLayer(int index, int delta) {
+    QJsonArray layers = m_json.value("layers").toArray();
+    const int target = index + delta;
+    if (index < 0 || index >= layers.size() || target < 0 || target >= layers.size())
+        return;
+    pushUndo({});
+    const QJsonValue moved = layers.takeAt(index);
+    layers.insert(target, moved);
+    m_json["layers"] = layers;
+    changed(Edited, true);
+}
+
+void Editor::duplicateLayer(int index) {
+    QJsonArray layers = m_json.value("layers").toArray();
+    if (index < 0 || index >= layers.size() || layers.size() >= 24)
+        return;
+    pushUndo({});
+    layers.insert(index + 1, layers.at(index));
+    m_json["layers"] = layers;
+    changed(Edited, true);
+}
+
+QString Editor::presetText() const {
+    return broken() ? m_raw : QString::fromUtf8(QJsonDocument(m_json).toJson(QJsonDocument::Indented));
+}
+
+bool Editor::setPresetText(const QString &text) {
+    QJsonParseError error;
+    const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject()) {
+        const int line = int(text.toUtf8().left(error.offset).count('\n')) + 1;
+        m_problems = {Problem{"json",
+                              error.error != QJsonParseError::NoError
+                                  ? tr("%1 (line %2)").arg(error.errorString()).arg(line)
+                                  : tr("A preset is a JSON object"),
+                              true}};
+        // A broken file keeps what was typed into it, which is unsaved.
+        if (broken() && text != m_raw) {
+            m_raw = text;
+            ++m_revision;
+            emit revisionChanged();
+        }
+        emit problemsChanged();
+        return false;
+    }
+    // A broken file fixed: from now on a preset, shown for the first time.
+    // It isn't saved until it is, so the changes wait for it.
+    if (broken()) {
+        m_raw = m_rawSaved = QString();
+        m_json = document.object();
+        m_saved = QJsonObject();
+        ++m_document;
+        changed(Replaced, true);
+        return true;
+    }
+    if (document.object() == m_json) {
+        compile();
+        return true;
+    }
+    pushUndo("json");
+    m_json = document.object();
+    changed(Edited, true);
+    return true;
+}
+
+void Editor::undo() {
+    if (m_undo.isEmpty())
+        return;
+    m_redo.append(m_json);
+    m_json = m_undo.takeLast();
+    m_lastEditKey.clear();
+    changed(Edited, true);
+}
+
+void Editor::redo() {
+    if (m_redo.isEmpty())
+        return;
+    m_undo.append(m_json);
+    m_json = m_redo.takeLast();
+    m_lastEditKey.clear();
+    changed(Edited, true);
+}
+
+void Editor::revert() {
+    if (broken()) {
+        if (m_raw != m_rawSaved)
+            setPresetText(m_rawSaved);
+        return;
+    }
+    if (!dirty() || m_saved.isEmpty())
+        return;
+    pushUndo({});
+    m_json = m_saved;
+    changed(Edited, true);
+}
+
+// ------------------------------------------------------------- keeping it
+
+bool Editor::save() { return write(true); }
+
+bool Editor::saveAs(const QString &name) {
+    const QString wanted = name.trimmed();
+    if (wanted.isEmpty())
+        return false;
+    if (m_secret) {
+        emit notice(tr("%1 can't be saved").arg(m_name));
+        return false;
+    }
+    if (broken()) {
+        emit notice(tr("Fix the mistake in %1 first").arg(m_name));
+        return false;
+    }
+    if (takenByAnother(wanted)) {
+        emit notice(tr("There is already a preset called %1").arg(wanted));
+        return false;
+    }
+    if (m_json.value("name").toString() != wanted) {
+        pushUndo({});
+        m_json["name"] = wanted;
+        m_json.remove("author");
+        changed(Edited, false);
+    }
+    return write(false);
+}
+
+bool Editor::takenByAnother(const QString &name) const {
+    const int index = m_catalog.library().indexOf(name);
+    return index >= 0 && !m_catalog.library().presets()[index].builtin &&
+           name.trimmed().compare(m_name, Qt::CaseInsensitive) != 0;
+}
+
+bool Editor::write(bool rename) {
+    // Saved, the secret preset would be one of the user's: listed, and
+    // in the changes.
+    if (m_secret) {
+        emit notice(tr("%1 can't be saved").arg(m_name));
+        return false;
+    }
+    // Only ever written as a preset, so the file is never left broken by it.
+    if (broken()) {
+        emit notice(tr("Fix the mistake in %1 first").arg(m_name));
+        return false;
+    }
+    const QString name = m_json.value("name").toString().trimmed();
+    if (name.isEmpty()) {
+        emit notice(tr("Give the preset a name first"));
+        return false;
+    }
+    // The name typed may be another of the user's presets, whose file the
+    // library would otherwise write this over.
+    if (takenByAnother(name)) {
+        emit notice(tr("There is already a preset called %1").arg(name));
+        return false;
+    }
+    // One of the user's own presets under a new name: once it is written
+    // under that, the file it was in goes, and a built-in it stood in for
+    // comes back.
+    const QString was = rename && yours() && name.compare(m_name, Qt::CaseInsensitive) != 0 ? m_name : QString();
+    QString error;
+    if (m_catalog.save(m_json, was, &error).isEmpty()) {
+        emit notice(error);
+        return false;
+    }
+    const QString message = was.isEmpty()      ? tr("Saved %1").arg(name)
+                            : error.isEmpty() ? tr("Renamed %1 to %2").arg(was, name)
+                                              : tr("Saved %1 (%2)").arg(name, error);
+    m_saved = m_json;
+    m_name = name;
+    emit nameChanged();
+    emit revisionChanged();
+    emit saved(name);
+    emit notice(message);
+    return true;
+}
+
+bool Editor::newPreset(const QString &name) {
+    const QString wanted = name.trimmed();
+    if (wanted.isEmpty())
+        return false;
+    if (m_catalog.library().indexOf(wanted) >= 0) {
+        emit notice(tr("There is already a preset called %1").arg(wanted));
+        return false;
+    }
+    open(presets::blank(wanted), wanted, false);
+    return true;
+}
+
+bool Editor::deletePreset(const QString &name) {
+    const Library &library = m_catalog.library();
+    const int index = library.indexOf(name);
+    if (index < 0) {
+        emit notice(tr("%1 isn't one of your presets, so there is nothing to delete").arg(name));
+        return false;
+    }
+    if (library.presets()[index].builtin) {
+        emit notice(tr("Built-in presets can't be deleted"));
+        return false;
+    }
+    const QString deleted = library.presets()[index].name;
+    const bool showing = index == library.indexOf(m_name);
+    QString error;
+    if (!m_catalog.remove(deleted, &error)) {
+        emit notice(error);
+        return false;
+    }
+    // A built-in the deleted preset stood in for is back.
+    const int builtin = library.indexOf(deleted);
+    emit notice(builtin >= 0 ? tr("Deleted your copy of %1; the built-in is back").arg(deleted)
+                             : tr("Deleted %1").arg(deleted));
+    // Showing, it makes way for that built-in, or otherwise whatever now
+    // sits in its place in the list.
+    if (showing)
+        emit showingDeleted(builtin >= 0 ? builtin : qMin(index, int(library.presets().size()) - 1));
+    else
+        emit nameChanged();
+    return true;
+}

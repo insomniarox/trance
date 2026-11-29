@@ -14,17 +14,17 @@ ColumnLayout {
     property string hint
     // What this block is for, shown when the pointer rests on its name.
     property string help
-    // Each binding that asks Backend for a value reads Backend.revision
-    // (never below 0) or Backend.problems in a way that is used, so that it
-    // runs again after an edit, an undo or another preset. A bare read, or
-    // one into an unused name, is left out when the QML is compiled, and the
-    // binding then never runs again; windowLoadsEveryPanel checks a row.
-    readonly property bool edited: Backend.revision >= 0 ? Backend.isEdited(block.path) : false
+    // Each binding that asks the Editor for a value passes Editor.revision
+    // (or Editor.problems) along, so that it runs again after an edit, an
+    // undo or another preset. An argument is always worked out, so the
+    // compiler can't leave the read out, as it does a bare one, which would
+    // leave the binding never running again; windowLoadsEveryPanel checks a row.
+    readonly property bool edited: Editor.isEdited(block.path, Editor.revision)
     spacing: 4
     Layout.topMargin: 4
 
-    readonly property var current: Backend.revision >= 0 ? Backend.param(block.path) : undefined
-    readonly property string problem: Backend.problems ? Backend.problemAt(block.path) : ""
+    readonly property var current: Editor.param(block.path, Editor.revision)
+    readonly property string problem: Editor.problemAt(block.path, Editor.problems)
     onCurrentChanged: if (!edit.activeFocus) edit.text = current === undefined ? "" : String(current)
     Component.onCompleted: edit.text = current === undefined ? "" : String(current)
 
@@ -69,9 +69,9 @@ ColumnLayout {
             font.family: Ui.mono
             font.pixelSize: Ui.body
             onTextChanged: if (activeFocus) apply.restart()
-            onActiveFocusChanged: if (!activeFocus && apply.running) { apply.stop(); Backend.setParam(block.path, text) }
+            onActiveFocusChanged: if (!activeFocus && apply.running) { apply.stop(); Editor.setParam(block.path, text) }
             Keys.onEscapePressed: focus = false
-            Timer { id: apply; interval: 450; onTriggered: Backend.setParam(block.path, edit.text) }
+            Timer { id: apply; interval: 450; onTriggered: Editor.setParam(block.path, edit.text) }
         }
     }
     Label {

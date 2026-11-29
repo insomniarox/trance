@@ -46,8 +46,12 @@ public:
     // The name of the preset in that row; empty past the end.
     Q_INVOKABLE QString nameAt(int row) const;
 
-    // The rows, worked out again from the start.
+    // The rows, worked out again from the start. Around a change to the
+    // library, the first half goes before it and the second after, so
+    // nothing reads rows that stand for the library as it was.
     void refill();
+    void beginRefill();
+    void endRefill();
     // That a preset's lists changed, by its place in the library.
     void changed(int preset);
 
@@ -115,8 +119,14 @@ public:
     Library &library() { return m_library; }
     Rotation &rotation() { return m_rotation; }
     const Rotation &rotation() const { return m_rotation; }
-    // That presets were saved, renamed or deleted, and the library read again.
-    void reloaded();
+    // Writes the preset to the user's folder and returns its path; when it
+    // replaces one of theirs under another name (a rename), that file goes
+    // and the preset's places in the lists go with the new name. Empty,
+    // with a message, when it can't be saved; saved but the old file left,
+    // with a message too.
+    QString save(const QJsonObject &preset, const QString &replacing, QString *error);
+    // Deletes one of the user's presets, which leaves the lists.
+    bool remove(const QString &name, QString *error);
 
     PresetModel *presets() { return &m_model; }
     int count() const { return int(m_library.presets().size()); }
@@ -166,6 +176,8 @@ private:
     // After the filters changed: kept, and the rows and count worked out again.
     void filtered(const char *key, const QVariant &value);
     void countMatches();
+    // After the library changed: the rows, the count and the lists' counts.
+    void libraryChanges();
 
     Library m_library;
     Rotation m_rotation;

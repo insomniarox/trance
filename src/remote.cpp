@@ -51,7 +51,7 @@ QString Server::answer(const QString &word, const QString &argument) {
     // edited without asking, as the window itself never does: refused, and
     // said why, so the command can pass it on.
     static const QStringList changes{"Next", "Previous", "Random", "Select", "Mashup"};
-    if (changes.contains(word) && m_backend->dirty())
+    if (changes.contains(word) && m_backend->editor().dirty())
         return "unsaved";
     if (word == "Next")
         m_backend->next();
@@ -66,7 +66,7 @@ QString Server::answer(const QString &word, const QString &argument) {
     else if (word == "Mashup")
         return yes(m_backend->mashup());
     else if (word == "Current")
-        return "ok " + m_backend->currentName();
+        return "ok " + m_backend->editor().name();
     else if (word == "Source") {
         // Listens to something else: an id as `trance sources` prints them,
         // or an application's name.
