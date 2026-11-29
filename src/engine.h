@@ -254,6 +254,7 @@ private:
     bool m_initialized = false;
     bool m_es = false;
     bool m_wide = false; // half-float buffers are available
+    int m_maxTexture = 1024; // the widest and tallest picture the card can hold
 
     // The preset showing, the one it is taking over from (only during a
     // change), the one a change left until the card is done with it, and

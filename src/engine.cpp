@@ -251,6 +251,7 @@ void Engine::initialize() {
     m_es = context->isOpenGLES();
     m_wide = !m_es || context->hasExtension("GL_EXT_color_buffer_half_float") ||
              context->hasExtension("GL_EXT_color_buffer_float");
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &m_maxTexture);
 
     QString error;
     m_prim = build(PrimVertex, PrimFragment, &error);
@@ -807,8 +808,12 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     // the line limit, 1440 unless a 4K screen asks for 2160: past 1440 the
     // cost climbs much faster than anything the eye can see in a feedback
     // image. The quality setting scales what is left, so that it lightens
-    // the load on a large screen too.
-    const double scale = std::min(1.0, double(m_maxLines) / height) * clampTo(m_quality, 0.25, 1.0);
+    // the load on a large screen too. A window wider than the card's largest
+    // texture, as one stretched over several screens can be, is worked out
+    // smaller, since a buffer that size could not be made and would be black.
+    const double scale = std::min({1.0, double(m_maxLines) / height, double(m_maxTexture) / width,
+                                   double(m_maxTexture) / height}) *
+                         clampTo(m_quality, 0.25, 1.0);
     const int innerWidth = std::max(16, int(std::lround(width * scale)));
     const int innerHeight = std::max(16, int(std::lround(height * scale)));
     const bool resized = innerWidth != m_width || innerHeight != m_height;

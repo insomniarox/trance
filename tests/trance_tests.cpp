@@ -2369,6 +2369,42 @@ private slots:
         QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
     }
 
+    // A window wider than the card's largest texture, as one across several
+    // screens can be, is worked out smaller and still has a picture, where
+    // buffers its own size could not be made and drew black.
+    void aWindowWiderThanTheCardStillHasAPicture()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        GLint largest = 0;
+        context.functions()->glGetIntegerv(GL_MAX_TEXTURE_SIZE, &largest);
+        // Only the window's left end is kept: a square near it, drawn into
+        // the picture.
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(presets::compile(fixture(
+            "{ 'name': 'Wide', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            " { 'type': 'shape', 'sides': 4, 'radius': 0.5, 'x': '0.2 - aspect', 'color': '#ffffff', 'alpha': 1,"
+            " 'blend': 'over' } ] }")), 0);
+        for (int frame = 0; frame < 3; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), largest + 4000, 64);
+        QVERIFY(engine.pictureWidth() <= largest);
+        const int lit = qGray(target.toImage().pixel(6, 32));
+        QVERIFY2(lit > 100, qPrintable(QString::number(lit)));
+        QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    }
+
     // Blur softens an edge as much in three seconds at 144 frames a second
     // as at 60, and by as much of the screen in a small picture as in a large
     // one.
