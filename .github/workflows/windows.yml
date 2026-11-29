@@ -16,7 +16,35 @@ permissions:
   contents: read
 
 jobs:
+  # On master, a commit a pull request's run of this workflow already
+  # built and tested isn't built and tested again. Merges here are
+  # fast-forwards, so master's new head is the head that run tried; a
+  # commit no pull request tried, a merge commit among them, runs in full.
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - name: A pull request's run passed on this commit
+        id: find
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow windows.yml --commit "$GITHUB_SHA" \
+            --event pull_request --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=""
+          # Not found, or not asked (a pull request, a run by hand): all of it runs.
+          if [ -n "$run" ]; then
+            echo "Tested already: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: tested
+    if: needs.tested.outputs.run == ''
     # Windows Server 2025 is the same build of Windows as Windows 11 24H2.
     runs-on: windows-2025
     timeout-minutes: 30

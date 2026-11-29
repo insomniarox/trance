@@ -1,10 +1,11 @@
 name: Release
 
 # A tag such as v0.3.0 is a release. Nothing is built or tested here: the
-# Linux and Windows workflows do that for every push to master, and what the
-# Windows one built for the tagged commit is what is published, once both
-# have passed on it. Master and the tag can be pushed together; this waits
-# for them.
+# Linux and Windows workflows do that for every push to master, or for the
+# pull request that commit came from (they skip a commit tried there), and
+# what the Windows one built for the tagged commit is what is published, once
+# both have passed on it. Master and the tag can be pushed together; this
+# waits for them.
 on:
   push:
     tags: ['v*']
@@ -52,7 +53,6 @@ jobs:
                   exit 1
                 fi
                 echo "$workflow passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
-                [ "$workflow" = windows.yml ] && echo "windows=$id" >> "$GITHUB_OUTPUT"
                 break
               fi
               sleep 30
@@ -60,13 +60,22 @@ jobs:
             done
           done
 
-      # The zip and the installer, as the Windows run built and tried them, with
-      # notes made from the commits since the release before.
+      # The zip and the installer, as a Windows run built and tried them for
+      # this commit (master's, or the pull request's when master's skipped
+      # it), with notes made from the commits since the release before. The
+      # artifact is uploaded only after every check before it passed.
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "${{ steps.tested.outputs.windows }}" --repo "$GITHUB_REPOSITORY" -n trance-release
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=trance-release&per_page=100" \
+            --jq "[.artifacts[] | select(.workflow_run.head_sha == \"$GITHUB_SHA\" and (.expired | not))][0].workflow_run.id // empty")
+          if [ -z "$run" ]; then
+            echo "::error title=Nothing to publish::No Windows run built $GITHUB_SHA, or what it built has expired."
+            exit 1
+          fi
+          echo "Publishing what $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run built"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" -n trance-release
           gh release create "$GITHUB_REF_NAME" trance-*-windows-x64.zip trance-*-setup.exe \
             --repo "$GITHUB_REPOSITORY" --title "Trance ${GITHUB_REF_NAME#v}" --generate-notes
 
