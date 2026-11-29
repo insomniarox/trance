@@ -121,10 +121,9 @@ your PC"), because it isn't signed yet: "More info", then "Run anyway".
 Either way, settings and your presets are kept in `%LOCALAPPDATA%\trance`,
 and uninstalling leaves them there.
 
-Every build on GitHub also leaves both, between releases: open the
-[Windows runs](https://github.com/insomniarox/trance/actions/workflows/windows.yml),
-pick the newest green one, and download `trance-release` under Artifacts
-(GitHub asks you to sign in for that).
+Take Trance from the releases only. GitHub's runs leave builds between
+them, a pull request's among them, but those are for trying a change, and
+no one has vouched for what is in them.
 
 On Windows before 24H2 the installer refuses, and the zip's Trance opens a
 console window beside its own; that version is not supported.
@@ -406,16 +405,22 @@ the per-pixel ones into GLSL), `src/preset.cpp` the preset format, and
 `src/audio.cpp` the analysis. The window is Qt Quick, in `src/*.qml`.
 
 A release is made by raising the version in `project()` in `CMakeLists.txt`
-(and `pkgver` in `pkgbuild/PKGBUILD` with it), then pushing a tag of the
-same number:
+(and `pkgver` in `pkgbuild/PKGBUILD` with it), trying the tests once under
+AddressSanitizer, which no run on GitHub does, and then pushing a tag of the
+same number. The tests leave the desktop's input method out: fcitx5's plugin
+leaks what it makes, and the sanitizer would count that against Trance.
 
 ```sh
+cmake --preset asan && cmake --build build-asan -j"$(nproc)"
+(cd build-asan/tests && env -u QT_IM_MODULE QT_QPA_PLATFORM=offscreen ./trance_tests)
 git tag v0.2.1 && git push origin v0.2.1
 ```
 
-The Windows run for the tag builds and tests as for any push, and then
-publishes the zip and the installer as a release on GitHub, with notes
-made from the commits since the one before.
+A tag doesn't start the Linux or Windows runs. The release run waits for
+master's runs of the tagged commit to pass, checks that both versions are
+the tag's, and then publishes the zip and the installer the Windows run
+built (or the pull request's run, when master's skipped the commit) as a
+release on GitHub, with notes made from the commits since the one before.
 
 ## License
 

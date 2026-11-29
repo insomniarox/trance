@@ -23,12 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # A release has to be the version the program and installer say.
+      # A release has to be the version the program, the installer and the
+      # Arch package say.
       - name: The tag matches the version
         run: |
           version=$(sed -n 's/^project(trance VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error title=Wrong tag::The tag is $GITHUB_REF_NAME, but CMakeLists.txt gives VERSION $version."
+            exit 1
+          fi
+          pkgver=$(sed -n 's/^pkgver=//p' pkgbuild/PKGBUILD | head -1)
+          if [ "v$pkgver" != "$GITHUB_REF_NAME" ]; then
+            echo "::error title=Wrong tag::The tag is $GITHUB_REF_NAME, but pkgbuild/PKGBUILD gives pkgver $pkgver."
             exit 1
           fi
 
@@ -53,6 +59,9 @@ jobs:
                   exit 1
                 fi
                 echo "$workflow passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+                if [ "$workflow" = windows.yml ]; then
+                  echo "windows=$id" >> "$GITHUB_OUTPUT"
+                fi
                 break
               fi
               sleep 30
@@ -61,17 +70,31 @@ jobs:
           done
 
       # The zip and the installer, as a Windows run built and tried them for
-      # this commit (master's, or the pull request's when master's skipped
-      # it), with notes made from the commits since the release before. The
-      # artifact is uploaded only after every check before it passed.
+      # this commit, with notes made from the commits since the release
+      # before. The run is master's, which passed above, unless master's
+      # skipped the build because a pull request's run had tried the commit;
+      # then it is that run, found the way windows.yml finds it, so never a
+      # fork's. The artifact is uploaded only after every check before it
+      # passed.
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          MASTER_RUN: ${{ steps.tested.outputs.windows }}
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=trance-release&per_page=100" \
-            --jq "[.artifacts[] | select(.workflow_run.head_sha == \"$GITHUB_SHA\" and (.expired | not))][0].workflow_run.id // empty")
-          if [ -z "$run" ]; then
-            echo "::error title=Nothing to publish::No Windows run built $GITHUB_SHA, or what it built has expired."
+          run=$MASTER_RUN
+          built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+            --jq '.jobs[] | select(.name == "build") | .conclusion')
+          if [ "$built" != success ]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=pull_request&status=success" \
+              --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GITHUB_REPOSITORY\" and .path == \".github/workflows/windows.yml\")][0].id // empty")
+          fi
+          artifact=""
+          if [ -n "$run" ]; then
+            artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=trance-release" \
+              --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+          fi
+          if [ -z "$artifact" ]; then
+            echo "::error title=Nothing to publish::No Windows run of this repository built $GITHUB_SHA, or what it built has expired."
             exit 1
           fi
           echo "Publishing what $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run built"

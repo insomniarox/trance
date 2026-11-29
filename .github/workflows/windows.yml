@@ -5,8 +5,8 @@ name: Windows
 on:
   push:
     branches: [master]
-  # A pull request is tried before it is merged; release.yml takes only the
-  # runs of pushes to master.
+  # A pull request is tried before it is merged; release.yml takes what one
+  # built only when master's run skipped its commit for it.
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -20,6 +20,9 @@ jobs:
   # built and tested isn't built and tested again. Merges here are
   # fast-forwards, so master's new head is the head that run tried; a
   # commit no pull request tried, a merge commit among them, runs in full.
+  # Only a pull request from this repository counts. A fork's run restores
+  # Qt from a cache of its own, which master can't vouch for, so a fork's
+  # commit is built again here, from master's cache.
   tested:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -34,8 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow windows.yml --commit "$GITHUB_SHA" \
-            --event pull_request --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=""
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=pull_request&status=success" \
+            --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GITHUB_REPOSITORY\" and .path == \".github/workflows/windows.yml\")][0].id // empty") || run=""
           # Not found, or not asked (a pull request, a run by hand): all of it runs.
           if [ -n "$run" ]; then
             echo "Tested already: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
