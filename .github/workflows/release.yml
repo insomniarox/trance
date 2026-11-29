@@ -3,9 +3,9 @@ name: Release
 # A tag such as v0.3.0 is a release. Nothing is built or tested here: the
 # Linux and Windows workflows do that for every push to master, or for the
 # pull request that commit came from (they skip a commit tried there), and
-# what the Windows one built for the tagged commit is what is published, once
-# both have passed on it. Master and the tag can be pushed together; this
-# waits for them.
+# what they built for the tagged commit is what is published, once both have
+# passed on it. Master and the tag can be pushed together; this waits for
+# them.
 on:
   push:
     tags: ['v*']
@@ -59,9 +59,7 @@ jobs:
                   exit 1
                 fi
                 echo "$workflow passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
-                if [ "$workflow" = windows.yml ]; then
-                  echo "windows=$id" >> "$GITHUB_OUTPUT"
-                fi
+                echo "${workflow%.yml}=$id" >> "$GITHUB_OUTPUT"
                 break
               fi
               sleep 30
@@ -70,36 +68,43 @@ jobs:
           done
 
       # The zip and the installer, as a Windows run built and tried them for
-      # this commit, with notes made from the commits since the release
-      # before. The run is master's, which passed above, unless master's
-      # skipped the build because a pull request's run had tried the commit;
-      # then it is that run, found the way windows.yml finds it, so never a
-      # fork's. The artifact is uploaded only after every check before it
-      # passed.
+      # this commit, and the Arch package, as a Linux run did, with notes made
+      # from the commits since the release before. Each run is master's,
+      # which passed above, unless master's skipped the job that builds
+      # because a pull request's run had tried the commit; then it is that
+      # run, found the way the workflow finds it, so never a fork's. An
+      # artifact is uploaded only after every check before it passed, and
+      # without both there is no release.
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-          MASTER_RUN: ${{ steps.tested.outputs.windows }}
+          LINUX_RUN: ${{ steps.tested.outputs.linux }}
+          WINDOWS_RUN: ${{ steps.tested.outputs.windows }}
         run: |
-          run=$MASTER_RUN
-          built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
-            --jq '.jobs[] | select(.name == "build") | .conclusion')
-          if [ "$built" != success ]; then
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=pull_request&status=success" \
-              --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GITHUB_REPOSITORY\" and .path == \".github/workflows/windows.yml\")][0].id // empty")
-          fi
-          artifact=""
-          if [ -n "$run" ]; then
-            artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=trance-release" \
-              --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
-          fi
-          if [ -z "$artifact" ]; then
-            echo "::error title=Nothing to publish::No Windows run of this repository built $GITHUB_SHA, or what it built has expired."
-            exit 1
-          fi
-          echo "Publishing what $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run built"
-          gh run download "$run" --repo "$GITHUB_REPOSITORY" -n trance-release
-          gh release create "$GITHUB_REF_NAME" trance-*-windows-x64.zip trance-*-setup.exe \
+          # take WORKFLOW JOB ARTIFACT MASTER_RUN downloads ARTIFACT here from
+          # the run of WORKFLOW whose JOB built this commit.
+          take() {
+            local workflow=$1 job=$2 name=$3 run=$4 built artifact=""
+            built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq ".jobs[] | select(.name == \"$job\") | .conclusion")
+            if [ "$built" != success ]; then
+              run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=pull_request&status=success" \
+                --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GITHUB_REPOSITORY\" and .path == \".github/workflows/$workflow\")][0].id // empty")
+            fi
+            if [ -n "$run" ]; then
+              artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=$name" \
+                --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+            fi
+            if [ -z "$artifact" ]; then
+              echo "::error title=Nothing to publish::No $workflow run of this repository built $name for $GITHUB_SHA, or what it built has expired."
+              exit 1
+            fi
+            echo "Publishing $name as $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run built it"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" -n "$name"
+          }
+          take windows.yml build trance-release "$WINDOWS_RUN"
+          take linux.yml arch trance-arch "$LINUX_RUN"
+          gh release create "$GITHUB_REF_NAME" trance-*-windows-x64.zip trance-*-setup.exe trance-*.pkg.tar.* \
             --repo "$GITHUB_REPOSITORY" --title "Trance ${GITHUB_REF_NAME#v}" --generate-notes
 
   # Once the release is out, the website is rebuilt, since it reads what it

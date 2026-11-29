@@ -66,7 +66,18 @@ Every preset can be changed while it runs. See them move on
 
 ## Install
 
-On Linux:
+On Arch and the systems built on it, Omarchy among them, each
+[release](https://github.com/insomniarox/trance/releases) comes with a
+package for x86_64, which pacman installs from its link and brings what it
+needs from Arch's own repositories:
+
+```sh
+sudo pacman -U https://github.com/insomniarox/trance/releases/download/v<version>/trance-<version>-1-x86_64.pkg.tar.zst
+```
+
+It is built against Arch's current Qt, so a system whose Qt lags behind
+Arch's should build Trance instead. Other distributions build it from
+source, as does anyone on Linux:
 
 ```sh
 bin/install

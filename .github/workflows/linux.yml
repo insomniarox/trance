@@ -112,6 +112,17 @@ jobs:
           su builder -c 'cd pkgbuild && makepkg --nodeps --noconfirm'
           ls pkgbuild/*.pkg.tar.*
 
+      # The package, for release.yml to publish. Arch's makepkg also makes a
+      # trance-debug package of the symbols, five times the size, which only
+      # helps someone reading a crash with a debugger, so it is left out.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: trance-arch
+          path: |
+            pkgbuild/trance-*.pkg.tar.*
+            !pkgbuild/trance-debug-*
+          if-no-files-found: error
+
   # ThreadSanitizer on Arch's Qt: the tests, then the window for a minute
   # with its render thread, while presets change and the source moves. A
   # report in Trance's code fails it; see bin/tsan and tests/tsan_check.py.
