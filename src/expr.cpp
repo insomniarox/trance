@@ -201,6 +201,8 @@ struct Token {
     int position = 0;
 };
 
+bool isNameStart(QChar c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+
 bool tokenize(const QString &source, QList<Token> *tokens, QString *error) {
     int depth = 0;
     int i = 0;
@@ -244,9 +246,9 @@ bool tokenize(const QString &source, QList<Token> *tokens, QString *error) {
                 return false;
             }
             push(Token::Number, source.mid(start, i - start), start, value);
-        } else if (c.isLetter() || c == '_') {
+        } else if (isNameStart(c)) {
             const int start = i;
-            while (i < n && (source[i].isLetterOrNumber() || source[i] == '_'))
+            while (i < n && (isNameStart(source[i]) || (source[i] >= '0' && source[i] <= '9')))
                 ++i;
             push(Token::Identifier, source.mid(start, i - start), start);
         } else if (c == '(') {
@@ -271,7 +273,12 @@ bool tokenize(const QString &source, QList<Token> *tokens, QString *error) {
                 }
             }
             if (!matched) {
-                *error = QString("Unexpected '%1'").arg(c);
+                // Names become names in the shaders too, which take only
+                // these; a letter like é would fail there with a message
+                // about the shader rather than the formula.
+                *error = c.isLetterOrNumber()
+                             ? QString("Names are written with a to z, 0 to 9 and _, not '%1'").arg(c)
+                             : QString("Unexpected '%1'").arg(c);
                 return false;
             }
         }

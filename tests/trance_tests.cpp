@@ -304,6 +304,13 @@ private slots:
         QCOMPARE(parseError("(1 + 2"), QString("Missing ')'"));
         QCOMPARE(parseError("2 $ 3"), QString("Unexpected '$'"));
         QCOMPARE(parseError("sin = 3"), QString("'sin' is a function and can't be assigned"));
+        // Names become names in the shaders, which take only plain letters,
+        // so any other is turned away here and the mistake is shown at its
+        // field rather than as the driver's message about a shader.
+        QCOMPARE(parseError("café = 1"), QString("Names are written with a to z, 0 to 9 and _, not 'é'"));
+        const CompiledPreset accented = presets::compile(fixture("{ 'name': 'Accent', 'pixel': 'zoom = 1; café = 2' }"));
+        QVERIFY(!accented.ok());
+        QCOMPARE(accented.problems.first().path, QString("pixel"));
         // However far a formula goes, it is turned away before it can run
         // the parser out of stack, which once took a few hundred brackets.
         const auto repeat = [](const QString &text, int times) {
