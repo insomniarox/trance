@@ -112,8 +112,9 @@ int main(int argc, char *argv[]) {
     }
 
     // What `trance next` and friends reach, so a key binding can steer the
-    // window. It belongs to the app, and goes with it.
-    new remote::Server(trance.show(), trance.settings(), trance.editor(), &trance);
+    // window. It belongs to the show, and goes before the show and what it
+    // steers through do.
+    new remote::Server(trance.show(), trance.settings(), trance.editor(), &trance.show());
 
     QQmlApplicationEngine engine;
     // QML's singletons Theme and NowPlaying; the app's parts were handed

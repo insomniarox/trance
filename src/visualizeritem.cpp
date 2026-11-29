@@ -226,4 +226,3 @@ void VisualizerItem::setStats(const Stats &stats) {
 
 void VisualizerItem::setShow(Show *show) { sharedShow = show; }
 void VisualizerItem::setBuildSurface(QOffscreenSurface *surface) { buildSurface = surface; }
-Show *VisualizerItem::show() { return sharedShow; }
