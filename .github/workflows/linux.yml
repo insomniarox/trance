@@ -20,6 +20,15 @@ defaults:
   run:
     shell: bash
 
+# The tests a run may skip and still pass: two timings and an audit, which
+# are tools run by hand, and two that only Windows can try. Any other skip is
+# something the run said it tried and didn't (a test that draws, without
+# OpenGL; one that listens, without PipeWire), so each job fails on it.
+env:
+  SKIPS_ALLOWED: >-
+    browserStarCost editorTickCost mashupExposureAudit
+    captureHearsWhatPlays titlesFollowWhatWindowsSaysIsPlaying
+
 jobs:
   # On master, a commit a pull request's run of this workflow already
   # built and tested isn't built and tested again. Merges here are
@@ -86,15 +95,15 @@ jobs:
             exit 1
           fi
 
-      # Tests that need OpenGL skip without it, and a run that skipped them
-      # would still be green, so a skip for that reason fails it here. A
-      # PipeWire of the run's own, with a null sink, lets the tests that
-      # listen play the demo track and hear it.
+      # A PipeWire of the run's own, with a null sink, lets the tests that
+      # listen play the demo track and hear it. A skip not in SKIPS_ALLOWED
+      # fails the run.
       - name: Test
         run: |
           xvfb-run -a tests/pipewire-sandbox env TRANCE_TEST_HEARS=1 bin/test 2>&1 | tee test.log
-          if grep -q "No OpenGL context" test.log; then
-            echo "::error title=No OpenGL::The tests that draw were skipped."
+          skipped=$(sed -n 's/^SKIP   : TranceTests::\([A-Za-z0-9_]*\)(.*/\1/p' test.log | grep -vxF -f <(printf '%s\n' $SKIPS_ALLOWED) || true)
+          if [ -n "$skipped" ]; then
+            echo "::error title=Skipped::Tests this run was to try were skipped:" $skipped
             exit 1
           fi
 
@@ -141,9 +150,19 @@ jobs:
       - uses: actions/checkout@v7
 
       # With a PipeWire of its own, so the listening runs under the sanitizer
-      # too: the tests that hear, and the window's source changes.
+      # too: the tests that hear, and the window's source changes. A window
+      # that never listened fails it.
       - name: ThreadSanitizer
         run: tests/pipewire-sandbox env TRANCE_TEST_HEARS=1 bin/tsan
+
+      # bin/tsan keeps the tests' results beside them.
+      - name: Skips
+        run: |
+          skipped=$(sed -n 's/^SKIP   : TranceTests::\([A-Za-z0-9_]*\)(.*/\1/p' build-tsan/tests/results.txt | grep -vxF -f <(printf '%s\n' $SKIPS_ALLOWED) || true)
+          if [ -n "$skipped" ]; then
+            echo "::error title=Skipped::Tests this run was to try were skipped:" $skipped
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -172,7 +191,8 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang xvfb libgl1-mesa-dri libegl1 libxcb-cursor0 libpipewire-0.3-dev
+          sudo apt-get install -y clang xvfb libgl1-mesa-dri libegl1 libxcb-cursor0 libpipewire-0.3-dev \
+            pipewire wireplumber dbus
 
       # The Qt installed above, not one the runner may have of its own.
       - name: Build
@@ -180,10 +200,14 @@ jobs:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
         run: bin/build
 
+      # In a PipeWire of its own, as on Arch: this is Ubuntu's, older (1.0,
+      # with WirePlumber 0.4), so the listening is tried on what an LTS
+      # release has too.
       - name: Test
         run: |
-          xvfb-run -a bin/test 2>&1 | tee test.log
-          if grep -q "No OpenGL context" test.log; then
-            echo "::error title=No OpenGL::The tests that draw were skipped."
+          xvfb-run -a tests/pipewire-sandbox env TRANCE_TEST_HEARS=1 bin/test 2>&1 | tee test.log
+          skipped=$(sed -n 's/^SKIP   : TranceTests::\([A-Za-z0-9_]*\)(.*/\1/p' test.log | grep -vxF -f <(printf '%s\n' $SKIPS_ALLOWED) || true)
+          if [ -n "$skipped" ]; then
+            echo "::error title=Skipped::Tests this run was to try were skipped:" $skipped
             exit 1
           fi
