@@ -114,7 +114,8 @@ signals:
     void notice(const QString &message);
 
 private:
-    void load(int index, double blend);
+    // Shows that preset of the library; false when it can't be shown.
+    bool load(int index, double blend);
     // The one showing in the list or out of it, saying which.
     bool toggleCurrentIn(const QString &list);
     // Opens a preset in the editor, to show with that change.

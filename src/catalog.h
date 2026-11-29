@@ -127,6 +127,9 @@ public:
     QString save(const QJsonObject &preset, const QString &replacing, QString *error);
     // Deletes one of the user's presets, which leaves the lists.
     bool remove(const QString &name, QString *error);
+    // Reads the folder again, for what changed there while Trance runs: a
+    // file gone, broken or fixed, or one added by hand or by `trance new`.
+    void reload();
 
     PresetModel *presets() { return &m_model; }
     int count() const { return int(m_library.presets().size()); }

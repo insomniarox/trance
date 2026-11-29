@@ -163,7 +163,16 @@ bool Catalog::remove(const QString &name, QString *error) {
     return removed;
 }
 
+void Catalog::reload() {
+    m_model.beginRefill();
+    m_library.reload();
+    m_model.endRefill();
+    libraryChanges();
+}
+
 void Catalog::libraryChanges() {
+    // What was left out for not compiling may be fixed in what was read.
+    m_rotation.clearLeftOut();
     countMatches();
     emit libraryChanged();
     emit listsChanged();

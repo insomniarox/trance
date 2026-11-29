@@ -157,9 +157,9 @@ bool Show::toggleCurrentIn(const QString &list) {
     return true;
 }
 
-void Show::load(int index, double blend) {
+bool Show::load(int index, double blend) {
     if (index < 0 || index >= m_catalog.library().presets().size())
-        return;
+        return false;
     const PresetInfo info = m_catalog.library().presets()[index];
     QString error;
     QJsonObject json = m_catalog.library().load(index, &error);
@@ -169,17 +169,31 @@ void Show::load(int index, double blend) {
         m_catalog.rotation().shown(info.name);
         m_editor.openBroken(info.path, info.name);
         emit notice(tr("%1 has a mistake in it: open the editor to fix it").arg(info.name));
-        return;
+        return true;
     }
+    // Gone, or broken, since the folder was read: read it again, so that
+    // from now on it is left out or listed as broken, and start the time to
+    // the next change over, so that it isn't tried again at every tick.
     if (json.isEmpty()) {
         emit notice(tr("Could not open %1: %2").arg(info.name, error));
-        return;
+        m_catalog.reload();
+        m_sinceChange.restart();
+        return false;
     }
     // A duplicate takes the name it is listed under, so saving it writes its
     // own file and settles the clash.
     if (info.duplicate || json.value("name").toString().trimmed().isEmpty())
         json["name"] = info.name;
     adopt(json, info.name, true, blend);
+    // It reads, but doesn't compile: the picture stays the one before. Say
+    // why, and leave it out of the changes that come by themselves; opened
+    // by hand it stays open, its problems in the editor.
+    if (!m_editor.drawn()) {
+        emit notice(tr("%1 has a mistake in it: %2").arg(info.name, m_editor.firstError()));
+        m_catalog.rotation().leaveOut(info.name);
+        return false;
+    }
+    return true;
 }
 
 void Show::adopt(const QJsonObject &json, const QString &name, bool saved, double blend, bool remember,
@@ -234,11 +248,14 @@ void Show::previous() { load(m_catalog.rotation().step(m_editor.name(), -1), qui
 void Show::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
 
 bool Show::select(const QString &name) {
-    const int index = m_catalog.library().indexOf(name);
-    if (index < 0)
-        return false;
-    load(index, quickBlend());
-    return true;
+    int index = m_catalog.library().indexOf(name);
+    // Perhaps it was added since the folder was read, by hand or by
+    // `trance new`.
+    if (index < 0) {
+        m_catalog.reload();
+        index = m_catalog.library().indexOf(name);
+    }
+    return index >= 0 && load(index, quickBlend());
 }
 
 void Show::showSecret() {
@@ -259,7 +276,15 @@ void Show::advance(bool automatic) {
         return;
     if (m_settings.mashups() && QRandomGenerator::global()->bounded(100) < 40 && mashup(blend))
         return;
-    load(m_settings.shuffle() ? m_catalog.rotation().random(m_editor.name()) : m_catalog.rotation().step(m_editor.name(), 1), blend);
+    const auto pick = [this] {
+        return m_settings.shuffle() ? m_catalog.rotation().random(m_editor.name())
+                                    : m_catalog.rotation().step(m_editor.name(), 1);
+    };
+    // One that can't be shown is stepped past once, at once, rather than
+    // left under its name for a whole cycle; no more than once, so that a
+    // folder where nothing can be shown never spins.
+    if (!load(pick(), blend) && automatic)
+        load(pick(), blend);
 }
 
 bool Show::mashup() { return mashup(quickBlend()); }

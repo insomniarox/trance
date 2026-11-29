@@ -233,11 +233,13 @@ bool Rotation::skipping(const PresetInfo &preset) const {
     return !(m_keep && same(m_list, skipped())) && contains(skipped(), preset.name);
 }
 
+void Rotation::leaveOut(const QString &name) { m_leftOut.insert(name.trimmed().toCaseFolded()); }
+
 QList<int> Rotation::pool() const {
     QList<int> all, left, kept;
     for (int i = 0; i < m_library.presets().size(); ++i) {
         const PresetInfo &preset = m_library.presets()[i];
-        if (preset.broken)
+        if (preset.broken || m_leftOut.contains(preset.name.toCaseFolded()))
             continue;
         all << i;
         if (skipping(preset))

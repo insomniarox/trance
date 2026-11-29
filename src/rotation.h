@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -51,6 +52,11 @@ public:
     // That a preset of the library came on, by whatever means, so the round
     // counts it as shown.
     void shown(const QString &name);
+    // A preset that opened but doesn't compile: the changes that come by
+    // themselves leave it out, as they leave out a file that doesn't parse,
+    // until the folder is read again (clearLeftOut), which may find it fixed.
+    void leaveOut(const QString &name);
+    void clearLeftOut() { m_leftOut.clear(); }
 
     // The lists, Favorites and Skipped first, which are always there.
     // Changes to them are written at once; false with a message when that,
@@ -85,6 +91,7 @@ private:
     QStringList m_features;
     bool m_keep = false;
     bool m_unreadable = false; // the file is there but isn't a list of lists
+    QSet<QString> m_leftOut;   // by name, case folded
     // The library's presets shown in this round, in the order they were,
     // and the pool's round before. A random change shows every preset in
     // the pool once before any comes round again.

@@ -212,6 +212,13 @@ QVariantList Editor::problems() const {
     return list;
 }
 
+QString Editor::firstError() const {
+    for (const auto &problem : m_problems)
+        if (problem.error)
+            return problem.message;
+    return {};
+}
+
 QString Editor::problemAt(const QString &path) const {
     for (const auto &problem : m_problems)
         if (problem.path == path)

@@ -900,6 +900,118 @@ private slots:
         QCOMPARE(notices.count(), 0);
     }
 
+    // A file that goes, or breaks, while Trance runs (B9, audit 2): the
+    // change that reaches it says so once and steps past it, rather than
+    // trying it again at every tick.
+    void rotationStepsPastAFileThatChangedWhileRunning()
+    {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/presets");
+        QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+        preset["name"] = "Aurorb";
+        const QString path = dir.path() + "/presets/aurorb.json";
+        write(path, QJsonDocument(preset).toJson());
+        App app(dir.path(), false);
+        QSignalSpy notices(&app, &App::notice);
+        QVERIFY(app.show().select("Aurora"));
+        QVERIFY(QFile::remove(path));
+        app.show().next();
+        QCOMPARE(notices.count(), 1);
+        QVERIFY(notices.last().first().toString().startsWith("Could not open Aurorb"));
+        QCOMPARE(app.library().indexOf("Aurorb"), -1);
+        app.show().next();
+        QVERIFY(app.editor().name() != "Aurora" && app.editor().name() != "Aurorb");
+        QCOMPARE(notices.count(), 1);
+
+        // Broken now, it is listed as broken, and the changes leave it out.
+        write(path, QJsonDocument(preset).toJson());
+        QVERIFY(app.show().select("Aurorb"));
+        write(path, "{ broken");
+        QVERIFY(app.show().select("Aurora"));
+        app.show().next();
+        QVERIFY(app.library().presets()[app.library().indexOf("aurorb")].broken);
+        app.show().previous();
+        app.show().next();
+        QVERIFY(app.editor().name() != "aurorb");
+    }
+
+    // Timed, a change that lands on a file gone since the folder was read
+    // says so once, and never again at every tick: that once trapped the
+    // rotation, telling the same error twenty times a second.
+    void timedChangeNeverSpinsOnAFailingFile()
+    {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/presets");
+        QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+        preset["name"] = "Aurorb";
+        const QString path = dir.path() + "/presets/aurorb.json";
+        write(path, QJsonDocument(preset).toJson());
+        App app(dir.path(), false);
+        Catalog &catalog = app.catalog();
+        QVERIFY(catalog.newList("Pair", "Aurora"));
+        QVERIFY(catalog.toggleInList("Pair", "Aurorb"));
+        catalog.setFilterList("Pair");
+        catalog.setKeepToFilter(true);
+        app.settings().setShuffle(false);
+        QVERIFY(app.show().select("Aurora"));
+        QSignalSpy notices(&app, &App::notice);
+        app.settings().setCycleSeconds(1);
+        QVERIFY(QFile::remove(path));
+        QTRY_VERIFY_WITH_TIMEOUT(notices.count() >= 1, 5000);
+        QTest::qWait(1500);
+        QCOMPARE(notices.count(), 1);
+        QCOMPARE(app.editor().name(), QString("Aurora"));
+    }
+
+    // One that reads but doesn't compile (B11): opened by hand it opens,
+    // and says why the picture stayed; a timed change steps past it at
+    // once, and the changes leave it out until the folder is read again.
+    void presetThatDoesNotCompileIsToldAndLeftOut()
+    {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/presets");
+        QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+        preset["name"] = "Aurorb";
+        QJsonObject feedback = preset.value("feedback").toObject();
+        feedback["zoom"] = "1 + basss";
+        preset["feedback"] = feedback;
+        write(dir.path() + "/presets/aurorb.json", QJsonDocument(preset).toJson());
+        App app(dir.path(), false);
+        QSignalSpy notices(&app, &App::notice);
+        QVERIFY(app.show().select("Aurora"));
+        const quint64 aurora = app.show().compiled().document;
+        QVERIFY(!app.show().select("Aurorb"));
+        QCOMPARE(app.editor().name(), QString("Aurorb"));
+        QCOMPARE(app.show().compiled().document, aurora);
+        QVERIFY(notices.last().first().toString().contains("basss"));
+        QVERIFY(!app.catalog().rotation().pool().contains(app.library().indexOf("Aurorb")));
+
+        // Timed, from the one before it, the change goes on past it.
+        app.catalog().reload();
+        QVERIFY(app.catalog().rotation().pool().contains(app.library().indexOf("Aurorb")));
+        app.settings().setShuffle(false);
+        QVERIFY(app.show().select("Aurora"));
+        app.settings().setCycleSeconds(1);
+        QTRY_VERIFY_WITH_TIMEOUT(app.editor().name() != "Aurora", 5000);
+        QVERIFY(app.editor().name() != "Aurorb");
+        QVERIFY(app.show().compiled().document != aurora);
+    }
+
+    // A preset added since the folder was read is found when asked for by
+    // name, as `trance new X` and then `trance preset X` do.
+    void presetAddedWhileRunningIsFoundByName()
+    {
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        QDir().mkpath(dir.path() + "/presets");
+        QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+        preset["name"] = "Fresh";
+        write(dir.path() + "/presets/fresh.json", QJsonDocument(preset).toJson());
+        QVERIFY(app.show().select("Fresh"));
+        QCOMPARE(app.editor().name(), QString("Fresh"));
+        QVERIFY(!app.show().select("No Such Preset"));
+    }
+
     // Two of the user's files with one name: the second is listed under its
     // file name, and saving or deleting either reaches its own file.
     void duplicateNamesKeepTheirOwnFiles()

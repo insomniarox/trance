@@ -137,6 +137,12 @@ public:
     // there have been.
     const CompiledPreset &compiled() const { return m_compiled; }
     int compiledRevision() const { return m_compiledRevision; }
+    // Whether a version of this document is what is drawn: not when it
+    // has never compiled since it was opened, as the picture is then still
+    // the one before.
+    bool drawn() const { return m_compiled.document == m_document; }
+    // The first error in it, if any.
+    QString firstError() const;
     void setEngineError(const QString &error);
 
     // A setting of the document as a row shows it, by its path: "name",
