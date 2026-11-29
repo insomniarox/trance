@@ -2178,6 +2178,51 @@ private slots:
         QVERIFY2(worst < 3.0 / 255, qPrintable(QString::number(worst * 255) + " levels apart"));
     }
 
+    // In glass mode the desktop is the background, during a change of preset
+    // too: the old preset's background is no more drawn while it hands over
+    // than while it showed alone.
+    void glassKeepsTheDesktopThroughAChange()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setGlass(true);
+        engine.setTransitionStyle(1); // a dissolve: the old preset holds the same share everywhere
+        const auto clear = [&] {
+            const QImage image = target.toImage();
+            int most = 0;
+            for (int y = 0; y < 64; y += 3)
+                for (int x = 0; x < 64; x += 3)
+                    most = std::max(most, qAlpha(image.pixel(x, y)));
+            return most;
+        };
+        engine.setPreset(presets::compile(fixture(
+            "{ 'name': 'Backdrop', 'palette': ['#ffffff'], 'background': { 'style': 'gradient', 'intensity': 1 },"
+            " 'post': { 'bloom': 0, 'vignette': 0 } }")), 0);
+        for (int frame = 0; frame < 10; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        QCOMPARE(clear(), 0);
+        engine.setPreset(presets::compile(fixture("{ 'name': 'Bare', 'post': { 'bloom': 0, 'vignette': 0 } }")), 4);
+        for (int frame = 0; frame < 30; ++frame) {
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+            QVERIFY(engine.changing());
+            QVERIFY2(clear() == 0, qPrintable(QString("frame %1: alpha %2").arg(frame).arg(clear())));
+        }
+        QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    }
+
     // Blur softens an edge as much in three seconds at 144 frames a second
     // as at 60, and by as much of the screen in a small picture as in a large
     // one.

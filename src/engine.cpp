@@ -1006,9 +1006,11 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
 
     // 4. To the screen. During a change the old preset's look is rendered
     // aside first, and the new one's pass shows it wherever it still holds.
+    // It is rendered in glass too, or its background would cover the desktop
+    // until the change was over.
     m_current = 1 - m_current;
     if (m_old) {
-        compositeScene(*m_old, m_snapshot.fbo, m_width, m_height, 1, 0, false);
+        compositeScene(*m_old, m_snapshot.fbo, m_width, m_height, 1, 0, m_glass);
         compositeScene(*m_scene, targetFbo, width, height, mix, m_snapshot.texture, m_glass);
     } else {
         compositeScene(*m_scene, targetFbo, width, height, 1, 0, m_glass);
