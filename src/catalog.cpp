@@ -24,10 +24,22 @@ QHash<int, QByteArray> PresetModel::roleNames() const {
             {Skipped, "skipped"},   {Lists, "lists"}};
 }
 
+// The library's place a row stands for, or -1. Between the library being
+// read again (a save, a delete) and the rows being made again after it, a
+// row may stand for a place past the library's end. Nothing reads them
+// then, as no events run in between, but should anything, it gets nothing.
+// (Stage 4 has saving and deleting start the rows over first.)
+int PresetModel::presetAt(int row) const {
+    if (row < 0 || row >= m_rows.size() || m_rows[row] >= m_catalog.library().presets().size())
+        return -1;
+    return m_rows[row];
+}
+
 QVariant PresetModel::data(const QModelIndex &index, int role) const {
-    if (!index.isValid() || index.row() >= m_rows.size())
+    const int at = index.isValid() ? presetAt(index.row()) : -1;
+    if (at < 0)
         return {};
-    const PresetInfo &preset = m_catalog.library().presets()[m_rows[index.row()]];
+    const PresetInfo &preset = m_catalog.library().presets()[at];
     const Rotation &rotation = m_catalog.rotation();
     switch (role) {
     case Name: return preset.name;
@@ -45,7 +57,8 @@ QVariant PresetModel::data(const QModelIndex &index, int role) const {
 }
 
 QString PresetModel::nameAt(int row) const {
-    return row >= 0 && row < m_rows.size() ? m_catalog.library().presets()[m_rows[row]].name : QString();
+    const int at = presetAt(row);
+    return at >= 0 ? m_catalog.library().presets()[at].name : QString();
 }
 
 bool PresetModel::shows(int preset) const {

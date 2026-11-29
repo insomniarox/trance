@@ -53,6 +53,7 @@ public:
 
 private:
     bool shows(int preset) const;
+    int presetAt(int row) const;
 
     const Catalog &m_catalog;
     // The library's places of the presets shown, in order.

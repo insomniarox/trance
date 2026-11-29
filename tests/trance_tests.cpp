@@ -3491,8 +3491,21 @@ private slots:
         QCOMPARE(catalog.matchCount(), 1);
         QCOMPARE(reset.size(), 1);
 
-        // The search narrows the rows, not what the changes keep to.
+        // A row past the library's end, as between a delete and the rows
+        // being made again, gives nothing rather than reading past it.
         catalog.setFilterList({});
+        QVERIFY(backend.newPreset("Zzz Last"));
+        QVERIFY(backend.save());
+        const int last = rows.rowCount() - 1;
+        QCOMPARE(rows.nameAt(last), QString("Zzz Last"));
+        QString error;
+        QVERIFY(catalog.library().remove("Zzz Last", &error));
+        QCOMPARE(rows.nameAt(last), QString());
+        QVERIFY(!rows.data(rows.index(last), PresetModel::Name).isValid());
+        catalog.reloaded();
+        QCOMPARE(rows.rowCount(), last);
+
+        // The search narrows the rows, not what the changes keep to.
         catalog.setSearch("  AUR ");
         QVERIFY(rows.rowCount() >= 1);
         for (int row = 0; row < rows.rowCount(); ++row)
