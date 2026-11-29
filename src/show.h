@@ -61,7 +61,10 @@ public:
     Q_INVOKABLE void next();
     Q_INVOKABLE void previous();
     Q_INVOKABLE void random();
-    Q_INVOKABLE bool select(const QString &name);
+    // True when it came on; found says whether the library has it at all,
+    // for the remote to tell "no such preset" from "it can't be shown".
+    Q_INVOKABLE bool select(const QString &name) { return select(name, nullptr); }
+    bool select(const QString &name, bool *found);
     // The one preset no list shows, kept apart from the library under
     // :/secret (the window shows it for the Konami code). It plays like any
     // other, but it can't be saved, so it never joins the library.

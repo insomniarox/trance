@@ -4499,6 +4499,18 @@ private slots:
         QCOMPARE(app.editor().name(), QString("Whitecaps"));
         QCOMPARE(ask("Select Nothing By This Name"), QString("no"));
         QCOMPARE(app.editor().name(), QString("Whitecaps"));
+        // One that is listed but can't be shown says so (B16, audit 2), and
+        // isn't the one the next start opens on.
+        QJsonObject cracked = Library::readFile(":/presets/aurora.json", nullptr);
+        cracked["name"] = "Cracked";
+        QJsonObject feedback = cracked.value("feedback").toObject();
+        feedback["zoom"] = "1 + basss";
+        cracked["feedback"] = feedback;
+        QDir().mkpath(dir.filePath("presets"));
+        write(dir.filePath("presets/cracked.json"), QJsonDocument(cracked).toJson());
+        QCOMPARE(ask("Select Cracked"), QString("broken"));
+        QCOMPARE(app.settings().file().value("lastPreset").toString(), QString("Whitecaps"));
+        QVERIFY(app.show().select("Whitecaps"));
         const bool locked = app.settings().locked();
         QCOMPARE(ask("ToggleLock"), QString("ok"));
         QCOMPARE(app.settings().locked(), !locked);

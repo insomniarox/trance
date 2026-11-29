@@ -64,9 +64,12 @@ QString Server::answer(const QString &word, const QString &argument) {
         m_show.random();
     else if (word == "ToggleLock")
         m_settings.setLocked(!m_settings.locked());
-    else if (word == "Select")
-        return yes(m_show.select(argument));
-    else if (word == "Mashup")
+    else if (word == "Select") {
+        // Listed, but it couldn't be shown (it doesn't compile, or its file
+        // went), which the window says in a notice: not "no such preset".
+        bool found = false;
+        return m_show.select(argument, &found) ? QString("ok") : found ? QString("broken") : QString("no");
+    } else if (word == "Mashup")
         return yes(m_show.mashup());
     else if (word == "Current")
         return "ok " + m_editor.name();

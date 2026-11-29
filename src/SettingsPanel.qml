@@ -157,7 +157,7 @@ SidePanel {
                 Setting {
                     label: qsTr("Change preset")
                     Picker {
-                        readonly property var steps: [0, 15, 30, 60, 120, 300, 600]
+                        readonly property var steps: [0, 5, 10, 15, 30, 60, 120, 300]
                         model: steps.map(function (s) {
                             return s === 0 ? qsTr("Never") : s < 60 ? qsTr("Every %1 s").arg(s) : qsTr("Every %1 min").arg(s / 60)
                         })

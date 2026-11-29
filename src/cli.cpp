@@ -511,6 +511,8 @@ int steer(const QStringList &arguments) {
     if (reply == "unsaved")
         return fail("Trance has unsaved changes to the preset it shows; save or discard them in the window first.");
     const bool done = reply == "ok" || reply.startsWith("ok ");
+    if (word == "preset" && reply == "broken")
+        return fail("'" + command.argument(0) + "' couldn't be shown: the window says why.");
     if (word == "preset" && !done)
         return fail("No preset called '" + command.argument(0) + "'.");
     if (word == "mashup" && !done)

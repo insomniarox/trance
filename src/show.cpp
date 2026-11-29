@@ -190,7 +190,7 @@ bool Show::load(int index, double blend) {
     // own file and settles the clash.
     if (info.duplicate || json.value("name").toString().trimmed().isEmpty())
         json["name"] = info.name;
-    adopt(json, info.name, true, blend, true, false, true);
+    adopt(json, info.name, true, blend, false, false, true);
     // It reads, but doesn't compile: the picture stays the one before. Say
     // why, and leave it out of the changes that come by themselves; opened
     // by hand it stays open, its problems in the editor.
@@ -199,6 +199,8 @@ bool Show::load(int index, double blend) {
         m_catalog.rotation().leaveOut(info.name);
         return false;
     }
+    // Only one that came on is the one to open on next time.
+    store("lastPreset", info.name);
     return true;
 }
 
@@ -253,7 +255,7 @@ void Show::previous() { load(m_catalog.rotation().step(m_editor.name(), -1), qui
 
 void Show::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
 
-bool Show::select(const QString &name) {
+bool Show::select(const QString &name, bool *found) {
     int index = m_catalog.library().indexOf(name);
     // Perhaps it was added since the folder was read, by hand or by
     // `trance new`.
@@ -261,6 +263,8 @@ bool Show::select(const QString &name) {
         m_catalog.reload();
         index = m_catalog.library().indexOf(name);
     }
+    if (found)
+        *found = index >= 0;
     return index >= 0 && load(index, quickBlend());
 }
 
