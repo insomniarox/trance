@@ -14,7 +14,7 @@ Rectangle {
     signal dismissed()
     signal copied()
 
-    readonly property var about: Backend.about
+    readonly property var about: App.about
     readonly property string graphics: view ? view.graphics : ""
     readonly property string glVersion: view && view.details ? (view.details.glVersion || "") : ""
     readonly property string qtLine: about.qt === about.qtBuilt ? about.qt
@@ -270,7 +270,7 @@ Rectangle {
                             IconButton {
                                 glyph: "folder"
                                 tip: qsTr("Open the folder")
-                                onClicked: Backend.openFolder(file.modelData[2])
+                                onClicked: App.openFolder(file.modelData[2])
                             }
                         }
                     }
@@ -301,7 +301,7 @@ Rectangle {
                 primary: true
                 text: qsTr("Copy details")
                 onClicked: {
-                    Backend.copyText(overlay.details())
+                    App.copyText(overlay.details())
                     overlay.copied()
                 }
             }

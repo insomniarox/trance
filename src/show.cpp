@@ -1,21 +1,14 @@
-#include "backend.h"
+#include "show.h"
 
 #include "audiocapture.h"
 
-#include <QClipboard>
-#include <QDesktopServices>
+#include <QFileInfo>
 #include <QFontMetrics>
 #include <QGuiApplication>
-#include <QPainter>
-#include <QSysInfo>
-#include <QUrl>
-
-#include <QDir>
-#include <QFileInfo>
+#include <QJSEngine>
 #include <QJsonArray>
-#include <QJsonDocument>
+#include <QPainter>
 #include <QRandomGenerator>
-#include <QStandardPaths>
 
 #include "theme.h"
 
@@ -23,21 +16,14 @@
 
 namespace {
 
-QString configPath(const QString &directory) {
-    return directory.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/trance"
-                               : directory;
-}
+Show *sharedShow = nullptr;
 
 } // namespace
 
-Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
-    : QObject(parent), m_settings(configPath(configDirectory) + "/settings.ini"),
-      m_catalog(configPath(configDirectory) + "/presets", configPath(configDirectory) + "/lists.json", m_settings.file()),
-      m_editor(m_catalog), m_audio(listen) {
-    connect(&m_catalog, &Catalog::notice, this, &Backend::notice);
-    connect(&m_catalog, &Catalog::libraryChanged, this, &Backend::aboutChanged);
-    connect(&m_editor, &Editor::notice, this, &Backend::notice);
-    connect(&m_editor, &Editor::documentChanged, this, &Backend::documentChanged);
+Show::Show(Settings &settings, Catalog &catalog, Editor &editor, AudioInput &audio, QObject *parent)
+    : QObject(parent), m_settings(settings), m_catalog(catalog), m_editor(editor), m_audio(audio) {
+    // What becomes of the document is what is drawn.
+    connect(&m_editor, &Editor::documentChanged, this, &Show::documentChanged);
     // A preset saved under a new name is the one to open on next time.
     connect(&m_editor, &Editor::saved, this, [this](const QString &name) { store("lastPreset", name); });
     // Deleted while showing, it makes way for what is now in its place.
@@ -53,13 +39,6 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
             m_visitorPool.append(compiled);
     }
     m_sinceDrift.start();
-    m_audio.setSensitivity(m_settings.sensitivity());
-    m_audio.listenTo(m_settings.source());
-    // What a setting's change sets off here. The values loaded at the start
-    // were handed on just above, as these only follow changes.
-    connect(&m_settings, &Settings::sensitivityChanged, this,
-            [this] { m_audio.setSensitivity(m_settings.sensitivity()); });
-    connect(&m_settings, &Settings::sourceChanged, this, [this] { m_audio.listenTo(m_settings.source()); });
     // A new pace, or let go of, the time to the next change starts over.
     connect(&m_settings, &Settings::cycleSecondsChanged, this, [this] { m_sinceChange.restart(); });
     connect(&m_settings, &Settings::lockedChanged, this, [this] { m_sinceChange.restart(); });
@@ -78,12 +57,24 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
         m_driftAfter = 12;
         emit paletteChanged();
     });
-
     m_tick.setInterval(50);
-    connect(&m_tick, &QTimer::timeout, this, &Backend::tick);
+    connect(&m_tick, &QTimer::timeout, this, &Show::tick);
+}
+
+Show::~Show() = default;
+
+void Show::setShared(Show *show) { sharedShow = show; }
+
+Show *Show::create(QQmlEngine *, QJSEngine *) {
+    // Made and kept by its owner, not by the engine.
+    if (sharedShow)
+        QJSEngine::setObjectOwnership(sharedShow, QJSEngine::CppOwnership);
+    return sharedShow;
+}
+
+void Show::start() {
     m_tick.start();
     m_sinceChange.start();
-
     int index = m_catalog.library().indexOf(m_settings.file().value("lastPreset").toString());
     if (index < 0)
         index = qMax(0, m_catalog.library().indexOf("Neon Tunnel"));
@@ -92,13 +83,8 @@ Backend::Backend(const QString &configDirectory, bool listen, QObject *parent)
     m_starting = false;
 }
 
-Backend::~Backend() = default;
-
-
-void Backend::setTheme(Theme *theme) {
+void Show::setTheme(Theme *theme) {
     m_theme = theme;
-    m_catalog.setTheme(theme);
-    m_editor.setTheme(theme);
     if (!theme)
         return;
     connect(theme, &Theme::changed, this, [this] {
@@ -108,9 +94,9 @@ void Backend::setTheme(Theme *theme) {
     ++m_themeRevision;
 }
 
-ThemeColors Backend::themeColors() const { return m_theme ? m_theme->colors() : ThemeColors(); }
+ThemeColors Show::themeColors() const { return m_theme ? m_theme->colors() : ThemeColors(); }
 
-void Backend::store(const QString &key, const QVariant &value) {
+void Show::store(const QString &key, const QVariant &value) {
     // Showing the remembered preset at startup is not a change worth writing.
     if (!m_starting)
         m_settings.file().setValue(key, value);
@@ -118,11 +104,11 @@ void Backend::store(const QString &key, const QVariant &value) {
 
 // --------------------------------------------------------------- the music
 
-double Backend::progress() const {
+double Show::progress() const {
     return m_settings.cycleSeconds() > 0 ? qBound(0.0, m_sinceChange.elapsed() / 1000.0 / m_settings.cycleSeconds(), 1.0) : 0.0;
 }
 
-void Backend::tick() {
+void Show::tick() {
     const AudioFrame frame = m_audio.latest();
     // The debug overlay names what is being listened to and says whether it
     // is there, so while it is up that is looked into now and then.
@@ -153,73 +139,13 @@ void Backend::tick() {
 
 // ----------------------------------------------------------- which preset
 
-// ------------------------------------------------------------------ about
+bool Show::toggleFavorite() { return toggleCurrentIn(Rotation::favorites()); }
 
-namespace {
-
-QString compiler() {
-#if defined(_MSC_VER) && !defined(__clang__)
-    return QString("MSVC %1.%2.%3").arg(_MSC_VER / 100).arg(_MSC_VER % 100).arg(_MSC_FULL_VER % 100000);
-#elif defined(__clang__)
-    return QString("Clang %1.%2.%3").arg(__clang_major__).arg(__clang_minor__).arg(__clang_patchlevel__);
-#elif defined(__GNUC__)
-    return QString("GCC %1.%2.%3").arg(__GNUC__).arg(__GNUC_MINOR__).arg(__GNUC_PATCHLEVEL__);
-#else
-    return QString("an unknown compiler");
-#endif
-}
-
-} // namespace
-
-QVariantMap Backend::about() const {
-    int yours = 0;
-    for (const auto &preset : m_catalog.library().presets())
-        yours += preset.builtin ? 0 : 1;
-#ifdef Q_OS_WIN
-    const QString sound = "WASAPI", titles = "Windows media controls";
-#else
-    const QString sound = "PipeWire", titles = "MPRIS";
-#endif
-    return {{"version", QCoreApplication::applicationVersion()},
-            {"qt", QString::fromLatin1(qVersion())},
-            {"qtBuilt", QString::fromLatin1(QT_VERSION_STR)},
-            {"compiler", compiler()},
-            {"system", QSysInfo::prettyProductName()},
-            {"kernel", QSysInfo::kernelVersion()},
-            {"architecture", QSysInfo::currentCpuArchitecture()},
-            {"display", QGuiApplication::platformName()},
-            {"sound", sound},
-            {"titles", titles},
-            {"builtinPresets", int(m_catalog.library().presets().size()) - yours},
-            {"yourPresets", yours},
-            // theme and accent are the desktop theme's, and counted apart.
-            {"palettes", int(presets::paletteNames().size()) - 2},
-            {"visitors", int(m_visitorPool.size())},
-            {"presetsFolder", QDir::toNativeSeparators(m_catalog.library().userDirectory())},
-            {"settingsFile", QDir::toNativeSeparators(m_settings.file().fileName())}};
-}
-
-void Backend::copyText(const QString &text) {
-    if (auto *clipboard = QGuiApplication::clipboard())
-        clipboard->setText(text);
-}
-
-bool Backend::openFolder(const QString &which) {
-    const QString folder = which == "presets"    ? m_catalog.library().userDirectory()
-                           : which == "settings" ? QFileInfo(m_settings.file().fileName()).absolutePath()
-                                                 : QString();
-    if (folder.isEmpty() || !QDir().mkpath(folder))
-        return false;
-    return QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
-}
-
-bool Backend::toggleFavorite() { return toggleCurrentIn(Rotation::favorites()); }
-
-bool Backend::toggleSkipped() {
+bool Show::toggleSkipped() {
     return toggleCurrentIn(Rotation::skipped()) && m_catalog.rotation().contains(Rotation::skipped(), m_editor.name());
 }
 
-bool Backend::toggleCurrentIn(const QString &list) {
+bool Show::toggleCurrentIn(const QString &list) {
     if (m_catalog.library().indexOf(m_editor.name()) < 0) {
         emit notice(tr("Save %1 first to put it in a list").arg(m_editor.name()));
         return false;
@@ -231,7 +157,7 @@ bool Backend::toggleCurrentIn(const QString &list) {
     return true;
 }
 
-void Backend::load(int index, double blend) {
+void Show::load(int index, double blend) {
     if (index < 0 || index >= m_catalog.library().presets().size())
         return;
     const PresetInfo info = m_catalog.library().presets()[index];
@@ -256,7 +182,7 @@ void Backend::load(int index, double blend) {
     adopt(json, info.name, true, blend);
 }
 
-void Backend::adopt(const QJsonObject &json, const QString &name, bool saved, double blend, bool remember,
+void Show::adopt(const QJsonObject &json, const QString &name, bool saved, double blend, bool remember,
                     bool secret) {
     m_catalog.rotation().shown(name);
     m_opening = blend;
@@ -266,7 +192,7 @@ void Backend::adopt(const QJsonObject &json, const QString &name, bool saved, do
         store("lastPreset", name);
 }
 
-void Backend::documentChanged(Editor::Kind kind) {
+void Show::documentChanged(Editor::Kind kind) {
     if (kind == Editor::Replaced) {
         m_mashupParts.clear();
         m_sinceChange.restart();
@@ -280,7 +206,7 @@ void Backend::documentChanged(Editor::Kind kind) {
     emit paletteChanged();
 }
 
-bool Backend::open(const QString &nameOrPath, QString *error) {
+bool Show::open(const QString &nameOrPath, QString *error) {
     const int index = m_catalog.library().indexOf(nameOrPath);
     if (index >= 0) {
         load(index, 0);
@@ -301,13 +227,13 @@ bool Backend::open(const QString &nameOrPath, QString *error) {
 
 // A change asked for by hand is quick; one that comes round by itself takes
 // its time (G-Force keeps the same two speeds).
-void Backend::next() { load(m_catalog.rotation().step(m_editor.name(), 1), quickBlend()); }
+void Show::next() { load(m_catalog.rotation().step(m_editor.name(), 1), quickBlend()); }
 
-void Backend::previous() { load(m_catalog.rotation().step(m_editor.name(), -1), quickBlend()); }
+void Show::previous() { load(m_catalog.rotation().step(m_editor.name(), -1), quickBlend()); }
 
-void Backend::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
+void Show::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
 
-bool Backend::select(const QString &name) {
+bool Show::select(const QString &name) {
     const int index = m_catalog.library().indexOf(name);
     if (index < 0)
         return false;
@@ -315,7 +241,7 @@ bool Backend::select(const QString &name) {
     return true;
 }
 
-void Backend::showSecret() {
+void Show::showSecret() {
     QString error;
     const QJsonObject json = Library::readFile(":/secret/night-drive.json", &error);
     if (json.isEmpty()) {
@@ -327,7 +253,7 @@ void Backend::showSecret() {
     emit notice(m_editor.name());
 }
 
-void Backend::advance(bool automatic) {
+void Show::advance(bool automatic) {
     const double blend = automatic ? m_settings.blendSeconds() : quickBlend();
     if (m_catalog.library().presets().isEmpty())
         return;
@@ -336,14 +262,14 @@ void Backend::advance(bool automatic) {
     load(m_settings.shuffle() ? m_catalog.rotation().random(m_editor.name()) : m_catalog.rotation().step(m_editor.name(), 1), blend);
 }
 
-bool Backend::mashup() { return mashup(quickBlend()); }
+bool Show::mashup() { return mashup(quickBlend()); }
 
 // MilkDrop's mash-up, with G-Force's idea that the parts of a picture are
 // separate things: the motion comes from one preset, what is drawn from
 // another, the colors and finish from a third, the background from a
 // fourth. Parts that lean on each other's variables don't always fit, so a
 // draw that doesn't compile is thrown back and another is tried.
-bool Backend::mashup(double blend) {
+bool Show::mashup(double blend) {
     const auto &all = m_catalog.library().presets();
     // Kept to the filters, the parts come from the presets that match.
     const QList<int> from = m_catalog.rotation().pool();
@@ -412,7 +338,7 @@ bool Backend::mashup(double blend) {
     return false;
 }
 
-QStringList Backend::paletteColors() const {
+QStringList Show::paletteColors() const {
     const QString palette = effectivePalette();
     QStringList stops = palette.isEmpty() ? m_editor.compiled().palette : presets::paletteStops(palette);
     QStringList colors;
@@ -421,23 +347,11 @@ QStringList Backend::paletteColors() const {
     return colors;
 }
 
-// ---------------------------------------------------------------- settings
-
-
-
-
-
-
-
-
-
-
-
-
+// ------------------------------------------------------------- the title
 
 // The title as a picture: white letters on nothing, for the engine to tint
 // and draw. Made here because fonts belong to the window's thread.
-void Backend::setTrack(const QString &title, const QString &artist) {
+void Show::setTrack(const QString &title, const QString &artist) {
     QImage image;
     if (!title.trimmed().isEmpty()) {
         QFont big = QGuiApplication::font();
@@ -468,15 +382,7 @@ void Backend::setTrack(const QString &title, const QString &artist) {
     ++m_titleRevision;
 }
 
-
-
-
-
-
-
-
-
-QVariantMap Backend::stats() const {
+QVariantMap Show::stats() const {
     const AudioFrame frame = m_audio.latest();
     // Why the preset isn't about to change, in the order tick() checks.
     QString waiting;

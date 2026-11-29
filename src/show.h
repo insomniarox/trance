@@ -6,7 +6,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariant>
-#include <memory>
+#include <QtQml/qqmlregistration.h>
 
 #include "audioinput.h"
 #include "catalog.h"
@@ -14,35 +14,42 @@
 #include "preset.h"
 #include "settings.h"
 
+class QJSEngine;
+class QQmlEngine;
 class Theme;
 
-// The app's state: which preset is showing and when it changes, the drift
-// of the colors, the title, and what the renderer draws. It owns the parts
-// QML reaches as singletons of their own: what you've set (Settings), the
-// presets and lists (Catalog), the preset showing as a document (Editor),
-// and the music coming in (Audio). QML steers this as Backend; the renderer
-// reads the compiled preset and the audio from it.
-class Backend : public QObject {
+// What is on screen and when it changes: which preset the Editor opens, and
+// with what change, the timed change on the beat, mash-ups, the secret
+// preset, the colors drifting, the title, and the visitors. QML steers it as
+// the singleton Show, and the renderer reads what to draw from it, only
+// while the window's thread waits (VisualizerItem's synchronize()).
+//
+// It uses the others and none of them uses it: the presets (Catalog) to
+// choose from, the document (Editor) it opens them in, what you've set
+// (Settings), and the music (Audio), which decides when the change lands.
+class Show : public QObject {
     Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
     Q_PROPERTY(QStringList paletteColors READ paletteColors NOTIFY paletteChanged)
     // Set by the window while glass can't work, whatever the setting says.
     Q_PROPERTY(bool glassHeld MEMBER m_glassHeld)
     Q_PROPERTY(QString activePalette READ effectivePalette NOTIFY paletteChanged)
-    // What the About screen shows: this copy's version and build, the
-    // system it runs on, what is in its library, and where it keeps things.
-    Q_PROPERTY(QVariantMap about READ about NOTIFY aboutChanged)
 
 public:
-    // Tests pass a temporary folder and listen = false, so nothing touches
-    // the real configuration or the sound system.
-    explicit Backend(const QString &configDirectory = {}, bool listen = true, QObject *parent = nullptr);
-    ~Backend() override;
+    Show(Settings &settings, Catalog &catalog, Editor &editor, AudioInput &audio, QObject *parent = nullptr);
+    ~Show() override;
 
+    static void setShared(Show *show);
+    static Show *create(QQmlEngine *, QJSEngine *);
+
+    // Opens the preset shown last time, or Neon Tunnel; called once the
+    // modules are wired, so that whatever listens hears the first one too.
+    void start();
     void setTheme(Theme *theme);
     // Shows the named preset or preset file; false with a message if it can't.
     bool open(const QString &nameOrPath, QString *error = nullptr);
 
-    QVariantMap about() const;
     // The colors the preset showing is drawn in, the palette picked or the
     // drift's in place of its own.
     QStringList paletteColors() const;
@@ -72,14 +79,10 @@ public:
     // changes next and why not, the levels as formulas see them, and so on.
     Q_INVOKABLE QVariantMap stats() const;
 
-    // For the About screen: puts text on the clipboard, and opens the
-    // folder of your presets ("presets") or of the settings ("settings") in
-    // the file manager, making it first if it isn't there yet.
-    Q_INVOKABLE void copyText(const QString &text);
-    Q_INVOKABLE bool openFolder(const QString &which);
-
-    // For the renderer, called while the window's thread is paused: the
-    // document's compiled form, and how long the change to it takes.
+    // For the renderer, called while the window's thread waits: the
+    // document's compiled form and how long the change to it takes, the
+    // palette, the theme, the title, the visitors, and the settings and the
+    // music it draws with.
     const CompiledPreset &compiled() const { return m_editor.compiled(); }
     int compiledRevision() const { return m_editor.compiledRevision(); }
     double pendingBlend() const { return m_blend; }
@@ -100,21 +103,13 @@ public:
     double progress() const;
     ThemeColors themeColors() const;
     int themeRevision() const { return m_themeRevision; }
-
-    // What Trance hears (QML's Audio). It goes with the backend, which
-    // outlives the window and so the thread that draws.
-    AudioInput &audio() { return m_audio; }
-    // What the user has set (QML's Settings), which goes with the backend too.
-    Settings &settings() { return m_settings; }
-    // The presets and the lists (QML's Catalog), which go with it too.
-    Catalog &catalog() { return m_catalog; }
-    Library &library() { return m_catalog.library(); }
-    // The preset showing, as a document (QML's Editor).
-    Editor &editor() { return m_editor; }
+    const Settings &settings() const { return m_settings; }
+    AudioInput &audio() const { return m_audio; }
+    // A shader the driver refused, which the editor lists with the rest.
+    void setEngineError(const QString &error) { m_editor.setEngineError(error); }
 
 signals:
     void paletteChanged();
-    void aboutChanged();
     // A short message for the window to show and let fade.
     void notice(const QString &message);
 
@@ -133,12 +128,10 @@ private:
     void tick();
     void store(const QString &key, const QVariant &value);
 
-    // What the user has set (QML's Settings), and the file it is kept in;
-    // then the presets, whose filters are kept in that file too, and the
-    // one showing, which is saved among them.
-    Settings m_settings;
-    Catalog m_catalog;
-    Editor m_editor;
+    Settings &m_settings;
+    Catalog &m_catalog;
+    Editor &m_editor;
+    AudioInput &m_audio;
     bool m_starting = true;
     Theme *m_theme = nullptr;
     int m_themeRevision = 0;
@@ -159,7 +152,6 @@ private:
     QImage m_titleImage;
     int m_titleRevision = 0;
 
-    AudioInput m_audio;
     QElapsedTimer m_sinceChange;
     QTimer m_tick;
 };

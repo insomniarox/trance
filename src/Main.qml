@@ -40,7 +40,7 @@ ApplicationWindow {
     // glass waits until it is a window again. The setting stays as it is.
     readonly property bool glassHeld: fullScreen && Qt.platform.os === "windows"
     readonly property string glassHeldText: qsTr("Glass is unavailable in full screen")
-    Binding { target: Backend; property: "glassHeld"; value: win.glassHeld }
+    Binding { target: Show; property: "glassHeld"; value: win.glassHeld }
     onGlassHeldChanged: if (glassHeld && Settings.glass) toast(glassHeldText)
 
     onEditorVisibleChanged: Editor.editing = editorVisible
@@ -78,7 +78,7 @@ ApplicationWindow {
             konamiAt = key !== Qt.Key_Up ? 0 : konamiAt === 2 ? 2 : 1
         if (konamiAt === konamiCode.length) {
             konamiAt = 0
-            guarded(function () { Backend.showSecret() })
+            guarded(function () { Show.showSecret() })
         }
     }
     function toggleFullScreen() { visibility = fullScreen ? Window.Windowed : Window.FullScreen }
@@ -134,14 +134,14 @@ ApplicationWindow {
 
     Shortcut { sequence: "?"; enabled: !win.typing; onActivated: win.toggleHelp() }
     Shortcut { sequence: "Q"; enabled: !win.typing; onActivated: win.quit() }
-    Shortcut { sequence: "Space"; enabled: !win.typing; onActivated: win.guarded(function () { Backend.next() }) }
-    Shortcut { sequence: "Backspace"; enabled: !win.typing; onActivated: win.guarded(function () { Backend.previous() }) }
-    Shortcut { sequence: "R"; enabled: !win.typing; onActivated: win.guarded(function () { Backend.random() }) }
-    Shortcut { sequence: "H"; enabled: !win.typing; onActivated: Backend.toggleFavorite() }
+    Shortcut { sequence: "Space"; enabled: !win.typing; onActivated: win.guarded(function () { Show.next() }) }
+    Shortcut { sequence: "Backspace"; enabled: !win.typing; onActivated: win.guarded(function () { Show.previous() }) }
+    Shortcut { sequence: "R"; enabled: !win.typing; onActivated: win.guarded(function () { Show.random() }) }
+    Shortcut { sequence: "H"; enabled: !win.typing; onActivated: Show.toggleFavorite() }
     // Skipped, it goes, as on Space; let back in, it stays.
     Shortcut {
         sequence: "K"; enabled: !win.typing
-        onActivated: if (Backend.toggleSkipped()) win.guarded(function () { Backend.next() })
+        onActivated: if (Show.toggleSkipped()) win.guarded(function () { Show.next() })
     }
     Shortcut {
         sequence: "L"; enabled: !win.typing
@@ -161,7 +161,7 @@ ApplicationWindow {
     Shortcut {
         sequence: "X"; enabled: !win.typing
         onActivated: win.guarded(function () {
-            if (!Backend.mashup())
+            if (!Show.mashup())
                 win.toast(qsTr("No mash-up came together. Try again."))
         })
     }
@@ -249,7 +249,7 @@ ApplicationWindow {
     }
 
     Connections {
-        target: Backend
+        target: App
         function onNotice(message) { win.toast(message) }
     }
     Connections {
@@ -483,9 +483,9 @@ ApplicationWindow {
                 visible: opacity > 0 && parent.width >= width + 32
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 onBrowse: win.toggleBrowser()
-                onPrevious: win.guarded(function () { Backend.previous() })
-                onRandom: win.guarded(function () { Backend.random() })
-                onNext: win.guarded(function () { Backend.next() })
+                onPrevious: win.guarded(function () { Show.previous() })
+                onRandom: win.guarded(function () { Show.random() })
+                onNext: win.guarded(function () { Show.next() })
                 onEdit: win.toggleSide("editor")
                 onSettings: win.toggleSide("settings")
                 onHelp: win.toggleHelp()
@@ -539,7 +539,7 @@ ApplicationWindow {
                     const action = win.pendingAction
                     win.pendingAction = null
                     if (Editor.dirty)
-                        Backend.select(Catalog.first())
+                        Show.select(Catalog.first())
                     if (action)
                         action()
                 }

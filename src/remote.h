@@ -3,7 +3,9 @@
 #include <QLocalServer>
 #include <QString>
 
-class Backend;
+class Editor;
+class Settings;
+class Show;
 
 // How `trance next` and friends reach a running window, so a key binding
 // can steer it: over a local socket, which is a Unix socket on Linux and a
@@ -20,14 +22,19 @@ QString defaultName();
 // until it closes; one opened beside it is not steered.
 class Server : public QObject {
 public:
-    explicit Server(Backend *backend, const QString &name = defaultName());
+    // Steers what shows; holds the preset while the document has unsaved
+    // changes; locks and listens through the settings.
+    Server(Show &show, Settings &settings, const Editor &editor, QObject *parent = nullptr,
+           const QString &name = defaultName());
 
     bool isListening() const { return m_server.isListening(); }
 
 private:
     QString answer(const QString &word, const QString &argument);
 
-    Backend *m_backend;
+    Show &m_show;
+    Settings &m_settings;
+    const Editor &m_editor;
     QLocalServer m_server;
 };
 

@@ -5,7 +5,7 @@
 #include <QString>
 #include <QVariantMap>
 
-class Backend;
+class Show;
 class QOffscreenSurface;
 
 // The picture, as a Qt Quick item: `Visualizer { anchors.fill: parent }`.
@@ -55,9 +55,9 @@ public:
     QVariantMap details() const { return m_stats.details; }
     void setStats(const Stats &stats);
 
-    // The one backend every visualizer in the process shows.
-    static void setBackend(Backend *backend);
-    static Backend *backend();
+    // What every visualizer in the process draws, as the show has it.
+    static void setShow(Show *show);
+    static Show *show();
     // A surface made on the GUI thread, for the thread that builds shaders
     // to make its context current on. Without one, shaders are built on
     // the thread that draws. It must outlive every window.

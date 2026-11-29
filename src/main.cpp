@@ -15,7 +15,7 @@
 #include <qt_windows.h>
 #endif
 
-#include "backend.h"
+#include "app.h"
 #include "cli.h"
 #include "nowplaying.h"
 #include "remote.h"
@@ -83,16 +83,18 @@ int main(int argc, char *argv[]) {
     }
 
     Theme theme;
-    Backend backend;
-    backend.setTheme(&theme);
+    App trance;
+    trance.setTheme(&theme);
     NowPlaying nowPlaying;
-    QObject::connect(&nowPlaying, &NowPlaying::changed, &backend,
-                     [&] { backend.setTrack(nowPlaying.title(), nowPlaying.artist()); });
-    VisualizerItem::setBackend(&backend);
-    AudioInput::setShared(&backend.audio());
-    Settings::setShared(&backend.settings());
-    Catalog::setShared(&backend.catalog());
-    Editor::setShared(&backend.editor());
+    QObject::connect(&nowPlaying, &NowPlaying::changed, &trance.show(),
+                     [&] { trance.show().setTrack(nowPlaying.title(), nowPlaying.artist()); });
+    VisualizerItem::setShow(&trance.show());
+    App::setShared(&trance);
+    AudioInput::setShared(&trance.audio());
+    Settings::setShared(&trance.settings());
+    Catalog::setShared(&trance.catalog());
+    Editor::setShared(&trance.editor());
+    Show::setShared(&trance.show());
     // The next preset's shaders are built on a thread of their own, which
     // needs a surface made here to work on. It is declared before the
     // window so that it outlasts it.
@@ -103,19 +105,19 @@ int main(int argc, char *argv[]) {
 
     if (!arguments.isEmpty()) {
         QString error;
-        if (!backend.open(arguments.first(), &error)) {
+        if (!trance.show().open(arguments.first(), &error)) {
             fprintf(stderr, "%s\n", qPrintable(error));
             return 1;
         }
     }
 
     // What `trance next` and friends reach, so a key binding can steer the
-    // window. It belongs to the backend, and goes with it.
-    new remote::Server(&backend);
+    // window. It belongs to the app, and goes with it.
+    new remote::Server(trance.show(), trance.settings(), trance.editor(), &trance);
 
     QQmlApplicationEngine engine;
-    // QML's singletons Theme and NowPlaying; Backend's is the one the
-    // visualizer was given above.
+    // QML's singletons Theme and NowPlaying; the app's parts were handed
+    // over above.
     Theme::setShared(&theme);
     NowPlaying::setShared(&nowPlaying);
 

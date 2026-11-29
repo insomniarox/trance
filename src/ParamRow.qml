@@ -181,7 +181,7 @@ ColumnLayout {
             Rectangle {
                 id: swatch
                 readonly property string fixed: Editor.colorPreview(row.display(row.current), Editor.themeRevision)
-                readonly property var stops: Backend.paletteColors
+                readonly property var stops: Show.paletteColors
                 Layout.preferredWidth: Ui.control
                 Layout.preferredHeight: Ui.control
                 radius: Math.min(4, Theme.radius)

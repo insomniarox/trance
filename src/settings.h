@@ -15,12 +15,13 @@ class QQmlEngine;
 // Each setting has its own change signal, so what depends on one is asked
 // again only when that one changes. What a change sets off elsewhere (the
 // music listened to anew, the change timer started over, the colors
-// drifting afresh) is up to whoever listens for it, Backend for now.
+// drifting afresh) is up to whoever listens for it: the App for the music,
+// the Show for the rest.
 //
 // The file keeps the keys, defaults and limits Trance has always used; the
-// website's scripts write some of them. It also holds what the rest of
-// Backend still keeps there itself (the preset last shown, the browser's
-// filters), through file().
+// website's scripts write some of them. It also holds what the others keep
+// there themselves (the preset last shown, the browser's filters), through
+// file().
 class Settings : public QObject {
     Q_OBJECT
     QML_ELEMENT

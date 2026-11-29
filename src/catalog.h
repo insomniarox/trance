@@ -67,7 +67,7 @@ private:
 // What there is to show, and what of it is picked out: the library of
 // presets, the browser's filters and search, and the user's lists. QML
 // reaches it as the singleton Catalog. Which preset shows, and when it
-// changes, is Backend's; it asks the rotation here for the next one.
+// changes, is the Show's; it asks the rotation here for the next one.
 //
 // Each kind of change has its own signal: the filters, the lists, the
 // library, the search.

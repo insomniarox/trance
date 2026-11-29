@@ -10,14 +10,14 @@
 #include <QQuickOpenGLUtils>
 #include <QQuickWindow>
 
-#include "backend.h"
+#include "show.h"
 #include "engine.h"
 #include "shaderworker.h"
 #include "tsan.h"
 
 namespace {
 
-Backend *sharedBackend = nullptr;
+Show *sharedShow = nullptr;
 QOffscreenSurface *buildSurface = nullptr;
 
 // The frame's sync, for ThreadSanitizer (see tsan.h). Qt pauses the GUI
@@ -54,42 +54,42 @@ public:
     }
 
     void sync(QQuickFramebufferObject *item) {
-        Backend *backend = sharedBackend;
-        if (!backend)
+        Show *show = sharedShow;
+        if (!show)
             return;
-        if (backend->compiledRevision() != m_presetRevision) {
-            m_presetRevision = backend->compiledRevision();
-            m_engine.setPreset(backend->compiled(), backend->pendingBlend());
+        if (show->compiledRevision() != m_presetRevision) {
+            m_presetRevision = show->compiledRevision();
+            m_engine.setPreset(show->compiled(), show->pendingBlend());
         }
-        if (backend->themeRevision() != m_themeRevision) {
-            m_themeRevision = backend->themeRevision();
-            m_engine.setTheme(backend->themeColors());
+        if (show->themeRevision() != m_themeRevision) {
+            m_themeRevision = show->themeRevision();
+            m_engine.setTheme(show->themeColors());
         }
-        if (backend->effectivePalette() != m_palette) {
-            m_palette = backend->effectivePalette();
+        if (show->effectivePalette() != m_palette) {
+            m_palette = show->effectivePalette();
             m_engine.setPaletteOverride(m_palette);
         }
-        m_engine.setTransitionStyle(backend->transitionIndex());
-        if (backend->visitorRate() != m_visitorRate) {
-            m_visitorRate = backend->visitorRate();
-            m_engine.setVisitors(backend->visitorPool(), m_visitorRate);
+        m_engine.setTransitionStyle(show->transitionIndex());
+        if (show->visitorRate() != m_visitorRate) {
+            m_visitorRate = show->visitorRate();
+            m_engine.setVisitors(show->visitorPool(), m_visitorRate);
         }
-        if (backend->titleRevision() != m_titleRevision) {
-            m_titleRevision = backend->titleRevision();
-            m_engine.showText(backend->titleImage());
+        if (show->titleRevision() != m_titleRevision) {
+            m_titleRevision = show->titleRevision();
+            m_engine.showText(show->titleImage());
         }
-        const Settings &settings = backend->settings();
-        m_engine.setGlass(settings.glass() && !backend->glassHeld());
+        const Settings &settings = show->settings();
+        m_engine.setGlass(settings.glass() && !show->glassHeld());
         m_engine.setGlassOpacity(settings.glassOpacity());
         m_engine.setQuality(settings.quality());
         m_engine.setMaxLines(settings.maxLines());
-        m_engine.setProgress(backend->progress());
+        m_engine.setProgress(show->progress());
         // A shader the driver rejects is reported like any other problem.
         // This runs on the render thread, so both are handed over rather
         // than called: their signals reach QML.
         if (m_engine.error() != m_reportedError) {
             m_reportedError = m_engine.error();
-            QMetaObject::invokeMethod(backend, [backend, error = m_reportedError] { backend->editor().setEngineError(error); },
+            QMetaObject::invokeMethod(show, [show, error = m_reportedError] { show->setEngineError(error); },
                                       Qt::QueuedConnection);
         }
         if (m_statsDue) {
@@ -119,7 +119,7 @@ public:
         // so the window's thread isn't held for it. The backend, and with it
         // what it hears, outlives the window and so this thread.
         static const AudioFrame quiet;
-        const AudioFrame &audio = sharedBackend ? sharedBackend->audio().analyze(dt) : quiet;
+        const AudioFrame &audio = sharedShow ? sharedShow->audio().analyze(dt) : quiet;
         // The time the engine takes to hand a frame to the graphics card;
         // the card's own work runs on after it.
         QElapsedTimer engineClock;
@@ -224,6 +224,6 @@ void VisualizerItem::setStats(const Stats &stats) {
     emit statsChanged();
 }
 
-void VisualizerItem::setBackend(Backend *backend) { sharedBackend = backend; }
+void VisualizerItem::setShow(Show *show) { sharedShow = show; }
 void VisualizerItem::setBuildSurface(QOffscreenSurface *surface) { buildSurface = surface; }
-Backend *VisualizerItem::backend() { return sharedBackend; }
+Show *VisualizerItem::show() { return sharedShow; }

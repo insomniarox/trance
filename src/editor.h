@@ -61,7 +61,7 @@ private:
 // compiled form, which the renderer draws. QML reaches it as the singleton
 // Editor.
 //
-// Which preset to open, and when, is up to whoever opens it (Backend): the
+// Which preset to open, and when, is up to whoever opens it (the Show): the
 // Editor never asks. It says what became of its document instead, with
 // documentChanged: Edited when it is the same preset changed, Replaced when
 // it is another. The renderer is told the same through the document number

@@ -5,7 +5,9 @@
 #include <QStandardPaths>
 
 #include "audiocapture.h"
-#include "backend.h"
+#include "editor.h"
+#include "settings.h"
+#include "show.h"
 
 namespace remote {
 
@@ -19,7 +21,8 @@ QString defaultName() {
 #endif
 }
 
-Server::Server(Backend *backend, const QString &name) : QObject(backend), m_backend(backend) {
+Server::Server(Show &show, Settings &settings, const Editor &editor, QObject *parent, const QString &name)
+    : QObject(parent), m_show(show), m_settings(settings), m_editor(editor) {
     // A window that is already there keeps the place. If nobody answers,
     // whatever is in the way was left behind by a window that crashed.
     QLocalSocket probe;
@@ -51,28 +54,28 @@ QString Server::answer(const QString &word, const QString &argument) {
     // edited without asking, as the window itself never does: refused, and
     // said why, so the command can pass it on.
     static const QStringList changes{"Next", "Previous", "Random", "Select", "Mashup"};
-    if (changes.contains(word) && m_backend->editor().dirty())
+    if (changes.contains(word) && m_editor.dirty())
         return "unsaved";
     if (word == "Next")
-        m_backend->next();
+        m_show.next();
     else if (word == "Previous")
-        m_backend->previous();
+        m_show.previous();
     else if (word == "Random")
-        m_backend->random();
+        m_show.random();
     else if (word == "ToggleLock")
-        m_backend->settings().setLocked(!m_backend->settings().locked());
+        m_settings.setLocked(!m_settings.locked());
     else if (word == "Select")
-        return yes(m_backend->select(argument));
+        return yes(m_show.select(argument));
     else if (word == "Mashup")
-        return yes(m_backend->mashup());
+        return yes(m_show.mashup());
     else if (word == "Current")
-        return "ok " + m_backend->editor().name();
+        return "ok " + m_editor.name();
     else if (word == "Source") {
         // Listens to something else: an id as `trance sources` prints them,
         // or an application's name.
         if (argument.trimmed().isEmpty())
             return "no";
-        m_backend->settings().setSource(AudioCapture::isSource(argument) ? argument : "app:" + argument);
+        m_settings.setSource(AudioCapture::isSource(argument) ? argument : "app:" + argument);
     } else
         return "no";
     return "ok";

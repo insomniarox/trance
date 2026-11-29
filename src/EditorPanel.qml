@@ -296,10 +296,10 @@ SidePanel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 10
                     Repeater {
-                        model: Backend.paletteColors
+                        model: Show.paletteColors
                         Rectangle {
                             required property string modelData
-                            width: parent.width / Math.max(1, Backend.paletteColors.length)
+                            width: parent.width / Math.max(1, Show.paletteColors.length)
                             height: 10
                             color: modelData
                         }

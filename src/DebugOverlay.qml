@@ -11,8 +11,8 @@ Item {
     id: overlay
     // The Visualizer whose drawing is being reported.
     property var view
-    // The Backend's side of it, asked for a few times a second.
-    property var stats: Backend.stats()
+    // The Show's side of it, asked for a few times a second.
+    property var stats: Show.stats()
     readonly property var details: view ? view.details : ({})
 
     readonly property int padX: 10
@@ -32,7 +32,7 @@ Item {
         repeat: true
         running: overlay.visible
         triggeredOnStart: true
-        onTriggered: overlay.stats = Backend.stats()
+        onTriggered: overlay.stats = Show.stats()
     }
 
     readonly property int nameSize: 9
@@ -129,7 +129,7 @@ Item {
         qsTr("sensitivity ×%1").arg(number(stats.sensitivity, 2))])
     readonly property string trackLine: join([NowPlaying.title, NowPlaying.artist])
     readonly property string colorLine: join([
-        Backend.activePalette.length === 0 ? qsTr("each preset's own") : Backend.activePalette,
+        Show.activePalette.length === 0 ? qsTr("each preset's own") : Show.activePalette,
         Settings.colorDrift ? qsTr("drifting") : ""])
 
     component Name: Text {

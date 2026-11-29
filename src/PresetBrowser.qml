@@ -196,7 +196,7 @@ SidePanel {
         search.take()
     }
     function pick(name) {
-        Ui.window.guarded(function () { Backend.select(name) })
+        Ui.window.guarded(function () { Show.select(name) })
     }
 
     tools: IconButton { glyph: "plus"; tip: qsTr("New preset"); onClicked: Ui.window.newPreset() }

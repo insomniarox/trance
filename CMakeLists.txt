@@ -66,8 +66,8 @@ endif()
 add_library(trance_core STATIC
     src/audio.cpp src/audio.h
     src/audiocapture.cpp src/audiocapture.h
+    src/app.cpp src/app.h
     src/audioinput.cpp src/audioinput.h
-    src/backend.cpp src/backend.h
     src/catalog.cpp src/catalog.h
     src/editor.cpp src/editor.h
     src/cli.cpp src/cli.h
@@ -83,6 +83,7 @@ add_library(trance_core STATIC
     src/rotation.cpp src/rotation.h
     src/settings.cpp src/settings.h
     src/shaderworker.cpp src/shaderworker.h
+    src/show.cpp src/show.h
     src/theme.cpp src/theme.h
     src/tsan.h
     src/visualizeritem.cpp src/visualizeritem.h
