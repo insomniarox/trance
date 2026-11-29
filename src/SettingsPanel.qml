@@ -175,6 +175,9 @@ SidePanel {
                                 customSeconds.text = Settings.cycleSeconds
                             }
                             onCancelled: text = current
+                            // Enter applies the time and lets the box go, so
+                            // it is seen to have taken.
+                            onAccepted: leave()
                         }
                         Label {
                             visible: changeEvery.custom

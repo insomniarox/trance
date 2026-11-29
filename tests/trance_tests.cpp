@@ -4862,6 +4862,31 @@ private slots:
         QTRY_VERIFY((findSeconds(window->contentItem()), seconds));
         QTRY_VERIFY(seconds->isVisible());
         QCOMPARE(seconds->property("text").toString(), QString("45"));
+        // Typed in and Enter pressed, the time is the one typed.
+        if (QTest::qWaitForWindowActive(window)) {
+            QPointer<QQuickItem> input;
+            for (QQuickItem *child : seconds->childItems())
+                if (QByteArray(child->metaObject()->className()) == "QQuickTextInput")
+                    input = child;
+            QVERIFY(input);
+            input->forceActiveFocus();
+            QTRY_VERIFY(input->hasActiveFocus());
+            input->setProperty("text", "");
+            QTest::keyClick(window, Qt::Key_7);
+            QTRY_COMPARE(input->property("text").toString(), QString("7"));
+            QTest::keyClick(window, Qt::Key_Return);
+            QTRY_COMPARE(app.settings().cycleSeconds(), 7);
+            QTRY_VERIFY(!input->hasActiveFocus());
+            // Tab leaves the box too, with what was typed applied.
+            input->forceActiveFocus();
+            QTRY_VERIFY(input->hasActiveFocus());
+            input->setProperty("text", "");
+            for (const Qt::Key key : {Qt::Key_1, Qt::Key_2})
+                QTest::keyClick(window, key);
+            QTest::keyClick(window, Qt::Key_Tab);
+            QTRY_COMPARE(app.settings().cycleSeconds(), 12);
+            QTRY_VERIFY(!input->hasActiveFocus());
+        }
         run("Settings.cycleSeconds = 30");
         QTRY_VERIFY(!seconds->isVisible());
         run("win.sidePanel = ''");

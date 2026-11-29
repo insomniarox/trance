@@ -23,6 +23,8 @@ Rectangle {
         input.forceActiveFocus()
         input.selectAll()
     }
+    // Lets the cursor go, which applies what was typed (committed).
+    function leave() { input.focus = false }
 
     implicitHeight: Ui.control
     radius: Math.min(4, Theme.radius)
@@ -60,5 +62,8 @@ Rectangle {
         Keys.onDownPressed: box.stepped(1)
         Keys.onUpPressed: box.stepped(-1)
         Keys.onEscapePressed: { box.cancelled(); focus = false }
+        // Nothing else in a row of settings takes the cursor, so Tab leaves
+        // the box, which applies what was typed, as a click elsewhere does.
+        Keys.onTabPressed: focus = false
     }
 }
