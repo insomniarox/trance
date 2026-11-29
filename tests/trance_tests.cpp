@@ -28,7 +28,13 @@
 #include <functional>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <thread>
+#ifdef Q_OS_WIN
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 #include "audio.h"
 #include "audiocapture.h"
@@ -4616,6 +4622,72 @@ private slots:
 #endif
     }
 
+    // The commands that need no display: what each exits with, failing
+    // included, and what it prints where a script reads that (T9).
+    void commandsDoWhatTheySay()
+    {
+        QTemporaryDir dir;
+        const QString broken = dir.filePath("broken.json");
+        write(broken, "{ not json");
+        int code = -1;
+
+        // check: 1 when any preset given has an error, or can't be found.
+        QVERIFY(printed({"trance", "check", "Aurora"}, &code).contains("Aurora: ok"));
+        QCOMPARE(code, 0);
+        QCOMPARE(runCli({"trance", "check", "Aurora", broken}), 1);
+        QCOMPARE(runCli({"trance", "check", "No Such Preset"}), 1);
+        QCOMPARE(runCli({"trance", "check"}), 1);
+        const QJsonObject checked = QJsonDocument::fromJson(printed({"trance", "check", "--json", broken}, &code)).object();
+        QCOMPARE(code, 1);
+        QCOMPARE(checked["ok"].toBool(true), false);
+
+        // show: the preset's JSON, to start another from.
+        const QJsonObject shown = QJsonDocument::fromJson(printed({"trance", "show", "Aurora"}, &code)).object();
+        QCOMPARE(code, 0);
+        QCOMPARE(shown["name"].toString(), QString("Aurora"));
+        QCOMPARE(runCli({"trance", "show", "No Such Preset"}), 1);
+        QCOMPARE(runCli({"trance", "show", broken}), 1);
+
+        // info --json is what the website reads, so it is info() whole.
+        QVERIFY(printed({"trance", "info"}, &code).startsWith("Trance "));
+        QCOMPARE(code, 0);
+        QCOMPARE(QJsonDocument::fromJson(printed({"trance", "info", "--json"}, &code)).object(), info());
+        QCOMPARE(code, 0);
+
+#ifndef Q_OS_WIN
+        // new writes into the user's presets, which in test mode are under
+        // ~/.qttest; a home of the test's own keeps them from piling up
+        // there between runs. (Windows' test folder can't be moved.)
+        const QByteArray home = qgetenv("HOME");
+        qputenv("HOME", dir.filePath("home").toUtf8());
+        const QString mine = QString::fromUtf8(printed({"trance", "new", "Mine"}, &code)).trimmed();
+        QCOMPARE(code, 0);
+        QVERIFY2(mine.startsWith(dir.filePath("home/")) && QFile::exists(mine), qPrintable(mine));
+        QCOMPARE(runCli({"trance", "new", "Mine"}), 1);
+        QCOMPARE(runCli({"trance", "new", "Aurora"}), 1);
+        QCOMPARE(runCli({"trance", "new", " "}), 1);
+        QCOMPARE(runCli({"trance", "new", "Copy", "--from", "No Such Preset"}), 1);
+        const QJsonObject copied =
+            QJsonDocument::fromJson(printed({"trance", "new", "Copy", "--from", "Aurora", "--json"}, &code)).object();
+        QCOMPARE(code, 0);
+        QCOMPARE(Library::readFile(copied["path"].toString(), nullptr)["name"].toString(), QString("Copy"));
+#endif
+
+        // list --json: every preset, saying which are built in, and where
+        // the user's own are.
+        const QJsonObject listed = QJsonDocument::fromJson(printed({"trance", "list", "--json"}, &code)).object();
+        QCOMPARE(code, 0);
+        QHash<QString, bool> builtin;
+        for (const QJsonValue &preset : listed["presets"].toArray())
+            builtin.insert(preset["name"].toString(), preset["builtin"].toBool());
+        QVERIFY(builtin.value("Aurora"));
+#ifndef Q_OS_WIN
+        QCOMPARE(listed["directory"].toString(), QFileInfo(mine).path());
+        QVERIFY(builtin.contains("Mine") && !builtin.value("Mine"));
+        qputenv("HOME", home);
+#endif
+    }
+
     // Colors drifting on their own always go somewhere new, never to mono,
     // and stay in a family of colors when given one.
     void colorsDriftSomewhereElse()
@@ -5060,6 +5132,39 @@ private:
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(contents);
+    }
+
+    // A command's exit code, and what it printed, which goes to a file for
+    // the call rather than into the tests' own output.
+    static QByteArray printed(const QStringList &arguments, int *code)
+    {
+        FILE *file = std::tmpfile();
+        if (!file)
+            qFatal("No temporary file to print into");
+        fflush(stdout);
+#ifdef Q_OS_WIN
+        const int out = _dup(_fileno(stdout));
+        _dup2(_fileno(file), _fileno(stdout));
+#else
+        const int out = dup(fileno(stdout));
+        dup2(fileno(file), fileno(stdout));
+#endif
+        *code = runCli(arguments);
+        fflush(stdout);
+#ifdef Q_OS_WIN
+        _dup2(out, _fileno(stdout));
+        _close(out);
+#else
+        dup2(out, fileno(stdout));
+        close(out);
+#endif
+        QByteArray text;
+        rewind(file);
+        char buffer[4096];
+        while (const size_t read = fread(buffer, 1, sizeof buffer, file))
+            text.append(buffer, qsizetype(read));
+        fclose(file);
+        return text;
     }
 };
 
