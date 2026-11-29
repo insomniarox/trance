@@ -639,9 +639,7 @@ private slots:
     }
 
     // The README's counts follow the presets and palettes as they are, and
-    // it asks for what Trance needs, as CMakeLists.txt does. The website
-    // reads the requirements from these sentences for releases before
-    // docs/info.json.
+    // it asks for what Trance needs, as CMakeLists.txt does.
     void readmeIsCurrent()
     {
         QFile file(TRANCE_ROOT "/README.md");
