@@ -1016,7 +1016,11 @@ private slots:
         QVERIFY(editor.save());
         QVERIFY(editor.yours());
         const QString mine = dir.path() + "/presets/mine.json";
-        const QByteArray saved = [&] { QFile f(mine); f.open(QIODevice::ReadOnly); return f.readAll(); }();
+        const QByteArray saved = [&] {
+            QFile f(mine);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        }();
+        QVERIFY(!saved.isEmpty());
 
         // A file from elsewhere, named Mine.
         QJsonObject other = Library::readFile(":/presets/aurora.json", nullptr);
