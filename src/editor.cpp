@@ -73,7 +73,7 @@ void Editor::refreshFields(const QString &path) {
 Editor::Editor(Catalog &catalog, QObject *parent) : QObject(parent), m_catalog(catalog) {
     // Saving or deleting another of your presets may make this one yours,
     // or no longer stand in for a built-in.
-    connect(&m_catalog, &Catalog::libraryChanged, this, &Editor::nameChanged);
+    connect(&m_catalog, &Catalog::libraryChanged, this, &Editor::yoursChanged);
 }
 
 void Editor::setShared(Editor *editor) { sharedEditor = editor; }
@@ -98,18 +98,20 @@ void Editor::setTheme(Theme *theme) {
     });
 }
 
-void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bool secret) {
+void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bool secret, bool fromLibrary) {
     m_json = preset;
     m_saved = saved ? preset : QJsonObject();
     m_raw = m_rawSaved = QString();
     m_name = name;
     m_secret = secret;
+    m_fromLibrary = fromLibrary;
     m_undo.clear();
     m_redo.clear();
     m_lastEditKey.clear();
     m_engineError.clear();
     ++m_document;
     emit nameChanged();
+    emit yoursChanged();
     changed(Replaced, true);
 }
 
@@ -122,6 +124,7 @@ void Editor::openBroken(const QString &path, const QString &name) {
     m_json = m_saved = QJsonObject();
     m_name = name;
     m_secret = false;
+    m_fromLibrary = true;
     m_undo.clear();
     m_redo.clear();
     m_lastEditKey.clear();
@@ -133,18 +136,21 @@ void Editor::openBroken(const QString &path, const QString &name) {
     setPresetText(text);
     refreshFields();
     emit nameChanged();
+    emit yoursChanged();
     emit revisionChanged();
     emit layersChanged();
     emit documentChanged(Replaced);
 }
 
+bool Editor::inLibrary() const { return m_fromLibrary && m_catalog.library().indexOf(m_name) >= 0; }
+
 bool Editor::yours() const {
-    const int index = m_catalog.library().indexOf(m_name);
+    const int index = m_fromLibrary ? m_catalog.library().indexOf(m_name) : -1;
     return index >= 0 && !m_catalog.library().presets()[index].builtin;
 }
 
 bool Editor::shadowsBuiltin() const {
-    const int index = m_catalog.library().indexOf(m_name);
+    const int index = m_fromLibrary ? m_catalog.library().indexOf(m_name) : -1;
     return index >= 0 && m_catalog.library().presets()[index].shadowsBuiltin;
 }
 
@@ -566,8 +572,9 @@ bool Editor::saveAs(const QString &name) {
 
 bool Editor::takenByAnother(const QString &name) const {
     const int index = m_catalog.library().indexOf(name);
+    // The document's own name is its own only if it came from the library.
     return index >= 0 && !m_catalog.library().presets()[index].builtin &&
-           name.trimmed().compare(m_name, Qt::CaseInsensitive) != 0;
+           (!m_fromLibrary || name.trimmed().compare(m_name, Qt::CaseInsensitive) != 0);
 }
 
 bool Editor::write(bool rename) {
@@ -605,11 +612,16 @@ bool Editor::write(bool rename) {
     const QString message = was.isEmpty()      ? tr("Saved %1").arg(name)
                             : error.isEmpty() ? tr("Renamed %1 to %2").arg(was, name)
                                               : tr("Saved %1 (%2)").arg(name, error);
+    const bool renamed = name != m_name;
     m_saved = m_json;
     m_name = name;
+    // Saved, it is in the library now, whatever it was opened from.
+    m_fromLibrary = true;
     // What differs from the saved preset is nothing now.
     refreshFields();
-    emit nameChanged();
+    if (renamed)
+        emit nameChanged();
+    emit yoursChanged();
     emit revisionChanged();
     emit saved(name);
     emit notice(message);
@@ -640,7 +652,7 @@ bool Editor::deletePreset(const QString &name) {
         return false;
     }
     const QString deleted = library.presets()[index].name;
-    const bool showing = index == library.indexOf(m_name);
+    const bool showing = m_fromLibrary && index == library.indexOf(m_name);
     QString error;
     if (!m_catalog.remove(deleted, &error)) {
         emit notice(error);
@@ -655,6 +667,6 @@ bool Editor::deletePreset(const QString &name) {
     if (showing)
         emit showingDeleted(builtin >= 0 ? builtin : qMin(index, int(library.presets().size()) - 1));
     else
-        emit nameChanged();
+        emit yoursChanged();
     return true;
 }

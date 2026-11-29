@@ -997,6 +997,104 @@ private slots:
         QVERIFY(app.show().compiled().document != aurora);
     }
 
+    // Only a preset from the library is yours (B10, audit 2): a file from
+    // elsewhere, a mash-up or the secret preset named like one of yours is
+    // not that preset, so Save meets "There is already a preset called",
+    // and Delete, H and K never reach your file through it. Saved under a
+    // name that is free, it is yours from then on.
+    void onlyALibraryPresetIsYours()
+    {
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        Editor &editor = app.editor();
+        QSignalSpy notices(&app, &App::notice);
+        QVERIFY(editor.newPreset("Mine"));
+        QVERIFY(editor.save());
+        QVERIFY(editor.yours());
+        const QString mine = dir.path() + "/presets/mine.json";
+        const QByteArray saved = [&] { QFile f(mine); f.open(QIODevice::ReadOnly); return f.readAll(); }();
+
+        // A file from elsewhere, named Mine.
+        QJsonObject other = Library::readFile(":/presets/aurora.json", nullptr);
+        other["name"] = "Mine";
+        const QString elsewhere = dir.path() + "/elsewhere.json";
+        write(elsewhere, QJsonDocument(other).toJson());
+        QVERIFY(app.show().open(elsewhere));
+        QCOMPARE(editor.name(), QString("Mine"));
+        QVERIFY(!editor.yours());
+        QVERIFY(!editor.inLibrary());
+        editor.setParam("feedback.decay", 0.5);
+        QVERIFY(!editor.save());
+        QVERIFY(notices.last().first().toString().contains("There is already a preset called Mine"));
+        QVERIFY(!app.show().toggleFavorite());
+        QVERIFY(notices.last().first().toString().startsWith("Save Mine first"));
+        QFile file(mine);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), saved);
+        file.close();
+
+        // A mash-up named like yours is opened the same way: not from the
+        // library.
+        editor.open(other, "Mine", true, false, false);
+        QVERIFY(!editor.yours());
+        QVERIFY(!editor.save());
+
+        // The secret preset, after a preset of yours took its name.
+        QVERIFY(editor.newPreset("Night Drive"));
+        QVERIFY(editor.save());
+        app.show().showSecret();
+        QCOMPARE(editor.name(), QString("Night Drive"));
+        QVERIFY(!editor.yours());
+        QVERIFY(!app.show().toggleFavorite());
+        QVERIFY(QFile::exists(dir.path() + "/presets/night-drive.json"));
+
+        // Deleting your Mine from the browser while another document of
+        // that name shows deletes the file, and leaves what shows alone.
+        QVERIFY(app.show().open(elsewhere));
+        QVERIFY(editor.deletePreset("Mine"));
+        QVERIFY(!QFile::exists(mine));
+        QCOMPARE(editor.name(), QString("Mine"));
+
+        // Saved where the name is free now, it is in the library, and yours.
+        QVERIFY(editor.save());
+        QVERIFY(editor.yours());
+        QVERIFY(editor.inLibrary());
+        QVERIFY(QFile::exists(mine));
+    }
+
+    // A new preset thrown away goes back to the one shown before it, not
+    // to the first of the library (Q2).
+    void discardedNewPresetGoesBack()
+    {
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        QVERIFY(app.show().select("Borehole"));
+        QVERIFY(app.editor().newPreset("Unsaved"));
+        app.editor().revert();
+        QVERIFY(app.editor().dirty());
+        app.show().showLast();
+        QCOMPARE(app.editor().name(), QString("Borehole"));
+    }
+
+    // A save says nothing of a new name when the name stayed, and isn't
+    // another preset, so the editor keeps its layer cards open (A9).
+    void saveIsNotAnotherPreset()
+    {
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        Editor &editor = app.editor();
+        QVERIFY(editor.newPreset("Mine"));
+        QVERIFY(editor.save());
+        QSignalSpy names(&editor, &Editor::nameChanged), yours(&editor, &Editor::yoursChanged),
+            documents(&editor, &Editor::documentChanged);
+        editor.setParam("feedback.decay", 0.5);
+        documents.clear();
+        QVERIFY(editor.save());
+        QCOMPARE(names.count(), 0);
+        QVERIFY(yours.count() >= 1);
+        QCOMPARE(documents.count(), 0);
+    }
+
     // A preset added since the folder was read is found when asked for by
     // name, as `trance new X` and then `trance preset X` do.
     void presetAddedWhileRunningIsFoundByName()
@@ -3906,7 +4004,8 @@ private slots:
             {"editing", [&] { editor.setEditing(true); }, {"Editor::editingChanged"}},
             {"a star", [&] { app.catalog().toggleFavorite("Borehole"); }, {"Catalog::listsChanged"}},
             {"another preset", [&] { QVERIFY(app.show().select("Borehole")); },
-             {"Editor::documentChanged", "Editor::layersChanged", "Editor::nameChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+             {"Editor::documentChanged", "Editor::layersChanged", "Editor::nameChanged", "Editor::problemsChanged",
+              "Editor::revisionChanged", "Editor::yoursChanged"}},
         };
         said();
         kinds.clear();
@@ -4456,6 +4555,40 @@ private slots:
             QVERIFY2(top.contains("tide", Qt::CaseInsensitive), qPrintable(top));
             QTest::keyClick(window, Qt::Key_Return);
             QTRY_COMPARE(app.editor().name(), top);
+
+            // The editor's code box for frame code, and the text box in it.
+            run("win.sidePanel = 'editor'; win.editorTab = 0");
+            QPointer<QQuickItem> box;
+            const std::function<void(QQuickItem *, bool)> find = [&](QQuickItem *item, bool inFrame) {
+                inFrame = inFrame || item->property("path").toString() == "frame";
+                if (inFrame && QByteArray(item->metaObject()->className()) == "QQuickTextEdit")
+                    box = item;
+                for (QQuickItem *child : item->childItems())
+                    find(child, inFrame);
+            };
+            QTRY_VERIFY((find(window->contentItem(), false), box));
+            const QString was = box->property("text").toString();
+            const QString shown = app.editor().name();
+            // Esc in it puts back what was there, and applies nothing (Q3).
+            box->forceActiveFocus();
+            QTRY_VERIFY(box && box->hasActiveFocus());
+            box->setProperty("text", "x = 1");
+            QTest::keyClick(window, Qt::Key_Escape);
+            QTRY_COMPARE(box->property("text").toString(), was);
+            QTest::qWait(600);
+            QVERIFY(!app.editor().dirty());
+            // Typed and not yet applied, it counts before another preset
+            // comes, rather than landing in that one (Q1): it is applied,
+            // and the window asks what to do with the change.
+            box->forceActiveFocus();
+            QTRY_VERIFY(box && box->hasActiveFocus());
+            box->setProperty("text", "x = 2");
+            run("win.guarded(function () { Show.next() })");
+            QCOMPARE(app.editor().name(), shown);
+            QVERIFY(app.editor().dirty());
+            QVERIFY(value("discardDialog.visible").toBool());
+            run("discardDialog.close(); Editor.revert()");
+            QVERIFY(!app.editor().dirty());
         }
         QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
     }

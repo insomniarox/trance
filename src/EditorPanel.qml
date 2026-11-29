@@ -78,7 +78,10 @@ SidePanel {
             }
             panel.knownLayers = Editor.layers.length
         }
-        function onNameChanged() {
+        // Another preset, not a save or a rename, folds the layers again.
+        function onDocumentChanged(kind) {
+            if (kind !== Editor.Replaced)
+                return
             panel.open = ({})
             panel.knownLayers = Editor.layers.length
         }
@@ -107,6 +110,11 @@ SidePanel {
                     implicitHeight: 34
                     readonly property var current: Editor.field("name").value
                     onCurrentChanged: if (!editing) text = current
+                    // Another preset: what was typed for the one before isn't for it.
+                    Connections {
+                        target: Editor
+                        function onDocumentChanged(kind) { if (kind === Editor.Replaced) nameBox.text = nameBox.current }
+                    }
                     Component.onCompleted: text = current
                     onCommitted: function (text) { Editor.setParam("name", text) }
                     onCancelled: text = current
@@ -282,11 +290,16 @@ SidePanel {
                         onActivated: Editor.setParam("palette", currentText)
                     }
                     CompactField {
+                        id: stopsBox
                         Layout.fillWidth: true
                         readonly property var current: Editor.field("palette").value
                         readonly property string problem: Editor.field("palette").problem
                         invalid: problem.length > 0
                         onCurrentChanged: if (!editing) text = current
+                        Connections {
+                            target: Editor
+                            function onDocumentChanged(kind) { if (kind === Editor.Replaced) stopsBox.text = stopsBox.current }
+                        }
                         Component.onCompleted: text = current
                         onCommitted: function (text) { Editor.setParam("palette", text) }
                         onCancelled: text = current
@@ -389,7 +402,21 @@ SidePanel {
                                 }
                                 text = current
                             }
-                            Keys.onEscapePressed: focus = false
+                            // Esc puts back what was there, rather than applying what was typed.
+                            Keys.onEscapePressed: {
+                                text = current
+                                jsonApply.stop()
+                                focus = false
+                            }
+                            Connections {
+                                target: Editor
+                                function onDocumentChanged(kind) {
+                                    if (kind !== Editor.Replaced)
+                                        return
+                                    jsonApply.stop()
+                                    jsonEdit.text = jsonEdit.current
+                                }
+                            }
                             // Keep the cursor in view while typing.
                             onCursorRectangleChanged: {
                                 if (cursorRectangle.y < jsonView.contentY)

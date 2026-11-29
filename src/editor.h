@@ -74,8 +74,8 @@ class Editor : public QObject {
     // The name it was opened as, which is the name it is listed under, and
     // whether that is one of your presets, standing in for a built-in.
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
-    Q_PROPERTY(bool yours READ yours NOTIFY nameChanged)
-    Q_PROPERTY(bool shadowsBuiltin READ shadowsBuiltin NOTIFY nameChanged)
+    Q_PROPERTY(bool yours READ yours NOTIFY yoursChanged)
+    Q_PROPERTY(bool shadowsBuiltin READ shadowsBuiltin NOTIFY yoursChanged)
     // How far the document has come: one more on every change to it.
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
     // One more each time the desktop theme's colors change, for the color
@@ -105,13 +105,20 @@ public:
 
     // Opens a preset as the document, under the name it is listed by. One
     // that isn't saved anywhere (a mash-up, a new one) has nothing to be
-    // edited against, and the secret one can't be saved at all.
-    void open(const QJsonObject &preset, const QString &name, bool saved, bool secret = false);
+    // edited against, and the secret one can't be saved at all. Only one
+    // from the library is yours, whatever its name: a mash-up, a file from
+    // elsewhere or the secret preset named like one of your presets is not
+    // that preset, and saving or deleting it never reaches your file.
+    void open(const QJsonObject &preset, const QString &name, bool saved, bool secret = false,
+              bool fromLibrary = false);
     // Opens a file that doesn't parse, as its text, for the JSON tab to fix:
     // the picture stays as it was until the text is a preset.
     void openBroken(const QString &path, const QString &name);
 
     QString name() const { return m_name; }
+    // Opened from the library (or saved to it since), and still listed:
+    // what H and K, Delete and the lists act on.
+    bool inLibrary() const;
     bool yours() const;
     bool shadowsBuiltin() const;
     int revision() const { return m_revision; }
@@ -187,6 +194,7 @@ public:
 signals:
     void documentChanged(Editor::Kind kind);
     void nameChanged();
+    void yoursChanged();
     void revisionChanged();
     void themeRevisionChanged();
     void layersChanged();
@@ -226,6 +234,7 @@ private:
     // for a preset.
     QString m_raw, m_rawSaved;
     bool m_secret = false;
+    bool m_fromLibrary = false;
     QList<QJsonObject> m_undo, m_redo;
     QString m_lastEditKey;
     QElapsedTimer m_lastEdit;

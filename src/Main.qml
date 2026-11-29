@@ -47,7 +47,16 @@ ApplicationWindow {
     // The levels are only worth announcing while something shows them.
     Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || Settings.debug || startLogo.active }
 
-    function toggleSide(name) { sidePanel = sidePanel === name ? "" : name }
+    // A box that still has the cursor gives up what was typed in it before
+    // its panel goes, so that it is in the preset rather than lost.
+    function toggleSide(name) {
+        stage.forceActiveFocus()
+        sidePanel = sidePanel === name ? "" : name
+    }
+    function closeSide() {
+        stage.forceActiveFocus()
+        sidePanel = ""
+    }
     // The list opens and closes without taking the keyboard, so the
     // shortcuts still work while it is up; / opens it to type in.
     function toggleBrowser() { browserVisible = !browserVisible }
@@ -83,8 +92,11 @@ ApplicationWindow {
     }
     function toggleFullScreen() { visibility = fullScreen ? Window.Windowed : Window.FullScreen }
 
-    // Runs the action now, or after asking what to do with unsaved changes.
+    // Runs the action now, or after asking what to do with unsaved changes;
+    // text typed in a box and not yet applied counts, once the box gives it
+    // up, rather than landing in the preset that comes next.
     function guarded(action) {
+        stage.forceActiveFocus()
         if (Editor.dirty) {
             pendingAction = action
             discardDialog.open()
@@ -300,7 +312,7 @@ ApplicationWindow {
             sourceComponent: EditorPanel {
                 tab: win.editorTab
                 onTabPicked: function (index) { win.editorTab = index }
-                onCloseRequested: win.sidePanel = ""
+                onCloseRequested: win.closeSide()
             }
         }
 
@@ -310,7 +322,7 @@ ApplicationWindow {
             visible: win.settingsVisible
             width: Math.min(440, parent.width * 0.5)
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-            onCloseRequested: win.sidePanel = ""
+            onCloseRequested: win.closeSide()
             onAboutRequested: win.toggleAbout()
         }
 
@@ -535,11 +547,12 @@ ApplicationWindow {
                 onClicked: {
                     discardDialog.close()
                     Editor.revert()
-                    // A preset that was never saved has nothing to go back to.
+                    // A preset that was never saved has nothing to go back
+                    // to but the one shown before it.
                     const action = win.pendingAction
                     win.pendingAction = null
                     if (Editor.dirty)
-                        Show.select(Catalog.first())
+                        Show.showLast()
                     if (action)
                         action()
                 }

@@ -75,12 +75,19 @@ Show *Show::create(QQmlEngine *, QJSEngine *) {
 void Show::start() {
     m_tick.start();
     m_sinceChange.start();
-    int index = m_catalog.library().indexOf(m_settings.file().value("lastPreset").toString());
-    if (index < 0)
-        index = qMax(0, m_catalog.library().indexOf("Neon Tunnel"));
     if (!m_catalog.library().presets().isEmpty())
-        load(index, 0);
+        load(lastIndex(), 0);
     m_starting = false;
+}
+
+int Show::lastIndex() const {
+    const int index = m_catalog.library().indexOf(m_settings.file().value("lastPreset").toString());
+    return index >= 0 ? index : qMax(0, m_catalog.library().indexOf("Neon Tunnel"));
+}
+
+void Show::showLast() {
+    if (!m_catalog.library().presets().isEmpty())
+        load(lastIndex(), quickBlend());
 }
 
 void Show::setTheme(Theme *theme) {
@@ -146,7 +153,7 @@ bool Show::toggleSkipped() {
 }
 
 bool Show::toggleCurrentIn(const QString &list) {
-    if (m_catalog.library().indexOf(m_editor.name()) < 0) {
+    if (!m_editor.inLibrary()) {
         emit notice(tr("Save %1 first to put it in a list").arg(m_editor.name()));
         return false;
     }
@@ -184,7 +191,7 @@ bool Show::load(int index, double blend) {
     // own file and settles the clash.
     if (info.duplicate || json.value("name").toString().trimmed().isEmpty())
         json["name"] = info.name;
-    adopt(json, info.name, true, blend);
+    adopt(json, info.name, true, blend, true, false, true);
     // It reads, but doesn't compile: the picture stays the one before. Say
     // why, and leave it out of the changes that come by themselves; opened
     // by hand it stays open, its problems in the editor.
@@ -197,10 +204,10 @@ bool Show::load(int index, double blend) {
 }
 
 void Show::adopt(const QJsonObject &json, const QString &name, bool saved, double blend, bool remember,
-                    bool secret) {
+                    bool secret, bool fromLibrary) {
     m_catalog.rotation().shown(name);
     m_opening = blend;
-    m_editor.open(json, name, saved, secret);
+    m_editor.open(json, name, saved, secret, fromLibrary);
     m_opening = -1;
     if (saved && remember)
         store("lastPreset", name);
@@ -454,7 +461,7 @@ QVariantMap Show::stats() const {
         ++(problem.error ? errors : warnings);
     if (!m_editor.engineError().isEmpty())
         ++errors;
-    const int index = m_catalog.library().indexOf(m_editor.name());
+    const int index = m_editor.inLibrary() ? m_catalog.library().indexOf(m_editor.name()) : -1;
     const QString path = index >= 0 && !m_catalog.library().presets()[index].builtin ? m_catalog.library().presets()[index].path : QString();
     return {{"waiting", waiting},
             {"bands", bands},

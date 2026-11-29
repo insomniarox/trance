@@ -66,6 +66,8 @@ public:
     // :/secret (the window shows it for the Konami code). It plays like any
     // other, but it can't be saved, so it never joins the library.
     Q_INVOKABLE void showSecret();
+    // Back to the preset shown last, as after a new one is thrown away.
+    Q_INVOKABLE void showLast();
     // A new preset put together from parts of others: one's motion, another's
     // layers, a third's colors and finish. False if nothing workable came up.
     Q_INVOKABLE bool mashup();
@@ -120,7 +122,9 @@ private:
     bool toggleCurrentIn(const QString &list);
     // Opens a preset in the editor, to show with that change.
     void adopt(const QJsonObject &json, const QString &name, bool saved, double blend, bool remember = true,
-               bool secret = false);
+               bool secret = false, bool fromLibrary = false);
+    // The preset shown last, as kept for the next start, or Neon Tunnel.
+    int lastIndex() const;
     // What the editor's document became, for the renderer to draw.
     void documentChanged(Editor::Kind kind);
     void advance(bool automatic);

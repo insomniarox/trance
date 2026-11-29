@@ -122,6 +122,11 @@ ColumnLayout {
             }
             Component.onCompleted: sync()
             Connections { target: row; function onCurrentChanged() { numberRow.sync() } }
+            // Another preset: what was typed for the one before isn't for it.
+            Connections {
+                target: Editor
+                function onDocumentChanged(kind) { if (kind === Editor.Replaced) box.text = row.display(row.current) }
+            }
             ValueSlider {
                 id: slider
                 visible: !row.formula && row.field.type !== "toggle"
@@ -176,6 +181,11 @@ ColumnLayout {
             }
             Component.onCompleted: sync()
             Connections { target: row; function onCurrentChanged() { colorRow.sync() } }
+            // Another preset: what was typed for the one before isn't for it.
+            Connections {
+                target: Editor
+                function onDocumentChanged(kind) { if (kind === Editor.Replaced) box.text = row.display(row.current) }
+            }
             // A fixed color shows as itself; one that moves with the music
             // or the palette shows the palette it draws from.
             Rectangle {

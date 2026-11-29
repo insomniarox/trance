@@ -69,8 +69,23 @@ ColumnLayout {
             font.pixelSize: Ui.body
             onTextChanged: if (activeFocus) apply.restart()
             onActiveFocusChanged: if (!activeFocus && apply.running) { apply.stop(); Editor.setParam(block.path, text) }
-            Keys.onEscapePressed: focus = false
+            // Esc puts back what was there, rather than applying what was typed.
+            Keys.onEscapePressed: {
+                edit.text = block.current === undefined ? "" : String(block.current)
+                apply.stop()
+                focus = false
+            }
             Timer { id: apply; interval: 450; onTriggered: Editor.setParam(block.path, edit.text) }
+            // Another preset: what was typed for the one before isn't for it.
+            Connections {
+                target: Editor
+                function onDocumentChanged(kind) {
+                    if (kind !== Editor.Replaced)
+                        return
+                    apply.stop()
+                    edit.text = block.current === undefined ? "" : String(block.current)
+                }
+            }
         }
     }
     Label {
