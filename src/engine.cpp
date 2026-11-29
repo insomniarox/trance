@@ -568,6 +568,9 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
         scene->backgroundTime = was.backgroundTime;
         if (was.hasColors) {
             std::copy(&was.lut[0][0], &was.lut[0][0] + 256 * 3, &scene->lut[0][0]);
+            std::copy(&was.lutFrom[0][0], &was.lutFrom[0][0] + 256 * 3, &scene->lutFrom[0][0]);
+            std::copy(&was.lutTo[0][0], &was.lutTo[0][0] + 256 * 3, &scene->lutTo[0][0]);
+            scene->lutFade = was.lutFade;
             scene->hasColors = true;
         }
         destroyScene(m_scene);
@@ -580,10 +583,13 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
 
 // Resolves everything that depends on the desktop theme: the palette lookup
 // table and every color written as a theme name. A palette that replaces
-// one already showing fades in rather than snapping.
+// one already showing fades in rather than snapping, and one that is what
+// the fade under way is heading for lets it go on: a slider dragged in the
+// editor sends an edit every frame, and each would start the fade again.
 void Engine::rebuildColors(Scene &scene) {
     scene.colorsDirty = false;
     if (scene.paletteTexture) {
+        float to[256][3];
         QStringList stops = m_paletteOverride.isEmpty() ? scene.p.palette : presets::paletteStops(m_paletteOverride);
         if (stops.isEmpty())
             stops = presets::paletteStops("theme");
@@ -599,20 +605,24 @@ void Engine::rebuildColors(Scene &scene) {
             const int index = int(position) % count;
             const double t = position - int(position);
             const QColor &a = colors[size_t(index)], &b = colors[size_t((index + 1) % count)];
-            scene.lutTo[i][0] = float(a.redF() + (b.redF() - a.redF()) * t);
-            scene.lutTo[i][1] = float(a.greenF() + (b.greenF() - a.greenF()) * t);
-            scene.lutTo[i][2] = float(a.blueF() + (b.blueF() - a.blueF()) * t);
+            to[i][0] = float(a.redF() + (b.redF() - a.redF()) * t);
+            to[i][1] = float(a.greenF() + (b.greenF() - a.greenF()) * t);
+            to[i][2] = float(a.blueF() + (b.blueF() - a.blueF()) * t);
         }
         scene.paletteSpan = float(count - 1) / float(count);
-        if (scene.hasColors) {
-            std::copy(&scene.lut[0][0], &scene.lut[0][0] + 256 * 3, &scene.lutFrom[0][0]);
-            scene.lutFade = 0;
-        } else {
+        const bool same = std::equal(&to[0][0], &to[0][0] + 256 * 3, &scene.lutTo[0][0]);
+        std::copy(&to[0][0], &to[0][0] + 256 * 3, &scene.lutTo[0][0]);
+        if (!scene.hasColors) {
             std::copy(&scene.lutTo[0][0], &scene.lutTo[0][0] + 256 * 3, &scene.lut[0][0]);
             scene.lutFade = 1;
             scene.hasColors = true;
-            uploadPalette(scene);
+        } else if (!same) {
+            std::copy(&scene.lut[0][0], &scene.lut[0][0] + 256 * 3, &scene.lutFrom[0][0]);
+            scene.lutFade = 0;
         }
+        // An edit's scene has a texture of its own, which needs the colors
+        // even when the fade is over.
+        uploadPalette(scene);
     }
 
     for (auto &layer : scene.p.layers) {

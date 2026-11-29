@@ -2314,6 +2314,54 @@ private slots:
         QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
     }
 
+    // A palette picked in the editor fades in over its two and a half
+    // seconds even while a slider is dragged straight after, which sends
+    // the same preset with a number changed every frame.
+    void aPaletteFadesOnWhileASliderIsDragged()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        // A version of one document, as the editor sends it: the screen is
+        // covered in the palette's color.
+        const auto edit = [](const char *color, double zoom) {
+            CompiledPreset compiled = presets::compile(fixture(qPrintable(QString(
+                "{ 'name': 'Swatch', 'palette': ['%1'], 'feedback': { 'decay': 0, 'zoom': %2 },"
+                " 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ { 'type': 'shape', 'sides': 4,"
+                " 'radius': 3, 'color': 'palette(0)', 'alpha': 1, 'blend': 'over' } ] }").arg(color).arg(zoom))));
+            compiled.document = 7;
+            return compiled;
+        };
+        const auto grey = [&] { return qGray(target.toImage().pixel(32, 32)); };
+        engine.setPreset(edit("#000000", 1), 0);
+        for (int frame = 0; frame < 5; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        QVERIFY(grey() < 4);
+        // White is picked, then a slider is dragged: halfway through the
+        // fade the color is halfway to white, and at the end it is as white
+        // as the picture's soft shoulder lets it be.
+        for (int frame = 0; frame < 150; ++frame) {
+            engine.setPreset(edit("#ffffff", 1 + frame * 1e-4), 0);
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+            if (frame == 74)
+                QVERIFY2(std::abs(grey() - 128) < 24, qPrintable(QString::number(grey())));
+        }
+        QVERIFY2(grey() > 230, qPrintable(QString::number(grey())));
+        QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    }
+
     // Blur softens an edge as much in three seconds at 144 frames a second
     // as at 60, and by as much of the screen in a small picture as in a large
     // one.
