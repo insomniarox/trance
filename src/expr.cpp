@@ -371,13 +371,16 @@ private:
             m_error = message;
         return -1;
     }
+    int tooLong() {
+        return fail(QString("Expression is too long: at most %1 operations one after another").arg(MaxChain));
+    }
     int add(const Program::Node &node) {
         int height = 1;
         for (const int child : {node.a, node.b, node.c})
             if (child >= 0)
                 height = qMax(height, m_heights[size_t(child)] + 1);
         if (height > MaxChain)
-            return fail(QString("Expression is too long: at most %1 operations one after another").arg(MaxChain));
+            return tooLong();
         m_program.m_nodes.push_back(node);
         m_heights.push_back(height);
         return int(m_program.m_nodes.size()) - 1;
@@ -430,16 +433,23 @@ private:
         return true;
     }
 
+    // a ? b : c ? d : ... calls itself for each one, so a long chain is
+    // stopped here, where it would only be told too long once parsed, by
+    // which time it would have run out of stack.
     int ternary() {
         const int condition = logicalOr();
         if (condition < 0 || !accept("?"))
             return condition;
+        if (m_ternaries >= MaxChain)
+            return tooLong();
+        ++m_ternaries;
         const int yes = ternary();
-        if (yes < 0)
-            return -1;
-        if (!accept(":"))
-            return fail("Expected ':' after '?'");
-        const int no = ternary();
+        int no = -1;
+        if (yes >= 0 && accept(":"))
+            no = ternary();
+        else if (yes >= 0)
+            fail("Expected ':' after '?'");
+        --m_ternaries;
         if (no < 0)
             return -1;
         Program::Node node;
@@ -593,6 +603,7 @@ private:
     const QList<Token> &m_tokens;
     int m_index = 0;
     int m_nesting = 0;
+    int m_ternaries = 0; // how many a ? b : c this one is inside
     std::vector<int> m_heights; // each node's, as add() works it out
     QString m_error;
 };

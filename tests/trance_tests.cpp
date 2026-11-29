@@ -18,6 +18,7 @@
 #include <QQuickWindow>
 #include <QPointer>
 #include <QSignalSpy>
+#include <QThread>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtEndian>
@@ -312,6 +313,20 @@ private slots:
         QCOMPARE(parseError(repeat("2^", 20000) + "1"), QString("Expression is nested too deeply"));
         QCOMPARE(parseError("x = 1" + repeat(" + 1", 200000)),
                  QString("Expression is too long: at most 256 operations one after another"));
+        // A chain of a ? b : c ? d : ... too, which the parser follows by
+        // calling itself (E1): on a 1 MB stack, as Windows gives its main
+        // thread, so a limit that only Linux's 8 MB would survive fails here.
+        QString chained;
+        std::unique_ptr<QThread> small(QThread::create([&] {
+            chained = parseError(repeat("1 ? 1 : ", 100000) + "1");
+        }));
+        small->setStackSize(1 << 20);
+        small->start();
+        QVERIFY(small->wait(30000));
+        QCOMPARE(chained, QString("Expression is too long: at most 256 operations one after another"));
+        // What the parser took before still parses; how far a chain may go
+        // after that is the program's stack, as it was.
+        QCOMPARE(parseError(repeat("1 ? 1 : ", 20) + "1"), QString());
         QCOMPARE(parseError(repeat("(", 60) + "1" + repeat(")", 60)), QString());
         expr::Vars vars;
         expr::Program chain;
