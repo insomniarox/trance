@@ -13,6 +13,13 @@ on:
 permissions:
   contents: read
 
+# Bash named outright runs each step with pipefail, so a command that fails
+# before a pipe (the tests, into tee) fails the step. Left to the default,
+# sh or bash without it, only the pipe's last command counted.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # What Trance is mostly run on: Arch's current Qt and GCC, built the way
   # the package builds it.

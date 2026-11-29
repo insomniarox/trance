@@ -3363,8 +3363,10 @@ private slots:
         QTemporaryDir dir;
         Backend backend(dir.path(), false);
         Settings &settings = backend.settings();
+        QSignalSpy changes(&backend, &Backend::paletteChanged);
         settings.setColorDrift(true);
-        QTRY_VERIFY_WITH_TIMEOUT(!backend.effectivePalette().isEmpty(), 15000);
+        // Its first step, which may land on each preset's own colors: no name.
+        QTRY_COMPARE_WITH_TIMEOUT(changes.size(), 2, 15000);
         const QString drifted = backend.effectivePalette();
         const QString picked = drifted == "fire" ? "ocean" : "fire";
         settings.setPaletteOverride(picked);
