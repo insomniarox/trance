@@ -156,19 +156,50 @@ SidePanel {
                 heading: qsTr("Presets")
                 Setting {
                     label: qsTr("Change preset")
-                    Picker {
-                        readonly property var steps: [0, 5, 10, 15, 30, 60, 120, 300]
-                        model: steps.map(function (s) {
-                            return s === 0 ? qsTr("Never") : s < 60 ? qsTr("Every %1 s").arg(s) : qsTr("Every %1 min").arg(s / 60)
-                        })
-                        currentIndex: {
-                            let best = 0
-                            for (let i = 0; i < steps.length; ++i)
-                                if (Math.abs(steps[i] - Settings.cycleSeconds) < Math.abs(steps[best] - Settings.cycleSeconds))
-                                    best = i
-                            return best
+                    RowLayout {
+                        spacing: 8
+                        // A time of one's own, in seconds: shown for Custom,
+                        // and for any time saved that isn't one of the steps.
+                        CompactField {
+                            id: customSeconds
+                            visible: changeEvery.custom
+                            implicitWidth: 64
+                            placeholder: qsTr("seconds")
+                            readonly property int current: Settings.cycleSeconds
+                            onCurrentChanged: if (!editing) text = current
+                            Component.onCompleted: text = current
+                            onCommitted: function (typed) {
+                                const seconds = parseInt(typed)
+                                if (seconds >= 1 && seconds <= 3600)
+                                    Settings.cycleSeconds = seconds
+                                customSeconds.text = Settings.cycleSeconds
+                            }
+                            onCancelled: text = current
                         }
-                        onActivated: Settings.cycleSeconds = steps[currentIndex]
+                        Label {
+                            visible: changeEvery.custom
+                            text: qsTr("s")
+                            font.pixelSize: Ui.body
+                            color: Ui.textDim
+                        }
+                        Picker {
+                            id: changeEvery
+                            readonly property var steps: [0, 10, 15, 30, 60, 120, 300]
+                            // Custom was picked, or what is saved isn't a step.
+                            property bool choosing: false
+                            readonly property bool custom: choosing || steps.indexOf(Settings.cycleSeconds) < 0
+                            model: steps.map(function (s) {
+                                return s === 0 ? qsTr("Never") : s < 60 ? qsTr("Every %1 s").arg(s) : qsTr("Every %1 min").arg(s / 60)
+                            }).concat([qsTr("Custom")])
+                            currentIndex: custom ? steps.length : steps.indexOf(Settings.cycleSeconds)
+                            onActivated: {
+                                choosing = currentIndex === steps.length
+                                if (choosing)
+                                    customSeconds.take()
+                                else
+                                    Settings.cycleSeconds = steps[currentIndex]
+                            }
+                        }
                     }
                 }
                 Setting {

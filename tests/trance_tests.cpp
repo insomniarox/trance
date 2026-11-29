@@ -4849,6 +4849,23 @@ private slots:
         QTRY_COMPARE(decay->property("current").toDouble(), before);
         QTRY_VERIFY(!decay->property("edited").toBool());
 
+        // A time to change preset that isn't one of the steps shows as
+        // Custom, its seconds in a box beside it; a step hides the box.
+        run("win.sidePanel = 'settings'; Settings.cycleSeconds = 45");
+        QPointer<QQuickItem> seconds;
+        const std::function<void(QQuickItem *)> findSeconds = [&](QQuickItem *item) {
+            if (item->property("placeholder").toString() == "seconds")
+                seconds = item;
+            for (QQuickItem *child : item->childItems())
+                findSeconds(child);
+        };
+        QTRY_VERIFY((findSeconds(window->contentItem()), seconds));
+        QTRY_VERIFY(seconds->isVisible());
+        QCOMPARE(seconds->property("text").toString(), QString("45"));
+        run("Settings.cycleSeconds = 30");
+        QTRY_VERIFY(!seconds->isVisible());
+        run("win.sidePanel = ''");
+
         // The browser's search picks out its rows, and Enter shows the one
         // at the top: the one place a row is read by its number.
         if (QTest::qWaitForWindowActive(window)) {
