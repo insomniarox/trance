@@ -1304,7 +1304,9 @@ private slots:
         // writes them, whose rest the next star would lose (B13).
         for (const QByteArray &text : {QByteArray("{ broken"), QByteArray("[1, 2]"),
                                        QByteArray("{\"lists\": {\"Late\": [\"Aurora\"]}}"),
-                                       QByteArray("{\"lists\": [\"Late\"]}")}) {
+                                       QByteArray("{\"lists\": [\"Late\"]}"),
+                                       QByteArray("{\"lists\": [{\"presets\": [\"Aurora\"]}]}"),
+                                       QByteArray("{\"lists\": [{\"name\": \"Late\", \"presets\": \"Aurora\"}]}")}) {
             write(dir.path() + "/lists.json", text);
             App app(dir.path(), false);
             QSignalSpy notices(&app, &App::notice);
