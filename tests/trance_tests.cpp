@@ -171,12 +171,16 @@ struct TestWindow {
     std::unique_ptr<QQmlApplicationEngine> engine;
     QQuickWindow *window = nullptr;
 
+    // Whether there is OpenGL to draw with at all; with it, a window that
+    // still isn't there failed to load, which is a failure, not a skip.
+    bool hasOpenGL = false;
     bool ok() const { return window; }
     void open()
     {
         QOpenGLContext probe;
         if (!probe.create())
             return;
+        hasOpenGL = true;
         QSurfaceFormat format;
         format.setVersion(3, 3);
         format.setProfile(QSurfaceFormat::CoreProfile);
@@ -4439,8 +4443,9 @@ private slots:
     {
         TestWindow test;
         test.open();
-        if (!test.ok())
+        if (!test.hasOpenGL)
             QSKIP("No OpenGL context here");
+        QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
         QQuickWindow *window = test.window;
         App &app = *test.app;
         Catalog &catalog = app.catalog();
@@ -4604,8 +4609,9 @@ private slots:
             QSKIP("A tool: set TRANCE_BENCH to how many stars to time");
         TestWindow test;
         test.open();
-        if (!test.ok())
+        if (!test.hasOpenGL)
             QSKIP("No OpenGL context here");
+        QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
         test.evaluate("win.toggleBrowser()");
         QTest::qWait(1000);
         test.window->grabWindow();
@@ -4639,8 +4645,9 @@ private slots:
             QSKIP("A tool: set TRANCE_BENCH to how many slider ticks to time");
         TestWindow test;
         test.open();
-        if (!test.ok())
+        if (!test.hasOpenGL)
             QSKIP("No OpenGL context here");
+        QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
         // Aurora, unless another is named: TRANCE_BENCH_PRESET=Prism has nine layers.
         const QString preset = qEnvironmentVariable("TRANCE_BENCH_PRESET", "Aurora");
         QVERIFY(test.app->show().select(preset));
