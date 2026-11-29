@@ -317,12 +317,12 @@ private slots:
         // calling itself (E1): on a 1 MB stack, as Windows gives its main
         // thread, so a limit that only Linux's 8 MB would survive fails here.
         QString chained;
-        std::unique_ptr<QThread> small(QThread::create([&] {
+        std::unique_ptr<QThread> onWindowsStack(QThread::create([&] {
             chained = parseError(repeat("1 ? 1 : ", 100000) + "1");
         }));
-        small->setStackSize(1 << 20);
-        small->start();
-        QVERIFY(small->wait(30000));
+        onWindowsStack->setStackSize(1 << 20);
+        onWindowsStack->start();
+        QVERIFY(onWindowsStack->wait(30000));
         QCOMPARE(chained, QString("Expression is too long: at most 256 operations one after another"));
         // What the parser took before still parses; how far a chain may go
         // after that is the program's stack, as it was.
