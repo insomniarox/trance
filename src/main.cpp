@@ -45,6 +45,7 @@ int main(int argc, char *argv[]) {
 #endif
         QGuiApplication app(argc, argv);
         app.setApplicationName("trance");
+        app.setApplicationVersion(TRANCE_VERSION);
         return runCli(app.arguments());
     }
 

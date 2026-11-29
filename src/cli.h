@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QStringList>
 
 class QImage;
@@ -9,6 +10,11 @@ class QImage;
 bool isCliCommand(const QString &word);
 int runCli(const QStringList &arguments);
 QString cliSummary();
+
+// What `trance info --json` prints: the requirements, the palettes, the
+// layer types and the preset format's settings. docs/info.json is a copy,
+// which the website reads and a test keeps current.
+QJsonObject info();
 
 // How a picture is lit: the share of its pixels with a channel at the top
 // (250 of 255 or more), and its mean luminance, both 0 to 1. What

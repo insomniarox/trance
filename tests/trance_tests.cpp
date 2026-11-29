@@ -37,6 +37,7 @@
 #include "library.h"
 #include "preset.h"
 #include "remote.h"
+#include "requirements.h"
 #include "shaderworker.h"
 #include "visualizeritem.h"
 #include "nowplaying.h"
@@ -564,12 +565,25 @@ private slots:
         }
     }
 
-    // The README's counts follow the presets and palettes as they are.
-    void readmeCountsAreCurrent()
+    // The README's counts follow the presets and palettes as they are, and
+    // it asks for what Trance needs, as CMakeLists.txt does. The website
+    // reads the requirements from these sentences for releases before
+    // docs/info.json.
+    void readmeIsCurrent()
     {
         QFile file(TRANCE_ROOT "/README.md");
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QString readme = QString::fromUtf8(file.readAll()).simplified();
+        for (const QString &needs : {QString("Qt %1 or newer").arg(requirements::qt),
+                                     QString("OpenGL %1").arg(requirements::opengl),
+                                     QString("Windows %1 or later").arg(requirements::windows)})
+            QVERIFY2(readme.contains(needs), qPrintable("The README should say " + needs));
+        QFile cmake(TRANCE_ROOT "/CMakeLists.txt");
+        QVERIFY(cmake.open(QIODevice::ReadOnly));
+        const QString lists = QString::fromUtf8(cmake.readAll());
+        for (const QString &asks : {QString("REQUIRES %1)").arg(requirements::qt),
+                                    QString("VERSION_LESS %1.0)").arg(requirements::qt)})
+            QVERIFY2(lists.contains(asks), qPrintable("CMakeLists.txt should say " + asks));
         const Library library(QDir::tempPath() + "/trance-tests-no-such-folder");
         const qsizetype presetCount = library.presets().size();
         QVERIFY2(readme.contains(QString("**%1 presets**").arg(presetCount)),
@@ -593,6 +607,16 @@ private slots:
         const QString said = wireframes < words.size() ? words[wireframes] : QString::number(wireframes);
         QVERIFY2(readme.contains(said + " presets are built on it"),
                  qPrintable(QString("The README should say %1 presets are built on the wireframe").arg(said)));
+    }
+
+    // docs/info.json is what `trance info --json` prints, for the website to
+    // read at any ref. Compared as JSON, so line ends Git changes don't count.
+    void infoFileIsCurrent()
+    {
+        QFile file(TRANCE_ROOT "/docs/info.json");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY2(QJsonDocument::fromJson(file.readAll()).object() == info(),
+                 "docs/info.json is out of date: build/trance info --json > docs/info.json");
     }
 
     // Every setting has a name and an explanation for the editor, and the

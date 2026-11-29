@@ -29,9 +29,11 @@
 #include "audio.h"
 #include "audiocapture.h"
 #include "engine.h"
+#include "expr.h"
 #include "library.h"
 #include "preset.h"
 #include "remote.h"
+#include "requirements.h"
 #include "theme.h"
 
 namespace {
@@ -525,6 +527,79 @@ int sources(const QStringList &arguments) {
     return 0;
 }
 
+} // namespace
+
+QJsonObject info() {
+    // Each setting as the format has it, without the words the editor
+    // shows for it, which can change without the format changing.
+    const auto plain = [](const QVariantList &fields) {
+        QJsonArray array;
+        for (const QVariant &field : fields) {
+            QVariantMap map = field.toMap();
+            map.remove("label");
+            map.remove("help");
+            array.append(QJsonObject::fromVariantMap(map));
+        }
+        return array;
+    };
+    const QVariantMap schema = presets::schema();
+    QJsonObject layers;
+    const QVariantMap layerFields = schema.value("layers").toMap();
+    for (auto it = layerFields.begin(); it != layerFields.end(); ++it)
+        layers.insert(it.key(), plain(it.value().toList()));
+
+    QJsonArray palettes;
+    for (const QString &name : presets::paletteNames()) {
+        const QStringList stops = presets::paletteStops(name);
+        QJsonObject palette{{"name", name}, {"stops", QJsonArray::fromStringList(stops)}};
+        // Made of the desktop theme's colors, by name, rather than of its own.
+        if (!stops.isEmpty() && !stops.first().startsWith('#'))
+            palette.insert("theme", true);
+        palettes.append(palette);
+    }
+    return {{"requirements", QJsonObject{{"qt", requirements::qt}, {"opengl", requirements::opengl},
+                                         {"windows", requirements::windows}}},
+            {"palettes", palettes},
+            {"layerTypes", QJsonArray::fromStringList(presets::layerTypes())},
+            {"transitions", QJsonArray::fromStringList(presets::transitionStyles())},
+            {"colorFamilies", QJsonArray::fromStringList(presets::colorFamilies())},
+            {"features", QJsonArray::fromStringList(presets::featureNames())},
+            {"schema", QJsonObject{{"feedback", plain(schema.value("feedback").toList())},
+                                   {"post", plain(schema.value("post").toList())},
+                                   {"background", plain(schema.value("background").toList())},
+                                   {"layers", layers},
+                                   {"themeColors", QJsonArray::fromStringList(presets::themeColorNames())},
+                                   {"variables", QJsonArray::fromStringList(presets::variableNames())},
+                                   {"functions", QJsonArray::fromStringList(expr::functionNames())}}}};
+}
+
+namespace {
+
+// What this Trance supports, for scripts: the website reads it as
+// docs/info.json rather than reading the source.
+int infoCommand(const QStringList &arguments) {
+    Command command("info", "Say what this Trance needs and supports: its requirements, palettes, layer types "
+                            "and the preset format's settings.");
+    command.json();
+    command.process(arguments);
+    const QJsonObject all = info();
+    if (command.parser.isSet("json")) {
+        print(all);
+        return 0;
+    }
+    print(stdout, QString("Trance %1, for Qt %2 or newer, OpenGL %3, and Windows %4 or later")
+                      .arg(QCoreApplication::applicationVersion(), requirements::qt, requirements::opengl,
+                           requirements::windows));
+    const QJsonArray palettes = all.value("palettes").toArray();
+    const auto theme = std::count_if(palettes.begin(), palettes.end(),
+                                     [](const QJsonValue &palette) { return palette["theme"].toBool(); });
+    print(stdout, QString("%1 palettes, %2 of them the desktop theme's").arg(palettes.size()).arg(theme));
+    print(stdout, "Layers: " + presets::layerTypes().join(", "));
+    print(stdout, "Transitions: " + presets::transitionStyles().join(", "));
+    print(stdout, "trance info --json for all of it, the format's settings included");
+    return 0;
+}
+
 // As the hey and basecamp tools do: one shared copy, linked into Claude Code, found directly by Codex.
 int skill(const QStringList &arguments) {
     Command command("skill", "Print the agent skill, or install it for your coding agents with: skill install.");
@@ -626,6 +701,7 @@ QString cliSummary() {
            "  new <name> [--from preset]    Start a preset of your own\n"
            "  check <preset>...             Report every problem in a preset\n"
            "  render <preset>               Render a preset to a PNG, or every frame of it\n"
+           "  info                          What this Trance needs and supports, for scripts\n"
            "  help format                   The preset format, in brief\n"
            "  help manual                   How to make an effect: every setting and why\n"
            "  skill [install]               Print the skill for coding agents, or install it";
@@ -633,7 +709,7 @@ QString cliSummary() {
 
 bool isCliCommand(const QString &word) {
     return QStringList{"list", "show", "new", "check", "render", "next", "previous", "random", "preset", "lock",
-                       "current", "mashup", "source", "sources", "skill", "help", "--help", "-h"}
+                       "current", "mashup", "source", "sources", "info", "skill", "help", "--help", "-h"}
         .contains(word);
 }
 
@@ -646,6 +722,7 @@ int runCli(const QStringList &arguments) {
            : command == "render" ? render(arguments)
            : command == "skill"  ? skill(arguments)
            : command == "sources" ? sources(arguments)
+           : command == "info"   ? infoCommand(arguments)
            : QStringList{"next", "previous", "random", "preset", "lock", "current", "mashup", "source"}
                      .contains(command)
                  ? steer(arguments)

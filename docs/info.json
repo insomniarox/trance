@@ -1,0 +1,2800 @@
+{
+    "colorFamilies": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "violet",
+        "many",
+        "gray",
+        "theme"
+    ],
+    "features": [
+        "wave",
+        "bars",
+        "shape",
+        "terrain",
+        "wireframe",
+        "particles",
+        "vectors",
+        "ranges"
+    ],
+    "layerTypes": [
+        "wave",
+        "bars",
+        "shape",
+        "terrain",
+        "wireframe",
+        "particles",
+        "vectors"
+    ],
+    "palettes": [
+        {
+            "name": "theme",
+            "stops": [
+                "accent",
+                "magenta",
+                "red",
+                "orange",
+                "yellow",
+                "green",
+                "cyan",
+                "blue"
+            ],
+            "theme": true
+        },
+        {
+            "name": "accent",
+            "stops": [
+                "darker_background",
+                "muted",
+                "accent",
+                "bright_foreground"
+            ],
+            "theme": true
+        },
+        {
+            "name": "fire",
+            "stops": [
+                "#000000",
+                "#5a0a00",
+                "#d43a00",
+                "#ff9a00",
+                "#ffe66d",
+                "#ffffff"
+            ]
+        },
+        {
+            "name": "ocean",
+            "stops": [
+                "#000814",
+                "#001d3d",
+                "#003566",
+                "#0077b6",
+                "#00b4d8",
+                "#90e0ef",
+                "#caf0f8"
+            ]
+        },
+        {
+            "name": "neon",
+            "stops": [
+                "#ff00a8",
+                "#7a00ff",
+                "#00c8ff",
+                "#00ffa3",
+                "#fff200",
+                "#ff5e00"
+            ]
+        },
+        {
+            "name": "sunset",
+            "stops": [
+                "#0d0221",
+                "#3d1a78",
+                "#b5179e",
+                "#f72585",
+                "#ff8500",
+                "#ffd60a"
+            ]
+        },
+        {
+            "name": "aurora",
+            "stops": [
+                "#001219",
+                "#005f73",
+                "#0a9396",
+                "#94d2bd",
+                "#e9d8a6",
+                "#ee9b00",
+                "#ca6702"
+            ]
+        },
+        {
+            "name": "vapor",
+            "stops": [
+                "#2b1055",
+                "#7597de",
+                "#ff71ce",
+                "#01cdfe",
+                "#05ffa1",
+                "#b967ff",
+                "#fffb96"
+            ]
+        },
+        {
+            "name": "acid",
+            "stops": [
+                "#0b0f00",
+                "#3bff00",
+                "#d0ff00",
+                "#00ffc8",
+                "#ff00e6"
+            ]
+        },
+        {
+            "name": "ice",
+            "stops": [
+                "#000000",
+                "#0b132b",
+                "#1c2541",
+                "#3a506b",
+                "#5bc0be",
+                "#c9f9ff",
+                "#ffffff"
+            ]
+        },
+        {
+            "name": "gold",
+            "stops": [
+                "#000000",
+                "#3d2b00",
+                "#b8860b",
+                "#ffd60a",
+                "#fff7cc"
+            ]
+        },
+        {
+            "name": "rainbow",
+            "stops": [
+                "#ff0040",
+                "#ff8a00",
+                "#ffe600",
+                "#3dff00",
+                "#00e5ff",
+                "#2a5cff",
+                "#b400ff"
+            ]
+        },
+        {
+            "name": "magma",
+            "stops": [
+                "#000004",
+                "#3b0f70",
+                "#8c2981",
+                "#de4968",
+                "#fe9f6d",
+                "#fcfdbf"
+            ]
+        },
+        {
+            "name": "viridis",
+            "stops": [
+                "#440154",
+                "#3b528b",
+                "#21918c",
+                "#5ec962",
+                "#fde725"
+            ]
+        },
+        {
+            "name": "lagoon",
+            "stops": [
+                "#00141a",
+                "#004e64",
+                "#00a5cf",
+                "#25a18e",
+                "#7ae582",
+                "#eafff5"
+            ]
+        },
+        {
+            "name": "forest",
+            "stops": [
+                "#06140a",
+                "#1b4332",
+                "#2d6a4f",
+                "#52b788",
+                "#b7e4c7",
+                "#ffd166"
+            ]
+        },
+        {
+            "name": "dusk",
+            "stops": [
+                "#0b0c2a",
+                "#2a1b5e",
+                "#6b2d8a",
+                "#c0478f",
+                "#ff8e72",
+                "#ffd9a0"
+            ]
+        },
+        {
+            "name": "arctic",
+            "stops": [
+                "#01060f",
+                "#0a2540",
+                "#1f6f8b",
+                "#99d5c9",
+                "#e8f7ff",
+                "#b39ddb"
+            ]
+        },
+        {
+            "name": "amethyst",
+            "stops": [
+                "#0d0221",
+                "#2e1065",
+                "#6d28d9",
+                "#a78bfa",
+                "#f0abfc",
+                "#fdf4ff"
+            ]
+        },
+        {
+            "name": "copper",
+            "stops": [
+                "#0a0503",
+                "#4a1f0e",
+                "#b5651d",
+                "#e8a35c",
+                "#ffe2b8",
+                "#7fd1c7"
+            ]
+        },
+        {
+            "name": "cyber",
+            "stops": [
+                "#020a0a",
+                "#003b46",
+                "#07575b",
+                "#00ff9c",
+                "#f5d300",
+                "#ff2a6d"
+            ]
+        },
+        {
+            "name": "phosphor",
+            "stops": [
+                "#000000",
+                "#003b00",
+                "#008f11",
+                "#00ff41",
+                "#d8ffd8"
+            ]
+        },
+        {
+            "name": "candy",
+            "stops": [
+                "#ff5d8f",
+                "#ffb3c6",
+                "#fff0a5",
+                "#b8f2e6",
+                "#aed9e0",
+                "#c8a2ff"
+            ]
+        },
+        {
+            "name": "sepia",
+            "stops": [
+                "#0b0704",
+                "#2e1c10",
+                "#5e3f25",
+                "#93683f",
+                "#c79f6e",
+                "#eed9b0",
+                "#fff8e7"
+            ]
+        },
+        {
+            "name": "steel",
+            "stops": [
+                "#030508",
+                "#121a24",
+                "#2c3c4e",
+                "#55697f",
+                "#8ea2b5",
+                "#cdd9e3",
+                "#ffffff"
+            ]
+        },
+        {
+            "name": "rose",
+            "stops": [
+                "#050003",
+                "#2a0718",
+                "#661537",
+                "#b02d5c",
+                "#e86d8e",
+                "#ffb3c4",
+                "#fff0f3"
+            ]
+        },
+        {
+            "name": "abyss",
+            "stops": [
+                "#000206",
+                "#03122b",
+                "#073d5c",
+                "#00808a",
+                "#1fc9b0",
+                "#9effd8",
+                "#ff7ad9"
+            ]
+        },
+        {
+            "name": "tropic",
+            "stops": [
+                "#ff5e5b",
+                "#ff9f43",
+                "#ffd166",
+                "#06d6a0",
+                "#00b4d8",
+                "#3a86ff",
+                "#c86bfa"
+            ]
+        },
+        {
+            "name": "twilight",
+            "stops": [
+                "#e2d9e2",
+                "#a8b8d2",
+                "#6f7fc0",
+                "#5a4aa4",
+                "#3b1a5e",
+                "#2a0f2c",
+                "#6e2347",
+                "#b0545a",
+                "#d99a86"
+            ]
+        },
+        {
+            "name": "nova",
+            "stops": [
+                "#0d0887",
+                "#4c02a1",
+                "#7e03a8",
+                "#a92395",
+                "#cc4778",
+                "#e66c5c",
+                "#f89540",
+                "#fdc527",
+                "#f0f921"
+            ]
+        },
+        {
+            "name": "jade",
+            "stops": [
+                "#000503",
+                "#01261a",
+                "#045c3d",
+                "#0f9465",
+                "#4cc994",
+                "#a8f0cc",
+                "#f2fff8"
+            ]
+        },
+        {
+            "name": "retro",
+            "stops": [
+                "#e76f51",
+                "#f4a261",
+                "#e9c46a",
+                "#8ab17d",
+                "#2a9d8f",
+                "#3d6f8e",
+                "#b5557a"
+            ]
+        },
+        {
+            "name": "carnival",
+            "stops": [
+                "#7b2cbf",
+                "#c77dff",
+                "#ffd60a",
+                "#f77f00",
+                "#2dc653",
+                "#00b4d8"
+            ]
+        },
+        {
+            "name": "phase",
+            "stops": [
+                "#b8860b",
+                "#d2603f",
+                "#d0477c",
+                "#9c5ac8",
+                "#4f83d1",
+                "#24a3a0",
+                "#62a83a"
+            ]
+        },
+        {
+            "name": "crimson",
+            "stops": [
+                "#050000",
+                "#2c0204",
+                "#6e060c",
+                "#b10e16",
+                "#e5281f",
+                "#ff7a5c",
+                "#ffe0d0"
+            ]
+        },
+        {
+            "name": "sulfur",
+            "stops": [
+                "#030400",
+                "#1a2003",
+                "#3e4d08",
+                "#73860f",
+                "#b4c41a",
+                "#e6f04a",
+                "#fbffcc"
+            ]
+        },
+        {
+            "name": "cobalt",
+            "stops": [
+                "#000105",
+                "#020b2e",
+                "#06216e",
+                "#0a3fc2",
+                "#2f74ff",
+                "#8fb8ff",
+                "#eef4ff"
+            ]
+        },
+        {
+            "name": "bauhaus",
+            "stops": [
+                "#e63946",
+                "#f4b400",
+                "#f1ebe0",
+                "#1d4ed8"
+            ]
+        },
+        {
+            "name": "citrus",
+            "stops": [
+                "#2fbf71",
+                "#a7e22e",
+                "#ffe83d",
+                "#ffb627",
+                "#ff7b1c"
+            ]
+        },
+        {
+            "name": "opal",
+            "stops": [
+                "#f9c6d8",
+                "#fde2b8",
+                "#d4f1c5",
+                "#b9e3f0",
+                "#d3c4f5"
+            ]
+        },
+        {
+            "name": "cividis",
+            "stops": [
+                "#00224e",
+                "#123570",
+                "#3b496c",
+                "#575d6d",
+                "#707173",
+                "#8a8678",
+                "#a59c74",
+                "#c3b369",
+                "#e1cc55",
+                "#fee838"
+            ]
+        },
+        {
+            "name": "noir",
+            "stops": [
+                "#000000",
+                "#141414",
+                "#383838",
+                "#6b6b6b",
+                "#a6a6a6",
+                "#e6e6e6",
+                "#ff2b2b"
+            ]
+        },
+        {
+            "name": "storm",
+            "stops": [
+                "#020308",
+                "#0e1424",
+                "#23304d",
+                "#3f4f7a",
+                "#6b6fb8",
+                "#b79cff",
+                "#f4f0ff"
+            ]
+        },
+        {
+            "name": "spectral",
+            "stops": [
+                "#9e0142",
+                "#d53e4f",
+                "#f46d43",
+                "#fdae61",
+                "#fee08b",
+                "#e6f598",
+                "#abdda4",
+                "#66c2a5",
+                "#3288bd",
+                "#5e4fa2"
+            ]
+        },
+        {
+            "name": "reef",
+            "stops": [
+                "#ff6f61",
+                "#ffb347",
+                "#ffe066",
+                "#3ddbd9",
+                "#0091ad",
+                "#7b5cd6",
+                "#e85d9f"
+            ]
+        },
+        {
+            "name": "hologram",
+            "stops": [
+                "#7ff3ff",
+                "#8fa8ff",
+                "#c77dff",
+                "#ff7ad9",
+                "#ffb38a",
+                "#f5f08a",
+                "#a6ffcf"
+            ]
+        },
+        {
+            "name": "blacklight",
+            "stops": [
+                "#000000",
+                "#0c0221",
+                "#2a0a5e",
+                "#5b14b8",
+                "#8f2cff",
+                "#c86bff",
+                "#39ff14",
+                "#eaffd0"
+            ]
+        },
+        {
+            "name": "sakura",
+            "stops": [
+                "#0a0507",
+                "#2b1420",
+                "#6b2f48",
+                "#c25d82",
+                "#f29bb8",
+                "#ffd9e5",
+                "#fff6f8",
+                "#b9e08f"
+            ]
+        },
+        {
+            "name": "autumn",
+            "stops": [
+                "#8c1c13",
+                "#bf4e1d",
+                "#e8871e",
+                "#edb92e",
+                "#a3a83b",
+                "#5f7a36",
+                "#7a3b2e"
+            ]
+        },
+        {
+            "name": "riso",
+            "stops": [
+                "#ff48b0",
+                "#ff6c2f",
+                "#ffe800",
+                "#00a95c",
+                "#00838a",
+                "#3255a4",
+                "#765ba7"
+            ]
+        },
+        {
+            "name": "turbo",
+            "stops": [
+                "#30123b",
+                "#4145ab",
+                "#4675ed",
+                "#39a2fc",
+                "#1bcfd4",
+                "#24eca6",
+                "#61fc6c",
+                "#a4fc3b",
+                "#d1e834",
+                "#f3c63a",
+                "#fe9b2d",
+                "#f36315",
+                "#d93806",
+                "#b11901",
+                "#7a0402"
+            ]
+        },
+        {
+            "name": "contour",
+            "stops": [
+                "#03040b",
+                "#16306b",
+                "#8fc9ff",
+                "#0a1633",
+                "#2f7fd0",
+                "#f4fbff",
+                "#1a2a55",
+                "#ffd27a",
+                "#fffaf0"
+            ]
+        },
+        {
+            "name": "inkwell",
+            "stops": [
+                "#010205",
+                "#0b2238",
+                "#5fb3b3",
+                "#071521",
+                "#d9efe8",
+                "#0e2a2f",
+                "#f7f1df"
+            ]
+        },
+        {
+            "name": "agate",
+            "stops": [
+                "#05020a",
+                "#3a1460",
+                "#c9a2f0",
+                "#12051f",
+                "#8a4fd0",
+                "#f6ecff",
+                "#2a0d3a",
+                "#e58fc4",
+                "#fff6fb"
+            ]
+        },
+        {
+            "name": "washi",
+            "stops": [
+                "#05070f",
+                "#111c38",
+                "#24407a",
+                "#5a78b0",
+                "#c9c0aa",
+                "#f4ecdc",
+                "#d4412b"
+            ]
+        },
+        {
+            "name": "biolume",
+            "stops": [
+                "#000308",
+                "#001a2c",
+                "#00395a",
+                "#006f8e",
+                "#00b3b8",
+                "#3dffd0",
+                "#d4fff4"
+            ]
+        },
+        {
+            "name": "vesper",
+            "stops": [
+                "#070302",
+                "#2a0d0a",
+                "#5c1a17",
+                "#9c3b1a",
+                "#d9782a",
+                "#ffc05c",
+                "#fff0c9"
+            ]
+        },
+        {
+            "name": "peacock",
+            "stops": [
+                "#0b7a75",
+                "#14a05a",
+                "#1e5bb8",
+                "#4a2f9a",
+                "#8a2e8e",
+                "#c9a227"
+            ]
+        },
+        {
+            "name": "mesa",
+            "stops": [
+                "#c1502e",
+                "#e08a4c",
+                "#efc78a",
+                "#a7b48a",
+                "#6d8c8a",
+                "#7a5c86"
+            ]
+        },
+        {
+            "name": "topo",
+            "stops": [
+                "#030502",
+                "#1d3b1a",
+                "#a8d08d",
+                "#0e1f0c",
+                "#6b8f3a",
+                "#f2e8c4",
+                "#2a1e10",
+                "#d9a55a",
+                "#fffbea"
+            ]
+        },
+        {
+            "name": "duotone",
+            "stops": [
+                "#12062e",
+                "#ff7a59"
+            ]
+        },
+        {
+            "name": "orchid",
+            "stops": [
+                "#060208",
+                "#22082a",
+                "#4a1456",
+                "#7d2a8c",
+                "#b45cc4",
+                "#e0a6ea",
+                "#fbeefd"
+            ]
+        },
+        {
+            "name": "ultraviolet",
+            "stops": [
+                "#020008",
+                "#0e0330",
+                "#2a0a6e",
+                "#5418b8",
+                "#8a3cff",
+                "#c79bff",
+                "#f4ecff"
+            ]
+        },
+        {
+            "name": "wisteria",
+            "stops": [
+                "#7d6bc9",
+                "#a48fe0",
+                "#c9a7ec",
+                "#e2c6f2",
+                "#b58fd6",
+                "#8fb573"
+            ]
+        },
+        {
+            "name": "graphite",
+            "stops": [
+                "#050505",
+                "#17171a",
+                "#2e2d30",
+                "#4a4846",
+                "#75716b",
+                "#aaa59c",
+                "#e8e3d8"
+            ]
+        },
+        {
+            "name": "absinthe",
+            "stops": [
+                "#020502",
+                "#0b2410",
+                "#1b5a22",
+                "#3f9a2e",
+                "#8cd13f",
+                "#d4f07a",
+                "#fafde0"
+            ]
+        },
+        {
+            "name": "mono",
+            "stops": [
+                "#000000",
+                "#ffffff"
+            ]
+        }
+    ],
+    "requirements": {
+        "opengl": "3.3",
+        "qt": "6.8",
+        "windows": "11 24H2"
+    },
+    "schema": {
+        "background": [
+            {
+                "def": 0,
+                "key": "style",
+                "max": 0,
+                "min": 0,
+                "options": [
+                    "none",
+                    "gradient",
+                    "nebula",
+                    "stars",
+                    "grid",
+                    "rays",
+                    "plasma"
+                ],
+                "text": "none",
+                "type": "choice"
+            },
+            {
+                "def": 0.4,
+                "key": "intensity",
+                "max": 2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "tint",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0.3,
+                "key": "spread",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "scale",
+                "max": 5,
+                "min": 0.2,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "speed",
+                "max": 5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            }
+        ],
+        "feedback": [
+            {
+                "def": 0.96,
+                "key": "decay",
+                "max": 1,
+                "min": 0.5,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "zoom",
+                "max": 1.2,
+                "min": 0.8,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "zoomexp",
+                "max": 4,
+                "min": 0.25,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "rot",
+                "max": 0.2,
+                "min": -0.2,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "warp",
+                "max": 5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "warpScale",
+                "max": 5,
+                "min": 0.1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "warpSpeed",
+                "max": 5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "cx",
+                "max": 1,
+                "min": -1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "cy",
+                "max": 1,
+                "min": -1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "dx",
+                "max": 0.05,
+                "min": -0.05,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "dy",
+                "max": 0.05,
+                "min": -0.05,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "sx",
+                "max": 1.2,
+                "min": 0.8,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "sy",
+                "max": 1.2,
+                "min": 0.8,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "blur",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "hueshift",
+                "max": 0.2,
+                "min": -0.2,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "edge",
+                "max": 0,
+                "min": 0,
+                "options": [
+                    "wrap",
+                    "mirror",
+                    "clamp",
+                    "black"
+                ],
+                "text": "wrap",
+                "type": "choice"
+            },
+            {
+                "def": 0,
+                "key": "darkenCenter",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "toggle"
+            }
+        ],
+        "functions": [
+            "sin",
+            "cos",
+            "tan",
+            "asin",
+            "acos",
+            "atan",
+            "atan2",
+            "abs",
+            "sign",
+            "floor",
+            "ceil",
+            "fract",
+            "int",
+            "sqrt",
+            "sqr",
+            "exp",
+            "log",
+            "pow",
+            "min",
+            "max",
+            "mod",
+            "clamp",
+            "mix",
+            "step",
+            "smoothstep",
+            "if",
+            "above",
+            "below",
+            "equal",
+            "band",
+            "bor",
+            "bnot",
+            "rand",
+            "noise",
+            "length",
+            "tri"
+        ],
+        "layers": {
+            "bars": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "layout",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "bottom",
+                        "top",
+                        "center",
+                        "radial"
+                    ],
+                    "text": "bottom",
+                    "type": "choice"
+                },
+                {
+                    "def": 48,
+                    "key": "count",
+                    "max": 128,
+                    "min": 4,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 0,
+                    "key": "x",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.9,
+                    "key": "width",
+                    "max": 1,
+                    "min": 0.1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.8,
+                    "key": "height",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.25,
+                    "key": "gap",
+                    "max": 0.9,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.35,
+                    "key": "radius",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "angle",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "palette(t)",
+                    "type": "color"
+                },
+                {
+                    "def": 0.9,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.6,
+                    "key": "fade",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1,
+                    "key": "peaks",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "symmetric",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "over",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "point",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "code"
+                }
+            ],
+            "particles": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 600,
+                    "key": "count",
+                    "max": 4000,
+                    "min": 16,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 120,
+                    "key": "rate",
+                    "max": 2000,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "emit",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "point",
+                        "wave",
+                        "bars",
+                        "edges",
+                        "screen"
+                    ],
+                    "text": "point",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "x",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "area",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.6,
+                    "key": "speed",
+                    "max": 4,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "angle",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 6.2832,
+                    "key": "spread",
+                    "max": 6.2832,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "gravity",
+                    "max": 3,
+                    "min": -3,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.4,
+                    "key": "drag",
+                    "max": 6,
+                    "min": -3,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "flow",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "field",
+                    "max": 4,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1.5,
+                    "key": "fieldScale",
+                    "max": 8,
+                    "min": 0.2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.2,
+                    "key": "fieldSpeed",
+                    "max": 3,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "pull",
+                    "max": 6,
+                    "min": -6,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "swirl",
+                    "max": 6,
+                    "min": -6,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "edge",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "none",
+                        "wrap",
+                        "bounce"
+                    ],
+                    "text": "none",
+                    "type": "choice"
+                },
+                {
+                    "def": 2,
+                    "key": "life",
+                    "max": 10,
+                    "min": 0.1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 3,
+                    "key": "size",
+                    "max": 30,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "streak",
+                    "max": 0.5,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "palette(i)",
+                    "type": "color"
+                },
+                {
+                    "def": 1,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "add",
+                    "type": "choice"
+                }
+            ],
+            "shape": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 4,
+                    "key": "sides",
+                    "max": 64,
+                    "min": 3,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 1,
+                    "key": "instances",
+                    "max": 512,
+                    "min": 1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 0,
+                    "key": "x",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.3,
+                    "key": "radius",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "angle",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "accent",
+                    "type": "color"
+                },
+                {
+                    "def": 1,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color2",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "black",
+                    "type": "color"
+                },
+                {
+                    "def": 0,
+                    "key": "alpha2",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "border",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "foreground",
+                    "type": "color"
+                },
+                {
+                    "def": 0,
+                    "key": "borderAlpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 2,
+                    "key": "borderWidth",
+                    "max": 20,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "over",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "textured",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 1,
+                    "key": "texZoom",
+                    "max": 5,
+                    "min": 0.2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "texAngle",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "code",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "code"
+                }
+            ],
+            "terrain": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "style",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "mesh",
+                        "lines",
+                        "dots"
+                    ],
+                    "text": "mesh",
+                    "type": "choice"
+                },
+                {
+                    "def": 36,
+                    "key": "rows",
+                    "max": 64,
+                    "min": 8,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 64,
+                    "key": "cols",
+                    "max": 128,
+                    "min": 16,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 18,
+                    "key": "speed",
+                    "max": 60,
+                    "min": 1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.55,
+                    "key": "height",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1.7,
+                    "key": "width",
+                    "max": 4,
+                    "min": 0.2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": -0.75,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.25,
+                    "key": "horizon",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 3,
+                    "key": "depth",
+                    "max": 10,
+                    "min": 0.2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1.6,
+                    "key": "thickness",
+                    "max": 10,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "palette(t)",
+                    "type": "color"
+                },
+                {
+                    "def": 0.9,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "add",
+                    "type": "choice"
+                }
+            ],
+            "vectors": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 28,
+                    "key": "cols",
+                    "max": 64,
+                    "min": 2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 16,
+                    "key": "rows",
+                    "max": 48,
+                    "min": 2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 1,
+                    "key": "length",
+                    "max": 8,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1.5,
+                    "key": "thickness",
+                    "max": 12,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "palette(t + i)",
+                    "type": "color"
+                },
+                {
+                    "def": 0.5,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "dots",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "add",
+                    "type": "choice"
+                }
+            ],
+            "wave": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "source",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "mix",
+                        "left",
+                        "right",
+                        "spectrum"
+                    ],
+                    "text": "mix",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "shape",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "line",
+                        "circle",
+                        "xy",
+                        "custom"
+                    ],
+                    "text": "line",
+                    "type": "choice"
+                },
+                {
+                    "def": 256,
+                    "key": "samples",
+                    "max": 512,
+                    "min": 8,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 0.4,
+                    "key": "scale",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.3,
+                    "key": "smooth",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "x",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1,
+                    "key": "width",
+                    "max": 2,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.5,
+                    "key": "radius",
+                    "max": 1.5,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "angle",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 2.5,
+                    "key": "thickness",
+                    "max": 40,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "accent",
+                    "type": "color"
+                },
+                {
+                    "def": 1,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "add",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "dots",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "mirror",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "none",
+                        "x",
+                        "y",
+                        "quad"
+                    ],
+                    "text": "none",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "point",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "code"
+                }
+            ],
+            "wireframe": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "form",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "sheet",
+                        "tube",
+                        "ring",
+                        "sphere"
+                    ],
+                    "text": "sheet",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "form2",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "sheet",
+                        "tube",
+                        "ring",
+                        "sphere"
+                    ],
+                    "text": "sheet",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "morph",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 48,
+                    "key": "bins",
+                    "max": 128,
+                    "min": 8,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 32,
+                    "key": "rows",
+                    "max": 64,
+                    "min": 4,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 20,
+                    "key": "speed",
+                    "max": 60,
+                    "min": 1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 40,
+                    "key": "low",
+                    "max": 4000,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 5000,
+                    "key": "high",
+                    "max": 16000,
+                    "min": 200,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 10,
+                    "key": "tilt",
+                    "max": 30,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.35,
+                    "key": "smooth",
+                    "max": 0.95,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.35,
+                    "key": "fade",
+                    "max": 3,
+                    "min": 0.02,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.5,
+                    "key": "height",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1.2,
+                    "key": "width",
+                    "max": 4,
+                    "min": 0.1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1.2,
+                    "key": "depth",
+                    "max": 4,
+                    "min": 0.1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.6,
+                    "key": "radius",
+                    "max": 3,
+                    "min": 0.05,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "yaw",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.5,
+                    "key": "pitch",
+                    "max": 1.5708,
+                    "min": -1.5708,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "roll",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 3,
+                    "key": "distance",
+                    "max": 20,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1,
+                    "key": "size",
+                    "max": 4,
+                    "min": 0.1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "x",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "style",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "mesh",
+                        "lines",
+                        "strands",
+                        "dots"
+                    ],
+                    "text": "mesh",
+                    "type": "choice"
+                },
+                {
+                    "def": 1.4,
+                    "key": "thickness",
+                    "max": 10,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "palette(t)",
+                    "type": "color"
+                },
+                {
+                    "def": 0.9,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.6,
+                    "key": "fog",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "add",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "point",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "code"
+                }
+            ]
+        },
+        "post": [
+            {
+                "def": 0,
+                "key": "colorize",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "colorShift",
+                "max": 1,
+                "min": -1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "colorCurve",
+                "max": 4,
+                "min": 0.2,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0.5,
+                "key": "bloom",
+                "max": 3,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0.55,
+                "key": "bloomThreshold",
+                "max": 1.2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "brightness",
+                "max": 3,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "contrast",
+                "max": 2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "saturation",
+                "max": 2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "gamma",
+                "max": 3,
+                "min": 0.3,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "hue",
+                "max": 3.1416,
+                "min": -3.1416,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "invert",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "mirror",
+                "max": 0,
+                "min": 0,
+                "options": [
+                    "none",
+                    "x",
+                    "y",
+                    "quad"
+                ],
+                "text": "none",
+                "type": "choice"
+            },
+            {
+                "def": 0,
+                "key": "kaleido",
+                "max": 16,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "integer"
+            },
+            {
+                "def": 0,
+                "key": "kaleidoAngle",
+                "max": 3.1416,
+                "min": -3.1416,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "echoAlpha",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "key": "echoZoom",
+                "max": 4,
+                "min": 0.25,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "echoFlip",
+                "max": 0,
+                "min": 0,
+                "options": [
+                    "none",
+                    "x",
+                    "y",
+                    "xy"
+                ],
+                "text": "none",
+                "type": "choice"
+            },
+            {
+                "def": 0,
+                "key": "chroma",
+                "max": 3,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0.3,
+                "key": "vignette",
+                "max": 1.5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "grain",
+                "max": 0.5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "scanlines",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            }
+        ],
+        "themeColors": [
+            "accent",
+            "foreground",
+            "background",
+            "selection",
+            "muted",
+            "red",
+            "orange",
+            "yellow",
+            "green",
+            "cyan",
+            "blue",
+            "magenta",
+            "brown",
+            "bright_red",
+            "bright_yellow",
+            "bright_green",
+            "bright_cyan",
+            "bright_blue",
+            "bright_magenta",
+            "dark_background",
+            "darker_background",
+            "lighter_background",
+            "dark_foreground",
+            "light_foreground",
+            "bright_foreground"
+        ],
+        "variables": [
+            "time",
+            "dt",
+            "frame",
+            "fps",
+            "bass",
+            "mid",
+            "treb",
+            "vol",
+            "bass_att",
+            "mid_att",
+            "treb_att",
+            "vol_att",
+            "sub",
+            "low",
+            "lowmid",
+            "highmid",
+            "presence",
+            "air",
+            "sub_att",
+            "low_att",
+            "lowmid_att",
+            "highmid_att",
+            "presence_att",
+            "air_att",
+            "beat",
+            "beats",
+            "aspect",
+            "progress",
+            "pi",
+            "tau"
+        ]
+    },
+    "transitions": [
+        "mixed",
+        "dissolve",
+        "center",
+        "edges",
+        "sweep",
+        "clouds",
+        "wipe",
+        "blinds",
+        "tiles",
+        "spiral",
+        "shards"
+    ]
+}

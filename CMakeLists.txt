@@ -77,6 +77,7 @@ add_library(trance_core STATIC
     src/qmlsingletons.h
     src/presetdocs.cpp
     src/remote.cpp src/remote.h
+    src/requirements.h
     src/rotation.cpp src/rotation.h
     src/settings.cpp src/settings.h
     src/shaderworker.cpp src/shaderworker.h

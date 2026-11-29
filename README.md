@@ -350,7 +350,7 @@ code, and the post effects.
 
 ## Command line
 
-These need no window; `list`, `new`, `check` and `render` take `--json`.
+These need no window; `list`, `new`, `check`, `render` and `info` take `--json`.
 
 ```sh
 trance list                         # every preset
@@ -361,6 +361,7 @@ trance render "Night Drive" -o look.png --sheet 6 --audio song.mp3
 trance render Tidewater --then Starwake --sheet 12   # watch two presets change over
 trance render Whitecaps --frames frames --seconds 12 --start 4   # every frame, for a video
 trance sources                      # what there is to listen to
+trance info --json                  # palettes, layer types and every setting, for scripts
 trance skill install                # teach your coding agent to write presets
 ```
 
