@@ -7,7 +7,6 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QPointer>
 #include <cstring>
 #include <poll.h>
 #include <sys/socket.h>
@@ -105,22 +104,21 @@ void Theme::refreshRounding() {
         return;
     m_asking = true;
     const QString socket = m_hyprland + "/.socket.sock";
-    std::thread([self = QPointer<Theme>(this), socket] {
+    // The question before has been answered, so its thread is done, or
+    // all but done.
+    if (m_asker.joinable())
+        m_asker.join();
+    // The Theme waits for this thread before it goes (~Theme), so it is
+    // there to be handed the answer; one still waiting to be taken when it
+    // goes is dropped with it. Nothing here outlives the Theme, nor reaches
+    // the application while it is being torn down.
+    m_asker = std::thread([this, socket] {
         const QByteArray reply = askHyprland(socket, "j/getoption decoration:rounding", 2000);
-        // The application outlives every Theme, so the answer is handed to
-        // it and only then checked against a Theme that may have gone.
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, reply] {
-            if (self)
-                self->takeRounding(reply);
-        }, Qt::QueuedConnection);
-    }).detach();
+        {
+            const std::lock_guard<std::mutex> lock(m_answerLock);
+            m_answer = reply;
+        }
+        QMetaObject::invokeMethod(this, "takeAnswer", Qt::QueuedConnection);
+    });
 }
 
-void Theme::takeRounding(const QByteArray &reply) {
-    m_asking = false;
-    const auto value = QJsonDocument::fromJson(reply).object().value("int");
-    if (!value.isDouble() || value.toInt(-1) < 0 || value.toInt() == m_radius)
-        return;
-    m_radius = value.toInt();
-    emit changed();
-}

@@ -1,11 +1,19 @@
 // Theme watching follows Omacut (MIT, David Heinemeier Hansson).
 #include "theme.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <cmath>
+
+Theme::~Theme() {
+    if (m_asker.joinable())
+        m_asker.join();
+}
 
 Theme::Theme(const QString &directory, QObject *parent, const QString &hyprland)
     : QObject(parent), m_directory(directory) {
@@ -25,6 +33,26 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprland)
     followHyprland(hyprland, directory.isEmpty());
 #endif
     reload();
+}
+
+// Hyprland's answer, when one came (see refreshRounding, in
+// theme_hyprland.cpp). Here, as moc calls it on every system.
+void Theme::takeAnswer() {
+    QByteArray reply;
+    {
+        const std::lock_guard<std::mutex> lock(m_answerLock);
+        reply.swap(m_answer);
+    }
+    takeRounding(reply);
+}
+
+void Theme::takeRounding(const QByteArray &reply) {
+    m_asking = false;
+    const auto value = QJsonDocument::fromJson(reply).object().value("int");
+    if (!value.isDouble() || value.toInt(-1) < 0 || value.toInt() == m_radius)
+        return;
+    m_radius = value.toInt();
+    emit changed();
 }
 
 QString Theme::defaultDirectory() { return QDir::homePath() + "/.local/state/omarchy/current"; }
