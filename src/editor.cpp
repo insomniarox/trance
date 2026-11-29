@@ -24,6 +24,52 @@ QString joined(const QJsonValue &value) {
 
 } // namespace
 
+// ------------------------------------------------------------ a setting
+
+EditorField::EditorField(const QString &path, Editor *editor) : QObject(editor), m_editor(*editor), m_path(path) {
+    refresh();
+}
+
+void EditorField::refresh() {
+    const QVariant value = m_editor.param(m_path);
+    const bool set = m_editor.isSet(m_path), edited = m_editor.isEdited(m_path);
+    const QString problem = m_editor.problemAt(m_path);
+    // Told by type too: a formula and a number of the same digits differ
+    // to a row, which shows the one as text and the other as a slider.
+    if (value != m_value || value.typeId() != m_value.typeId()) {
+        m_value = value;
+        emit valueChanged();
+    }
+    if (set != m_set) {
+        m_set = set;
+        emit setChanged();
+    }
+    if (edited != m_edited) {
+        m_edited = edited;
+        emit editedChanged();
+    }
+    if (problem != m_problem) {
+        m_problem = problem;
+        emit problemChanged();
+    }
+}
+
+EditorField *Editor::field(const QString &path) {
+    EditorField *&field = m_fields[path];
+    // Its parent keeps it: QML would take one without, and collect it.
+    if (!field)
+        field = new EditorField(path, this);
+    return field;
+}
+
+void Editor::refreshFields(const QString &path) {
+    for (auto it = m_fields.cbegin(); it != m_fields.cend(); ++it)
+        if (path.isEmpty() || it.key() == path || path.startsWith(it.key() + '.'))
+            it.value()->refresh();
+}
+
+// ----------------------------------------------------------- the document
+
 Editor::Editor(Catalog &catalog, QObject *parent) : QObject(parent), m_catalog(catalog) {
     // Saving or deleting another of your presets may make this one yours,
     // or no longer stand in for a built-in.
@@ -47,12 +93,10 @@ void Editor::setTheme(Theme *theme) {
         return;
     // The color previews show the theme's colors by name.
     connect(theme, &Theme::changed, this, [this] {
-        ++m_revision;
-        emit revisionChanged();
+        ++m_themeRevision;
+        emit themeRevisionChanged();
     });
 }
-
-// ----------------------------------------------------------- the document
 
 void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bool secret) {
     m_json = preset;
@@ -87,6 +131,7 @@ void Editor::openBroken(const QString &path, const QString &name) {
     // Its mistake, as the JSON tab reports one; the picture stays as it
     // was, as nothing compiles.
     setPresetText(text);
+    refreshFields();
     emit nameChanged();
     emit revisionChanged();
     emit layersChanged();
@@ -112,9 +157,25 @@ void Editor::setEditing(bool editing) {
     emit editingChanged();
 }
 
+void Editor::setProblems(const QList<Problem> &problems) {
+    // The first message for each path, as problemAt() gives it.
+    const auto byPath = [](const QList<Problem> &list) {
+        QHash<QString, QString> map;
+        for (const Problem &problem : list)
+            if (!map.contains(problem.path))
+                map.insert(problem.path, problem.message);
+        return map;
+    };
+    const QHash<QString, QString> before = byPath(m_problems), after = byPath(problems);
+    m_problems = problems;
+    for (auto it = m_fields.cbegin(); it != m_fields.cend(); ++it)
+        if (before.value(it.key()) != after.value(it.key()))
+            it.value()->refresh();
+}
+
 void Editor::compile() {
     CompiledPreset result = presets::compile(m_json);
-    m_problems = result.problems;
+    setProblems(result.problems);
     // A preset with a mistake in it keeps showing its last good version, so
     // typing a formula never blanks the screen.
     if (result.ok()) {
@@ -125,9 +186,10 @@ void Editor::compile() {
     emit problemsChanged();
 }
 
-void Editor::changed(Kind kind, bool structure) {
+void Editor::changed(Kind kind, bool structure, const QString &path) {
     ++m_revision;
     compile();
+    refreshFields(path);
     emit revisionChanged();
     if (structure)
         emit layersChanged();
@@ -150,7 +212,7 @@ QVariantList Editor::problems() const {
     return list;
 }
 
-QString Editor::problemAt(const QString &path, const QVariantList &) const {
+QString Editor::problemAt(const QString &path) const {
     for (const auto &problem : m_problems)
         if (problem.path == path)
             return problem.message;
@@ -188,7 +250,7 @@ const Field *Editor::fieldAt(const QStringList &parts) const {
     return nullptr;
 }
 
-QVariant Editor::param(const QString &path, int) const {
+QVariant Editor::param(const QString &path) const {
     const QStringList parts = path.split('.');
     QJsonValue value;
     if (parts.size() == 1) {
@@ -226,7 +288,7 @@ QVariant Editor::param(const QString &path, int) const {
     return {};
 }
 
-bool Editor::isSet(const QString &path, int) const {
+bool Editor::isSet(const QString &path) const {
     const QStringList parts = path.split('.');
     if (parts.size() == 1)
         return m_json.contains(path);
@@ -235,7 +297,7 @@ bool Editor::isSet(const QString &path, int) const {
     return parts.size() == 2 && m_json.value(parts[0]).toObject().contains(parts[1]);
 }
 
-bool Editor::isEdited(const QString &path, int) const {
+bool Editor::isEdited(const QString &path) const {
     // A preset that has never been saved has nothing to differ from.
     if (m_saved.isEmpty())
         return false;
@@ -320,7 +382,7 @@ void Editor::setParam(const QString &path, const QVariant &value) {
         return;
     pushUndo(path);
     m_json = updated;
-    changed(Edited, parts.value(2) == "enabled" || parts.value(2) == "name");
+    changed(Edited, parts.value(2) == "enabled" || parts.value(2) == "name", path);
 }
 
 void Editor::resetParam(const QString &path) {
@@ -401,11 +463,11 @@ bool Editor::setPresetText(const QString &text) {
     const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &error);
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
         const int line = int(text.toUtf8().left(error.offset).count('\n')) + 1;
-        m_problems = {Problem{"json",
-                              error.error != QJsonParseError::NoError
-                                  ? tr("%1 (line %2)").arg(error.errorString()).arg(line)
-                                  : tr("A preset is a JSON object"),
-                              true}};
+        setProblems({Problem{"json",
+                             error.error != QJsonParseError::NoError
+                                 ? tr("%1 (line %2)").arg(error.errorString()).arg(line)
+                                 : tr("A preset is a JSON object"),
+                             true}});
         // A broken file keeps what was typed into it, which is unsaved.
         if (broken() && text != m_raw) {
             m_raw = text;
@@ -538,6 +600,8 @@ bool Editor::write(bool rename) {
                                               : tr("Saved %1 (%2)").arg(name, error);
     m_saved = m_json;
     m_name = name;
+    // What differs from the saved preset is nothing now.
+    refreshFields();
     emit nameChanged();
     emit revisionChanged();
     emit saved(name);

@@ -16,16 +16,12 @@ Rectangle {
 
     readonly property string base: "layers." + layerIndex + "."
     readonly property var fields: Editor.schema.layers[type] || []
-    // Each binding that asks the Editor for a value passes Editor.revision
-    // (or Editor.problems) along, so that it runs again after an edit, an
-    // undo or another preset. An argument is always worked out, so the
-    // compiler can't leave the read out, as it does a bare one, which would
-    // leave the binding never running again; windowLoadsEveryPanel checks a row.
-    readonly property var enabledValue: Editor.param(base + "enabled", Editor.revision)
+    // The settings as the Editor keeps them, which say only what changed.
+    readonly property var enabledValue: Editor.field(base + "enabled").value
     readonly property bool on: enabledValue !== false && enabledValue !== 0
     readonly property var kind: Editor.schema.types[type] || ({ label: type, help: "" })
     // Anything in this layer differs from the saved preset.
-    readonly property bool edited: Editor.isEdited("layers." + layerIndex, Editor.revision)
+    readonly property bool edited: Editor.field("layers." + layerIndex).edited
 
     implicitHeight: column.implicitHeight
     radius: Math.min(4, Theme.radius)

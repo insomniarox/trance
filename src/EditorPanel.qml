@@ -22,15 +22,10 @@ SidePanel {
     Component.onCompleted: knownLayers = Editor.layers.length
 
     readonly property var tabNames: [qsTr("Motion"), qsTr("Layers"), qsTr("Look"), "JSON"]
-    // Each binding that asks the Editor for a value passes Editor.revision
-    // (or Editor.problems) along, so that it runs again after an edit, an
-    // undo or another preset. An argument is always worked out, so the
-    // compiler can't leave the read out, as it does a bare one, which would
-    // leave the binding never running again; windowLoadsEveryPanel checks a row.
-    // Which tabs hold something that differs from the saved preset.
+    // Which tabs hold something that differs from the saved preset, from
+    // the Editor's fields for whole sections, which say when that changes.
     readonly property var tabEdited: {
-        const revision = Editor.revision
-        const any = function (paths) { return paths.some(function (path) { return Editor.isEdited(path, revision) }) }
+        const any = function (paths) { return paths.some(function (path) { return Editor.field(path).edited }) }
         return [any(["feedback", "pixel", "frame", "init"]), any(["layers"]),
                 any(["palette", "background", "post", "shade"]), false]
     }
@@ -110,7 +105,7 @@ SidePanel {
                     textSize: 14
                     textWeight: Font.DemiBold
                     implicitHeight: 34
-                    readonly property var current: Editor.param("name", Editor.revision)
+                    readonly property var current: Editor.field("name").value
                     onCurrentChanged: if (!editing) text = current
                     Component.onCompleted: text = current
                     onCommitted: function (text) { Editor.setParam("name", text) }
@@ -280,7 +275,7 @@ SidePanel {
                         id: paletteBox
                         Layout.preferredWidth: 130
                         model: panel.schema.palettes
-                        readonly property var current: Editor.param("palette", Editor.revision)
+                        readonly property var current: Editor.field("palette").value
                         onCurrentChanged: currentIndex = panel.schema.palettes.indexOf(current)
                         Component.onCompleted: currentIndex = panel.schema.palettes.indexOf(current)
                         displayText: currentIndex < 0 ? qsTr("Custom") : currentText
@@ -288,8 +283,8 @@ SidePanel {
                     }
                     CompactField {
                         Layout.fillWidth: true
-                        readonly property var current: Editor.param("palette", Editor.revision)
-                        readonly property string problem: Editor.problemAt("palette", Editor.problems)
+                        readonly property var current: Editor.field("palette").value
+                        readonly property string problem: Editor.field("palette").problem
                         invalid: problem.length > 0
                         onCurrentChanged: if (!editing) text = current
                         Component.onCompleted: text = current
@@ -408,7 +403,7 @@ SidePanel {
                 }
                 Label {
                     id: jsonProblem
-                    readonly property string problem: Editor.problemAt("json", Editor.problems)
+                    readonly property string problem: Editor.field("json").problem
                     visible: problem.length > 0
                     text: problem
                     color: Ui.danger

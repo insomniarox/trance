@@ -14,17 +14,16 @@ ColumnLayout {
     property string hint
     // What this block is for, shown when the pointer rests on its name.
     property string help
-    // Each binding that asks the Editor for a value passes Editor.revision
-    // (or Editor.problems) along, so that it runs again after an edit, an
-    // undo or another preset. An argument is always worked out, so the
-    // compiler can't leave the read out, as it does a bare one, which would
-    // leave the binding never running again; windowLoadsEveryPanel checks a row.
-    readonly property bool edited: Editor.isEdited(block.path, Editor.revision)
+    // The setting as the Editor keeps it, which says only what changed: a
+    // slider tick elsewhere leaves this row alone. windowLoadsEveryPanel
+    // checks a row follows an edit and an undo.
+    readonly property EditorField setting: Editor.field(block.path)
+    readonly property bool edited: setting.edited
     spacing: 4
     Layout.topMargin: 4
 
-    readonly property var current: Editor.param(block.path, Editor.revision)
-    readonly property string problem: Editor.problemAt(block.path, Editor.problems)
+    readonly property var current: setting.value
+    readonly property string problem: setting.problem
     onCurrentChanged: if (!edit.activeFocus) edit.text = current === undefined ? "" : String(current)
     Component.onCompleted: edit.text = current === undefined ? "" : String(current)
 

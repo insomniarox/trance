@@ -13,21 +13,20 @@ ColumnLayout {
     property var field
     spacing: 2
 
-    // Each binding that asks the Editor for a value passes Editor.revision
-    // (or Editor.problems) along, so that it runs again after an edit, an
-    // undo or another preset. An argument is always worked out, so the
-    // compiler can't leave the read out, as it does a bare one, which would
-    // leave the binding never running again; windowLoadsEveryPanel checks a row.
-    readonly property var current: Editor.param(row.path, Editor.revision)
-    readonly property string problem: Editor.problemAt(row.path, Editor.problems)
+    // The setting as the Editor keeps it, which says only what changed: a
+    // slider tick elsewhere leaves this row alone. windowLoadsEveryPanel
+    // checks a row follows an edit and an undo.
+    readonly property EditorField setting: Editor.field(row.path)
+    readonly property var current: setting.value
+    readonly property string problem: setting.problem
     readonly property bool numeric: field.type === "number" || field.type === "integer" || field.type === "toggle"
     readonly property bool formula: numeric && typeof current === "string"
     // A setting the preset says nothing about runs on its default, and
     // shows fainter for it, without the dot of one the preset sets.
-    readonly property bool changed: Editor.isSet(row.path, Editor.revision)
+    readonly property bool changed: setting.set
     // One that no longer matches the saved preset is marked until it is
     // saved or put back.
-    readonly property bool edited: Editor.isEdited(row.path, Editor.revision)
+    readonly property bool edited: setting.edited
     // The setting's range and default, and its name in the file.
     readonly property string detail: {
         const parts = [row.path.replace(/^layers\.\d+\./, "")]
@@ -181,7 +180,7 @@ ColumnLayout {
             // or the palette shows the palette it draws from.
             Rectangle {
                 id: swatch
-                readonly property string fixed: Editor.colorPreview(row.display(row.current), Editor.revision)
+                readonly property string fixed: Editor.colorPreview(row.display(row.current), Editor.themeRevision)
                 readonly property var stops: Backend.paletteColors
                 Layout.preferredWidth: Ui.control
                 Layout.preferredHeight: Ui.control

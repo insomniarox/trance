@@ -16,6 +16,7 @@
 #include <QQmlExpression>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -3680,6 +3681,115 @@ private slots:
             QCOMPARE(kinds[i].first().value<Editor::Kind>(), expectedKinds[i]);
     }
 
+    // The editor's rows each hold one of the Editor's fields, which says
+    // only what changed: a slider tick moves its own row, and the marks of
+    // its layer and section, and nothing else.
+    void fieldsSayOnlyWhatChanged()
+    {
+        QTemporaryDir dir;
+        Theme theme(dir.path(), nullptr, dir.path());
+        Backend backend(dir.path(), false);
+        backend.setTheme(&theme);
+        Editor &editor = backend.editor();
+        QVERIFY(editor.newPreset("Two"));
+        editor.addLayer("wave");
+        editor.addLayer("bars");
+        editor.setParam("layers.0.color", "#ff0000");
+        editor.setParam("layers.1.color", "#00ff00");
+        QVERIFY(editor.save());
+
+        EditorField *zoom = editor.field("feedback.zoom"), *decay = editor.field("feedback.decay");
+        EditorField *feedback = editor.field("feedback"), *first = editor.field("layers.0.color");
+        EditorField *layer = editor.field("layers.0");
+        QCOMPARE(editor.field("feedback.zoom"), zoom);
+        QCOMPARE(first->value().toString(), QString("#ff0000"));
+        QVERIFY(!zoom->edited() && !feedback->edited());
+        const auto spy = [](EditorField *field) {
+            return std::array<std::unique_ptr<QSignalSpy>, 4>{
+                std::make_unique<QSignalSpy>(field, &EditorField::valueChanged),
+                std::make_unique<QSignalSpy>(field, &EditorField::setChanged),
+                std::make_unique<QSignalSpy>(field, &EditorField::editedChanged),
+                std::make_unique<QSignalSpy>(field, &EditorField::problemChanged)};
+        };
+        const auto counts = [](const std::array<std::unique_ptr<QSignalSpy>, 4> &spies) {
+            QList<int> list;
+            for (const auto &one : spies) {
+                list << int(one->size());
+                one->clear();
+            }
+            return list;
+        };
+        auto zoomSpies = spy(zoom), decaySpies = spy(decay), feedbackSpies = spy(feedback), firstSpies = spy(first);
+        // A tick: its value, that it differs from the save, and that it is
+        // set, if the preset left it to its default before.
+        const int wasSet = zoom->isSet() ? 0 : 1;
+        editor.setParam("feedback.zoom", 1.07);
+        QCOMPARE(counts(zoomSpies), QList<int>({1, wasSet, 1, 0}));
+        QCOMPARE(counts(feedbackSpies), QList<int>({0, 0, 1, 0}));
+        QCOMPARE(counts(decaySpies), QList<int>({0, 0, 0, 0}));
+        QCOMPARE(counts(firstSpies), QList<int>({0, 0, 0, 0}));
+        // The next tick of the drag: only the value.
+        editor.setParam("feedback.zoom", 1.08);
+        QCOMPARE(counts(zoomSpies), QList<int>({1, 0, 0, 0}));
+        QCOMPARE(counts(feedbackSpies), QList<int>({0, 0, 0, 0}));
+        QCOMPARE(zoom->value().toDouble(), 1.08);
+        // A mistake, then fixed: the problem comes and goes, on that row.
+        editor.setParam("feedback.zoom", "1 +");
+        QVERIFY(!zoom->problem().isEmpty());
+        QCOMPARE(counts(decaySpies), QList<int>({0, 0, 0, 0}));
+        editor.setParam("feedback.zoom", 1.08);
+        QVERIFY(zoom->problem().isEmpty());
+        counts(zoomSpies);
+        // A layer's setting marks its layer.
+        editor.setParam("layers.0.color", "#0000ff");
+        QVERIFY(layer->edited());
+        QVERIFY(!editor.field("layers.1")->edited());
+        // Undone, each shows the document as it was, and what didn't
+        // change says nothing.
+        editor.undo();
+        QCOMPARE(first->value().toString(), QString("#ff0000"));
+        QCOMPARE(counts(decaySpies), QList<int>({0, 0, 0, 0}));
+        // Layers renumber: the second layer's color is the first's now.
+        editor.removeLayer(0);
+        QCOMPARE(first->value().toString(), QString("#00ff00"));
+        // Another preset: every field shows it.
+        QVERIFY(backend.select("Aurora"));
+        QVERIFY(!zoom->edited());
+        QCOMPARE(zoom->value(), editor.param("feedback.zoom"));
+        // The desktop's colors change the previews, not the values.
+        counts(zoomSpies);
+        QSignalSpy themes(&editor, &Editor::themeRevisionChanged);
+        emit theme.changed();
+        QCOMPARE(themes.size(), 1);
+        QCOMPARE(counts(zoomSpies), QList<int>({0, 0, 0, 0}));
+    }
+
+    // A field handed to QML stays the Editor's: a garbage collection leaves
+    // it, and the next ask gets the same one.
+    void fieldsOutliveGarbageCollection()
+    {
+        QTemporaryDir dir;
+        Backend backend(dir.path(), false);
+        Editor::setShared(&backend.editor());
+        QPointer<EditorField> zoom;
+        {
+            QQmlEngine engine;
+            QQmlComponent component(&engine);
+            component.setData("import QtQml\nimport Trance\nQtObject { property QtObject held: Editor.field('feedback.zoom') }",
+                              QUrl());
+            std::unique_ptr<QObject> object(component.create());
+            QVERIFY2(object, qPrintable(component.errorString()));
+            zoom = qobject_cast<EditorField *>(object->property("held").value<QObject *>());
+            QVERIFY(zoom);
+            object.reset();
+            engine.collectGarbage();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        }
+        QVERIFY(zoom);
+        QCOMPARE(backend.editor().field("feedback.zoom"), zoom.data());
+        Editor::setShared(nullptr);
+    }
+
     // The editor's document numbers, which tell the renderer what carries
     // over: one each preset opened, kept through edits and a rename.
     void editsKeepTheirDocument()
@@ -4169,7 +4279,9 @@ private slots:
         test.open();
         if (!test.ok())
             QSKIP("No OpenGL context here");
-        QVERIFY(test.backend->select("Aurora"));
+        // Aurora, unless another is named: TRANCE_BENCH_PRESET=Prism has nine layers.
+        const QString preset = qEnvironmentVariable("TRANCE_BENCH_PRESET", "Aurora");
+        QVERIFY(test.backend->select(preset));
         test.evaluate("win.sidePanel = 'editor'; win.editorTab = 0");
         QTest::qWait(1000);
         test.window->grabWindow();
@@ -4187,8 +4299,8 @@ private slots:
         }
         std::sort(plain.begin(), plain.end());
         std::sort(ticked.begin(), ticked.end());
-        qInfo("A frame: median %.2f ms, worst %.2f. With a tick: median %.2f ms, worst %.2f", plain[count / 2],
-              plain.last(), ticked[count / 2], ticked.last());
+        qInfo("%s: a frame: median %.2f ms, worst %.2f. With a tick: median %.2f ms, worst %.2f", qPrintable(preset),
+              plain[count / 2], plain.last(), ticked[count / 2], ticked.last());
         QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
     }
 

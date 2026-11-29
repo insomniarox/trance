@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QVariant>
@@ -9,9 +10,51 @@
 #include "preset.h"
 
 class Catalog;
+class Editor;
 class QJSEngine;
 class QQmlEngine;
 class Theme;
+
+// One setting of the document, as a row of the editor shows it: what it is
+// worth now, whether the preset sets it at all or leaves it to its default,
+// whether it differs from the saved preset, and the problem with it, each
+// told apart. The Editor keeps one per path a row asked for, and says only
+// what changed, so a slider tick changes one row, not every one. A path can
+// be a whole layer ("layers.2") or section ("feedback"), for its edited mark.
+class EditorField : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Asked of the Editor, with Editor.field(path)")
+    Q_PROPERTY(QString path READ path CONSTANT)
+    Q_PROPERTY(QVariant value READ value NOTIFY valueChanged)
+    Q_PROPERTY(bool set READ isSet NOTIFY setChanged)
+    Q_PROPERTY(bool edited READ edited NOTIFY editedChanged)
+    Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
+
+public:
+    EditorField(const QString &path, Editor *editor);
+
+    QString path() const { return m_path; }
+    QVariant value() const { return m_value; }
+    bool isSet() const { return m_set; }
+    bool edited() const { return m_edited; }
+    QString problem() const { return m_problem; }
+    // Asks the document again, and says whatever differs.
+    void refresh();
+
+signals:
+    void valueChanged();
+    void setChanged();
+    void editedChanged();
+    void problemChanged();
+
+private:
+    const Editor &m_editor;
+    QString m_path;
+    QVariant m_value;
+    bool m_set = false, m_edited = false;
+    QString m_problem;
+};
 
 // The preset showing, as a document: the copy of it being edited, what it
 // was when last saved or opened, undo and redo, its problems, and its
@@ -33,10 +76,11 @@ class Editor : public QObject {
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(bool yours READ yours NOTIFY nameChanged)
     Q_PROPERTY(bool shadowsBuiltin READ shadowsBuiltin NOTIFY nameChanged)
-    // How far the document has come: one more on every change to it, and on
-    // anything that changes how it is shown (the desktop theme's colors).
-    // Bindings on param() and the rest pass it, so they are asked again.
+    // How far the document has come: one more on every change to it.
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
+    // One more each time the desktop theme's colors change, for the color
+    // previews to pass to colorPreview().
+    Q_PROPERTY(int themeRevision READ themeRevision NOTIFY themeRevisionChanged)
     Q_PROPERTY(bool dirty READ dirty NOTIFY revisionChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY revisionChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY revisionChanged)
@@ -71,6 +115,7 @@ public:
     bool yours() const;
     bool shadowsBuiltin() const;
     int revision() const { return m_revision; }
+    int themeRevision() const { return m_themeRevision; }
     bool dirty() const;
     bool canUndo() const { return !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }
@@ -94,18 +139,24 @@ public:
     int compiledRevision() const { return m_compiledRevision; }
     void setEngineError(const QString &error);
 
-    // Reading and changing the document. A path is "name", "feedback.zoom",
-    // "post.bloom" or "layers.2.color". The second argument is what the
-    // answer depends on, for a binding to be asked again when it changes:
-    // it isn't read.
-    Q_INVOKABLE QVariant param(const QString &path, int revision = 0) const;
-    Q_INVOKABLE bool isSet(const QString &path, int revision = 0) const;
+    // A setting of the document as a row shows it, by its path: "name",
+    // "feedback.zoom", "post.bloom", "layers.2.color", or a whole layer or
+    // section. The same object each time; it lives as long as the Editor.
+    Q_INVOKABLE EditorField *field(const QString &path);
+
+    // Reading the document, as the fields do.
+    QVariant param(const QString &path) const;
+    bool isSet(const QString &path) const;
     // Whether this differs from the preset as it was last saved or opened:
     // a setting ("post.bloom", "layers.2.color"), a layer ("layers.2"), a
     // whole section ("feedback") or a code block ("pixel").
-    Q_INVOKABLE bool isEdited(const QString &path, int revision = 0) const;
-    Q_INVOKABLE QString problemAt(const QString &path, const QVariantList &problems = {}) const;
-    Q_INVOKABLE QString colorPreview(const QString &color, int revision = 0) const;
+    bool isEdited(const QString &path) const;
+    QString problemAt(const QString &path) const;
+    // What a color in a preset looks like, the theme's named ones in the
+    // desktop's colors. The second argument is what that depends on, for a
+    // binding to be asked again when it changes: it isn't read.
+    Q_INVOKABLE QString colorPreview(const QString &color, int themeRevision = 0) const;
+    // Changing it.
     Q_INVOKABLE void setParam(const QString &path, const QVariant &value);
     Q_INVOKABLE void resetParam(const QString &path);
     Q_INVOKABLE void addLayer(const QString &type);
@@ -131,6 +182,7 @@ signals:
     void documentChanged(Editor::Kind kind);
     void nameChanged();
     void revisionChanged();
+    void themeRevisionChanged();
     void layersChanged();
     void problemsChanged();
     void editingChanged();
@@ -146,9 +198,14 @@ private:
     // Snapshots the document before a change. Changes to the same setting
     // in quick succession (dragging a slider, typing) share one undo step.
     void pushUndo(const QString &key);
-    // The document changed, and how: compiled again, and said.
-    void changed(Kind kind, bool structure);
+    // The document changed, and how: compiled again, and said. One setting
+    // changed is that field and the layer and section it is in; anything
+    // more is every field.
+    void changed(Kind kind, bool structure, const QString &path = {});
+    void refreshFields(const QString &path = {});
+    // Compiles the document, and says the problems that changed.
     void compile();
+    void setProblems(const QList<Problem> &problems);
     bool write(bool rename);
     // Whether a preset of the user's other than the one showing has this name.
     bool takenByAnother(const QString &name) const;
@@ -167,6 +224,8 @@ private:
     QString m_lastEditKey;
     QElapsedTimer m_lastEdit;
     int m_revision = 0;
+    int m_themeRevision = 0;
+    QHash<QString, EditorField *> m_fields;
     // Which document this is, for the renderer: a new number for each
     // preset opened, the same through its edits.
     quint64 m_document = 0;
