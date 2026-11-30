@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 # The one place the version is written. A release is tagged v and this, and
 # the Windows installer and the program's file details take it from here.
-project(trance VERSION 0.4.2 LANGUAGES CXX)
+project(trance VERSION 0.4.3 LANGUAGES CXX)
 
 # Popups drawn inside the window (Popup.popupType) came in Qt 6.8, and the
 # smooth icons (Shape.CurveRenderer) in 6.6; QML a Qt before them can't load.
