@@ -88,7 +88,9 @@ trance lock            # hold the current preset, or release it
 trance current
 trance sources         # what there is to listen to
 trance source Spotify  # follow one application's sound only (or: system, microphone, demo)
+trance quit            # close it
+trance version         # this trance's version and the running window's
 ```
 
 These reach the open window. While it has unsaved changes to the preset it shows,
-the ones that change preset refuse, and say so, rather than throw them away.
+the ones that change preset, and quit, refuse and say so rather than throw them away.

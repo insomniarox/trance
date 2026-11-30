@@ -4542,12 +4542,105 @@ private slots:
         QCOMPARE(ask("Source microphone"), QString("ok"));
         QCOMPARE(app.settings().source(), QString("microphone"));
         QCOMPARE(ask("Source"), QString("no"));
-        QCOMPARE(ask("Dance"), QString("no"));
+        // A word it doesn't know is told apart from one that failed, so a
+        // newer command can say the window is older than it.
+        QCOMPARE(ask("Dance"), QString("unknown"));
+        QCoreApplication::setApplicationVersion("9.9.9");
+        QCOMPARE(ask("Version"), QString("ok 9.9.9"));
+        QCoreApplication::setApplicationVersion(QString());
+        // Quit answers first and then goes; not with unsaved changes.
+        int quits = 0;
+        server.setQuit([&] { ++quits; });
+        app.editor().setParam("feedback.zoom", "1.05");
+        QCOMPARE(ask("Quit"), QString("unsaved"));
+        QCoreApplication::processEvents();
+        QCOMPARE(quits, 0);
+        app.editor().revert();
+        QCOMPARE(ask("Quit"), QString("ok"));
+        QTRY_COMPARE(quits, 1);
 
         // The first window keeps the place; one opened beside it is left out.
         remote::Server second(app.show(), app.settings(), app.editor(), nullptr, name);
         QVERIFY(!second.isListening());
         QCOMPARE(ask("Current"), "ok " + app.editor().name());
+    }
+
+    // trance quit and trance version as a script sees them: against no
+    // window, this version's window, and one from before 0.4.3, which
+    // answers "no" to every word it doesn't know. The place the window
+    // listens is the test's own, so a Trance that is open here is left alone.
+    void cliTalksToTheWindow()
+    {
+        QTemporaryDir dir;
+        const QByteArray runtime = qgetenv("XDG_RUNTIME_DIR"), user = qgetenv("USERNAME");
+        qputenv("XDG_RUNTIME_DIR", dir.path().toUtf8());
+        qputenv("USERNAME", QFileInfo(dir.path()).fileName().toUtf8());
+        QVERIFY(remote::defaultName().contains(QFileInfo(dir.path()).fileName()));
+        // The command waits for its answer, so it runs on a thread of its
+        // own while this one answers.
+        const auto run = [](const QStringList &arguments, int *code) {
+            QByteArray out;
+            std::atomic<bool> done{false};
+            std::thread running([&] {
+                out = printed(arguments, code);
+                done = true;
+            });
+            while (!done)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            running.join();
+            return QString::fromUtf8(out).trimmed();
+        };
+        int code = -1;
+        QCoreApplication::setApplicationVersion("9.9.9");
+
+        // No window: quitting has nothing to do, and that's not a failure.
+        QCOMPARE(run({"trance", "quit"}, &code), QString("Trance isn't running."));
+        QCOMPARE(code, 0);
+        QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window not running"));
+        QCOMPARE(QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object(),
+                 (QJsonObject{{"version", "9.9.9"}, {"running", false}, {"window", ""}}));
+        QCOMPARE(code, 0);
+
+        {
+            App app(dir.filePath("config"), false);
+            remote::Server server(app.show(), app.settings(), app.editor());
+            QVERIFY(server.isListening());
+            int quits = 0;
+            server.setQuit([&] { ++quits; });
+            QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window 9.9.9"));
+            QCOMPARE(QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object(),
+                     (QJsonObject{{"version", "9.9.9"}, {"running", true}, {"window", "9.9.9"}}));
+            app.editor().setParam("feedback.zoom", "1.05");
+            run({"trance", "quit"}, &code);
+            QCOMPARE(code, 1);
+            app.editor().revert();
+            run({"trance", "quit"}, &code);
+            QCOMPARE(code, 0);
+            QTRY_COMPARE(quits, 1);
+        }
+
+        {
+            // A 0.4.2 window, as far as the command can tell.
+            QLocalServer old;
+            QVERIFY(old.listen(remote::defaultName()));
+            connect(&old, &QLocalServer::newConnection, &old, [&old] {
+                QLocalSocket *client = old.nextPendingConnection();
+                connect(client, &QLocalSocket::readyRead, client, [client] {
+                    client->readAll();
+                    client->write("no\n");
+                    client->flush();
+                    client->disconnectFromServer();
+                });
+            });
+            QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window older than 0.4.3; restart it to update"));
+            QCOMPARE(code, 0);
+            run({"trance", "quit"}, &code);
+            QCOMPARE(code, 1);
+        }
+
+        QCoreApplication::setApplicationVersion(QString());
+        qputenv("XDG_RUNTIME_DIR", runtime);
+        qputenv("USERNAME", user);
     }
 
     // render --frames: every frame from --start on, numbered from one, for

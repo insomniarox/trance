@@ -1,7 +1,9 @@
 #pragma once
 
+#include <QCoreApplication>
 #include <QLocalServer>
 #include <QString>
+#include <functional>
 
 class Editor;
 class Settings;
@@ -12,7 +14,14 @@ class Show;
 // named pipe on Windows. One line goes each way. The command sends a word
 // and, where it takes one, a space and what it is about ("Select Neon
 // Tunnel"); the window answers "ok", "ok" and a value, or "no". A change of
-// preset while there are unsaved changes is answered "unsaved" and not made.
+// preset, or quitting, while there are unsaved changes is answered
+// "unsaved" and not done. A word the window doesn't know is answered
+// "unknown" (before 0.4.3, "no").
+//
+// The words: Next, Previous, Random, Select, Mashup, ToggleLock, Current,
+// Source, and since 0.4.3 Version ("ok 0.4.3") and Quit. Scripts and the
+// Omarchy plugin rely on them, so words are only added: renaming or
+// removing one breaks them.
 namespace remote {
 
 // Where a window listens: one place for each user.
@@ -29,6 +38,9 @@ public:
 
     bool isListening() const { return m_server.isListening(); }
 
+    // What Quit does once it has answered; quitting the app, but for tests.
+    void setQuit(std::function<void()> quit) { m_quit = std::move(quit); }
+
 private:
     QString answer(const QString &word, const QString &argument);
 
@@ -36,6 +48,7 @@ private:
     Settings &m_settings;
     const Editor &m_editor;
     QLocalServer m_server;
+    std::function<void()> m_quit = [] { QCoreApplication::quit(); };
 };
 
 // The command's side: sends one request and waits for the answer. False

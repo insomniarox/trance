@@ -40,8 +40,15 @@ Server::Server(Show &show, Settings &settings, const Editor &editor, QObject *pa
                 if (!client->canReadLine())
                     return;
                 const QString request = QString::fromUtf8(client->readLine()).trimmed();
-                client->write(answer(request.section(' ', 0, 0), request.section(' ', 1)).toUtf8() + '\n');
+                const QString word = request.section(' ', 0, 0);
+                const QString reply = answer(word, request.section(' ', 1));
+                client->write(reply.toUtf8() + '\n');
                 client->flush();
+                // The answer is on its way before the window goes.
+                if (word == "Quit" && reply == "ok") {
+                    client->waitForBytesWritten(1000);
+                    QMetaObject::invokeMethod(this, m_quit, Qt::QueuedConnection);
+                }
                 client->disconnectFromServer();
             });
         }
@@ -50,10 +57,10 @@ Server::Server(Show &show, Settings &settings, const Editor &editor, QObject *pa
 
 QString Server::answer(const QString &word, const QString &argument) {
     const auto yes = [](bool done) { return QString(done ? "ok" : "no"); };
-    // Changing preset from a key binding would throw away what is being
-    // edited without asking, as the window itself never does: refused, and
-    // said why, so the command can pass it on.
-    static const QStringList changes{"Next", "Previous", "Random", "Select", "Mashup"};
+    // Changing preset or quitting from a key binding would throw away what
+    // is being edited without asking, as the window itself never does:
+    // refused, and said why, so the command can pass it on.
+    static const QStringList changes{"Next", "Previous", "Random", "Select", "Mashup", "Quit"};
     if (changes.contains(word) && m_editor.dirty())
         return "unsaved";
     if (word == "Next")
@@ -79,8 +86,10 @@ QString Server::answer(const QString &word, const QString &argument) {
         if (argument.trimmed().isEmpty())
             return "no";
         m_settings.setSource(AudioCapture::isSource(argument) ? argument : "app:" + argument);
-    } else
-        return "no";
+    } else if (word == "Version")
+        return "ok " + QCoreApplication::applicationVersion();
+    else if (word != "Quit")
+        return "unknown";
     return "ok";
 }
 

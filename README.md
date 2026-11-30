@@ -329,7 +329,10 @@ o.bind("SUPER + ALT + M", "Trance: mash-up", hl.dsp.exec_cmd("trance mashup"))
 ```
 
 While the window has unsaved changes to a preset, the commands that change
-preset refuse, and say so, rather than throw the changes away.
+preset refuse, and say so, rather than throw the changes away. `trance quit`
+closes the window, and refuses the same way. `trance version` prints the
+installed version and the running window's, which stays the old one after an
+update until the window is restarted (`--json` for scripts).
 
 ## Presets
 

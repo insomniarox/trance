@@ -453,12 +453,15 @@ int create(const QStringList &arguments) {
     return 0;
 }
 
+const QString tooOld = "The running Trance is older than this command; restart it.";
+
 // Sends one call to the running Trance.
 int steer(const QStringList &arguments) {
     const QString word = arguments.value(1);
     Command command(word, word == "preset" ? "Switch a running Trance to the named preset."
                           : word == "source" ? "Have a running Trance listen to something else: an id from "
                                                "trance sources, or an application's name."
+                          : word == "quit"   ? "Close a running Trance, unless it has unsaved changes."
                                              : "Tell a running Trance to do this. Bind it to a key.");
     if (word == "preset")
         command.parser.addPositionalArgument("name", "The preset to show.");
@@ -468,7 +471,8 @@ int steer(const QStringList &arguments) {
     static const QHash<QString, QString> methods = {{"next", "Next"}, {"previous", "Previous"},
                                                     {"random", "Random"}, {"preset", "Select"},
                                                     {"lock", "ToggleLock"}, {"current", "Current"},
-                                                    {"mashup", "Mashup"}, {"source", "Source"}};
+                                                    {"mashup", "Mashup"}, {"source", "Source"},
+                                                    {"quit", "Quit"}};
     if (word == "preset" && command.argument(0).isEmpty())
         return fail("Give preset a name; trance list shows them.");
     if (word == "source" && command.argument(0).isEmpty())
@@ -477,10 +481,20 @@ int steer(const QStringList &arguments) {
     if (word == "preset" || word == "source")
         request += ' ' + command.argument(0);
     QString reply;
-    if (!remote::send(request, &reply))
+    if (!remote::send(request, &reply)) {
+        // What quitting is for, nothing running, is already so.
+        if (word == "quit") {
+            print(stdout, "Trance isn't running.");
+            return 0;
+        }
         return fail("Trance isn't running.");
+    }
     if (reply == "unsaved")
         return fail("Trance has unsaved changes to the preset it shows; save or discard them in the window first.");
+    // A window from before this command, which answers a word it doesn't
+    // know "unknown", or "no" before 0.4.3 (Quit never answers "no").
+    if (reply == "unknown" || (word == "quit" && reply == "no"))
+        return fail(tooOld);
     const bool done = reply == "ok" || reply.startsWith("ok ");
     if (word == "preset" && reply == "broken")
         return fail("'" + command.argument(0) + "' couldn't be shown: the window says why.");
@@ -490,6 +504,29 @@ int steer(const QStringList &arguments) {
         return fail("No mash-up came together this time; try again.");
     if (word == "current")
         print(stdout, reply.mid(3));
+    return 0;
+}
+
+// This program's version and the running window's, which is older after an
+// update until it is restarted.
+int version(const QStringList &arguments) {
+    Command command("version", "Print this trance's version and the running window's, which stays older after "
+                               "an update until the window is restarted.");
+    command.json();
+    command.process(arguments);
+    QString reply;
+    const bool running = remote::send("Version", &reply);
+    // Empty for a window older than 0.4.3, which has no Version to answer.
+    const QString window = running && reply.startsWith("ok ") ? reply.mid(3) : QString();
+    if (command.parser.isSet("json")) {
+        print({{"version", QCoreApplication::applicationVersion()}, {"running", running}, {"window", window}});
+        return 0;
+    }
+    print(stdout, QString("trance %1, window %2")
+                      .arg(QCoreApplication::applicationVersion(),
+                           !running           ? QString("not running")
+                           : window.isEmpty() ? QString("older than 0.4.3; restart it to update")
+                                              : window));
     return 0;
 }
 
@@ -698,7 +735,9 @@ QString cliSummary() {
            "  mashup                        Put a new preset together from parts of others\n"
            "  lock                          Hold the current preset, or let go of it\n"
            "  current                       Print the current preset's name\n"
-           "  source <what>                 Listen to system, microphone, demo, or one app (source Spotify)\n\n"
+           "  source <what>                 Listen to system, microphone, demo, or one app (source Spotify)\n"
+           "  quit                          Close it, unless it has unsaved changes\n"
+           "  version                       Print this trance's version and the running window's\n\n"
            "Commands that need no display (trance help <command> for options):\n"
            "  list                          List presets\n"
            "  sources                       List what there is to listen to\n"
@@ -714,7 +753,8 @@ QString cliSummary() {
 
 bool isCliCommand(const QString &word) {
     return QStringList{"list", "show", "new", "check", "render", "next", "previous", "random", "preset", "lock",
-                       "current", "mashup", "source", "sources", "info", "skill", "help", "--help", "-h"}
+                       "current", "mashup", "source", "quit", "version", "sources", "info", "skill", "help", "--help",
+                       "-h"}
         .contains(word);
 }
 
@@ -728,7 +768,8 @@ int runCli(const QStringList &arguments) {
            : command == "skill"  ? skill(arguments)
            : command == "sources" ? sources(arguments)
            : command == "info"   ? infoCommand(arguments)
-           : QStringList{"next", "previous", "random", "preset", "lock", "current", "mashup", "source"}
+           : command == "version" ? version(arguments)
+           : QStringList{"next", "previous", "random", "preset", "lock", "current", "mashup", "source", "quit"}
                      .contains(command)
                  ? steer(arguments)
                  : help(arguments);
