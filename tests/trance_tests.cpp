@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <atomic>
 #include <functional>
+#include <numeric>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -4578,6 +4579,60 @@ private slots:
         QVERIFY(!QFile::exists(sheet));
         QCOMPARE(runCli(render + QStringList{"--sheet", "4", "-o", sheet}), 0);
         QCOMPARE(QImage(sheet).size(), QSize(128, 72));
+        // Against a file, which may be shorter than the render.
+        write(dir.filePath("song.f32"), QByteArray(48000 * 2 * sizeof(float), 0));
+        QCOMPARE(runCli(render + QStringList{"--audio", dir.filePath("song.f32"), "-o", sheet}), 0);
+        QCOMPARE(runCli(render + QStringList{"--audio", dir.filePath("none.f32"), "-o", sheet}), 1);
+    }
+
+    // render --audio decodes only the frames it plays, not the whole file,
+    // which for an hour of music was 2.8 GB and could run past the time
+    // limit (B8).
+    void renderDecodesOnlyWhatItPlays()
+    {
+        QTemporaryDir dir;
+        std::vector<float> counting(3 * 48000 * 2);
+        std::iota(counting.begin(), counting.end(), 0.f);
+        write(dir.filePath("song.f32"), QByteArray(reinterpret_cast<const char *>(counting.data()),
+                                                   qsizetype(counting.size() * sizeof(float))));
+        std::vector<float> samples;
+        QString error;
+        QVERIFY(decodeAudio(dir.filePath("song.f32"), 48000, &samples, &error));
+        QCOMPARE(samples.size(), size_t(96000));
+        QCOMPARE(samples.back(), 95999.f);
+        // A file shorter than the render gives what it has.
+        QVERIFY(decodeAudio(dir.filePath("song.f32"), 10 * 48000, &samples, &error));
+        QCOMPARE(samples.size(), counting.size());
+        QVERIFY(!decodeAudio(dir.filePath("none.f32"), 48000, &samples, &error));
+        QVERIFY2(error.contains("none.f32"), qPrintable(error));
+
+#ifdef Q_OS_UNIX
+        // An ffmpeg of the test's own, first on the path: it notes what it
+        // was asked, and answers with 100 frames, or with an error. CI has
+        // no real ffmpeg, and this checks what Trance asks of it.
+        QDir(dir.path()).mkpath("bin");
+        const QString script = dir.filePath("bin/ffmpeg");
+        write(script, QString("#!/bin/sh\n"
+                              "echo \"$@\" > '%1'\n"
+                              "case \"$*\" in *broken*) echo 'Invalid data found' >&2; exit 1;; esac\n"
+                              "head -c 800 /dev/zero\n")
+                          .arg(dir.filePath("asked"))
+                          .toUtf8());
+        QFile(script).setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", dir.filePath("bin").toUtf8() + ":" + path);
+        const bool decoded = decodeAudio(dir.filePath("song.mp3"), 48000, &samples, &error);
+        const size_t answered = samples.size();
+        QFile file(dir.filePath("asked"));
+        const QString asked = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()).trimmed() : QString();
+        const bool broken = decodeAudio(dir.filePath("broken.mp3"), 48000, &samples, &error);
+        qputenv("PATH", path);
+        QVERIFY2(decoded, qPrintable(error));
+        QVERIFY2(asked.contains(" -t 1.100 "), qPrintable(asked));
+        QCOMPARE(answered, size_t(200));
+        QVERIFY(!broken);
+        QVERIFY2(error.contains("could not read") && error.contains("Invalid data found"), qPrintable(error));
+#endif
     }
 
     // Small things the second audit found, each told apart here: an empty

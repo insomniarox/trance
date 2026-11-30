@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QStringList>
+#include <vector>
 
 class QImage;
 
@@ -23,3 +24,8 @@ struct Exposure {
     double clipped = 0, mean = 0;
 };
 Exposure measureExposure(const QImage &image);
+
+// What `render --audio` plays: the first `frames` stereo frames of the file,
+// as 48 kHz float stereo, through ffmpeg unless it is raw .f32. Only that
+// much is decoded. False with *error if it can't be read.
+bool decodeAudio(const QString &path, qint64 frames, std::vector<float> *samples, QString *error);

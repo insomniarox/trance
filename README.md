@@ -379,7 +379,9 @@ trance skill install                # teach your coding agent to write presets
 audio file (which takes `ffmpeg`); `--sheet 6` tiles six moments into one
 picture so you can see it move. `--frames dir` writes every frame instead,
 as `dir/00001.png` and on, for `ffmpeg` to make a video of; `--start` leaves
-out the first seconds, while the trails build up, and `--drift` lets the
+out the first seconds, while the trails build up (with `--audio`, give the
+song the same `-ss` in `ffmpeg`, or the picture runs behind the music, as
+the [manual](docs/manual.md) shows), and `--drift` lets the
 colors drift as they do in the window. With `--json` it also says how the
 picture is lit and what it costs: `clipped`, the share of it at full
 brightness (over about 0.15 it reads as burnt out), its `mean` brightness,

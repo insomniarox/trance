@@ -177,35 +177,6 @@ int check(const QStringList &arguments) {
     return failed ? 1 : 0;
 }
 
-// Decodes any audio ffmpeg can read to the float stereo the analyzer takes.
-bool decodeAudio(const QString &path, std::vector<float> *samples, QString *error) {
-    QByteArray raw;
-    if (path.endsWith(".f32") || path.endsWith(".raw")) {
-        QFile file(path);
-        if (!file.open(QIODevice::ReadOnly)) {
-            *error = "Could not read " + path;
-            return false;
-        }
-        raw = file.readAll();
-    } else {
-        const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
-        if (ffmpeg.isEmpty()) {
-            *error = "ffmpeg is needed to read audio files; install it or pass raw .f32";
-            return false;
-        }
-        QProcess process;
-        process.start(ffmpeg, {"-v", "error", "-i", path, "-f", "f32le", "-ac", "2", "-ar", "48000", "-"});
-        if (!process.waitForFinished(120000) || process.exitCode() != 0) {
-            *error = "ffmpeg could not read " + path + ": " + QString::fromUtf8(process.readAllStandardError()).trimmed();
-            return false;
-        }
-        raw = process.readAllStandardOutput();
-    }
-    samples->resize(size_t(raw.size()) / sizeof(float));
-    memcpy(samples->data(), raw.constData(), samples->size() * sizeof(float));
-    return true;
-}
-
 // A line of text as the engine wants it: white on nothing.
 QImage titleImage(const QString &text) {
     QFont font = QGuiApplication::font();
@@ -299,12 +270,12 @@ int render(const QStringList &arguments) {
     if (transition < 0)
         return fail("--transition wants one of: " + presets::transitionStyles().join(", "));
 
+    const int total = qMax(1, int(std::lround(seconds * fps)));
     std::vector<float> samples;
     const bool fromFile = command.parser.isSet("audio");
-    if (fromFile && !decodeAudio(command.parser.value("audio"), &samples, &error))
+    // The frames' sound, which can run half a frame past --seconds.
+    if (fromFile && !decodeAudio(command.parser.value("audio"), qint64(total) * 48000 / fps, &samples, &error))
         return fail(error);
-
-    const int total = qMax(1, int(std::lround(seconds * fps)));
     // What is written begins here; the change and the title fall in it.
     const int first = qMin(total - 1, int(std::lround(start * fps)));
     const int written = total - first;
@@ -761,4 +732,43 @@ int runCli(const QStringList &arguments) {
                      .contains(command)
                  ? steer(arguments)
                  : help(arguments);
+}
+
+// Decodes the first `frames` stereo frames of any audio ffmpeg can read to
+// the 48 kHz float stereo the analyzer takes; a shorter file gives fewer.
+bool decodeAudio(const QString &path, qint64 frames, std::vector<float> *samples, QString *error) {
+    const qint64 bytes = frames * 2 * qint64(sizeof(float));
+    QByteArray raw;
+    if (path.endsWith(".f32") || path.endsWith(".raw")) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            *error = "Could not read " + path;
+            return false;
+        }
+        raw = file.read(bytes);
+    } else {
+        const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
+        if (ffmpeg.isEmpty()) {
+            *error = "ffmpeg is needed to read audio files; install it or pass raw .f32";
+            return false;
+        }
+        // Only what is played is decoded, with a little over so that the
+        // cut below falls on samples, not on ffmpeg's rounding.
+        const QString duration = QString::number(double(frames) / 48000 + 0.1, 'f', 3);
+        QProcess process;
+        process.start(ffmpeg, {"-v", "error", "-i", path, "-t", duration, "-f", "f32le", "-ac", "2", "-ar", "48000", "-"});
+        if (!process.waitForFinished(120000)) {
+            *error = process.error() == QProcess::Timedout ? "ffmpeg timed out after 120 s reading " + path
+                                                           : "Could not run ffmpeg for " + path;
+            return false;
+        }
+        if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+            *error = "ffmpeg could not read " + path + ": " + QString::fromUtf8(process.readAllStandardError()).trimmed();
+            return false;
+        }
+        raw = process.read(bytes);
+    }
+    samples->resize(size_t(raw.size()) / sizeof(float));
+    memcpy(samples->data(), raw.constData(), samples->size() * sizeof(float));
+    return true;
 }

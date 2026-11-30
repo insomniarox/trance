@@ -92,7 +92,10 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
 still. `--audio song.mp3` renders against real music instead of the built-in
 test loop. To see it move for real, `--frames dir --start 4` writes every
 frame after the first four seconds as `dir/00001.png` and on, and
-`ffmpeg -framerate 60 -i dir/%05d.png look.mp4` makes a video of them.
+`ffmpeg -framerate 60 -i dir/%05d.png look.mp4` makes a video of them. The
+sound still starts at 0, so with `--audio song.mp3` start the song four
+seconds in as well, or the picture runs four seconds behind it:
+`ffmpeg -framerate 60 -i dir/%05d.png -ss 4 -i song.mp3 -shortest look.mp4`.
 
 The smallest preset that does something:
 
