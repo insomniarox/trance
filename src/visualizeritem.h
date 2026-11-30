@@ -31,6 +31,7 @@ class VisualizerItem : public QQuickFramebufferObject {
 
 public:
     explicit VisualizerItem(QQuickItem *parent = nullptr);
+    ~VisualizerItem() override;
 
     Renderer *createRenderer() const override;
     struct Stats {

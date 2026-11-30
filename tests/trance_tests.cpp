@@ -653,6 +653,34 @@ private slots:
         QVERIFY(!analyzer.latest().silent);
     }
 
+    // A picture on each of several screens means a thread drawing for each,
+    // all asking for the music every frame while the window reads the
+    // newest. Under ThreadSanitizer (bin/tsan) this is what shows they don't
+    // race over the analysis (C9, audit 2). The frames fall 1 to 3 ms apart,
+    // so some are analysed afresh and some share the one before.
+    void windowsShareTheAnalysis()
+    {
+        AudioInput input(false);
+        std::atomic<int> heard{0};
+        auto drawing = [&] {
+            for (int frame = 0; frame < 60; ++frame) {
+                const AudioFrame audio = input.analyze();
+                heard += audio.silent ? 1 : 0;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1 + frame % 3));
+            }
+        };
+        std::thread first(drawing), second(drawing);
+        for (int i = 0; i < 30; ++i) {
+            input.setSensitivity(i % 2 ? 1.5 : 0.8);
+            QVERIFY(input.latest().silent);
+            QTest::qWait(2);
+        }
+        first.join();
+        second.join();
+        // Nothing was listened to, so every frame of both is silence.
+        QCOMPARE(heard.load(), 120);
+    }
+
     // ------------------------------------------------------------- presets
 
     void everyBuiltinPresetIsClean()
@@ -3950,7 +3978,7 @@ private slots:
         Settings &settings = app.settings();
         // The sensitivity reaches the analysis, the source the listening.
         settings.setSensitivity(2.5);
-        QCOMPARE(app.audio().analyze(1.0 / 60).sensitivity, 2.5f);
+        QCOMPARE(app.audio().analyze().sensitivity, 2.5f);
         settings.setSource("microphone");
         QCOMPARE(app.audio().source(), QString("microphone"));
         // Locking, or a new pace, starts the time to the next change over.

@@ -96,16 +96,18 @@ QString AudioInput::sourceLabel() const {
     return m_source.section(':', 1);
 }
 
-const AudioFrame &AudioInput::analyze(double dt) {
+AudioFrame AudioInput::analyze() {
+    std::lock_guard lock(m_analyzing);
     if (!m_sinceAnalysis.isValid()) {
         m_sinceAnalysis.start();
         return m_analyzer.analyze(1.0 / 60);
     }
     const double elapsed = m_sinceAnalysis.nsecsElapsed() / 1e9;
-    if (elapsed < 0.003)
-        return m_analyzer.frame();
-    m_sinceAnalysis.restart();
-    return m_analyzer.analyze(dt);
+    if (elapsed >= 0.003) {
+        m_sinceAnalysis.restart();
+        m_analyzer.analyze(elapsed);
+    }
+    return m_analyzer.frame();
 }
 
 double AudioInput::tempo() const {

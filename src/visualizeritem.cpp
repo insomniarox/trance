@@ -9,6 +9,8 @@
 #include <QOpenGLFramebufferObject>
 #include <QQuickOpenGLUtils>
 #include <QQuickWindow>
+#include <algorithm>
+#include <vector>
 
 #include "show.h"
 #include "engine.h"
@@ -27,13 +29,20 @@ QOffscreenSurface *buildSurface = nullptr;
 // at the start of synchronize() and hands back at its end, and the GUI
 // thread takes back before the next event it handles, which is the first
 // thing it can do once the sync has let it go.
-char syncToken;
+//
+// The token is the item, so each window's render thread hands over only to
+// and from the GUI thread. One token for all would tell ThreadSanitizer that
+// two windows' render threads wait for each other, which they never do, and
+// hide a race between them. The list is the GUI thread's own, as that is
+// the thread that takes them all back.
+std::vector<VisualizerItem *> syncTokens;
 
 class SyncTaker : public QObject {
 public:
     using QObject::QObject;
     bool eventFilter(QObject *, QEvent *) override {
-        tsan::acquire(&syncToken);
+        for (VisualizerItem *token : syncTokens)
+            tsan::acquire(token);
         return false;
     }
 };
@@ -48,9 +57,10 @@ public:
     // Runs with the window's thread paused, so reading the Show is safe;
     // everything the frame needs is copied across here.
     void synchronize(QQuickFramebufferObject *item) override {
-        tsan::acquire(&syncToken);
+        auto *token = static_cast<VisualizerItem *>(item);
+        tsan::acquire(token);
         sync(item);
-        tsan::release(&syncToken);
+        tsan::release(token);
     }
 
     void sync(QQuickFramebufferObject *item) {
@@ -117,9 +127,9 @@ public:
         m_clock.start();
         // The music as it stands, analysed here rather than in synchronize(),
         // so the window's thread isn't held for it. The Show, and with it
-        // what it hears, outlives the window and so this thread.
-        static const AudioFrame quiet;
-        const AudioFrame &audio = sharedShow ? sharedShow->audio().analyze(dt) : quiet;
+        // what it hears, outlives the window and so this thread. A copy, as
+        // another window's thread may make the next analysis meanwhile.
+        const AudioFrame audio = sharedShow ? sharedShow->audio().analyze() : AudioFrame();
         // The time the engine takes to hand a frame to the graphics card;
         // the card's own work runs on after it.
         QElapsedTimer engineClock;
@@ -207,14 +217,21 @@ VisualizerItem::VisualizerItem(QQuickItem *parent) : QQuickFramebufferObject(par
         connect(window, &QQuickWindow::afterAnimating, this, &QQuickItem::update,
                 Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
         if (tsan::annotating)
-            connect(window, &QQuickWindow::afterAnimating, this, [] { tsan::release(&syncToken); },
+            connect(window, &QQuickWindow::afterAnimating, this, [this] { tsan::release(this); },
                     Qt::DirectConnection);
     });
+    if (tsan::annotating)
+        syncTokens.push_back(this);
     static bool taking = false;
     if (tsan::annotating && !taking && QCoreApplication::instance()) {
         taking = true;
         QCoreApplication::instance()->installEventFilter(new SyncTaker(QCoreApplication::instance()));
     }
+}
+
+VisualizerItem::~VisualizerItem() {
+    if (tsan::annotating)
+        syncTokens.erase(std::remove(syncTokens.begin(), syncTokens.end(), this), syncTokens.end());
 }
 
 QQuickFramebufferObject::Renderer *VisualizerItem::createRenderer() const { return new VisualizerRenderer; }

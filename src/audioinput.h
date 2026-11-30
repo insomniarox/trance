@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
+#include <mutex>
 
 #include "audio.h"
 
@@ -16,10 +17,11 @@ class QQmlEngine;
 // that shows in the window (the meters, silence, the tempo). QML reaches it
 // as the singleton Audio.
 //
-// Three threads meet here. The capture's thread pushes the sound into the
-// analyzer; the thread that draws asks analyze() for each frame; and this
-// object's own thread, the window's, reads copies of the newest frame. The
-// analyzer is the only thing they share, and it locks what it shares.
+// Three kinds of thread meet here. The capture's thread pushes the sound
+// into the analyzer; each thread that draws (one per window) asks analyze()
+// for each frame; and this object's own thread, the window's, reads copies
+// of the newest frame. The analyzer is the only thing they share: it locks
+// what arrives and what is read, and analyze() locks the rest.
 class AudioInput : public QObject {
     Q_OBJECT
     QML_NAMED_ELEMENT(Audio)
@@ -63,10 +65,12 @@ public:
     QVariantList sources() const;
     QString sourceLabel() const;
 
-    // On the thread that draws, once a frame: one thread only, as there is
-    // one window. Two frames asked for almost at once share one analysis,
-    // but its state is not guarded for two threads asking (C9, audit 2).
-    const AudioFrame &analyze(double dt);
+    // On a thread that draws, once a frame; any number of them may ask at
+    // once. Frames asked for within 3 ms of each other share one analysis,
+    // so pictures on several screens move as one, and the analysis keeps
+    // its own time: smoothing and the beat run at the same speed however
+    // many ask, and however far apart their frames fall.
+    AudioFrame analyze();
     // The newest frame, for this object's thread.
     AudioFrame latest() const { return m_analyzer.latest(); }
     // Beats a minute, from the gaps between the last few beats; 0 until
@@ -94,6 +98,8 @@ private:
     QElapsedTimer m_clock;
     QList<qint64> m_beatTimes;
     int m_lastBeats = 0;
-    // The thread that draws only.
+    // The threads that draw take turns at the analyzer's own state and at
+    // this, holding the lock.
+    std::mutex m_analyzing;
     QElapsedTimer m_sinceAnalysis;
 };

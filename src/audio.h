@@ -50,7 +50,7 @@ const BandInfo &bandInfo(int band);
 // arrive, ask for a frame whenever one is drawn.
 //
 // The three may each be on a thread of their own: the sound arrives on the
-// capture's (push), the frames are made on the one that draws (analyze), and
+// capture's (push), the frames are made where they are drawn (analyze), and
 // the window reads the newest of them on its own (latest). What arrives
 // waits behind a lock until the next frame takes it; nothing else is shared.
 class Analyzer {
@@ -64,7 +64,8 @@ public:
     void push(const float *interleavedStereo, int frames, quint64 generation);
     void setGeneration(quint64 generation);
 
-    // On the thread that draws, once a frame.
+    // Once a frame, from one thread at a time: with several drawing,
+    // whoever calls takes turns between them (AudioInput does).
     const AudioFrame &analyze(double dt);
     const AudioFrame &frame() const { return m_frame; }
     // The newest frame, from any thread.
