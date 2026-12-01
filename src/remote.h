@@ -19,7 +19,7 @@ class Show;
 // "unknown" (before 0.4.3, "no").
 //
 // The words: Next, Previous, Random, Select, Mashup, ToggleLock, Current,
-// Source, since 0.4.3 Version ("ok 0.4.3") and Quit, and State, which
+// Source, since 0.4.3 Version ("ok 0.4.3") and Quit, and since 0.4.4 State, which
 // answers what Current, Source and ToggleLock act on as one line of JSON:
 // ok {"preset":"Neon Tunnel","source":"system","locked":false}. Scripts and
 // the Omarchy plugin rely on them, so words are only added: renaming or
