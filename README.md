@@ -68,12 +68,18 @@ Every preset can be changed while it runs. See them move on
 
 On Arch and the systems built on it, Omarchy among them, each
 [release](https://github.com/insomniarox/trance/releases) comes with a
-package for x86_64, which pacman installs from its link and brings what it
-needs from Arch's own repositories:
+package for x86_64. Download it, then install the file, and pacman brings
+what it needs from Arch's own repositories:
 
 ```sh
-sudo pacman -U https://github.com/insomniarox/trance/releases/download/v<version>/trance-<version>-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/insomniarox/trance/releases/latest/download/trance-x86_64.pkg.tar.zst
+sudo pacman -U trance-x86_64.pkg.tar.zst
 ```
+
+Given the link itself, pacman also asks for a signature file next to it,
+which the release doesn't have, and stops. A package installed from a file
+isn't updated by `pacman -Syu`; run the same two lines again for a newer
+release.
 
 It is built against Arch's current Qt, so a system whose Qt lags behind
 Arch's should build Trance instead. Other distributions build it from
