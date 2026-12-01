@@ -104,6 +104,16 @@ jobs:
           }
           take windows.yml build trance-release "$WINDOWS_RUN"
           take linux.yml arch trance-arch "$LINUX_RUN"
+          # The package also goes up as trance-x86_64.pkg.tar.zst, a name with
+          # no version in it, so that the Omarchy plugin's install link and the
+          # site's download link, both to the newest release, never go stale.
+          set -- trance-*-x86_64.pkg.tar.zst
+          [ -e "$1" ] || set --
+          if [ $# -ne 1 ]; then
+            echo "::error title=No single package::trance-arch should hold one trance-*-x86_64.pkg.tar.zst, but it holds $#: $*"
+            exit 1
+          fi
+          cp "$1" trance-x86_64.pkg.tar.zst
           gh release create "$GITHUB_REF_NAME" trance-*-windows-x64.zip trance-*-setup.exe trance-*.pkg.tar.* \
             --repo "$GITHUB_REPOSITORY" --title "Trance ${GITHUB_REF_NAME#v}" --generate-notes
 
