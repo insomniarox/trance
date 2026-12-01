@@ -1,6 +1,8 @@
 #include "remote.h"
 
 #include <QElapsedTimer>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocalSocket>
 #include <QStandardPaths>
 
@@ -80,6 +82,12 @@ QString Server::answer(const QString &word, const QString &argument) {
         return yes(m_show.mashup());
     else if (word == "Current")
         return "ok " + m_editor.name();
+    else if (word == "State") {
+        // Compact, so a name with spaces or quotes in it stays one line.
+        const QJsonObject state{{"preset", m_editor.name()}, {"source", m_settings.source()},
+                                {"locked", m_settings.locked()}};
+        return "ok " + QString::fromUtf8(QJsonDocument(state).toJson(QJsonDocument::Compact));
+    }
     else if (word == "Source") {
         // Listens to something else: an id as `trance sources` prints them,
         // or an application's name.

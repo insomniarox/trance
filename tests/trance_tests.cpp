@@ -4525,6 +4525,13 @@ private slots:
             asking.join();
             return answer;
         };
+        // State, as one line of JSON after "ok ".
+        const auto state = [&] {
+            const QString answer = ask("State");
+            if (!answer.startsWith("ok "))
+                return QJsonObject{{"answer", answer}};
+            return QJsonDocument::fromJson(answer.mid(3).toUtf8()).object();
+        };
         QCOMPARE(ask("Current"), QString("nobody"));
 
         // What a window that crashed left in the way doesn't keep this one out.
@@ -4549,8 +4556,13 @@ private slots:
         QCOMPARE(app.settings().file().value("lastPreset").toString(), QString("Whitecaps"));
         QVERIFY(app.show().select("Whitecaps"));
         const bool locked = app.settings().locked();
+        QCOMPARE(state(), (QJsonObject{{"preset", "Whitecaps"}, {"source", app.settings().source()},
+                                       {"locked", locked}}));
         QCOMPARE(ask("ToggleLock"), QString("ok"));
         QCOMPARE(app.settings().locked(), !locked);
+        QCOMPARE(state().value("locked").toBool(), !locked);
+        QCOMPARE(ask("ToggleLock"), QString("ok"));
+        QCOMPARE(state().value("locked").toBool(), locked);
         QCOMPARE(ask("Next"), QString("ok"));
         // Unsaved changes are not thrown away from a key binding: the preset
         // stays, edits and all, and the command is told why.
@@ -4567,8 +4579,18 @@ private slots:
         // An application goes by its name alone; anything else by its id.
         QCOMPARE(ask("Source Spotify"), QString("ok"));
         QCOMPARE(app.settings().source(), QString("app:Spotify"));
+        QCOMPARE(state().value("source").toString(), QString("app:Spotify"));
         QCOMPARE(ask("Source microphone"), QString("ok"));
         QCOMPARE(app.settings().source(), QString("microphone"));
+        QCOMPARE(state().value("source").toString(), QString("microphone"));
+        QCOMPARE(state().value("preset").toString(), app.editor().name());
+        // A name with a space and quotes in it stays one line, and comes back whole.
+        QJsonObject quoted = Library::readFile(":/presets/aurora.json", nullptr);
+        quoted["name"] = "Say \"Hi\" Now";
+        write(dir.filePath("presets/quoted.json"), QJsonDocument(quoted).toJson());
+        QCOMPARE(ask("Select Say \"Hi\" Now"), QString("ok"));
+        QVERIFY(!ask("State").contains('\n'));
+        QCOMPARE(state().value("preset").toString(), QString("Say \"Hi\" Now"));
         QCOMPARE(ask("Source"), QString("no"));
         // A word it doesn't know is told apart from one that failed, so a
         // newer command can say the window is older than it.
@@ -4628,6 +4650,8 @@ private slots:
         QCOMPARE(QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object(),
                  (QJsonObject{{"version", "9.9.9"}, {"running", false}, {"window", ""}}));
         QCOMPARE(code, 0);
+        QCOMPARE(run({"trance", "current", "--json"}, &code), QString());
+        QCOMPARE(code, 1);
 
         {
             App app(dir.filePath("config"), false);
@@ -4638,6 +4662,15 @@ private slots:
             QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window 9.9.9"));
             QCOMPARE(QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object(),
                      (QJsonObject{{"version", "9.9.9"}, {"running", true}, {"window", "9.9.9"}}));
+            // current as it always was, and with --json the three things a bar shows.
+            QCOMPARE(run({"trance", "current"}, &code), app.editor().name());
+            QCOMPARE(code, 0);
+            const QString printedState = run({"trance", "current", "--json"}, &code);
+            QCOMPARE(code, 0);
+            QCOMPARE(QJsonDocument::fromJson(printedState.toUtf8()).object(),
+                     (QJsonObject{{"preset", app.editor().name()}, {"source", app.settings().source()},
+                                  {"locked", app.settings().locked()}}));
+            QVERIFY(printedState.contains('\n'));
             app.editor().setParam("feedback.zoom", "1.05");
             run({"trance", "quit"}, &code);
             QCOMPARE(code, 1);
@@ -4663,6 +4696,8 @@ private slots:
             QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window older than 0.4.3; restart it to update"));
             QCOMPARE(code, 0);
             run({"trance", "quit"}, &code);
+            QCOMPARE(code, 1);
+            QCOMPARE(run({"trance", "current", "--json"}, &code), QString());
             QCOMPARE(code, 1);
         }
 

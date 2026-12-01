@@ -85,7 +85,7 @@ trance next | previous | random
 trance preset "Night Drive"
 trance mashup          # a new preset from parts of others
 trance lock            # hold the current preset, or release it
-trance current
+trance current         # the preset it shows; --json: {preset, source, locked}
 trance sources         # what there is to listen to
 trance source Spotify  # follow one application's sound only (or: system, microphone, demo)
 trance quit            # close it

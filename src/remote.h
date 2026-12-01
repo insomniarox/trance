@@ -19,9 +19,11 @@ class Show;
 // "unknown" (before 0.4.3, "no").
 //
 // The words: Next, Previous, Random, Select, Mashup, ToggleLock, Current,
-// Source, and since 0.4.3 Version ("ok 0.4.3") and Quit. Scripts and the
-// Omarchy plugin rely on them, so words are only added: renaming or
-// removing one breaks them.
+// Source, since 0.4.3 Version ("ok 0.4.3") and Quit, and State, which
+// answers what Current, Source and ToggleLock act on as one line of JSON:
+// ok {"preset":"Neon Tunnel","source":"system","locked":false}. Scripts and
+// the Omarchy plugin rely on them, so words are only added: renaming or
+// removing one, or a key of State's, breaks them.
 namespace remote {
 
 // Where a window listens: one place for each user.

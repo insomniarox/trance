@@ -462,12 +462,19 @@ int steer(const QStringList &arguments) {
                           : word == "source" ? "Have a running Trance listen to something else: an id from "
                                                "trance sources, or an application's name."
                           : word == "quit"   ? "Close a running Trance, unless it has unsaved changes."
-                                             : "Tell a running Trance to do this. Bind it to a key.");
+                          : word == "current"
+                              ? "Print the name of the preset a running Trance shows. With --json, an object of "
+                                "preset (that name), source (what it listens to, as trance sources lists it) and "
+                                "locked (whether the preset is held)."
+                              : "Tell a running Trance to do this. Bind it to a key.");
     if (word == "preset")
         command.parser.addPositionalArgument("name", "The preset to show.");
     if (word == "source")
         command.parser.addPositionalArgument("source", "system, microphone, demo, app:Spotify, or just Spotify.");
+    if (word == "current")
+        command.json();
     command.process(arguments);
+    const bool json = word == "current" && command.parser.isSet("json");
     static const QHash<QString, QString> methods = {{"next", "Next"}, {"previous", "Previous"},
                                                     {"random", "Random"}, {"preset", "Select"},
                                                     {"lock", "ToggleLock"}, {"current", "Current"},
@@ -477,7 +484,7 @@ int steer(const QStringList &arguments) {
         return fail("Give preset a name; trance list shows them.");
     if (word == "source" && command.argument(0).isEmpty())
         return fail("Give source something to listen to; trance sources lists what there is.");
-    QString request = methods.value(word);
+    QString request = json ? QString("State") : methods.value(word);
     if (word == "preset" || word == "source")
         request += ' ' + command.argument(0);
     QString reply;
@@ -493,8 +500,15 @@ int steer(const QStringList &arguments) {
         return fail("Trance has unsaved changes to the preset it shows; save or discard them in the window first.");
     // A window from before this command, which answers a word it doesn't
     // know "unknown", or "no" before 0.4.3 (Quit never answers "no").
-    if (reply == "unknown" || (word == "quit" && reply == "no"))
+    if (reply == "unknown" || ((word == "quit" || json) && reply == "no"))
         return fail(tooOld);
+    if (json) {
+        const QJsonObject state = QJsonDocument::fromJson(reply.mid(3).toUtf8()).object();
+        if (!reply.startsWith("ok ") || state.isEmpty())
+            return fail("The running Trance answered something this command can't read: " + reply);
+        print(state);
+        return 0;
+    }
     const bool done = reply == "ok" || reply.startsWith("ok ");
     if (word == "preset" && reply == "broken")
         return fail("'" + command.argument(0) + "' couldn't be shown: the window says why.");
@@ -734,7 +748,7 @@ QString cliSummary() {
            "  preset <name>                 Show the named preset\n"
            "  mashup                        Put a new preset together from parts of others\n"
            "  lock                          Hold the current preset, or let go of it\n"
-           "  current                       Print the current preset's name\n"
+           "  current [--json]              Print the current preset's name; --json adds source and lock\n"
            "  source <what>                 Listen to system, microphone, demo, or one app (source Spotify)\n"
            "  quit                          Close it, unless it has unsaved changes\n"
            "  version                       Print this trance's version and the running window's\n\n"
