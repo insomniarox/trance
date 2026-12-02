@@ -3625,6 +3625,66 @@ private slots:
         QVERIFY2(capture.error().isEmpty(), qPrintable(capture.error()));
     }
 
+    // When a player quits, nothing may arrive any more: an application's
+    // stream is gone, and an output with nothing playing can go to sleep.
+    // The analyzer holds on to the last sound it was given, so it has to be
+    // told that it is quiet. pw-cat plays the demo track here and is
+    // stopped in the middle of it.
+    void aPlayerThatQuitsIsHeardToStop_data()
+    {
+        QTest::addColumn<QString>("source");
+        QTest::newRow("everything") << "system";
+        QTest::newRow("the application") << "app:pw-cat";
+    }
+    void aPlayerThatQuitsIsHeardToStop()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("captureHearsWhatPlays covers it on Windows");
+#else
+        if (!qEnvironmentVariableIsSet("TRANCE_TEST_HEARS"))
+            QSKIP("Plays the demo track out loud: set TRANCE_TEST_HEARS");
+        QFETCH(QString, source);
+        // The demo track as a WAV file, which pw-cat knows how to read.
+        QTemporaryDir folder;
+        QFile file(folder.filePath("demo.wav"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        const QByteArray track = AudioCapture::demoTrack();
+        {
+            QDataStream out(&file);
+            out.setByteOrder(QDataStream::LittleEndian);
+            out.writeRawData("RIFF", 4);
+            out << quint32(36 + track.size());
+            out.writeRawData("WAVEfmt ", 8);
+            out << quint32(16) << quint16(1) << quint16(2) << quint32(AudioCapture::DemoRate)
+                << quint32(AudioCapture::DemoRate * 4) << quint16(4) << quint16(16);
+            out.writeRawData("data", 4);
+            out << quint32(track.size());
+            out.writeRawData(track.constData(), int(track.size()));
+        }
+        file.close();
+        QProcess player;
+        player.start("pw-cat", {"-p", file.fileName()});
+        QVERIFY(player.waitForStarted());
+
+        Analyzer analyzer;
+        AudioCapture capture(&analyzer);
+        capture.start(source);
+        QElapsedTimer since;
+        since.start();
+        const auto silent = [&] { return analyzer.analyze(since.restart() / 1000.0).silent; };
+        QTRY_VERIFY2_WITH_TIMEOUT(!silent(), qPrintable("pw-cat was not heard. " + capture.error()), 10000);
+        QTest::qWait(1000);
+        QVERIFY(!silent());
+
+        player.kill();
+        QVERIFY(player.waitForFinished());
+        QElapsedTimer quit;
+        quit.start();
+        QTRY_VERIFY2_WITH_TIMEOUT(silent(), "It was not heard to stop", 3000);
+        qInfo() << "heard to stop after" << quit.elapsed() << "ms";
+#endif
+    }
+
     // Titles on Windows come from its media controls. The test is the media
     // players itself: two of them, saying what they play as a browser does.
     // Trance has to take the track of one already playing when it starts,
