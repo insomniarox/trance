@@ -74,6 +74,7 @@ add_library(trance_core STATIC
     src/app.cpp src/app.h
     src/audioinput.cpp src/audioinput.h
     src/catalog.cpp src/catalog.h
+    src/desktop.cpp src/desktop.h
     src/editor.cpp src/editor.h
     src/cli.cpp src/cli.h
     src/engine.cpp src/engine.h
@@ -113,6 +114,17 @@ else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
     target_link_libraries(trance_core PUBLIC Qt6::DBus PRIVATE PkgConfig::PIPEWIRE)
+    # The desktop's layers, for trance wallpaper.
+    # Without layer-shell-qt Trance builds without it, and says so when
+    # asked for them.
+    find_package(LayerShellQt QUIET)
+    pkg_check_modules(WAYLAND QUIET IMPORTED_TARGET wayland-client)
+    if(LayerShellQt_FOUND AND WAYLAND_FOUND)
+        target_link_libraries(trance_core PRIVATE LayerShellQt::Interface PkgConfig::WAYLAND)
+        target_compile_definitions(trance_core PRIVATE TRANCE_LAYER_SHELL)
+    else()
+        message(STATUS "No layer-shell-qt: building without trance wallpaper")
+    endif()
 endif()
 
 # The window, as the QML module Trance, compiled ahead and with its types

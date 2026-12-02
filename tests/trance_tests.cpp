@@ -1,4 +1,5 @@
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -41,6 +42,7 @@
 #include "audiocapture.h"
 #include "app.h"
 #include "cli.h"
+#include "desktop.h"
 #include "editor.h"
 #include "engine.h"
 #include "expr.h"
@@ -4563,6 +4565,76 @@ private slots:
         // Each preset's own colors, until the drift moves on again.
         settings.setPaletteOverride({});
         QCOMPARE(app.show().effectivePalette(), QString());
+    }
+
+    // `trance wallpaper` shows what the window is set to, and changes nothing
+    // of it: it runs on a copy of its folder.
+    void desktopRunsOnACopy()
+    {
+        QTemporaryDir folder;
+        const QString from = folder.filePath("trance"), to = folder.filePath("run/trance-wallpaper");
+        const auto write = [](const QString &path, const QByteArray &text) {
+            QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        write(from + "/settings.ini", "[General]\nlastPreset=Aurora\nglass=true\nsource=demo\ncycleSeconds=45\n");
+        write(from + "/lists.json", "{}");
+        write(from + "/presets/mine.json", "{\"name\": \"Mine\"}");
+        const auto contents = [&] {
+            QMap<QString, QByteArray> all;
+            QDirIterator files(from, QDir::Files, QDirIterator::Subdirectories);
+            while (files.hasNext()) {
+                QFile file(files.next());
+                if (file.open(QIODevice::ReadOnly))
+                    all.insert(file.fileName(), file.readAll());
+            }
+            return all;
+        };
+        const auto before = contents();
+        QCOMPARE(before.size(), 3);
+
+        // What an earlier run left is gone.
+        write(to + "/presets/old.json", "{}");
+        QVERIFY(desktop::copyConfig(from, to, false));
+        QVERIFY(!QFile::exists(to + "/presets/old.json"));
+        QVERIFY(QFile::exists(to + "/presets/mine.json"));
+        {
+            App trance(to, false);
+            QCOMPARE(trance.settings().cycleSeconds(), 45);
+            // The window's glass is not the wallpaper's, and the demo track
+            // would play out loud.
+            QVERIFY(!trance.settings().glass());
+            QCOMPARE(trance.settings().source(), QString("system"));
+            QCOMPARE(trance.editor().name(), QString("Aurora"));
+            // A show that goes on, and everything it keeps.
+            trance.show().random();
+            QVERIFY(trance.editor().name() != "Aurora");
+            trance.show().toggleFavorite();
+            trance.settings().setLocked(true);
+            trance.settings().setCycleSeconds(10);
+        }
+        QCOMPARE(contents(), before);
+        QVERIFY(desktop::copyConfig(from, to, true));
+        QVERIFY(QSettings(to + "/settings.ini", QSettings::IniFormat).value("glass").toBool());
+        // Before the window was ever opened there is nothing to copy.
+        QVERIFY(desktop::copyConfig(folder.filePath("none"), to, false));
+    }
+
+    // It is no ordinary window in a compositor without a layer shell,
+    // nor here, where there is no compositor.
+    void desktopCommandsSayWhyTheyCant()
+    {
+        QString error;
+        QVERIFY(desktop::Session::isCommand("wallpaper"));
+        QVERIFY(!desktop::Session::isCommand("Neon Tunnel"));
+        desktop::Session session;
+        QVERIFY(!session.begin({"wallpaper"}, &error));
+        QVERIFY2(error.startsWith("trance wallpaper needs") || error.startsWith("This Trance was built without"),
+                 qPrintable(error));
+        QVERIFY(!session.begin({"wallpaper", "--clear"}, &error));
+        QVERIFY2(error.startsWith("Unknown option --clear"), qPrintable(error));
     }
 
     // `trance next` and friends, as the window hears them. The command waits

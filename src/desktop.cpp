@@ -1,0 +1,178 @@
+#include "desktop.h"
+
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QQuickWindow>
+#include <QScreen>
+#include <QSettings>
+#include <QStandardPaths>
+
+#ifdef TRANCE_LAYER_SHELL
+#include <LayerShellQt/Window>
+#include <cstring>
+#include <wayland-client.h>
+#endif
+
+#include "show.h"
+#include "visualizeritem.h"
+
+namespace desktop {
+
+namespace {
+
+#ifdef TRANCE_LAYER_SHELL
+// Whether the compositor has a layer shell. Without one LayerShellQt would
+// open an ordinary window instead. Asked on a queue of its own, so that
+// nothing meant for Qt is taken.
+bool hasLayerShell() {
+    const auto *wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
+    wl_display *display = wayland ? wayland->display() : nullptr;
+    if (!display)
+        return false;
+    bool found = false;
+    static const wl_registry_listener listener = {
+        [](void *data, wl_registry *, uint32_t, const char *interface, uint32_t) {
+            if (!std::strcmp(interface, "zwlr_layer_shell_v1"))
+                *static_cast<bool *>(data) = true;
+        },
+        [](void *, wl_registry *, uint32_t) {}};
+    wl_event_queue *queue = wl_display_create_queue(display);
+    auto *asking = static_cast<wl_display *>(wl_proxy_create_wrapper(display));
+    wl_proxy_set_queue(reinterpret_cast<wl_proxy *>(asking), queue);
+    wl_registry *registry = wl_display_get_registry(asking);
+    wl_registry_add_listener(registry, &listener, &found);
+    wl_display_roundtrip_queue(display, queue);
+    wl_registry_destroy(registry);
+    wl_proxy_wrapper_destroy(asking);
+    wl_event_queue_destroy(queue);
+    return found;
+}
+#endif
+
+} // namespace
+
+bool copyConfig(const QString &from, const QString &to, bool glass) {
+    if (QFileInfo::exists(to) && !QDir(to).removeRecursively())
+        return false;
+    if (!QDir().mkpath(to))
+        return false;
+    QDirIterator files(from, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
+    while (files.hasNext()) {
+        const QString file = files.next();
+        const QString copy = to + '/' + QDir(from).relativeFilePath(file);
+        if (!QDir().mkpath(QFileInfo(copy).absolutePath()))
+            return false;
+        // One that can't be read is left out, as the window would.
+        if (QFile::copy(file, copy))
+            QFile::setPermissions(copy, QFile::ReadOwner | QFile::WriteOwner);
+    }
+    QSettings settings(to + "/settings.ini", QSettings::IniFormat);
+    settings.setValue("glass", glass);
+    if (settings.value("source").toString() == "demo")
+        settings.setValue("source", "system");
+    settings.sync();
+    return settings.status() == QSettings::NoError;
+}
+
+Session::Session() = default;
+
+Session::~Session() {
+    hide();
+    if (m_lock)
+        QDir(m_folder).removeRecursively();
+}
+
+bool Session::begin(const QStringList &arguments, QString *error) {
+    const QString command = arguments.value(0);
+    for (const QString &option : arguments.mid(1)) {
+        if (option != "--glass") {
+            *error = QString("Unknown option %1\n\nUsage: trance wallpaper [--glass]").arg(option);
+            return false;
+        }
+        m_glass = true;
+    }
+#ifdef TRANCE_LAYER_SHELL
+    if (!hasLayerShell()) {
+        *error = QString("trance %1 needs a Wayland compositor with a layer shell, such as Hyprland.").arg(command);
+        return false;
+    }
+#else
+    *error = QString("This Trance was built without trance %1, which is for Linux, with layer-shell-qt.").arg(command);
+    return false;
+#endif
+    const QString place = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/trance-" + command;
+    // Only one at a time: another would draw the same twice. One that is
+    // just being stopped is waited for. The lock doesn't grow old, as this
+    // runs for days, but one left by a killed Trance is taken over.
+    auto lock = std::make_unique<QLockFile>(place + ".lock");
+    lock->setStaleLockTime(0);
+    if (!lock->tryLock(1000)) {
+        *error = QString("trance %1 is already running.").arg(command);
+        return false;
+    }
+    m_folder = place;
+    m_lock = std::move(lock);
+    if (!copyConfig(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/trance", m_folder, m_glass)) {
+        *error = "Could not write " + m_folder;
+        return false;
+    }
+    return true;
+}
+
+void Session::show(Show &show) {
+    // The copy always has the preset the window showed last. Another each
+    // time, unless the window holds on to its own.
+    if (!show.settings().locked())
+        show.random();
+    // A screen unplugged takes its window along; the next one gets a new one.
+    QGuiApplication::setQuitOnLastWindowClosed(false);
+    QObject::connect(qGuiApp, &QGuiApplication::screenAdded, &m_screens, [this](QScreen *screen) { cover(screen); });
+    QObject::connect(qGuiApp, &QGuiApplication::screenRemoved, &m_screens,
+                     [this](QScreen *screen) { delete m_windows.take(screen); });
+    for (QScreen *screen : QGuiApplication::screens())
+        cover(screen);
+}
+
+void Session::hide() {
+    qDeleteAll(m_windows);
+    m_windows.clear();
+}
+
+void Session::cover(QScreen *screen) {
+#ifdef TRANCE_LAYER_SHELL
+    // What Qt has in place of a screen while there is none.
+    if (screen->geometry().isEmpty())
+        return;
+    auto *window = new QQuickWindow;
+    m_windows.insert(screen, window);
+    window->setScreen(screen);
+    window->setColor(m_glass ? Qt::transparent : Qt::black);
+    using Layer = LayerShellQt::Window;
+    Layer *layer = Layer::get(window);
+    layer->setAnchors(Layer::Anchors(Layer::AnchorTop | Layer::AnchorBottom | Layer::AnchorLeft | Layer::AnchorRight));
+    // Under the bar too, rather than beside it.
+    layer->setExclusiveZone(-1);
+    layer->setScreen(screen);
+    // Over the desktop's own wallpaper, which stays as it is for when
+    // this one goes, and gets the clicks.
+    layer->setScope("trance-wallpaper");
+    layer->setLayer(Layer::LayerBottom);
+    layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
+    window->setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput);
+    // Given its window once it is made, which it has to see happen to draw.
+    auto *picture = new VisualizerItem;
+    picture->setParentItem(window->contentItem());
+    const auto fit = [window, picture] { picture->setSize(window->size()); };
+    QObject::connect(window, &QWindow::widthChanged, picture, fit);
+    QObject::connect(window, &QWindow::heightChanged, picture, fit);
+    window->setGeometry(screen->geometry());
+    fit();
+    window->show();
+#else
+    Q_UNUSED(screen)
+#endif
+}
+
+} // namespace desktop

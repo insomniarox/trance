@@ -108,6 +108,8 @@ It needs:
   like, and its `pw-dump` tool), which is how it hears the music. Most
   current distributions play sound through PipeWire already.
 - A graphics driver with OpenGL 3.3.
+- For `trance wallpaper` only, layer-shell-qt and wayland-client. Without them
+  Trance builds without it.
 
 Track titles come from any player that speaks MPRIS. Two things are only
 there on the desktops that have them: the theme's colors on Omarchy, and
@@ -342,6 +344,22 @@ update until the window is restarted (`--json` for scripts). `trance
 current` prints the preset the window shows; with `--json` it prints that
 as `preset`, with `source`, what it listens to, and `locked`, whether the
 preset is held, for a bar or a script.
+
+## Wallpaper
+
+On Linux, with a Wayland compositor that has a layer shell (Hyprland, Sway,
+KDE Plasma), Trance can also be part of the desktop, on every screen:
+
+```sh
+trance wallpaper           # behind the windows, until it is stopped
+trance wallpaper --glass   # the same, with the desktop's own wallpaper showing through
+```
+
+It uses the window's settings and rotation, starts on a random preset unless
+the window holds on to one, and changes nothing the window keeps. What you
+change in the window shows when it next starts. It leaves the clicks to the
+desktop. It draws all the time, so on a laptop, stop it on battery.
+`trance next` and the others steer the window, not this.
 
 ## Presets
 

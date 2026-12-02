@@ -72,7 +72,7 @@ jobs:
       # display that is only in memory.
       - name: Tools and Qt
         run: |
-          pacman -Syu --noconfirm --needed base-devel cmake qt6-base qt6-declarative qt6-wayland \
+          pacman -Syu --noconfirm --needed base-devel cmake qt6-base qt6-declarative qt6-wayland layer-shell-qt \
             pipewire pipewire-audio wireplumber dbus mesa xorg-server-xvfb
 
       # GitHub's own actions are taken by version, as in the Windows run.
@@ -144,7 +144,7 @@ jobs:
     steps:
       - name: Tools and Qt
         run: |
-          pacman -Syu --noconfirm --needed base-devel cmake python qt6-base qt6-declarative qt6-wayland \
+          pacman -Syu --noconfirm --needed base-devel cmake python qt6-base qt6-declarative qt6-wayland layer-shell-qt \
             pipewire pipewire-audio wireplumber dbus mesa xorg-server-xvfb
 
       - uses: actions/checkout@v7

@@ -17,6 +17,7 @@
 
 #include "app.h"
 #include "cli.h"
+#include "desktop.h"
 #include "nowplaying.h"
 #include "remote.h"
 #include "theme.h"
@@ -74,6 +75,17 @@ int main(int argc, char *argv[]) {
     QQuickStyle::setStyle("Material");
 
     QStringList arguments = app.arguments().mid(1);
+    // The picture on the desktop, rather than the window.
+    desktop::Session desktop;
+    const bool onDesktop = desktop::Session::isCommand(arguments.value(0));
+    if (onDesktop) {
+        QString error;
+        if (!desktop.begin(arguments, &error)) {
+            fprintf(stderr, "%s\n", qPrintable(error));
+            return 1;
+        }
+        arguments.clear();
+    }
     if (!arguments.isEmpty() && arguments.first() == "open")
         arguments.removeFirst();
     if (!arguments.isEmpty() && arguments.first().startsWith('-')) {
@@ -83,7 +95,7 @@ int main(int argc, char *argv[]) {
     }
 
     Theme theme;
-    App trance;
+    App trance(desktop.folder());
     trance.setTheme(&theme);
     NowPlaying nowPlaying;
     QObject::connect(&nowPlaying, &NowPlaying::changed, &trance.show(),
@@ -109,6 +121,13 @@ int main(int argc, char *argv[]) {
             fprintf(stderr, "%s\n", qPrintable(error));
             return 1;
         }
+    }
+
+    if (onDesktop) {
+        desktop.show(trance.show());
+        const int result = app.exec();
+        desktop.hide();
+        return result;
     }
 
     // What `trance next` and friends reach, so a key binding can steer the
