@@ -198,6 +198,8 @@ PowerShell or the Command Prompt: `trance.exe next`, `trance.exe sources`,
 - **Key bindings.** `trance.exe next` and the others work from any tool
   that runs a command on a key, such as PowerToys' Keyboard Manager or
   AutoHotkey.
+- **Wallpaper and screensaver.** `trance wallpaper` and `trance screensaver`
+  are for Linux. Here they say so.
 
 ## Shortcuts
 
