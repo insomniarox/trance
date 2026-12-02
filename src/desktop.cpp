@@ -4,6 +4,7 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QMouseEvent>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QSettings>
@@ -76,6 +77,34 @@ bool copyConfig(const QString &from, const QString &to, bool glass) {
     return settings.status() == QSettings::NoError;
 }
 
+bool Dismissal::eventFilter(QObject *watched, QEvent *event) {
+    switch (event->type()) {
+    case QEvent::KeyPress:
+        // A key still held from starting it is nobody coming back.
+        if (!static_cast<QKeyEvent *>(event)->isAutoRepeat())
+            emit dismissed();
+        break;
+    case QEvent::MouseButtonPress:
+    case QEvent::Wheel:
+    case QEvent::TouchBegin:
+    case QEvent::TabletPress:
+        emit dismissed();
+        break;
+    case QEvent::MouseMove: {
+        const QPointF at = static_cast<QMouseEvent *>(event)->position();
+        const auto seen = m_seen.constFind(watched);
+        if (seen == m_seen.constEnd())
+            m_seen.insert(watched, at);
+        else if ((at - *seen).manhattanLength() > 10)
+            emit dismissed();
+        break;
+    }
+    default:
+        break;
+    }
+    return QObject::eventFilter(watched, event);
+}
+
 Session::Session() = default;
 
 Session::~Session() {
@@ -86,9 +115,10 @@ Session::~Session() {
 
 bool Session::begin(const QStringList &arguments, QString *error) {
     const QString command = arguments.value(0);
+    m_screensaver = command == "screensaver";
     for (const QString &option : arguments.mid(1)) {
-        if (option != "--glass") {
-            *error = QString("Unknown option %1\n\nUsage: trance wallpaper [--glass]").arg(option);
+        if (option != "--glass" || m_screensaver) {
+            *error = QString("Unknown option %1\n\nUsage: trance %2").arg(option, m_screensaver ? "screensaver" : "wallpaper [--glass]");
             return false;
         }
         m_glass = true;
@@ -128,8 +158,9 @@ void Session::show(Show &show) {
         show.random();
     // A screen unplugged takes its window along; the next one gets a new one.
     QGuiApplication::setQuitOnLastWindowClosed(false);
-    QObject::connect(qGuiApp, &QGuiApplication::screenAdded, &m_screens, [this](QScreen *screen) { cover(screen); });
-    QObject::connect(qGuiApp, &QGuiApplication::screenRemoved, &m_screens,
+    QObject::connect(&m_dismissal, &Dismissal::dismissed, qGuiApp, &QCoreApplication::quit);
+    QObject::connect(qGuiApp, &QGuiApplication::screenAdded, &m_dismissal, [this](QScreen *screen) { cover(screen); });
+    QObject::connect(qGuiApp, &QGuiApplication::screenRemoved, &m_dismissal,
                      [this](QScreen *screen) { delete m_windows.take(screen); });
     for (QScreen *screen : QGuiApplication::screens())
         cover(screen);
@@ -155,12 +186,21 @@ void Session::cover(QScreen *screen) {
     // Under the bar too, rather than beside it.
     layer->setExclusiveZone(-1);
     layer->setScreen(screen);
-    // Over the desktop's own wallpaper, which stays as it is for when
-    // this one goes, and gets the clicks.
-    layer->setScope("trance-wallpaper");
-    layer->setLayer(Layer::LayerBottom);
-    layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
-    window->setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput);
+    if (m_screensaver) {
+        layer->setScope("trance-screensaver");
+        layer->setLayer(Layer::LayerOverlay);
+        layer->setKeyboardInteractivity(Layer::KeyboardInteractivityExclusive);
+        // Hidden on this window only, so that nothing has to bring it back.
+        window->setCursor(Qt::BlankCursor);
+        window->installEventFilter(&m_dismissal);
+    } else {
+        // Over the desktop's own wallpaper, which stays as it is for when
+        // this one goes, and gets the clicks.
+        layer->setScope("trance-wallpaper");
+        layer->setLayer(Layer::LayerBottom);
+        layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
+        window->setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput);
+    }
     // Given its window once it is made, which it has to see happen to draw.
     auto *picture = new VisualizerItem;
     picture->setParentItem(window->contentItem());

@@ -114,8 +114,8 @@ else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
     target_link_libraries(trance_core PUBLIC Qt6::DBus PRIVATE PkgConfig::PIPEWIRE)
-    # The desktop's layers, for trance wallpaper.
-    # Without layer-shell-qt Trance builds without it, and says so when
+    # The desktop's layers, for trance wallpaper and trance screensaver.
+    # Without layer-shell-qt Trance builds without the two, and says so when
     # asked for them.
     find_package(LayerShellQt QUIET)
     pkg_check_modules(WAYLAND QUIET IMPORTED_TARGET wayland-client)
@@ -123,7 +123,7 @@ else()
         target_link_libraries(trance_core PRIVATE LayerShellQt::Interface PkgConfig::WAYLAND)
         target_compile_definitions(trance_core PRIVATE TRANCE_LAYER_SHELL)
     else()
-        message(STATUS "No layer-shell-qt: building without trance wallpaper")
+        message(STATUS "No layer-shell-qt: building without trance wallpaper and trance screensaver")
     endif()
 endif()
 

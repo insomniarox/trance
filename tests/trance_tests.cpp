@@ -4567,8 +4567,8 @@ private slots:
         QCOMPARE(app.show().effectivePalette(), QString());
     }
 
-    // `trance wallpaper` shows what the window is set to, and changes nothing
-    // of it: it runs on a copy of its folder.
+    // `trance wallpaper` and `trance screensaver` show what the window is set
+    // to, and change nothing of it: they run on a copy of its folder.
     void desktopRunsOnACopy()
     {
         QTemporaryDir folder;
@@ -4622,19 +4622,57 @@ private slots:
         QVERIFY(desktop::copyConfig(folder.filePath("none"), to, false));
     }
 
-    // It is no ordinary window in a compositor without a layer shell,
+    void screensaverSeesSomebodyComeBack()
+    {
+        desktop::Dismissal dismissal;
+        QSignalSpy dismissed(&dismissal, &desktop::Dismissal::dismissed);
+        QObject window, other;
+        const auto moved = [&](QObject *to, double x, double y) {
+            QMouseEvent event(QEvent::MouseMove, QPointF(x, y), QPointF(x, y), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+            dismissal.eventFilter(to, &event);
+            const int count = int(dismissed.count());
+            dismissed.clear();
+            return count;
+        };
+        // Coming up under the pointer is no movement, nor is a nudge, on
+        // each screen; what adds up to more is.
+        QCOMPARE(moved(&window, 500, 400), 0);
+        QCOMPARE(moved(&window, 504, 403), 0);
+        QCOMPARE(moved(&other, 10, 10), 0);
+        QCOMPARE(moved(&window, 508, 406), 1);
+
+        const auto sent = [&](QEvent &&event) {
+            dismissal.eventFilter(&window, &event);
+            const int count = int(dismissed.count());
+            dismissed.clear();
+            return count;
+        };
+        QCOMPARE(sent(QKeyEvent(QEvent::KeyPress, Qt::Key_Shift, Qt::ShiftModifier)), 1);
+        QCOMPARE(sent(QKeyEvent(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, "a")), 1);
+        // The key it was started with, still held or let go.
+        QCOMPARE(sent(QKeyEvent(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, "a", true)), 0);
+        QCOMPARE(sent(QKeyEvent(QEvent::KeyRelease, Qt::Key_A, Qt::NoModifier)), 0);
+        QCOMPARE(sent(QMouseEvent(QEvent::MouseButtonPress, QPointF(), QPointF(), Qt::LeftButton, Qt::LeftButton,
+                                  Qt::NoModifier)), 1);
+        QCOMPARE(sent(QWheelEvent(QPointF(), QPointF(), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::NoModifier,
+                                  Qt::NoScrollPhase, false)), 1);
+        QCOMPARE(sent(QTouchEvent(QEvent::TouchBegin)), 1);
+        QCOMPARE(sent(QEvent(QEvent::Expose)), 0);
+    }
+
+    // Neither is an ordinary window in a compositor without a layer shell,
     // nor here, where there is no compositor.
     void desktopCommandsSayWhyTheyCant()
     {
         QString error;
-        QVERIFY(desktop::Session::isCommand("wallpaper"));
+        QVERIFY(desktop::Session::isCommand("wallpaper") && desktop::Session::isCommand("screensaver"));
         QVERIFY(!desktop::Session::isCommand("Neon Tunnel"));
         desktop::Session session;
         QVERIFY(!session.begin({"wallpaper"}, &error));
         QVERIFY2(error.startsWith("trance wallpaper needs") || error.startsWith("This Trance was built without"),
                  qPrintable(error));
-        QVERIFY(!session.begin({"wallpaper", "--clear"}, &error));
-        QVERIFY2(error.startsWith("Unknown option --clear"), qPrintable(error));
+        QVERIFY(!session.begin({"screensaver", "--glass"}, &error));
+        QVERIFY2(error.startsWith("Unknown option --glass"), qPrintable(error));
     }
 
     // `trance next` and friends, as the window hears them. The command waits
