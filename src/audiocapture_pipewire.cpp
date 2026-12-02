@@ -23,7 +23,9 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include <pipewire/pipewire.h>
@@ -131,6 +133,11 @@ struct AudioCapture::Platform {
     static const pw_stream_events &recorderEvents();
     static const pw_stream_events &playerEvents();
     static const pw_core_events &coreEvents();
+    // Queues that for the window's thread. Under a lock of Trance's own, and
+    // Qt only told to look: what is queued through a stock Qt itself is
+    // handed over out of ThreadSanitizer's sight, which reports it.
+    void tell(std::function<void()> message);
+    void takeMessages();
     // On the window's thread again.
     void heard(quint64 id, bool sound);
     void failed(quint64 id, const QString &why);
@@ -167,6 +174,9 @@ struct AudioCapture::Platform {
     // one is when nothing arrives.
     std::atomic<qint64> arrived{0};
     QTimer gaps;
+    std::mutex telling;
+    std::vector<std::function<void()>> messages;
+    QTimer toTake;
 };
 
 
@@ -271,6 +281,8 @@ void AudioCapture::setUp() {
     connect(&p->dumpWatch, &QTimer::timeout, this, [p] { p->dump.kill(); });
     p->looking.setSingleShot(true);
     connect(&p->looking, &QTimer::timeout, this, [p] { p->lookAround(); });
+    p->toTake.setSingleShot(true);
+    connect(&p->toTake, &QTimer::timeout, this, [p] { p->takeMessages(); });
     p->gaps.setInterval(int(Gap / 2));
     connect(&p->gaps, &QTimer::timeout, this, [p] { p->fillGap(); });
     connect(&p->dump, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError error) {
@@ -455,8 +467,7 @@ void AudioCapture::Platform::captured(void *data) {
             if (!stream->told || (sound && !stream->toldSound)) {
                 stream->told = true;
                 stream->toldSound = stream->toldSound || sound;
-                QMetaObject::invokeMethod(p->q, [p, id = stream->id, sound] { p->heard(id, sound); },
-                                          Qt::QueuedConnection);
+                p->tell([p, id = stream->id, sound] { p->heard(id, sound); });
             }
         }
     }
@@ -498,9 +509,7 @@ void AudioCapture::Platform::stateChanged(void *data, pw_stream_state, pw_stream
     if (state != PW_STREAM_STATE_ERROR && state != PW_STREAM_STATE_UNCONNECTED)
         return;
     Platform *p = stream->p;
-    QMetaObject::invokeMethod(
-        p->q, [p, id = stream->id, why = QString::fromUtf8(error ? error : "")] { p->failed(id, why); },
-        Qt::QueuedConnection);
+    p->tell([p, id = stream->id, why = QString::fromUtf8(error ? error : "")] { p->failed(id, why); });
 }
 
 // PipeWire's loop thread: PipeWire itself went away (restarted, or stopped).
@@ -508,13 +517,28 @@ void AudioCapture::Platform::coreError(void *data, uint32_t id, int, int res, co
     if (id != PW_ID_CORE || res != -EPIPE)
         return;
     auto *p = static_cast<Platform *>(data);
-    QMetaObject::invokeMethod(
-        p->q,
-        [p, why = QString::fromUtf8(message ? message : "")] {
-            p->disconnect();
-            p->failed(0, why);
-        },
-        Qt::QueuedConnection);
+    p->tell([p, why = QString::fromUtf8(message ? message : "")] {
+        p->disconnect();
+        p->failed(0, why);
+    });
+}
+
+void AudioCapture::Platform::tell(std::function<void()> message) {
+    {
+        std::lock_guard lock(telling);
+        messages.push_back(std::move(message));
+    }
+    QMetaObject::invokeMethod(&toTake, "start", Qt::QueuedConnection);
+}
+
+void AudioCapture::Platform::takeMessages() {
+    std::vector<std::function<void()>> taken;
+    {
+        std::lock_guard lock(telling);
+        taken.swap(messages);
+    }
+    for (const auto &message : taken)
+        message();
 }
 
 void AudioCapture::Platform::heard(quint64 id, bool sound) {
