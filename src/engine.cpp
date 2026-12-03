@@ -111,6 +111,68 @@ template <typename T> T clampTo(T value, T low, T high) { return std::min(std::m
 // anything at all (the fewest, on x86).
 int countFrom(double value, int low, int high) { return int(clampTo(value, double(low), double(high))); }
 
+// The four forms a wireframe's sheet can take.
+enum Form { Sheet, Tube, Ring, Sphere };
+int formOf(const QString &name) {
+    static const QStringList names = {"sheet", "tube", "ring", "sphere"};
+    return int(names.indexOf(name));
+}
+
+// What each column of a wireframe's sheet keeps from one row to the next:
+// how far across it is, where it reads the spectrum, and the sine and cosine
+// of its turn round a tube, ring or sphere.
+struct Column {
+    float s, t, fraction, sinTurn, cosTurn;
+    int below;
+    static Column at(int col, int across, int bins, bool folded) {
+        Column c;
+        c.s = float(col) / float(across - 1);
+        c.t = folded ? 1 - std::abs(c.s * 2 - 1) : c.s;
+        const float at = c.t * float(bins - 1);
+        c.below = std::min(int(at), bins - 2);
+        c.fraction = at - float(c.below);
+        const float turn = (c.s * 2 - 1) * Pi;
+        c.sinTurn = std::sin(turn);
+        c.cosTurn = std::cos(turn);
+        return c;
+    }
+};
+struct FormSize {
+    float width, depth, radius;
+};
+
+// Where a form puts the point in this column `age` of the way back in time,
+// standing `h` high.
+void place(int form, const Column &c, const FormSize &size, float age, float h, float out[3]) {
+    switch (form) {
+    case Tube:
+        out[0] = (size.radius + h) * c.sinTurn;
+        out[1] = (size.radius + h) * c.cosTurn;
+        out[2] = (age * 2 - 1) * size.depth;
+        break;
+    case Ring: {
+        // The newest sample is the hole in the middle; it spreads outward.
+        const float reach = size.radius * (0.15f + 0.85f * age);
+        out[0] = reach * c.sinTurn;
+        out[1] = h;
+        out[2] = reach * c.cosTurn;
+        break;
+    }
+    case Sphere: {
+        // Pole to pole, leaving a small cap open at each.
+        const float down = Pi * (0.08f + 0.84f * age), ring = (size.radius + h) * std::sin(down);
+        out[0] = ring * c.sinTurn;
+        out[1] = (size.radius + h) * std::cos(down);
+        out[2] = ring * c.cosTurn;
+        break;
+    }
+    default:
+        out[0] = (c.s * 2 - 1) * size.width;
+        out[1] = h;
+        out[2] = (age * 2 - 1) * size.depth;
+    }
+}
+
 // Shrinks `count` source values to `out.size()` points, keeping peaks when
 // several fall on one point.
 void resample(const float *source, int count, std::vector<float> &out, bool keepPeaks) {
@@ -1826,33 +1888,43 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
 void Engine::drawWireframe(const Block &layer, LayerState &state) {
     auto &V = m_c->p.vars.values;
     const Slots &m_s = m_c->s;
-    enum Form { Sheet, Tube, Ring, Sphere };
-    static const QStringList formNames = {"sheet", "tube", "ring", "sphere"};
-    const int form = int(formNames.indexOf(layer.choice("form")));
-    const int form2 = int(formNames.indexOf(layer.choice("form2")));
     const int across = countFrom(layer.num("bins", V), 8, 128), rows = countFrom(layer.num("rows", V), 4, 64);
     // The rest of its settings and its code can read how many samples it
     // keeps, so a speed of count*drive moves ground drawn on a sheet of a
     // set length at the same pace however many samples it keeps.
     V[m_s.count] = rows;
-    const QString style = layer.choice("style");
-    const float morph = form == form2 ? 0.f : clampTo(float(layer.num("morph", V)), 0.f, 1.f);
-    const float height = float(layer.num("height", V)), width = float(layer.num("width", V));
-    const float depth = float(layer.num("depth", V)), radius = float(layer.num("radius", V));
-    const float yaw = float(layer.num("yaw", V)), pitch = float(layer.num("pitch", V));
-    const float roll = float(layer.num("roll", V));
-    const float distance = std::max(0.2f, float(layer.num("distance", V))), size = float(layer.num("size", V));
-    const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V));
-    const float halfWidth = float(layer.num("thickness", V)) / 1080.f, alpha = float(layer.num("alpha", V));
-    const float fog = clampTo(float(layer.num("fog", V)), 0.f, 1.f);
-    const ColorSpec *color = layer.color("color");
-    const expr::Program *code = layer.program("point");
-
     // A form that closes on itself would show a step where the top of the
     // range meets the bottom, so for those the sheet is bass at both edges
     // and treble down the middle, and the two edges meet as equals.
-    const bool folded = form != Sheet || form2 != Sheet;
+    const bool folded = formOf(layer.choice("form")) != Sheet || formOf(layer.choice("form2")) != Sheet;
     const int bins = folded ? across / 2 + 1 : across;
+    const std::vector<float> &live = takeSamples(layer, state, rows, bins);
+
+    // Read before the point code runs, which may change what they read.
+    const QString style = layer.choice("style");
+    const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
+
+    static thread_local std::vector<SheetPoint> grid;
+    const SheetView view = buildSheet(layer, state, live, rows, across, folded, grid);
+    drawSheetLines(grid, rows, across, view, style, halfWidth);
+
+    // Particles born "at the wave" can be born along the newest sample too.
+    for (int col = 0; col < across; ++col) {
+        const SheetPoint &p = grid[size_t(col)];
+        if (!view.shows(p))
+            continue;
+        const Point on = view.project(p);
+        const float s = float(col) / float(across - 1);
+        const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
+        m_c->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))]});
+    }
+}
+
+// The wireframe's own reading of the spectrum, and the samples it keeps of
+// it: a new one is taken `speed` times a second, the newest first. Returns
+// the live reading.
+const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &state, int rows, int bins) {
+    auto &V = m_c->p.vars.values;
     if (state.rows != rows || state.cols != bins) {
         // The front of the sheet stays where it was on the ground, so hills
         // drawn from travel stay put when the number of samples changes.
@@ -1880,67 +1952,38 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         state.taken += 1;
     }
     state.phase = std::fmod(state.phase, 1.0);
+    return live;
+}
 
-    // What each column of the sheet keeps from one row to the next: how
-    // far across it is, where it reads the spectrum, and the sine and cosine
-    // of its turn round a tube, ring or sphere.
-    struct Column {
-        float s, t, fraction, sinTurn, cosTurn;
-        int below;
-    };
+// Every point of the sheet as the camera sees it, before perspective: x
+// right, y up, z away, a row of `across` points for the live reading and
+// one for each sample kept. Row 0 is the live reading; the kept rows slide
+// back from it by the phase, so the sheet moves smoothly between one sample
+// and the next. Returns the camera that puts it on the screen.
+Engine::SheetView Engine::buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live,
+                                     int rows, int across, bool folded, std::vector<SheetPoint> &grid) {
+    auto &V = m_c->p.vars.values;
+    const Slots &m_s = m_c->s;
+    const int form = formOf(layer.choice("form")), form2 = formOf(layer.choice("form2"));
+    const float morph = form == form2 ? 0.f : clampTo(float(layer.num("morph", V)), 0.f, 1.f);
+    const float height = float(layer.num("height", V));
+    const FormSize sized{float(layer.num("width", V)), float(layer.num("depth", V)), float(layer.num("radius", V))};
+    const float yaw = float(layer.num("yaw", V)), pitch = float(layer.num("pitch", V));
+    const float roll = float(layer.num("roll", V)), alpha = float(layer.num("alpha", V));
+    const ColorSpec *color = layer.color("color");
+    const expr::Program *code = layer.program("point");
+    const int bins = state.cols;
+    // The camera's settings, read before the point code runs, which may
+    // change what they read; how near and far the sheet reaches comes after.
+    SheetView view{std::max(0.2f, float(layer.num("distance", V))), float(layer.num("size", V)),
+                   float(layer.num("x", V)), float(layer.num("y", V)), clampTo(float(layer.num("fog", V)), 0.f, 1.f),
+                   0, 0};
+
     static thread_local std::vector<Column> columns;
     columns.resize(size_t(across));
-    for (int col = 0; col < across; ++col) {
-        Column &c = columns[size_t(col)];
-        c.s = float(col) / float(across - 1);
-        c.t = folded ? 1 - std::abs(c.s * 2 - 1) : c.s;
-        const float at = c.t * float(bins - 1);
-        c.below = std::min(int(at), bins - 2);
-        c.fraction = at - float(c.below);
-        const float turn = (c.s * 2 - 1) * Pi;
-        c.sinTurn = std::sin(turn);
-        c.cosTurn = std::cos(turn);
-    }
+    for (int col = 0; col < across; ++col)
+        columns[size_t(col)] = Column::at(col, across, bins, folded);
 
-    // Where a form puts the point in this column `age` of the way back in
-    // time, standing `h` high.
-    const auto place = [&](int which, const Column &c, float age, float h, float out[3]) {
-        switch (which) {
-        case Tube:
-            out[0] = (radius + h) * c.sinTurn;
-            out[1] = (radius + h) * c.cosTurn;
-            out[2] = (age * 2 - 1) * depth;
-            break;
-        case Ring: {
-            // The newest sample is the hole in the middle; it spreads outward.
-            const float reach = radius * (0.15f + 0.85f * age);
-            out[0] = reach * c.sinTurn;
-            out[1] = h;
-            out[2] = reach * c.cosTurn;
-            break;
-        }
-        case Sphere: {
-            // Pole to pole, leaving a small cap open at each.
-            const float down = Pi * (0.08f + 0.84f * age), ring = (radius + h) * std::sin(down);
-            out[0] = ring * c.sinTurn;
-            out[1] = (radius + h) * std::cos(down);
-            out[2] = ring * c.cosTurn;
-            break;
-        }
-        default:
-            out[0] = (c.s * 2 - 1) * width;
-            out[1] = h;
-            out[2] = (age * 2 - 1) * depth;
-        }
-    };
-
-    // Every point as the camera sees it, before perspective: x right, y up,
-    // z away. Row 0 is the live reading; the kept rows slide back from it by
-    // the phase, so the sheet moves smoothly between one sample and the next.
-    struct Seen {
-        float x, y, z, r, g, b, a;
-    };
-    static thread_local std::vector<Seen> grid;
     grid.resize(size_t(rows + 1) * size_t(across));
     const float cy = std::cos(yaw), sy = std::sin(yaw), cp = std::cos(pitch), sp = std::sin(pitch);
     const float cr = std::cos(roll), sr = std::sin(roll);
@@ -1963,10 +2006,10 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
             V[m_s.v] = value;
             float rgb[3], p[3];
             evalColor(color, rgb);
-            place(form, column, age, value * height, p);
+            place(form, column, sized, age, value * height, p);
             if (morph > 0) {
                 float q[3];
-                place(form2, column, age, value * height, q);
+                place(form2, column, sized, age, value * height, q);
                 for (int c = 0; c < 3; ++c)
                     p[c] += (q[c] - p[c]) * morph;
             }
@@ -1992,66 +2035,69 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
             const float x1 = p[0] * cy + p[2] * sy, z1 = p[2] * cy - p[0] * sy;
             const float y2 = p[1] * cp + z1 * sp, z2 = z1 * cp - p[1] * sp;
             grid[size_t(row) * size_t(across) + size_t(col)] =
-                Seen{x1 * cr - y2 * sr, x1 * sr + y2 * cr, z2, rgb[0], rgb[1], rgb[2], a};
+                SheetPoint{x1 * cr - y2 * sr, x1 * sr + y2 * cr, z2, rgb[0], rgb[1], rgb[2], a};
             nearest = std::min(nearest, z2);
             farthest = std::max(farthest, z2);
         }
     }
+    view.nearest = nearest;
+    view.span = std::max(farthest - nearest, 1e-4f);
+    return view;
+}
 
-    // Onto the screen. What is nearer than the lens can see is cut off
-    // there, and the far side of the form is dimmed by the fog.
-    const float lens = 0.05f, span = std::max(farthest - nearest, 1e-4f);
-    const auto project = [&](const Seen &p) {
-        const float k = size * distance / (distance + p.z);
-        const float dim = 1 - fog * (p.z - nearest) / span;
-        return Point{x0 + p.x * k, y0 + p.y * k, p.r * dim, p.g * dim, p.b * dim, p.a};
-    };
-    const auto cut = [&](const Seen &a, const Seen &b) {
-        const float f = (lens - distance - a.z) / (b.z - a.z);
-        return Seen{a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, lens - distance,       a.r + (b.r - a.r) * f,
-                    a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, a.a + (b.a - a.a) * f};
-    };
-    const auto line = [&](int first, int step, int count, float half) {
-        m_points.clear();
-        for (int k = 0; k < count; ++k) {
-            const Seen &here = grid[size_t(first + k * step)];
-            const bool shown = distance + here.z >= lens;
-            if (k > 0) {
-                const Seen &before = grid[size_t(first + (k - 1) * step)];
-                if (shown != (distance + before.z >= lens))
-                    m_points.push_back(project(shown ? cut(before, here) : cut(here, before)));
-            }
-            if (shown) {
-                m_points.push_back(project(here));
-            } else {
-                polyline(m_points, false, half);
-                m_points.clear();
-            }
-        }
-        polyline(m_points, false, half);
-    };
+// Onto the screen. What is nearer than the lens can see is cut off there,
+// and the far side of the form is dimmed by the fog.
+Engine::Point Engine::SheetView::project(const SheetPoint &p) const {
+    const float k = size * distance / (distance + p.z);
+    const float dim = 1 - fog * (p.z - nearest) / span;
+    return Point{x + p.x * k, y + p.y * k, p.r * dim, p.g * dim, p.b * dim, p.a};
+}
+
+// Where the line from a to b passes the lens.
+Engine::SheetPoint Engine::SheetView::cut(const SheetPoint &a, const SheetPoint &b) const {
+    const float f = (lens - distance - a.z) / (b.z - a.z);
+    return SheetPoint{a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, lens - distance,       a.r + (b.r - a.r) * f,
+                      a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, a.a + (b.a - a.a) * f};
+}
+
+// The sheet as lines, see-through: each row (one sample), each strand (one
+// bin, back through time), or each point as a dot, as the style says.
+void Engine::drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+                            const QString &style, float halfWidth) {
     if (style == "dots") {
-        for (const Seen &p : grid)
-            if (distance + p.z >= lens)
-                dot(project(p), halfWidth * 1.5f * std::min(4.f, distance / (distance + p.z)));
+        for (const SheetPoint &p : grid)
+            if (view.shows(p))
+                dot(view.project(p), halfWidth * 1.5f * std::min(4.f, view.distance / (view.distance + p.z)));
     }
     if (style == "mesh" || style == "lines")
         for (int row = 0; row <= rows; ++row)
-            line(row * across, 1, across, halfWidth);
+            sheetLine(grid, view, row * across, 1, across, halfWidth);
     if (style == "mesh" || style == "strands")
         for (int col = 0; col < across; ++col)
-            line(col, across, rows + 1, style == "mesh" ? halfWidth * 0.7f : halfWidth);
+            sheetLine(grid, view, col, across, rows + 1, style == "mesh" ? halfWidth * 0.7f : halfWidth);
+}
 
-    // Particles born "at the wave" can be born along the newest sample too.
-    for (int col = 0; col < across; ++col) {
-        const Seen &p = grid[size_t(col)];
-        if (distance + p.z < lens)
-            continue;
-        const Point on = project(p);
-        const float s = float(col) / float(across - 1);
-        const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
-        m_c->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))]});
+// One line through `count` points of the sheet, `step` apart from `first`,
+// broken where it passes behind the lens.
+void Engine::sheetLine(const std::vector<SheetPoint> &grid, const SheetView &view, int first, int step, int count,
+                       float half) {
+    m_points.clear();
+    for (int k = 0; k < count; ++k) {
+        const SheetPoint &here = grid[size_t(first + k * step)];
+        const bool shown = view.shows(here);
+        if (k > 0) {
+            const SheetPoint &before = grid[size_t(first + (k - 1) * step)];
+            if (shown != view.shows(before))
+                m_points.push_back(view.project(shown ? view.cut(before, here) : view.cut(here, before)));
+        }
+        if (shown) {
+            m_points.push_back(view.project(here));
+        } else {
+            polyline(m_points, false, half);
+            m_points.clear();
+        }
     }
+    polyline(m_points, false, half);
 }
 
 // Sparks. Besides flying on their own they can be born where the sound is

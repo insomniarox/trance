@@ -123,6 +123,19 @@ private:
     struct Particle {
         float x, y, vx, vy, age, life, seed;
     };
+    // A point of a wireframe's sheet as the camera sees it, before
+    // perspective: x right, y up, z away, and its color.
+    struct SheetPoint {
+        float x, y, z, r, g, b, a;
+    };
+    // The camera that puts a wireframe's sheet on the screen.
+    struct SheetView {
+        float distance, size, x, y, fog, nearest, span;
+        static constexpr float lens = 0.05f; // nearer than this is cut off
+        bool shows(const SheetPoint &p) const { return distance + p.z >= lens; }
+        Point project(const SheetPoint &p) const;
+        SheetPoint cut(const SheetPoint &a, const SheetPoint &b) const;
+    };
     struct LayerState {
         std::vector<Particle> particles;
         double owed = 0; // fractional particles still to be born
@@ -221,6 +234,13 @@ private:
     void drawShape(const Block &layer);
     void drawTerrain(const Block &layer, LayerState &state);
     void drawWireframe(const Block &layer, LayerState &state);
+    const std::vector<float> &takeSamples(const Block &layer, LayerState &state, int rows, int bins);
+    SheetView buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live, int rows,
+                         int across, bool folded, std::vector<SheetPoint> &grid);
+    void drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+                        const QString &style, float halfWidth);
+    void sheetLine(const std::vector<SheetPoint> &grid, const SheetView &view, int first, int step, int count,
+                   float half);
     void drawParticles(const Block &layer, LayerState &state);
     void drawVectors(const Block &layer);
     void darkenCenter();
