@@ -66,7 +66,8 @@ Every preset can be changed while it runs. See them move on
 
 ## Install
 
-On Omarchy, the [plugin](https://github.com/insomniarox/omarchy-trance)
+On Omarchy, the [plugin](https://github.com/insomniarox/omarchy-trance),
+listed on [plugins.omarchy.org](https://plugins.omarchy.org/plugin.html?id=insomniarox.trance),
 installs Trance from the bar. On Arch and the systems built on it, Omarchy
 among them, each [release](https://github.com/insomniarox/trance/releases)
 comes with a package for x86_64. This downloads it, checks it against its
