@@ -1,0 +1,43 @@
+{
+  "name": "Stipple",
+  "author": "Trance",
+  "description": "A globe of phosphor dots, the spectrum raised on it as it slowly turns and nods. Notes push the dots out into ridges and the bass swells the whole globe; it is solid, so the dots on the far side stay hidden.",
+  "palette": "phosphor",
+  "init": "ph = rand(6)\ndir = rand() < 0.5 ? -1 : 1",
+  "feedback": {
+    "decay": 0.5,
+    "edge": "black"
+  },
+  "post": {
+    "bloom": 0.9,
+    "bloomThreshold": 0.35,
+    "vignette": 0.45
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "solid": true,
+      "blend": "over",
+      "form": "sphere",
+      "style": "dots",
+      "bins": 64,
+      "rows": 48,
+      "speed": 16,
+      "low": 40,
+      "high": 7000,
+      "tilt": 12,
+      "smooth": 0.5,
+      "fade": 0.45,
+      "height": "0.2 + 0.05*min(bass_att, 2)",
+      "yaw": "ph + dir*time*0.1",
+      "pitch": "0.35 + 0.1*sin(time*0.09)",
+      "distance": 3.3,
+      "size": 1.0,
+      "thickness": 2.4,
+      "fog": 0.4,
+      "color": "palette(0.4 + 0.58*min(v, 1))",
+      "alpha": 1,
+      "radius": 0.62
+    }
+  ]
+}

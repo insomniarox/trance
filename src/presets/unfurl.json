@@ -1,0 +1,48 @@
+{
+  "name": "Unfurl",
+  "author": "Trance",
+  "description": "A sheet of spectrum in ultraviolet that slowly rolls itself up into a tube and opens out again. Notes raise ridges across it and the bass lifts them higher; the surface is solid, so as it curls, its near side hides the far one.",
+  "palette": "ultraviolet",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.6,
+    "blur": 0.15,
+    "edge": "black"
+  },
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "solid": true,
+      "blend": "over",
+      "form": "sheet",
+      "form2": "tube",
+      "morph": "0.5 - 0.5*cos(time*0.18 + ph)",
+      "style": "mesh",
+      "bins": 48,
+      "rows": 36,
+      "speed": 14,
+      "low": 40,
+      "high": 6000,
+      "tilt": 10,
+      "smooth": 0.4,
+      "fade": 0.45,
+      "width": 1.4,
+      "depth": 1.4,
+      "radius": 0.45,
+      "height": "0.35 + 0.08*min(bass_att, 2)",
+      "yaw": "0.5 + 0.3*sin(time*0.06 + ph)",
+      "pitch": 0.45,
+      "distance": 3.6,
+      "size": 0.95,
+      "thickness": 1.2,
+      "fog": 0.5,
+      "color": "palette(0.3 + 0.6*min(v, 1))",
+      "alpha": 1
+    }
+  ]
+}

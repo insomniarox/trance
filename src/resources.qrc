@@ -44,6 +44,7 @@
         <file alias="presets/gemini.json">presets/gemini.json</file>
         <file alias="presets/geode.json">presets/geode.json</file>
         <file alias="presets/glowstring.json">presets/glowstring.json</file>
+        <file alias="presets/gourd.json">presets/gourd.json</file>
         <file alias="presets/green-flash.json">presets/green-flash.json</file>
         <file alias="presets/grotto.json">presets/grotto.json</file>
         <file alias="presets/growth-rings.json">presets/growth-rings.json</file>
@@ -104,6 +105,7 @@
         <file alias="presets/rain.json">presets/rain.json</file>
         <file alias="presets/reach.json">presets/reach.json</file>
         <file alias="presets/red-shift.json">presets/red-shift.json</file>
+        <file alias="presets/relief.json">presets/relief.json</file>
         <file alias="presets/ribbon.json">presets/ribbon.json</file>
         <file alias="presets/ridgeline.json">presets/ridgeline.json</file>
         <file alias="presets/ripple-tank.json">presets/ripple-tank.json</file>
@@ -122,8 +124,10 @@
         <file alias="presets/sonar.json">presets/sonar.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
         <file alias="presets/spillway.json">presets/spillway.json</file>
+        <file alias="presets/spindle.json">presets/spindle.json</file>
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
         <file alias="presets/starwake.json">presets/starwake.json</file>
+        <file alias="presets/stipple.json">presets/stipple.json</file>
         <file alias="presets/strata.json">presets/strata.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>
@@ -136,11 +140,13 @@
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
         <file alias="presets/undertow.json">presets/undertow.json</file>
+        <file alias="presets/unfurl.json">presets/unfurl.json</file>
         <file alias="presets/urchin.json">presets/urchin.json</file>
         <file alias="presets/vectorscope.json">presets/vectorscope.json</file>
         <file alias="presets/venetian.json">presets/venetian.json</file>
         <file alias="presets/vinyl.json">presets/vinyl.json</file>
         <file alias="presets/vortex.json">presets/vortex.json</file>
+        <file alias="presets/wavefront.json">presets/wavefront.json</file>
         <file alias="presets/whitecaps.json">presets/whitecaps.json</file>
         <file alias="presets/windfall.json">presets/windfall.json</file>
         <file alias="presets/windmap.json">presets/windmap.json</file>

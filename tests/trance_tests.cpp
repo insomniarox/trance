@@ -737,7 +737,8 @@ private slots:
                                        "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
                                        "Seventeen", "Eighteen", "Nineteen", "Twenty", "Twenty-one", "Twenty-two",
                                        "Twenty-three", "Twenty-four", "Twenty-five", "Twenty-six", "Twenty-seven",
-                                       "Twenty-eight", "Twenty-nine", "Thirty", "Thirty-one"};
+                                       "Twenty-eight", "Twenty-nine", "Thirty", "Thirty-one", "Thirty-two",
+                                       "Thirty-three", "Thirty-four", "Thirty-five", "Thirty-six", "Thirty-seven"};
         const QString said = wireframes < words.size() ? words[wireframes] : QString::number(wireframes);
         QVERIFY2(readme.contains(said + " presets are built on it"),
                  qPrintable(QString("The README should say %1 presets are built on the wireframe").arg(said)));

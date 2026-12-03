@@ -1,0 +1,53 @@
+{
+  "name": "Relief",
+  "author": "Trance",
+  "description": "A mountain range folded out of the spectrum, seen from a slowly turning height in cold steel. Each new row of ridges rises in front with the music and the bass lifts the peaks; the range is solid, so near ridges hide the valleys behind them.",
+  "palette": "steel",
+  "init": "ph = rand(6)\ndir = rand() < 0.5 ? -1 : 1",
+  "feedback": {
+    "decay": 0.6,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.18,
+    "tint": 0.2,
+    "spread": 0.3,
+    "speed": 0.2
+  },
+  "post": {
+    "bloom": 0.5,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "solid": true,
+      "blend": "over",
+      "form": "sheet",
+      "style": "mesh",
+      "bins": 36,
+      "rows": 34,
+      "speed": 14,
+      "low": 60,
+      "high": 4000,
+      "tilt": 16,
+      "smooth": 0.72,
+      "fade": 0.5,
+      "height": "0.9 + 0.15*min(bass_att, 2)",
+      "width": 1.5,
+      "depth": 1.5,
+      "yaw": "ph + dir*time*0.07",
+      "pitch": "0.75 + 0.12*sin(time*0.11 + ph)",
+      "distance": 4,
+      "size": 0.72,
+      "y": -0.05,
+      "thickness": 1.3,
+      "fog": 0.55,
+      "color": "palette(0.3 + 0.62*min(v, 1))",
+      "alpha": 1
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Spindle",
+  "author": "Trance",
+  "description": "The spectrum wound onto a spinning tube in jade, swaying as it turns. Each new ring comes in at the near end and ripples with the notes, the bass thickens the spindle, and the tube is solid, so its far wall stays hidden.",
+  "palette": "jade",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.65,
+    "blur": 0.15,
+    "edge": "black"
+  },
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "solid": true,
+      "blend": "over",
+      "form": "tube",
+      "style": "mesh",
+      "bins": 40,
+      "rows": 40,
+      "speed": 14,
+      "low": 50,
+      "high": 6000,
+      "tilt": 10,
+      "smooth": 0.35,
+      "fade": 0.45,
+      "radius": "0.38 + 0.03*min(bass_att, 2)",
+      "depth": 1.6,
+      "height": 0.22,
+      "yaw": "1.5708 + 0.3*sin(time*0.07 + ph)",
+      "pitch": "0.25 + 0.1*sin(time*0.09)",
+      "distance": 4.2,
+      "size": 0.72,
+      "thickness": 1.2,
+      "fog": 0.5,
+      "color": "palette(0.3 + 0.6*min(v, 1))",
+      "alpha": 1,
+      "point": "w = time*0.4\nx1 = x*cos(w) - y*sin(w)\ny = x*sin(w) + y*cos(w)\nx = x1"
+    }
+  ]
+}

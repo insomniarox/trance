@@ -1,0 +1,52 @@
+{
+  "name": "Wavefront",
+  "author": "Trance",
+  "description": "The spectrum as rings spreading out over a dark plain in orchid, each new ring rising from the centre with the music and the bass lifting the crests. The rings are solid, so each crest hides the ones behind it as they roll away.",
+  "palette": "orchid",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.6,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.2,
+    "tint": 0.3,
+    "spread": 0.3,
+    "speed": 0.2
+  },
+  "post": {
+    "bloom": 0.7,
+    "bloomThreshold": 0.45,
+    "vignette": 0.45
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "solid": true,
+      "blend": "over",
+      "form": "ring",
+      "style": "lines",
+      "bins": 96,
+      "rows": 36,
+      "speed": 16,
+      "low": 90,
+      "high": 6000,
+      "tilt": 12,
+      "smooth": 0.4,
+      "fade": 0.5,
+      "radius": 1.6,
+      "height": "0.35 + 0.08*min(bass_att, 2)",
+      "yaw": "time*0.03 + ph",
+      "pitch": 0.32,
+      "distance": 3.4,
+      "size": 1.0,
+      "y": -0.15,
+      "thickness": 1.5,
+      "fog": 0.55,
+      "color": "palette(0.3 + 0.6*min(v, 1) + 0.1*i)",
+      "alpha": 1
+    }
+  ]
+}

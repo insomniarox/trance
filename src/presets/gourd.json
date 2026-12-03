@@ -1,0 +1,52 @@
+{
+  "name": "Gourd",
+  "author": "Trance",
+  "description": "The spectrum wrapped around a slowly turning globe, drawn as strands from pole to pole in autumn colours. Notes swell it into ribs and lobes, the bass fills it out, and the globe is solid, so you see only its near side.",
+  "palette": "autumn",
+  "init": "ph = rand(6)\ndir = rand() < 0.5 ? -1 : 1",
+  "feedback": {
+    "decay": 0.6,
+    "blur": 0.15,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.2,
+    "tint": 0.6,
+    "spread": 0.2,
+    "speed": 0.15
+  },
+  "post": {
+    "bloom": 0.7,
+    "bloomThreshold": 0.45,
+    "vignette": 0.5
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "solid": true,
+      "blend": "over",
+      "form": "sphere",
+      "style": "strands",
+      "bins": 40,
+      "rows": 36,
+      "speed": 10,
+      "low": 60,
+      "high": 6000,
+      "tilt": 10,
+      "smooth": 0.55,
+      "fade": 0.5,
+      "radius": 0.6,
+      "height": "0.25 + 0.06*min(bass_att, 2)",
+      "yaw": "ph + dir*time*0.12",
+      "pitch": "0.3 + 0.12*sin(time*0.07)",
+      "roll": 0.15,
+      "distance": 3.3,
+      "size": 0.85,
+      "thickness": 2,
+      "fog": 0.45,
+      "color": "palette(0.35 + 0.6*min(v, 1))",
+      "alpha": 1
+    }
+  ]
+}
