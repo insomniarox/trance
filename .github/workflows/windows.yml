@@ -3,12 +3,18 @@ name: Windows
 # Tags don't start this: a release is made by release.yml, from what this
 # built and tested for the tagged commit on master.
 on:
+  # A change to README.md alone builds nothing: it gets a new package and
+  # SHA-256 after every release. Its test, readmeIsCurrent, runs with the next
+  # change to anything else. So never tag a commit that only changes the
+  # README: release.yml would find no run for it, and stop.
   push:
     branches: [master]
+    paths-ignore: [README.md]
   # A pull request is tried before it is merged; release.yml takes what one
   # built only when master's run skipped its commit for it.
   pull_request:
     branches: [master]
+    paths-ignore: [README.md]
   workflow_dispatch:
 
 # Reading the code is all the run needs to do with the repository.
