@@ -370,8 +370,9 @@ SidePanel {
                 readonly property bool current: name === Editor.name
                 readonly property bool flashing: browser.flashPreset === name
                 // The lists it is in besides Favorites and Skipped, which have
-                // buttons of their own.
-                readonly property var inLists: lists.filter(function (other) {
+                // buttons of their own. A row the model has just let go of,
+                // while it was still being made, has no lists at all.
+                readonly property var inLists: (lists || []).filter(function (other) {
                     return other !== Catalog.favorites && other !== Catalog.skipped
                 })
                 Rectangle {
