@@ -470,6 +470,22 @@ master's runs of the tagged commit to pass, checks that both versions are
 the tag's, and then publishes the zip and the installer the Windows run
 built (or the pull request's run, when master's skipped the commit) as a
 release on GitHub, with notes made from the commits since the one before.
+Never tag a commit that only changes this README: it starts no runs, so the
+release would find none and stop.
+
+Right after the release, its Arch package has to be pinned by hand. Until it
+is, the Omarchy plugin asks for an update of its own that isn't there yet.
+
+1. Download `trance-<version>-1-x86_64.pkg.tar.zst` from the release and run
+   `sha256sum` on it.
+2. Put the line it prints in `release.sha256` in the
+   [plugin's repository](https://github.com/insomniarox/omarchy-trance), and
+   push it.
+3. Put the same version and SHA-256 in [Install](#install) above, and push
+   it.
+4. Ask for the plugin's new commit to be verified, with the
+   [marketplace's form](https://github.com/omacom/omarchy-plugin-marketplace/issues/new?template=verify-plugin.yml)
+   and the full commit hash, once the plugin is listed there.
 
 ## License
 
