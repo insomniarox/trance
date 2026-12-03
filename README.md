@@ -66,20 +66,22 @@ Every preset can be changed while it runs. See them move on
 
 ## Install
 
-On Arch and the systems built on it, Omarchy among them, each
-[release](https://github.com/insomniarox/trance/releases) comes with a
-package for x86_64. Download it, then install the file, and pacman brings
-what it needs from Arch's own repositories:
+On Omarchy, the [plugin](https://github.com/insomniarox/omarchy-trance)
+installs Trance from the bar. On Arch and the systems built on it, Omarchy
+among them, each [release](https://github.com/insomniarox/trance/releases)
+comes with a package for x86_64. This downloads it, checks it against its
+SHA-256, and installs it only if they match; pacman brings what it needs from
+Arch's own repositories:
 
 ```sh
-curl -fLO https://github.com/insomniarox/trance/releases/latest/download/trance-x86_64.pkg.tar.zst
-sudo pacman -U trance-x86_64.pkg.tar.zst
+(cd "$(mktemp -d)" &&
+curl -fLO https://github.com/insomniarox/trance/releases/download/v0.4.5/trance-0.4.5-1-x86_64.pkg.tar.zst &&
+echo '808c92fba9413a1f71ed5e6f08eece3383fdf30792dff85487a084ef90c49ed1  trance-0.4.5-1-x86_64.pkg.tar.zst' | sha256sum --check --strict &&
+sudo pacman -U ./trance-0.4.5-1-x86_64.pkg.tar.zst)
 ```
 
-Given the link itself, pacman also asks for a signature file next to it,
-which the release doesn't have, and stops. A package installed from a file
-isn't updated by `pacman -Syu`; run the same two lines again for a newer
-release.
+A package installed from a file isn't updated by `pacman -Syu`; come back
+here for a newer release.
 
 It is built against Arch's current Qt, so a system whose Qt lags behind
 Arch's should build Trance instead. Other distributions build it from
