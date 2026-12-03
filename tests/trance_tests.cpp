@@ -737,7 +737,7 @@ private slots:
                                        "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
                                        "Seventeen", "Eighteen", "Nineteen", "Twenty", "Twenty-one", "Twenty-two",
                                        "Twenty-three", "Twenty-four", "Twenty-five", "Twenty-six", "Twenty-seven",
-                                       "Twenty-eight", "Twenty-nine", "Thirty"};
+                                       "Twenty-eight", "Twenty-nine", "Thirty", "Thirty-one"};
         const QString said = wireframes < words.size() ? words[wireframes] : QString::number(wireframes);
         QVERIFY2(readme.contains(said + " presets are built on it"),
                  qPrintable(QString("The README should say %1 presets are built on the wireframe").arg(said)));
@@ -1864,6 +1864,94 @@ private slots:
         engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
         QVERIFY2(std::abs(qGray(target.toImage().pixel(32, 32)) - 64) <= 4,
                  qPrintable(QString::number(qGray(target.toImage().pixel(32, 32)))));
+    }
+
+    // A solid wireframe paints black under its lines, so what is behind it
+    // (here a white layer drawn first) is hidden, in every style.
+    void solidWireframeHidesWhatIsBehindIt()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // The sheet seen from above, flat, filling the middle of the screen.
+        const auto middle = [](const QString &style, bool solid) {
+            const CompiledPreset preset = presets::compile(fixture(QString(
+                "{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+                "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'alpha': 1, 'blend': 'over' },"
+                "{ 'type': 'wireframe', 'style': '%1', 'solid': %2, 'blend': 'over', 'pitch': 1.5708, 'height': 0,"
+                "  'bins': 8, 'rows': 4, 'thickness': 0.5, 'width': 1, 'depth': 1, 'size': 1, 'fog': 0,"
+                "  'color': '#ff0000' } ] }")
+                .arg(style, solid ? "true" : "false").toUtf8().constData()));
+            QOpenGLFramebufferObject target(128, 128);
+            Engine engine;
+            engine.setPreset(preset, 0);
+            for (int frame = 0; frame < 4; ++frame)
+                engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+            // Blue, which neither the lines nor the black have.
+            const QImage image = target.toImage();
+            int blue = 0;
+            for (int y = 48; y < 80; ++y)
+                for (int x = 48; x < 80; ++x)
+                    blue += qBlue(image.pixel(x, y));
+            return blue / 1024;
+        };
+        for (const QString style : {"mesh", "lines", "strands", "dots"}) {
+            const int clear = middle(style, false), solid = middle(style, true);
+            QVERIFY2(clear > 150 && solid < 10, qPrintable(QString("%1: %2 without solid, %3 with").arg(style).arg(clear).arg(solid)));
+        }
+    }
+
+    // Solid paints black, which only blend over does: check says so, and
+    // turning it on in the editor sets blend over in the same step.
+    void solidNeedsBlendOver()
+    {
+        const auto blendWarnings = [](const char *layer) {
+            QStringList paths;
+            for (const auto &problem : presets::compile(fixture(
+                     QString("{ 'name': 'Solid', 'layers': [ %1 ] }").arg(layer).toUtf8().constData())).problems)
+                paths << problem.path + (problem.error ? " error" : "");
+            return paths;
+        };
+        QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': true }"), QStringList{"layers.0.blend"});
+        QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': true, 'blend': 'max' }"), QStringList{"layers.0.blend"});
+        QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': 'above(bass, 1)' }"), QStringList{"layers.0.blend"});
+        QVERIFY(blendWarnings("{ 'type': 'wireframe', 'solid': true, 'blend': 'over' }").isEmpty());
+        QVERIFY(blendWarnings("{ 'type': 'wireframe', 'solid': false }").isEmpty());
+
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        QVERIFY(app.show().select("Whitecaps"));
+        int index = -1;
+        for (int k = 0; k < app.editor().layers().size() && index < 0; ++k)
+            if (app.editor().layers()[k].toMap().value("type") == "wireframe")
+                index = k;
+        QVERIFY(index >= 0);
+        const QString layer = QString("layers.%1.").arg(index);
+        QCOMPARE(app.editor().param(layer + "blend").toString(), QString("add"));
+        app.editor().setParam(layer + "solid", true);
+        QCOMPARE(app.editor().param(layer + "blend").toString(), QString("over"));
+        QVERIFY(app.editor().problems().isEmpty());
+        // One step: undo takes back both.
+        app.editor().undo();
+        QCOMPARE(app.editor().param(layer + "solid").toBool(), false);
+        QCOMPARE(app.editor().param(layer + "blend").toString(), QString("add"));
+        // Turning it off leaves the blend alone, and blend away from over warns.
+        app.editor().setParam(layer + "solid", true);
+        app.editor().setParam(layer + "solid", false);
+        QCOMPARE(app.editor().param(layer + "blend").toString(), QString("over"));
+        app.editor().setParam(layer + "solid", true);
+        app.editor().setParam(layer + "blend", "add");
+        QCOMPARE(app.editor().problemAt(layer + "blend"), QString("Solid hides what is behind it only with blend over"));
     }
 
     // Where the engine holds a setting to a range, a number past it draws

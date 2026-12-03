@@ -192,7 +192,8 @@ tube's length), `radius` (tube, ring, sphere), `height`. The camera: `yaw`
 (turn; `"time*0.2"` keeps it turning), `pitch` (tip toward you), `roll`,
 `distance` (close exaggerates depth; inside the form's size it is a tunnel),
 `size`, `x`, `y`. Drawing: `style` (`mesh`, `lines`, `strands`, `dots`),
-`thickness`, `fog` (dims the far side), `color` (with `t` pitch 0–1, `i` age
+`thickness`, `fog` (dims the far side), `solid` (hides what is behind the
+sheet, its far side and earlier layers; needs `"blend": "over"`), `color` (with `t` pitch 0–1, `i` age
 0–1, `v` height, `travel` below), `alpha`, and `point`: code per point with
 `t i v travel`, which may change `x y z` (right, up, away, before the camera)
 and `r g b a`. `travel` is where the sample lies on the ground, in lengths of

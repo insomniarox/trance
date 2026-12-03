@@ -612,6 +612,7 @@ kept* then only changes how fine the ground is:
 | Style | `style` | `mesh` | | `mesh`, `lines`, `strands` or `dots` |
 | Thickness | `thickness` | 1.4 | 0.5 to 10 | Line width in pixels |
 | Fog | `fog` | 0.6 | 0 to 1 | How much the far side is dimmed |
+| Solid | `solid` | off | | Hides what is behind the sheet |
 
 A formula in *Turn* (`"time*0.2"`) is what shows that the thing is solid;
 held still, a wireframe reads as a flat drawing. *Distance* sets how strong
@@ -621,6 +622,19 @@ tube with a `depth` of 3 seen from a `distance` of 1 is a tunnel whose walls
 are the music. *Style* chooses which lines of the mesh are drawn: `lines`
 are the samples, one spectrum after another, and `strands` are the bins,
 each a thread running back through time.
+
+A wireframe is see-through: the far side of a hill shows through the near
+one. *Solid* makes it a surface. The sheet is drawn from far to near, each
+piece painted black before its own lines go on, so what is nearer covers
+what is behind it: the far side of the sheet, and every layer drawn before
+this one. Layers drawn after it are not hidden, so put the floor or the
+stars first. It paints black, so it needs `"blend": "over"`; turning it on
+in the editor sets that, and `trance check` warns when a solid layer adds or
+keeps the brighter instead. Where its lines fade out (`a` in the point code)
+the black fades too, but it stays whole until they are down to a sixth. Two
+solid layers on the same form hide each other's lines, so give a dots layer
+drawn over a solid mesh no *Solid* of its own. Hero draws the website's
+hills this way.
 
 *How does it hear?*
 

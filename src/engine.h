@@ -241,6 +241,16 @@ private:
                         const QString &style, float halfWidth);
     void sheetLine(const std::vector<SheetPoint> &grid, const SheetView &view, int first, int step, int count,
                    float half);
+    struct SolidSheet;
+    void drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+                        const QString &style, float halfWidth);
+    void drawCellEdges(const SolidSheet &sheet, int n, int r, int c);
+    void solidPiece(const SolidSheet &sheet, int a, int step);
+    void solidDot(const SolidSheet &sheet, int k);
+    static void orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, int rows, int across,
+                           std::vector<int> &order, std::vector<int> &rank);
+    static void sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, int rows, int across,
+                            int step, float half, std::vector<float> &mitres);
     void drawParticles(const Block &layer, LayerState &state);
     void drawVectors(const Block &layer);
     void darkenCenter();
@@ -267,6 +277,9 @@ private:
         m_used += 10;
     }
     void polyline(const std::vector<Point> &points, bool closed, float halfWidth);
+    float lineHalf(float halfWidth) const;
+    static void mitre(const Point &before, const Point &here, const Point &after, float halfWidth, float out[2]);
+    void segment(const Point &a, const Point &b, const float aOffset[2], const float bOffset[2]);
     void dot(const Point &point, float halfSize);
     void flush(Blend blend);
     float random();

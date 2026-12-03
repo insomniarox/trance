@@ -1452,45 +1452,55 @@ void Engine::polyline(const std::vector<Point> &points, bool closed, float halfW
     const int n = int(points.size());
     if (n < 2)
         return;
-    halfWidth = std::max(halfWidth, 1.f / float(m_height)) + 2.f / float(m_height);
+    halfWidth = lineHalf(halfWidth);
     static thread_local std::vector<float> offsets;
     offsets.resize(size_t(n) * 2);
-    for (int i = 0; i < n; ++i) {
-        const Point &here = points[i];
-        const Point &before = points[i > 0 ? i - 1 : (closed ? n - 1 : 0)];
-        const Point &after = points[i < n - 1 ? i + 1 : (closed ? 0 : n - 1)];
-        float ax = here.x - before.x, ay = here.y - before.y;
-        float bx = after.x - here.x, by = after.y - here.y;
-        const float al = std::sqrt(ax * ax + ay * ay), bl = std::sqrt(bx * bx + by * by);
-        if (al > 1e-7f) { ax /= al; ay /= al; } else { ax = ay = 0; }
-        if (bl > 1e-7f) { bx /= bl; by /= bl; } else { bx = ax; by = ay; }
-        if (al <= 1e-7f) { ax = bx; ay = by; }
-        float tx = ax + bx, ty = ay + by;
-        const float tl = std::sqrt(tx * tx + ty * ty);
-        if (tl > 1e-5f) { tx /= tl; ty /= tl; } else { tx = -ay; ty = ax; }
-        // How far the corner has to reach out to keep the line's width.
-        const float cosine = tx * ax + ty * ay;
-        const float reach = halfWidth / std::max(cosine, 0.4f);
-        offsets[size_t(i) * 2] = -ty * reach;
-        offsets[size_t(i) * 2 + 1] = tx * reach;
-    }
+    for (int i = 0; i < n; ++i)
+        mitre(points[i > 0 ? i - 1 : (closed ? n - 1 : 0)], points[i], points[i < n - 1 ? i + 1 : (closed ? 0 : n - 1)],
+              halfWidth, &offsets[size_t(i) * 2]);
     const int segments = closed ? n : n - 1;
     for (int i = 0; i < segments; ++i) {
         const int j = (i + 1) % n;
-        const Point &a = points[i], &b = points[j];
-        const float aox = offsets[size_t(i) * 2], aoy = offsets[size_t(i) * 2 + 1];
-        const float box = offsets[size_t(j) * 2], boy = offsets[size_t(j) * 2 + 1];
-        vertex(a.x + aox, a.y + aoy, &a.r, 1, 0);
-        vertex(a.x - aox, a.y - aoy, &a.r, -1, 0);
-        vertex(b.x + box, b.y + boy, &b.r, 1, 0);
-        vertex(a.x - aox, a.y - aoy, &a.r, -1, 0);
-        vertex(b.x - box, b.y - boy, &b.r, -1, 0);
-        vertex(b.x + box, b.y + boy, &b.r, 1, 0);
+        segment(points[i], points[j], &offsets[size_t(i) * 2], &offsets[size_t(j) * 2]);
     }
 }
 
+// A line's half width as drawn: never under a pixel, plus the soft edge.
+float Engine::lineHalf(float halfWidth) const {
+    return std::max(halfWidth, 1.f / float(m_height)) + 2.f / float(m_height);
+}
+
+// Where the two sides of a line pass a point, from the points either side
+// of it (the point itself at an end).
+void Engine::mitre(const Point &before, const Point &here, const Point &after, float halfWidth, float out[2]) {
+    float ax = here.x - before.x, ay = here.y - before.y;
+    float bx = after.x - here.x, by = after.y - here.y;
+    const float al = std::sqrt(ax * ax + ay * ay), bl = std::sqrt(bx * bx + by * by);
+    if (al > 1e-7f) { ax /= al; ay /= al; } else { ax = ay = 0; }
+    if (bl > 1e-7f) { bx /= bl; by /= bl; } else { bx = ax; by = ay; }
+    if (al <= 1e-7f) { ax = bx; ay = by; }
+    float tx = ax + bx, ty = ay + by;
+    const float tl = std::sqrt(tx * tx + ty * ty);
+    if (tl > 1e-5f) { tx /= tl; ty /= tl; } else { tx = -ay; ty = ax; }
+    // How far the corner has to reach out to keep the line's width.
+    const float cosine = tx * ax + ty * ay;
+    const float reach = halfWidth / std::max(cosine, 0.4f);
+    out[0] = -ty * reach;
+    out[1] = tx * reach;
+}
+
+void Engine::segment(const Point &a, const Point &b, const float aOffset[2], const float bOffset[2]) {
+    const float aox = aOffset[0], aoy = aOffset[1], box = bOffset[0], boy = bOffset[1];
+    vertex(a.x + aox, a.y + aoy, &a.r, 1, 0);
+    vertex(a.x - aox, a.y - aoy, &a.r, -1, 0);
+    vertex(b.x + box, b.y + boy, &b.r, 1, 0);
+    vertex(a.x - aox, a.y - aoy, &a.r, -1, 0);
+    vertex(b.x - box, b.y - boy, &b.r, -1, 0);
+    vertex(b.x + box, b.y + boy, &b.r, 1, 0);
+}
+
 void Engine::dot(const Point &p, float halfSize) {
-    halfSize = std::max(halfSize, 1.f / float(m_height)) + 2.f / float(m_height);
+    halfSize = lineHalf(halfSize);
     const float corners[6][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}};
     for (const auto &corner : corners)
         vertex(p.x + corner[0] * halfSize, p.y + corner[1] * halfSize, &p.r, corner[0], corner[1]);
@@ -1903,10 +1913,14 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     // Read before the point code runs, which may change what they read.
     const QString style = layer.choice("style");
     const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
+    const bool solid = layer.flag("solid", V);
 
     static thread_local std::vector<SheetPoint> grid;
     const SheetView view = buildSheet(layer, state, live, rows, across, folded, grid);
-    drawSheetLines(grid, rows, across, view, style, halfWidth);
+    if (solid)
+        drawSolidSheet(grid, rows, across, view, style, halfWidth);
+    else
+        drawSheetLines(grid, rows, across, view, style, halfWidth);
 
     // Particles born "at the wave" can be born along the newest sample too.
     for (int col = 0; col < across; ++col) {
@@ -2098,6 +2112,172 @@ void Engine::sheetLine(const std::vector<SheetPoint> &grid, const SheetView &vie
         }
     }
     polyline(m_points, false, half);
+}
+
+// What drawing a solid sheet keeps from one step to the next: the sheet,
+// where each point lands on screen, which cell is drawn when, and the
+// mitres of its rows and strands.
+struct Engine::SolidSheet {
+    const std::vector<SheetPoint> &grid;
+    const SheetView &view;
+    const std::vector<Point> &seen;
+    const std::vector<char> &shown;
+    const std::vector<int> &rank;
+    const std::vector<float> &rowMitres, &strandMitres;
+    int rows, across;
+    float rowHalf, strandHalf, dotHalf;
+    bool drawRows, drawStrands, dots;
+
+    // When cell c of row r (1 to rows) is drawn, -1 if never. It lies
+    // between points (r, c) and (r - 1, c + 1).
+    int rankAt(int r, int c) const {
+        const bool inside = r >= 1 && r <= rows && c >= 0 && c < across - 1;
+        return inside ? rank[size_t((r - 1) * (across - 1) + c)] : -1;
+    }
+    // The cell a row piece from (r, c), a strand piece from (r, c) back to
+    // (r + 1, c), or the point (r, c) goes on with: the last drawn of those
+    // it borders, -1 for none.
+    int rowAfter(int r, int c) const { return std::max(rankAt(r, c), rankAt(r + 1, c)); }
+    int strandAfter(int r, int c) const { return std::max(rankAt(r + 1, c - 1), rankAt(r + 1, c)); }
+    int dotAfter(int r, int c) const {
+        return std::max(std::max(rankAt(r, c - 1), rankAt(r, c)), std::max(rankAt(r + 1, c - 1), rankAt(r + 1, c)));
+    }
+};
+
+// Hidden lines. The sheet is cut into cells, one between each two samples
+// and two bins, and drawn far to near: each cell painted black, then the
+// lines or dots on its edges, so a near cell covers whatever is behind it.
+// A line or dot goes on with the nearer of the cells it borders; one with no
+// cell in sight (cut by the lens) goes on last. Painting needs blend over:
+// added or maxed, black is no paint at all.
+void Engine::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+                            const QString &style, float halfWidth) {
+    const int points = int(grid.size());
+    static thread_local std::vector<Point> seen;
+    static thread_local std::vector<char> shown;
+    seen.resize(size_t(points));
+    shown.resize(size_t(points));
+    for (int k = 0; k < points; ++k)
+        if ((shown[size_t(k)] = view.shows(grid[size_t(k)])))
+            seen[size_t(k)] = view.project(grid[size_t(k)]);
+    static thread_local std::vector<int> order, rank;
+    orderCells(grid, shown, rows, across, order, rank);
+
+    const float strandHalf = style == "mesh" ? halfWidth * 0.7f : halfWidth;
+    static thread_local std::vector<float> rowMitres, strandMitres;
+    const SolidSheet sheet{grid, view, seen, shown, rank, rowMitres, strandMitres, rows, across, halfWidth, strandHalf,
+                           halfWidth * 1.5f, style == "mesh" || style == "lines", style == "mesh" || style == "strands",
+                           style == "dots"};
+    if (sheet.drawRows)
+        sheetMitres(seen, shown, rows, across, 1, lineHalf(halfWidth), rowMitres);
+    if (sheet.drawStrands)
+        sheetMitres(seen, shown, rows, across, across, lineHalf(strandHalf), strandMitres);
+
+    for (int n = 0; n < int(order.size()); ++n) {
+        const int cell = order[size_t(n)], r = cell / (across - 1) + 1, c = cell % (across - 1);
+        const int near = (r - 1) * across + c, far = r * across + c;
+        const int corners[4] = {far, far + 1, near, near + 1};
+        float black[4][4] = {};
+        for (int k = 0; k < 4; ++k)
+            black[k][3] = std::min(1.f, grid[size_t(corners[k])].a * 6);
+        const auto put = [&](int k) { vertex(seen[size_t(corners[k])].x, seen[size_t(corners[k])].y, black[k], 0, 0); };
+        put(0); put(2); put(1);
+        put(2); put(3); put(1);
+        drawCellEdges(sheet, n, r, c);
+    }
+    // What no cell in sight borders goes on last.
+    for (int r = 0; r <= rows; ++r)
+        for (int c = 0; c < across; ++c) {
+            if (sheet.drawRows && c + 1 < across && sheet.rowAfter(r, c) < 0)
+                solidPiece(sheet, r * across + c, 1);
+            if (sheet.drawStrands && r < rows && sheet.strandAfter(r, c) < 0)
+                solidPiece(sheet, r * across + c, across);
+            if (sheet.dots && sheet.shown[size_t(r * across + c)] && sheet.dotAfter(r, c) < 0)
+                solidDot(sheet, r * across + c);
+        }
+}
+
+// The lines or dots on the edges of cell c of row r, the n-th drawn, that no
+// later cell borders: the near row, its two strands, the far row; or its
+// corners, near ones first.
+void Engine::drawCellEdges(const SolidSheet &sheet, int n, int r, int c) {
+    const int near = (r - 1) * sheet.across + c, far = r * sheet.across + c;
+    if (sheet.drawRows && sheet.rowAfter(r - 1, c) == n)
+        solidPiece(sheet, near, 1);
+    if (sheet.drawStrands && sheet.strandAfter(r - 1, c) == n)
+        solidPiece(sheet, near, sheet.across);
+    if (sheet.drawStrands && sheet.strandAfter(r - 1, c + 1) == n)
+        solidPiece(sheet, near + 1, sheet.across);
+    if (sheet.drawRows && sheet.rowAfter(r, c) == n)
+        solidPiece(sheet, far, 1);
+    if (!sheet.dots)
+        return;
+    for (const int k : {near, near + 1, far, far + 1})
+        if (sheet.dotAfter(k / sheet.across, k % sheet.across) == n)
+            solidDot(sheet, k);
+}
+
+// One piece of a row (step 1) or a strand (step across), from point a, with
+// the mitres the whole line has; cut where it passes behind the lens.
+void Engine::solidPiece(const SolidSheet &sheet, int a, int step) {
+    const int b = a + step;
+    const bool row = step == 1;
+    if (sheet.shown[size_t(a)] && sheet.shown[size_t(b)]) {
+        const std::vector<float> &mitres = row ? sheet.rowMitres : sheet.strandMitres;
+        segment(sheet.seen[size_t(a)], sheet.seen[size_t(b)], &mitres[size_t(a) * 2], &mitres[size_t(b) * 2]);
+    } else if (sheet.shown[size_t(a)] || sheet.shown[size_t(b)]) {
+        const SheetPoint &in = sheet.grid[size_t(sheet.shown[size_t(a)] ? a : b)];
+        const SheetPoint &out = sheet.grid[size_t(sheet.shown[size_t(a)] ? b : a)];
+        m_points.assign({sheet.view.project(in), sheet.view.project(sheet.view.cut(out, in))});
+        polyline(m_points, false, row ? sheet.rowHalf : sheet.strandHalf);
+    }
+}
+
+void Engine::solidDot(const SolidSheet &sheet, int k) {
+    const float z = sheet.grid[size_t(k)].z, distance = sheet.view.distance;
+    dot(sheet.seen[size_t(k)], sheet.dotHalf * std::min(4.f, distance / (distance + z)));
+}
+
+// The sheet's cells that are wholly in front of the lens, farthest first,
+// and each cell's place in that order (-1 for one not drawn).
+void Engine::orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, int rows, int across,
+                        std::vector<int> &order, std::vector<int> &rank) {
+    const int cellsAcross = across - 1;
+    static thread_local std::vector<float> depth;
+    order.clear();
+    depth.resize(size_t(rows * cellsAcross));
+    rank.assign(size_t(rows * cellsAcross), -1);
+    for (int r = 1; r <= rows; ++r)
+        for (int c = 0; c < cellsAcross; ++c) {
+            const int k = r * across + c, f = k - across;
+            if (!shown[size_t(k)] || !shown[size_t(k + 1)] || !shown[size_t(f)] || !shown[size_t(f + 1)])
+                continue;
+            const int cell = (r - 1) * cellsAcross + c;
+            depth[size_t(cell)] = grid[size_t(k)].z + grid[size_t(k + 1)].z + grid[size_t(f)].z + grid[size_t(f + 1)].z;
+            order.push_back(cell);
+        }
+    std::sort(order.begin(), order.end(), [&](int a, int b) { return depth[size_t(a)] > depth[size_t(b)]; });
+    for (int n = 0; n < int(order.size()); ++n)
+        rank[size_t(order[size_t(n)])] = n;
+}
+
+// The mitre at every point in front of the lens, from its neighbours `step`
+// apart (1 along a row, `across` along a strand), so a line drawn a piece at
+// a time still meets itself as one.
+void Engine::sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, int rows, int across,
+                         int step, float half, std::vector<float> &mitres) {
+    const int points = int(seen.size());
+    mitres.resize(size_t(points) * 2);
+    for (int k = 0; k < points; ++k) {
+        if (!shown[size_t(k)])
+            continue;
+        // Along a row, the ends of the row are ends of the line.
+        const bool first = step == 1 ? k % across == 0 : k < across;
+        const bool last = step == 1 ? k % across == across - 1 : k >= rows * across;
+        const int before = !first && shown[size_t(k - step)] ? k - step : k;
+        const int after = !last && shown[size_t(k + step)] ? k + step : k;
+        mitre(seen[size_t(before)], seen[size_t(k)], seen[size_t(after)], half, &mitres[size_t(k) * 2]);
+    }
 }
 
 // Sparks. Besides flying on their own they can be born where the sound is

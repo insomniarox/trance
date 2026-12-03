@@ -2481,6 +2481,16 @@
                 },
                 {
                     "def": 0,
+                    "key": "solid",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
                     "key": "blend",
                     "max": 0,
                     "min": 0,

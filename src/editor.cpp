@@ -386,7 +386,12 @@ void Editor::setParam(const QString &path, const QVariant &value) {
         const int index = parts[1].toInt();
         if (index < 0 || index >= layers.size())
             return;
-        layers[index] = assign(layers[index].toObject(), parts[2]);
+        QJsonObject layer = assign(layers[index].toObject(), parts[2]);
+        // Solid paints black over what is behind it, which only blend over
+        // does, so turning it on sets that too.
+        if (parts[2] == "solid" && layer.value("type") == "wireframe" && !json.isUndefined() && json != QJsonValue(false))
+            layer["blend"] = "over";
+        layers[index] = layer;
         updated["layers"] = layers;
     } else {
         updated[parts[0]] = assign(updated.value(parts[0]).toObject(), parts[1]);
@@ -396,6 +401,8 @@ void Editor::setParam(const QString &path, const QVariant &value) {
     pushUndo(path);
     m_json = updated;
     changed(Edited, parts.value(2) == "enabled" || parts.value(2) == "name", path);
+    if (parts.value(2) == "solid")
+        refreshFields(parts.mid(0, 2).join('.') + ".blend");
 }
 
 void Editor::resetParam(const QString &path) {

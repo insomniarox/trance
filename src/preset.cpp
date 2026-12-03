@@ -123,7 +123,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("roll", 0, -3.1416, 3.1416), number("distance", 3, 0.5, 20), number("size", 1, 0.1, 4),
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"mesh", "lines", "strands", "dots"}),
             number("thickness", 1.4, 0.5, 10), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
-            held(number("fog", 0.6, 0, 1), 0, 1), blend("add"), code("point"),
+            held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
         }},
         // MilkDrop's motion vectors: a grid of short strokes showing which
         // way the picture is flowing at each place.
@@ -1242,6 +1242,12 @@ CompiledPreset compile(const QJsonObject &json) {
                                                  "no formula", false);
         Block layer = compiler.block(object, type, path, {"type", "name", "additive"});
         layer.type = type;
+        // A solid wireframe hides what is behind it by painting black, and
+        // only blend over paints: added or maxed, black changes nothing.
+        const QJsonValue solid = object.value("solid");
+        if (type == "wireframe" && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
+            object.value("blend").toString("add") != "over")
+            compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
         // Outside a shape's copies, only the color and the point code are
         // worked out point by point; the engine sets these names to 0 for
         // everything else, which is never what was meant.

@@ -208,6 +208,9 @@ const QHash<QString, Entry> &entries() {
                                       "bin, running back through time) or dots."}},
         {"wireframe.fog", {"Fog", "How much the far side is dimmed, so near and far can be told apart. 0 draws all "
                                   "of it alike."}},
+        {"wireframe.solid", {"Solid", "Hides what is behind the sheet, as if it were a surface: its own far side "
+                                      "and the layers drawn before it. It paints black, so it needs blend over, "
+                                      "which turning it on sets."}},
         {"wireframe.color", {"Color", "A color, worked out for every point: t runs 0 to 1 from the lowest pitch to "
                                       "the highest, i 0 to 1 from the newest sample to the oldest, v is the "
                                       "height there, and travel is where the sample lies on the ground."}},
