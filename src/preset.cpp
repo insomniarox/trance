@@ -1282,6 +1282,20 @@ void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, 
     if (layer.type == "wireframe" && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
         object.value("blend").toString("add") != "over")
         compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
+    // Particles born at the wave or the bars take their places from the
+    // layers drawn before them, which are the ones in p.layers so far.
+    if (layer.type == "particles") {
+        const QString origin = layer.choice("emit");
+        const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe"}
+                                 : origin == "bars" ? QStringList{"bars"}
+                                                    : QStringList{};
+        if (!from.isEmpty() && std::none_of(p.layers.begin(), p.layers.end(),
+                                            [&](const Block &before) { return from.contains(before.type); }))
+            compiler.problem(path + ".emit", QString("Born at the %1, but no %2 layer comes before this one to be "
+                                                     "born at")
+                                                 .arg(origin, from.join(" or ")),
+                             false);
+    }
     // Outside a shape's copies, only the color and the point code are
     // worked out point by point; the engine sets these names to 0 for
     // everything else, which is never what was meant.

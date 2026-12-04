@@ -2078,6 +2078,15 @@ private slots:
         QCOMPARE(said("{ 'name': 'Kinds', 'feedback': [ { 'zoom': 1.5 } ], 'post': 'bloom', 'frame': { 'a': 1 },"
                       "  'init': 42, 'pixel': [ 'zoom = 1', 3 ] }"),
                  (QStringList{"feedback error", "post error", "init error", "frame error", "pixel error"}));
+
+        // Particles born at the wave or the bars need one drawn before them.
+        QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'emit': 'wave' }, { 'type': 'wave' } ] }"),
+                 QStringList{"layers.0.emit"});
+        QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wave' }, { 'type': 'particles', 'emit': 'bars' } ] }"),
+                 QStringList{"layers.1.emit"});
+        QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wireframe' }, { 'type': 'particles', 'emit': 'wave' },"
+                      "  { 'type': 'bars' }, { 'type': 'particles', 'emit': 'screen' } ] }"),
+                 QStringList());
     }
 
     // Where the engine holds a setting to a range, a number past it draws
