@@ -453,10 +453,13 @@ SidePanel {
                                 size: 14
                                 color: listMarkRow.tint
                             }
+                            // Laid out on every row, shown only on those in a
+                            // list, so the icon, and the skip button before
+                            // it, stand in the same place on every row.
                             Label {
-                                visible: entry.inLists.length > 0
+                                opacity: entry.inLists.length > 0 ? 1 : 0
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: entry.inLists.length
+                                text: Math.max(1, entry.inLists.length)
                                 font.pixelSize: Ui.tiny
                                 color: listMarkRow.tint
                             }
