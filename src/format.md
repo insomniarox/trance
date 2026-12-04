@@ -87,8 +87,11 @@ scale with the window.
 ## Code
 
 Four optional blocks, each a string (statements separated by line breaks or
-`;`) or a list of strings. Assigning to a new name makes a variable every
-later formula can read.
+`;`) or a list of strings. A statement goes on past a line break only inside
+brackets or after an operator or comma, so a long one breaks after its `+`,
+not before. Assigning to a new name makes a variable every later formula can
+read, except that `pixel` and `shade` each keep what they assign to
+themselves: to share a value between them, set it in `frame`.
 
 | Block | Runs | Use |
 |---|---|---|

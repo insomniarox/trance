@@ -56,6 +56,9 @@ public:
     bool reads(int slot) const;
     // Whether any statement assigns to it.
     bool assigns(int slot) const;
+    // Whether a statement works out a value only to drop it: one that
+    // assigns nothing, but for the last when its value is what is wanted.
+    bool discards(bool lastIsWanted) const;
 
     // Runs every statement and returns the value of the last one.
     double run(std::vector<double> &values) const;

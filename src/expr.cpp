@@ -648,6 +648,14 @@ bool Program::assigns(int slot) const {
     return false;
 }
 
+bool Program::discards(bool lastIsWanted) const {
+    const size_t counted = lastIsWanted && !m_statements.empty() ? m_statements.size() - 1 : m_statements.size();
+    for (size_t i = 0; i < counted; ++i)
+        if (m_statements[i].target < 0)
+            return true;
+    return false;
+}
+
 bool Program::parse(const QString &source, Vars &vars, QString *error) {
     m_nodes.clear();
     m_statements.clear();

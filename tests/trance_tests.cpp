@@ -2002,6 +2002,38 @@ private slots:
         QCOMPARE(app.editor().problemAt(layer + "blend"), QString("Solid hides what is behind it only with blend over"));
     }
 
+    // Three mistakes that ran without a word: a line that starts with an
+    // operator, meant to go on from the one before, is a statement of its
+    // own whose value is dropped; a name the pixel code sets is 0 in the
+    // shade code, which runs in another shader; and a section of the wrong
+    // kind was read as empty.
+    void checkWarnsOfCodeThatDoesNothing()
+    {
+        const auto said = [](const char *text) {
+            QStringList paths;
+            for (const auto &problem : presets::compile(fixture(text)).problems)
+                paths << problem.path + (problem.error ? " error" : "");
+            return paths;
+        };
+        QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5', '  + 0.01*bass' ] }"), QStringList{"frame"});
+        QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5 +', '  0.01*bass' ] }"), QStringList());
+        QCOMPARE(said("{ 'name': 'Wrap', 'pixel': 'rot = 0.03*sin(rad*6)\\n - 0.01' }"), QStringList{"pixel"});
+        // A formula's value is its last statement: only those before it drop theirs.
+        QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'a = 0.01; 1 + a' } }"), QStringList());
+        QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'bass; 1' } }"), QStringList{"feedback.zoom"});
+
+        QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"), QStringList{"shade"});
+        QCOMPARE(said("{ 'name': 'Glow', 'frame': 'glow = 0', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"),
+                 QStringList());
+        // The engine's names and each shader's own are not the preset's.
+        QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'zoom = 1.01; rad = rad*0.5', 'shade': 'r = r*zoom*rad' }"),
+                 QStringList());
+
+        QCOMPARE(said("{ 'name': 'Kinds', 'feedback': [ { 'zoom': 1.5 } ], 'post': 'bloom', 'frame': { 'a': 1 },"
+                      "  'init': 42, 'pixel': [ 'zoom = 1', 3 ] }"),
+                 (QStringList{"feedback error", "post error", "init error", "frame error", "pixel error"}));
+    }
+
     // Where the engine holds a setting to a range, a number past it draws
     // as the end it passed, so check says so; a formula may swing past.
     // The editor's ranges are not such limits: a built-in may go past them.

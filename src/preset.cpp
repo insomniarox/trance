@@ -324,12 +324,18 @@ public:
         p.problems.append(Problem{path, message, error});
     }
 
-    expr::Program program(const QString &source, const QString &path) {
+    // A formula's value is its last statement's; code is run for what it
+    // assigns, and keeps no value.
+    expr::Program program(const QString &source, const QString &path, bool isCode = false) {
         expr::Program result;
         QString error;
         const QStringList before = p.vars.undefined();
         if (!result.parse(source, p.vars, &error))
             problem(path, error);
+        else if (result.discards(!isCode))
+            problem(path, "A statement here works out a value and drops it. A line that goes on from the one "
+                          "before needs that line to end in an operator, as in \"a = 1 +\"",
+                    false);
         // Remember where each not-yet-assigned name first shows up, to point
         // at the right field if nothing ever assigns it.
         for (const auto &name : p.vars.undefined())
@@ -441,9 +447,9 @@ public:
                 result.colors.insert(field.key, colorValue(value.isString() ? value.toString() : field.text, fieldPath));
                 break;
             case Field::Code: {
-                const QString source = codeText(value);
+                const QString source = code(value, fieldPath);
                 if (!source.trimmed().isEmpty())
-                    result.code.insert(field.key, program(source, fieldPath));
+                    result.code.insert(field.key, program(source, fieldPath, true));
                 break;
             }
             }
@@ -452,6 +458,58 @@ public:
             if (!known.contains(it.key()))
                 problem(path + "." + it.key(), QString("Unknown setting '%1'").arg(it.key()), false);
         return result;
+    }
+
+    // The pixel code and the shade code run in shaders of their own, where
+    // what one assigns stays its own: the other reads the frame's value of
+    // that name, which is 0 unless the CPU's code sets it. Only the preset's
+    // own names count, from firstOwn on: the engine's have values of their
+    // own, and rad, ang and lum are each shader's own.
+    void reportShaderOnly(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
+        const auto cpuAssigns = [&](int slot) {
+            if (p.init.assigns(slot) || p.frame.assigns(slot))
+                return true;
+            for (const Block *block : {&p.feedback, &p.post, &p.background})
+                for (const auto &number : block->numbers)
+                    if (number.assigns(slot))
+                        return true;
+            for (const Block &layer : p.layers) {
+                for (const auto &number : layer.numbers)
+                    if (number.assigns(slot))
+                        return true;
+                for (const auto &program : layer.code)
+                    if (program.assigns(slot))
+                        return true;
+            }
+            return false;
+        };
+        const auto report = [&](const expr::Program &from, const char *fromName, const expr::Program &to,
+                                const char *toName) {
+            static const QStringList perPixel{"rad", "ang", "lum"};
+            for (int slot = firstOwn; slot < p.vars.size(); ++slot)
+                if (from.assigns(slot) && to.reads(slot) && !perPixel.contains(p.vars.name(slot)) &&
+                    !cpuAssigns(slot))
+                    problem(toName, QString("'%1' is set in %2, which %3 can't see: here it is 0. Set it in frame "
+                                            "to read it in both")
+                                        .arg(p.vars.name(slot), fromName, toName),
+                            false);
+        };
+        report(pixel, "pixel", shade, "shade");
+        report(shade, "shade", pixel, "pixel");
+    }
+
+    // Code as text, or as a list of lines; anything else is said and read
+    // as nothing.
+    QString code(const QJsonValue &value, const QString &path) {
+        bool text = value.isString() || value.isUndefined();
+        if (value.isArray()) {
+            text = true;
+            for (const auto &line : value.toArray())
+                text = text && line.isString();
+        }
+        if (!text)
+            problem(path, "Expected code as text, or a list of lines of text");
+        return codeText(value);
     }
 
     // Reports names that are read but never assigned, once each.
@@ -1171,6 +1229,8 @@ CompiledPreset compile(const QJsonObject &json) {
         if (field.type != Field::Choice)
             p.vars.declare("bg." + QString::fromLatin1(field.key), field.def);
 
+    const int firstOwn = p.vars.size();
+
     static const QStringList topLevel = {"name", "author", "description", "palette", "init", "frame", "pixel",
                                          "shade", "feedback", "background", "layers",
                                          "post"};
@@ -1214,16 +1274,17 @@ CompiledPreset compile(const QJsonObject &json) {
         stops << stops.first();
     p.palette = stops;
 
+    for (const char *section : {"feedback", "post", "background"})
+        if (json.contains(section) && !json.value(section).isObject())
+            compiler.problem(section, "Expected settings in { }");
     p.feedback = compiler.block(json.value("feedback").toObject(), "feedback", "feedback");
     p.post = compiler.block(json.value("post").toObject(), "post", "post");
-    if (json.contains("background") && !json.value("background").isObject())
-        compiler.problem("background", "Expected settings in { }");
     p.background = compiler.block(json.value("background").toObject(), "background", "background");
-    p.initText = codeText(json.value("init"));
+    p.initText = compiler.code(json.value("init"), "init");
     if (json.contains("init"))
-        p.init = compiler.program(p.initText, "init");
+        p.init = compiler.program(p.initText, "init", true);
     if (json.contains("frame"))
-        p.frame = compiler.program(codeText(json.value("frame")), "frame");
+        p.frame = compiler.program(compiler.code(json.value("frame"), "frame"), "frame", true);
 
     if (json.contains("layers") && !json.value("layers").isArray())
         compiler.problem("layers", "Expected a list of layers");
@@ -1290,16 +1351,19 @@ CompiledPreset compile(const QJsonObject &json) {
     expr::GlslScope warpScope;
     for (const char *name : {"x", "y", "rad", "ang"})
         warpScope.predeclare(name);
-    const expr::Program pixel = json.contains("pixel") ? compiler.program(codeText(json.value("pixel")), "pixel")
-                                                       : expr::Program();
+    const expr::Program pixel = json.contains("pixel")
+                                    ? compiler.program(compiler.code(json.value("pixel"), "pixel"), "pixel", true)
+                                    : expr::Program();
     p.pixel = pixel;
     expr::GlslScope shadeScope;
     for (const char *name : {"x", "y", "rad", "ang", "r", "g", "b", "lum"})
         shadeScope.predeclare(name);
-    const expr::Program shade = json.contains("shade") ? compiler.program(codeText(json.value("shade")), "shade")
-                                                       : expr::Program();
+    const expr::Program shade = json.contains("shade")
+                                    ? compiler.program(compiler.code(json.value("shade"), "shade"), "shade", true)
+                                    : expr::Program();
 
     compiler.reportUndefined();
+    compiler.reportShaderOnly(pixel, shade, firstOwn);
 
     if (p.vars.size() > 480)
         compiler.problem("", "Too many variables");
