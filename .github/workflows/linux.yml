@@ -226,10 +226,15 @@ jobs:
           sudo apt-get install -y clang xvfb libgl1-mesa-dri libegl1 libxcb-cursor0 libpipewire-0.3-dev \
             pipewire wireplumber dbus
 
-      # The Qt installed above, not one the runner may have of its own.
+      # The Qt installed above, not one the runner may have of its own. A
+      # warning fails the build here, where the compiler is the image's and
+      # changes only with it; not on Arch, whose newest GCC may bring new
+      # warnings any day, nor for the package. CMake reads CXXFLAGS when it
+      # first configures, so bin/test's build of the tests has it too.
       - name: Build
         env:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+          CXXFLAGS: -Werror
         run: bin/build
 
       # In a PipeWire of its own, as on Arch: this is Ubuntu's, older (1.0,

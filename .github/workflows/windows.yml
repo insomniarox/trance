@@ -90,7 +90,11 @@ jobs:
           build-type: 'release-msvc'
           deployment-choice: '1'
 
+      # A warning fails the build, as in Linux's oldest-qt; the tests' build
+      # below is configured from this one and has it too.
       - name: Build
+        env:
+          CXXFLAGS: /WX
         run: bin\build.ps1
 
       # A skip not in SKIPS_ALLOWED fails the run, as on Linux: two timings

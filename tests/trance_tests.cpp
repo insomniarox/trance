@@ -5805,7 +5805,13 @@ private:
     // the call rather than into the tests' own output.
     static QByteArray printed(const QStringList &arguments, int *code)
     {
+#ifdef Q_OS_WIN
+        // The same as tmpfile, by the name Microsoft's library doesn't warn of.
+        FILE *file = nullptr;
+        tmpfile_s(&file);
+#else
         FILE *file = std::tmpfile();
+#endif
         if (!file)
             qFatal("No temporary file to print into");
         fflush(stdout);
