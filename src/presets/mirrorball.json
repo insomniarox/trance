@@ -1,0 +1,75 @@
+{
+  "name": "Mirrorball",
+  "author": "Trance",
+  "description": "A mirror ball over a dance floor. Its facets are dark and its corners glint, each with its own part of the sound, and on the beat the brightest of them throw beams of light out across the room, sweeping round the way the ball turns.",
+  "palette": "carnival",
+  "feedback": {
+    "decay": 0.88,
+    "zoom": 1.003,
+    "rot": 0.003,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "sphere",
+      "detail": 2,
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 14,
+      "fade": 0.3,
+      "radius": 0.6,
+      "height": 0.12,
+      "yaw": "time*0.4",
+      "pitch": 0.25,
+      "thickness": 1,
+      "color": "palette(t)",
+      "alpha": 0.5,
+      "fog": 0.6,
+      "solid": true,
+      "blend": "over"
+    },
+    {
+      "type": "mesh",
+      "shape": "sphere",
+      "detail": 2,
+      "style": "dots",
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 14,
+      "fade": 0.3,
+      "radius": 0.6,
+      "height": 0.12,
+      "yaw": "time*0.4",
+      "pitch": 0.25,
+      "thickness": 2.8,
+      "color": "palette(t + 0.3*v)",
+      "alpha": 1,
+      "fog": 0.7,
+      "point": "a = a*(0.35 + 0.65*min(v*1.5, 1))"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 500,
+      "rate": "5 + 700*beat",
+      "speed": 0.1,
+      "drag": 0.3,
+      "pull": -2,
+      "swirl": 0.8,
+      "life": 0.9,
+      "size": 2.5,
+      "streak": 0.2,
+      "color": "palette(i)",
+      "alpha": 0.7
+    }
+  ],
+  "post": {
+    "bloom": 0.5,
+    "bloomThreshold": 0.5,
+    "vignette": 0.4
+  }
+}

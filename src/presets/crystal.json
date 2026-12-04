@@ -1,0 +1,67 @@
+{
+  "name": "Crystal",
+  "author": "Trance",
+  "description": "A crystal turning in the dark inside a lattice of light. Its twenty faces hide its far side and its corners shift a little with their own part of the sound, the bass at its back and the treble at its front; the lattice around it turns the other way and brightens with the cymbals, and every kick sends its echo spiralling out.",
+  "palette": "hologram",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": "1.012 + 0.01*min(bass, 1.5)",
+    "rot": 0.012,
+    "blur": 0.25,
+    "edge": "black"
+  },
+  "background": {
+    "style": "stars",
+    "intensity": 0.4,
+    "tint": 0.5,
+    "spread": 0.3,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "sphere",
+      "detail": 1,
+      "map": "around",
+      "low": 2000,
+      "high": 10000,
+      "tilt": 6,
+      "fade": 0.25,
+      "radius": 0.95,
+      "height": 0.18,
+      "yaw": "-time*0.12",
+      "pitch": 0.3,
+      "roll": "0.15*sin(time*0.09)",
+      "thickness": 1,
+      "color": "palette(0.05 + 0.35*t)",
+      "alpha": "0.3 + 0.6*min(treb_att, 1.2)",
+      "fog": 0.8,
+      "blend": "max"
+    },
+    {
+      "type": "mesh",
+      "shape": "icosahedron",
+      "map": "around",
+      "low": 60,
+      "high": 6000,
+      "tilt": 14,
+      "fade": 0.3,
+      "radius": 0.55,
+      "height": "0.1 + 0.06*min(mid_att, 2)",
+      "yaw": "time*0.25",
+      "pitch": "0.35 + 0.2*sin(time*0.13)",
+      "roll": "0.15*sin(time*0.09)",
+      "thickness": 2.4,
+      "color": "palette(0.1 + 0.8*t + 0.25*v)",
+      "alpha": 1,
+      "fog": 0.4,
+      "solid": true,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "bloom": "0.5 + 0.5*min(bass, 1.5)",
+    "bloomThreshold": 0.55,
+    "vignette": 0.35
+  }
+}

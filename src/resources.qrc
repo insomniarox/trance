@@ -20,6 +20,7 @@
         <file alias="presets/counterpoint.json">presets/counterpoint.json</file>
         <file alias="presets/crosshatch.json">presets/crosshatch.json</file>
         <file alias="presets/crosswinds.json">presets/crosswinds.json</file>
+        <file alias="presets/crystal.json">presets/crystal.json</file>
         <file alias="presets/curtain.json">presets/curtain.json</file>
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
@@ -73,6 +74,7 @@
         <file alias="presets/magnetosphere.json">presets/magnetosphere.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
+        <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
         <file alias="presets/misprint.json">presets/misprint.json</file>
         <file alias="presets/mitosis.json">presets/mitosis.json</file>
         <file alias="presets/moire.json">presets/moire.json</file>
@@ -87,6 +89,7 @@
         <file alias="presets/neon-tunnel.json">presets/neon-tunnel.json</file>
         <file alias="presets/night-vision.json">presets/night-vision.json</file>
         <file alias="presets/northern-lights.json">presets/northern-lights.json</file>
+        <file alias="presets/octet.json">presets/octet.json</file>
         <file alias="presets/origami.json">presets/origami.json</file>
         <file alias="presets/orrery.json">presets/orrery.json</file>
         <file alias="presets/oscilloscope.json">presets/oscilloscope.json</file>
@@ -121,14 +124,17 @@
         <file alias="presets/silver-gelatin.json">presets/silver-gelatin.json</file>
         <file alias="presets/siphon.json">presets/siphon.json</file>
         <file alias="presets/skyline.json">presets/skyline.json</file>
+        <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
         <file alias="presets/spillway.json">presets/spillway.json</file>
         <file alias="presets/spindle.json">presets/spindle.json</file>
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
+        <file alias="presets/spore.json">presets/spore.json</file>
         <file alias="presets/starwake.json">presets/starwake.json</file>
         <file alias="presets/stipple.json">presets/stipple.json</file>
         <file alias="presets/strata.json">presets/strata.json</file>
+        <file alias="presets/subwoofer.json">presets/subwoofer.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>
         <file alias="presets/taffy.json">presets/taffy.json</file>

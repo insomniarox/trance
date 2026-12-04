@@ -1,0 +1,52 @@
+{
+  "name": "Spore",
+  "author": "Trance",
+  "description": "A ball of light that sheds itself. Six hundred points on a sphere stand out where their part of the sound is loud, the low notes round its base and the treble on top, and every beat throws sparks off the points that stand out furthest, which drift away on the current.",
+  "palette": "biolume",
+  "feedback": {
+    "decay": 0.93,
+    "zoom": 1.006,
+    "blur": 0.3,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "sphere",
+      "detail": 3,
+      "style": "dots",
+      "low": 200,
+      "high": 8000,
+      "tilt": 20,
+      "smooth": 0.5,
+      "fade": 0.5,
+      "radius": 0.5,
+      "height": 0.35,
+      "yaw": "time*0.18",
+      "pitch": 0.3,
+      "thickness": 2.2,
+      "color": "palette(0.25 + 0.6*v)",
+      "alpha": 1,
+      "fog": 0.6
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 1500,
+      "rate": "40 + 400*beat",
+      "speed": 0.15,
+      "drag": 0.6,
+      "flow": 0.5,
+      "field": 0,
+      "life": 1.6,
+      "size": 1.6,
+      "color": "palette(0.6 + 0.4*i)",
+      "alpha": 0.5
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.6,
+    "vignette": 0.3
+  }
+}

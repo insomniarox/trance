@@ -1,0 +1,42 @@
+{
+  "name": "Smoke Ring",
+  "author": "Trance",
+  "description": "A ring of smoke tumbling through a slow current. The ring bulges where the music is loud, the bass at its back and the treble at its front, and the picture drifts and curls behind it, so it leaves a trail of its old shapes.",
+  "palette": "vesper",
+  "frame": "tw = tw + dt*(0.1 + 0.2*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.94,
+    "zoom": 0.995,
+    "rot": "0.006*sin(tw)",
+    "warp": 0.4,
+    "blur": 0.25,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "torus",
+      "detail": 2,
+      "map": "around",
+      "low": 50,
+      "high": 5000,
+      "tilt": 12,
+      "smooth": 0.5,
+      "fade": 0.6,
+      "radius": 0.6,
+      "height": 0.25,
+      "yaw": "tw*1.3",
+      "pitch": "0.6 + 0.5*sin(tw*0.7)",
+      "roll": "0.3*sin(tw*0.5)",
+      "thickness": 1,
+      "color": "palette(0.2 + 0.6*t)",
+      "alpha": "0.55 + 0.3*min(vol, 1)",
+      "fog": 0.5,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "bloom": 0.35,
+    "vignette": 0.35
+  }
+}
