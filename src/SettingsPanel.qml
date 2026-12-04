@@ -217,10 +217,15 @@ SidePanel {
                 Setting {
                     label: qsTr("Transition")
                     Picker {
-                        // In the order of the schema's transitions.
-                        model: [qsTr("Mixed"), qsTr("Dissolve"), qsTr("From the middle"), qsTr("From the edges"),
-                                qsTr("Sweep"), qsTr("Clouds"), qsTr("Wipe"), qsTr("Blinds"), qsTr("Tiles"),
-                                qsTr("Spiral"), qsTr("Shards")]
+                        // Labelled by the schema's names, so a style added or
+                        // moved in C++ can't take another's label.
+                        readonly property var labels: ({
+                            mixed: qsTr("Mixed"), dissolve: qsTr("Dissolve"), center: qsTr("From the middle"),
+                            edges: qsTr("From the edges"), sweep: qsTr("Sweep"), clouds: qsTr("Clouds"),
+                            wipe: qsTr("Wipe"), blinds: qsTr("Blinds"), tiles: qsTr("Tiles"),
+                            spiral: qsTr("Spiral"), shards: qsTr("Shards")
+                        })
+                        model: Editor.schema.transitions.map(name => labels[name] || name)
                         currentIndex: Math.max(0, Editor.schema.transitions.indexOf(Settings.transition))
                         onActivated: Settings.transition = Editor.schema.transitions[currentIndex]
                     }
