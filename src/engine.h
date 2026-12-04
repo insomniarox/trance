@@ -227,7 +227,7 @@ private:
     void present(unsigned targetFbo, int width, int height, float mix);
     void warpScene(Scene &scene, const Target &from, const Target &to, float blend, GLuint other);
     void compositeScene(Scene &scene, GLuint fbo, int width, int height, float blend, GLuint snapshot, bool glass);
-    void drawLayers(Scene &scene, bool stashWaves, bool morphWaves);
+    void drawLayers(Scene &scene, float alpha, bool stashWaves, bool morphWaves);
     void drawText();
     void emitText();
     void overlayText(GLuint fbo, int width, int height);
@@ -276,9 +276,7 @@ private:
         into[2] = rgba[0];
         into[3] = rgba[1];
         into[4] = rgba[2];
-        // m_layerAlpha is how much of the scene being drawn shows: all of it
-        // normally, part of it while presets change over or a visitor fades.
-        into[5] = rgba[3] * m_layerAlpha;
+        into[5] = rgba[3] * m_on.alpha;
         into[6] = ex;
         into[7] = ey;
         into[8] = u;
@@ -303,8 +301,17 @@ private:
     // whichever of them, or a visitor, is being worked on.
     std::unique_ptr<Scene> m_scene, m_old, m_retired;
     int m_retiredFrames = 0; // frames until m_retired is deleted
-    Scene *m_c = nullptr;
-    const Scene *m_colors = nullptr; // whose palette palette(...) reads
+    // What is being drawn: the scene whose settings, code and spots the
+    // layers use, whose palette palette(...) reads (its own, or the showing
+    // preset's when it has none of its own), and how much of it shows: all
+    // of it normally, part of it while presets change over or a visitor
+    // fades. Set together, by drawFor(), so that the three always agree.
+    struct Drawing {
+        Scene *scene = nullptr;
+        const Scene *colors = nullptr;
+        float alpha = 1;
+    } m_on;
+    void drawFor(Scene *scene, float alpha);
     CompiledPreset m_pending;
     bool m_hasPending = false;
     double m_pendingBlend = 0;
@@ -313,7 +320,7 @@ private:
     // The change in progress: 0 to 1, how fast, and its pattern.
     float m_blend = 1, m_blendRate = 0, m_patternSeed = 0;
     int m_pattern = 0, m_transitionStyle = 0, m_lastPattern = 0;
-    float m_layerAlpha = 1, m_mix = 1;
+    float m_mix = 1;
     // How a frame's layers make up for its length; see render().
     float m_coverPower = 1, m_addGain = 1;
     GLint m_primCover = -1, m_primGain = -1;

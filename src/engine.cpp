@@ -505,10 +505,10 @@ void Engine::destroyScene(std::unique_ptr<Scene> &scene) {
         glDeleteProgram(scene->composite);
     if (scene->paletteTexture)
         glDeleteTextures(1, &scene->paletteTexture);
-    if (m_c == scene.get())
-        m_c = nullptr;
-    if (m_colors == scene.get())
-        m_colors = nullptr;
+    if (m_on.scene == scene.get())
+        m_on.scene = nullptr;
+    if (m_on.colors == scene.get())
+        m_on.colors = nullptr;
     scene.reset();
 }
 
@@ -516,10 +516,10 @@ void Engine::retireScene(std::unique_ptr<Scene> &scene) {
     if (!scene)
         return;
     destroyScene(m_retired);
-    if (m_c == scene.get())
-        m_c = nullptr;
-    if (m_colors == scene.get())
-        m_colors = nullptr;
+    if (m_on.scene == scene.get())
+        m_on.scene = nullptr;
+    if (m_on.colors == scene.get())
+        m_on.colors = nullptr;
     m_retired = std::move(scene);
     // Drivers keep two or three frames in flight.
     m_retiredFrames = 4;
@@ -715,21 +715,27 @@ void Engine::uploadPalette(Scene &scene) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 }
 
+void Engine::drawFor(Scene *scene, float alpha) {
+    m_on.scene = scene;
+    m_on.colors = scene && (scene->paletteTexture || !m_scene) ? scene : m_scene.get();
+    m_on.alpha = alpha;
+}
+
 void Engine::sampleAt(double t, float out[3]) const {
-    if (!m_colors) {
+    if (!m_on.colors) {
         out[0] = out[1] = out[2] = 1;
         return;
     }
     const double position = (t - std::floor(t)) * 256.0;
     const int index = int(position) & 255;
     const float f = float(position - int(position));
-    const float *a = m_colors->lut[index], *b = m_colors->lut[(index + 1) & 255];
+    const float *a = m_on.colors->lut[index], *b = m_on.colors->lut[(index + 1) & 255];
     for (int c = 0; c < 3; ++c)
         out[c] = a[c] + (b[c] - a[c]) * f;
 }
 
 void Engine::evalColor(const ColorSpec *spec, float out[3]) {
-    auto &values = m_c->p.vars.values;
+    auto &values = m_on.scene->p.vars.values;
     switch (spec->kind) {
     case ColorSpec::Constant:
     case ColorSpec::Theme:
@@ -1038,27 +1044,25 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     if (m_old) {
         // The old preset's waves are held back: each is drawn once, as a
         // blend of itself and the wave replacing it.
-        m_layerAlpha = 1 - mix;
-        drawLayers(*m_old, true, false);
+        drawLayers(*m_old, 1 - mix, true, false);
     }
-    m_layerAlpha = m_old ? mix : 1;
+    drawFor(m_scene.get(), m_old ? mix : 1);
     if (m_scene->p.feedback.flag("darkenCenter", m_scene->p.vars.values))
         darkenCenter();
-    drawLayers(*m_scene, false, bool(m_old));
-    m_layerAlpha = 1 - mix;
+    drawLayers(*m_scene, m_old ? mix : 1, false, bool(m_old));
+    // Old waves the new preset has no wave for fade out as they were.
+    if (m_stashUsed < m_stash.size())
+        drawFor(m_old.get(), 1 - mix);
     for (size_t i = m_stashUsed; i < m_stash.size(); ++i) {
-        // Old waves the new preset has no wave for fade out as they were.
-        m_c = m_old.get();
         emitWave(m_stash[i]);
         flush(m_stash[i].blend);
     }
     for (auto &visitor : m_visitors) {
         const double age = visitor->age, left = visitor->life - age;
         const float in = clampTo(float(age / 1.5), 0.f, 1.f), out = clampTo(float(left / 2.0), 0.f, 1.f);
-        m_layerAlpha = in * in * (3 - 2 * in) * out * out * (3 - 2 * out);
-        drawLayers(*visitor, false, false);
+        drawLayers(*visitor, in * in * (3 - 2 * in) * out * out * (3 - 2 * out), false, false);
     }
-    m_layerAlpha = 1;
+    drawFor(m_scene.get(), 1);
     drawText();
     glBlendEquation(GL_FUNC_ADD);
     glDisable(GL_BLEND);
@@ -1219,9 +1223,8 @@ static void sampleWave(const std::vector<float> &source, int stride, double posi
         out[c] = a[c] + (b[c] - a[c]) * f;
 }
 
-void Engine::drawLayers(Scene &scene, bool stashWaves, bool morphWaves) {
-    m_c = &scene;
-    m_colors = scene.paletteTexture || !m_scene ? &scene : m_scene.get();
+void Engine::drawLayers(Scene &scene, float alpha, bool stashWaves, bool morphWaves) {
+    drawFor(&scene, alpha);
     auto &V = scene.p.vars.values;
     const QList<Block> &layers = scene.p.layers;
     const Slots &s = scene.s;
@@ -1279,11 +1282,12 @@ void Engine::drawLayers(Scene &scene, bool stashWaves, bool morphWaves) {
                     m_morph.mirror = lead.mirror;
                     m_morph.blend = lead.blend;
                     m_morph.halfWidth = from.halfWidth + (m_wave.halfWidth - from.halfWidth) * w;
-                    const float keep = m_layerAlpha;
-                    m_layerAlpha = 1;
+                    // Each end of the morph is faded already.
+                    const float keep = m_on.alpha;
+                    m_on.alpha = 1;
                     emitWave(m_morph);
                     flush(m_morph.blend);
-                    m_layerAlpha = keep;
+                    m_on.alpha = keep;
                     continue;
                 }
             }
@@ -1350,7 +1354,6 @@ void Engine::drawText() {
         m_textWidth = room;
     }
     float tint[3];
-    m_colors = m_scene.get();
     sampleAt(m_time * 0.05, tint);
     for (int i = 0; i < 3; ++i)
         m_textColor[i] = 0.55f + 0.45f * tint[i];
@@ -1560,8 +1563,8 @@ void Engine::dot(const Point &p, float halfSize) {
 // Works a wave layer out into points, without drawing it yet: during a
 // change of preset the points are blended with another wave's first.
 void Engine::buildWave(const Block &layer, WaveShape &out) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int count = countFrom(layer.num("samples", V), 8, AudioFrame::WaveSize);
     const QString source = layer.choice("source"), shape = layer.choice("shape");
     const float scale = float(layer.num("scale", V)), smooth = clampTo(float(layer.num("smooth", V)), 0.f, 0.98f);
@@ -1653,13 +1656,13 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
         out.points.push_back(point);
         out.levels.push_back(std::abs(value));
         // Particles born "at the wave" come from wherever it is right now.
-        m_c->waveSpots.push_back(Spot{point.x, point.y, std::abs(value)});
+        m_on.scene->waveSpots.push_back(Spot{point.x, point.y, std::abs(value)});
         if (mirrorX)
-            m_c->waveSpots.push_back(Spot{-point.x, point.y, std::abs(value)});
+            m_on.scene->waveSpots.push_back(Spot{-point.x, point.y, std::abs(value)});
         if (mirrorY)
-            m_c->waveSpots.push_back(Spot{point.x, -point.y, std::abs(value)});
+            m_on.scene->waveSpots.push_back(Spot{point.x, -point.y, std::abs(value)});
         if (mirrorBoth)
-            m_c->waveSpots.push_back(Spot{-point.x, -point.y, std::abs(value)});
+            m_on.scene->waveSpots.push_back(Spot{-point.x, -point.y, std::abs(value)});
     }
 }
 
@@ -1692,8 +1695,8 @@ void Engine::emitWave(const WaveShape &shape) {
 }
 
 void Engine::drawBars(const Block &layer, LayerState &state) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int count = countFrom(layer.num("count", V), 4, 128);
     const QString layout = layer.choice("layout");
     const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V));
@@ -1757,7 +1760,7 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
                      x0 + to * std::cos(a + half), y0 + to * std::sin(a + half), foot, head);
             };
             ring(inner, outer, base, tip);
-            m_c->barSpots.push_back(Spot{x0 + outer * std::cos(a), y0 + outer * std::sin(a), value});
+            m_on.scene->barSpots.push_back(Spot{x0 + outer * std::cos(a), y0 + outer * std::sin(a), value});
             if (peaks)
                 ring(radius + held * height + pixel * 2, radius + held * height + pixel * 5, tip, tip);
         } else {
@@ -1772,7 +1775,7 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
                     quad(left, ground - from, right, ground - from, left, ground - to, right, ground - to, foot, head);
             };
             column(0, value * reach, base, tip);
-            m_c->barSpots.push_back(Spot{(left + right) / 2, ground + value * reach * direction, value});
+            m_on.scene->barSpots.push_back(Spot{(left + right) / 2, ground + value * reach * direction, value});
             if (peaks)
                 column(held * reach + pixel * 2, held * reach + pixel * 5, tip, tip);
         }
@@ -1780,8 +1783,8 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
 }
 
 void Engine::drawShape(const Block &layer) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int instances = countFrom(layer.num("instances", V), 1, 512);
     const int sides = countFrom(layer.num("sides", V), 3, 64);
     const bool textured = layer.flag("textured", V);
@@ -1869,8 +1872,8 @@ void Engine::drawShape(const Block &layer) {
 // The spectrum as a landscape scrolling away to a horizon, newest row in
 // front: SoundSpectrum's WhiteCap is the reference for this one.
 void Engine::drawTerrain(const Block &layer, LayerState &state) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int rows = countFrom(layer.num("rows", V), 8, 64), cols = countFrom(layer.num("cols", V), 16, 128);
     const QString style = layer.choice("style");
     const float height = float(layer.num("height", V)), width = float(layer.num("width", V));
@@ -1946,8 +1949,8 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
 // camera turns the whole of it. The heights come from Bins, not from the
 // spectrum the other layers read.
 void Engine::drawWireframe(const Block &layer, LayerState &state) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int across = countFrom(layer.num("bins", V), 8, 128), rows = countFrom(layer.num("rows", V), 4, 64);
     // The rest of its settings and its code can read how many samples it
     // keeps, so a speed of count*drive moves ground drawn on a sheet of a
@@ -1980,7 +1983,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         const Point on = view.project(p);
         const float s = float(col) / float(across - 1);
         const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
-        m_c->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))]});
+        m_on.scene->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))]});
     }
 }
 
@@ -1988,7 +1991,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
 // it: a new one is taken `speed` times a second, the newest first. Returns
 // the live reading.
 const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &state, int rows, int bins) {
-    auto &V = m_c->p.vars.values;
+    auto &V = m_on.scene->p.vars.values;
     if (state.rows != rows || state.cols != bins) {
         // The front of the sheet stays where it was on the ground, so hills
         // drawn from travel stay put when the number of samples changes.
@@ -2027,8 +2030,8 @@ const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &st
 // and the next. Returns the camera that puts it on the screen.
 Engine::SheetView Engine::buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live,
                                      int rows, int across, bool folded, std::vector<SheetPoint> &grid) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int form = formOf(layer.choice("form")), form2 = formOf(layer.choice("form2"));
     const float morph = form == form2 ? 0.f : clampTo(float(layer.num("morph", V)), 0.f, 1.f);
     const float height = float(layer.num("height", V));
@@ -2336,8 +2339,8 @@ void Engine::sheetMitres(const std::vector<Point> &seen, const std::vector<char>
 // through a slowly changing field of currents, and be pulled toward or
 // swung around a point.
 void Engine::drawParticles(const Block &layer, LayerState &state) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const size_t limit = size_t(countFrom(layer.num("count", V), 16, 4000));
     const QString origin = layer.choice("emit"), edge = layer.choice("edge");
     const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V)), area = float(layer.num("area", V));
@@ -2354,8 +2357,8 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 
     // A visitor has no wave or bars of its own to be born at, and no flow:
     // it borrows the preset's.
-    Scene &host = m_scene ? *m_scene : *m_c;
-    const std::vector<Spot> &ownSpots = origin == "bars" ? m_c->barSpots : m_c->waveSpots;
+    Scene &host = m_scene ? *m_scene : *m_on.scene;
+    const std::vector<Spot> &ownSpots = origin == "bars" ? m_on.scene->barSpots : m_on.scene->waveSpots;
     const std::vector<Spot> &spots = !ownSpots.empty() ? ownSpots : origin == "bars" ? host.barSpots : host.waveSpots;
     const bool fromSpots = origin == "wave" || origin == "bars";
 
@@ -2398,7 +2401,7 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 
     const float slow = std::exp(-drag * dt);
     const float edgeX = m_aspect + 0.05f, edgeY = 1.05f;
-    const double fieldTime = m_c->time * fieldSpeed;
+    const double fieldTime = m_on.scene->time * fieldSpeed;
     size_t kept = 0;
     for (Particle &p : state.particles) {
         p.age += dt;
@@ -2459,14 +2462,14 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 // A grid of strokes, each pointing where the picture at its foot is being
 // carried: the flow itself, made visible. MilkDrop calls them motion vectors.
 void Engine::drawVectors(const Block &layer) {
-    auto &V = m_c->p.vars.values;
-    const Slots &m_s = m_c->s;
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
     const int cols = countFrom(layer.num("cols", V), 2, 64), rows = countFrom(layer.num("rows", V), 2, 48);
     const float length = float(layer.num("length", V)), alpha = float(layer.num("alpha", V));
     const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
     const bool dots = layer.flag("dots", V);
     const ColorSpec *color = layer.color("color");
-    Scene &host = m_scene ? *m_scene : *m_c;
+    Scene &host = m_scene ? *m_scene : *m_on.scene;
     const float cellX = 2 * m_aspect / float(cols), cellY = 2.f / float(rows);
     const float longest = 1.6f * std::max(cellX, cellY);
     for (int row = 0; row < rows; ++row) {
