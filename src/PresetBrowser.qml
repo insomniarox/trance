@@ -85,29 +85,65 @@ SidePanel {
         }
     }
 
+    // A thin row naming the group of chips under it.
+    component GroupTitle: RowLayout {
+        property alias text: groupLabel.text
+        Layout.fillWidth: true
+        Layout.leftMargin: 12
+        Layout.rightMargin: 12
+        Layout.topMargin: 12
+        spacing: 8
+        Label {
+            id: groupLabel
+            font.pixelSize: Ui.tiny
+            font.weight: Font.DemiBold
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 0.8
+            color: Ui.textFaint
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Ui.field
+        }
+    }
+
     // A feature to filter by, lit while it is.
     component Chip: AbstractButton {
         id: chip
         required property var modelData
         readonly property var feature: modelData
         readonly property bool chosen: Catalog.filterFeatures.indexOf(feature.name) >= 0
-        implicitWidth: chipLabel.implicitWidth + 20
+        implicitWidth: chipMark.implicitWidth + chipLabel.implicitWidth + 23
         implicitHeight: 24
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
         onClicked: Catalog.toggleFeature(feature.name)
+        readonly property bool trait: feature.kind === "trait"
         background: Rectangle {
             radius: Math.min(height / 2, Math.max(4, Theme.radius))
-            color: chip.chosen ? Theme.accent : chip.hovered ? Ui.fieldHover : Ui.field
+            color: chip.chosen ? Theme.accent : chip.hovered ? Ui.fieldHover : chip.trait ? "transparent" : Ui.field
+            border.width: chip.trait && !chip.chosen ? 1 : 0
+            border.color: Ui.fieldHover
         }
-        contentItem: Label {
-            id: chipLabel
-            text: chip.feature.label
-            font.pixelSize: Ui.small
-            font.weight: chip.chosen ? Font.DemiBold : Font.Normal
-            color: chip.chosen ? Theme.accentForeground : Ui.textDim
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+        contentItem: Row {
+            spacing: 5
+            leftPadding: 9
+            Glyph {
+                id: chipMark
+                anchors.verticalCenter: parent.verticalCenter
+                name: chip.feature.name
+                size: 12
+                color: chip.chosen ? Theme.accentForeground : Ui.textFaint
+            }
+            Label {
+                id: chipLabel
+                anchors.verticalCenter: parent.verticalCenter
+                text: chip.feature.label
+                font.pixelSize: Ui.small
+                font.weight: chip.chosen ? Font.DemiBold : Font.Normal
+                color: chip.chosen ? Theme.accentForeground : Ui.textDim
+            }
         }
     }
 
@@ -119,7 +155,7 @@ SidePanel {
         required property int index
         readonly property bool chosen: Catalog.filterList === modelData.name
         readonly property bool flashing: browser.flashList === modelData.name
-        implicitWidth: listLabel.implicitWidth + listCount.implicitWidth + 26
+        implicitWidth: listMark.implicitWidth + listLabel.implicitWidth + listCount.implicitWidth + 31
         implicitHeight: 24
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
@@ -136,8 +172,16 @@ SidePanel {
             }
         }
         contentItem: Row {
-            spacing: 6
-            leftPadding: 10
+            spacing: 5
+            leftPadding: 9
+            Glyph {
+                id: listMark
+                anchors.verticalCenter: parent.verticalCenter
+                name: listChip.index === 0 ? "star" : listChip.index === 1 ? "skip" : "list"
+                filled: listChip.index === 0
+                size: 12
+                color: listChip.chosen ? Theme.accentForeground : Ui.textFaint
+            }
             Label {
                 id: listLabel
                 anchors.verticalCenter: parent.verticalCenter
@@ -227,9 +271,11 @@ SidePanel {
             Glyph { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Ui.textFaint }
         }
 
+        GroupTitle { text: qsTr("Filters") }
         Row {
             Layout.leftMargin: 9
             Layout.rightMargin: 9
+            Layout.topMargin: 4
             spacing: 2
             Repeater {
                 model: Catalog.colorFamilies
@@ -247,6 +293,7 @@ SidePanel {
                 delegate: Chip {}
             }
         }
+        GroupTitle { text: qsTr("Lists"); Layout.topMargin: 14 }
         Flow {
             Layout.fillWidth: true
             Layout.leftMargin: 12

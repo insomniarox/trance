@@ -4429,6 +4429,34 @@ private slots:
         QVERIFY(app.show().stats().value("nextIn").toDouble() > 89.5);
     }
 
+    // Every chip in the browser's filters has an icon drawn for it, and
+    // says whether it is a kind of layer or a trait of the preset; the
+    // lists' chips use the icons the preset rows already show.
+    void everyFilterHasAnIcon()
+    {
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        QFile file(":/qt/qml/Trance/Glyph.qml");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QString glyphs = QString::fromUtf8(file.readAll());
+        const auto drawn = [&](const QString &name) { return glyphs.contains("\"" + name + "\": \""); };
+
+        const QVariantList features = app.catalog().featureList();
+        QCOMPARE(features.size(), presets::featureNames().size());
+        int traits = 0;
+        for (const QVariant &item : features) {
+            const QVariantMap feature = item.toMap();
+            const QString name = feature.value("name").toString();
+            QVERIFY2(drawn(name), qPrintable("No icon for the filter " + name));
+            const bool layer = presets::layerTypes().contains(name);
+            QCOMPARE(feature.value("kind").toString(), QString(layer ? "layer" : "trait"));
+            traits += layer ? 0 : 1;
+        }
+        QCOMPARE(traits, 1); // Six ranges
+        for (const char *name : {"star", "skip", "list"})
+            QVERIFY2(drawn(name), name);
+    }
+
     // A star, a skip or a list changes the one row it is on, or takes it
     // out or puts it in when the rows are picked out by that list. Only a
     // new search, filter or library starts the rows over.

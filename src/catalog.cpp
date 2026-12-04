@@ -339,6 +339,7 @@ QVariantList Catalog::featureList() const {
     QVariantList list;
     for (const QString &feature : presets::featureNames())
         list << QVariantMap{{"name", feature},
-                            {"label", feature == "ranges" ? QString("Six ranges") : presets::fieldDoc("type", feature).label}};
+                            {"label", feature == "ranges" ? QString("Six ranges") : presets::fieldDoc("type", feature).label},
+                            {"kind", presets::layerTypes().contains(feature) ? "layer" : "trait"}};
     return list;
 }
