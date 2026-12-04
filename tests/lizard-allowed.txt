@@ -15,7 +15,6 @@ src/engine.cpp:Engine::buildWave
 src/engine.cpp:Engine::drawLayers
 src/engine.cpp:Engine::drawParticles
 src/engine.cpp:Engine::drawSolidSheet
-src/engine.cpp:Engine::render
 src/expr.cpp:expr::callFunction
 src/expr.cpp:expr::Parser::primary
 src/expr.cpp:expr::Program::glslNode

@@ -216,6 +216,12 @@ private:
     void uploadPalette(Scene &scene);
     void updateScene(Scene &scene, double progress);
     void manageVisitors();
+    // The stages of render(), in order.
+    void prepareTargets(int width, int height);
+    float advanceChange(double dt);
+    void drawLayerPass(const Target &previous, const Target &current, float mix);
+    void drawBloom(const Target &current, float mix);
+    void present(unsigned targetFbo, int width, int height, float mix);
     void warpScene(Scene &scene, const Target &from, const Target &to, float blend, GLuint other);
     void compositeScene(Scene &scene, GLuint fbo, int width, int height, float blend, GLuint snapshot, bool glass);
     void drawLayers(Scene &scene, bool stashWaves, bool morphWaves);

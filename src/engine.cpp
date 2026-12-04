@@ -866,6 +866,55 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     glDisable(GL_BLEND);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
+    prepareTargets(width, height);
+
+    if (m_hasPending)
+        startPending();
+    collectBuilt();
+    if (!m_scene) {
+        glBindFramebuffer(GL_FRAMEBUFFER, targetFbo);
+        glViewport(0, 0, width, height);
+        glClearColor(0, 0, 0, m_glass ? 0 : 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        return;
+    }
+
+    const float mix = advanceChange(dt);
+
+    if (m_old)
+        updateScene(*m_old, m_progress);
+    updateScene(*m_scene, m_progress);
+    manageVisitors();
+
+    // 1. Warp last frame into this one. During a change the old preset
+    // bends it its way into a side buffer, and the new preset's pass takes
+    // from that wherever the old one still holds.
+    const Target &previous = m_buffers[m_current];
+    const Target &current = m_buffers[1 - m_current];
+    if (m_old) {
+        warpScene(*m_old, previous, m_other, 1, 0);
+        warpScene(*m_scene, previous, current, mix, m_other.texture);
+    } else {
+        warpScene(*m_scene, previous, current, 1, 0);
+    }
+
+    // 2. Draw the layers onto it.
+    drawLayerPass(previous, current, mix);
+
+    // 3. Bloom.
+    drawBloom(current, mix);
+
+    // 4. To the screen.
+    present(targetFbo, width, height, mix);
+
+    glBindVertexArray(0);
+    glUseProgram(0);
+    glActiveTexture(GL_TEXTURE0);
+}
+
+// The targets the picture is worked out in, at the size it is worked out
+// at, which follows the window's.
+void Engine::prepareTargets(int width, int height) {
     // The picture is computed at the window's size, but never taller than
     // the line limit, 1440 unless a 4K screen asks for 2160: past 1440 the
     // cost climbs much faster than anything the eye can see in a feedback
@@ -916,18 +965,11 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     // change begins is a pause exactly there.
     ensureTarget(m_other, m_width, m_height, m_wide, GL_LINEAR);
     ensureTarget(m_snapshot, m_width, m_height, false, GL_LINEAR);
+}
 
-    if (m_hasPending)
-        startPending();
-    collectBuilt();
-    if (!m_scene) {
-        glBindFramebuffer(GL_FRAMEBUFFER, targetFbo);
-        glViewport(0, 0, width, height);
-        glClearColor(0, 0, 0, m_glass ? 0 : 1);
-        glClear(GL_COLOR_BUFFER_BIT);
-        return;
-    }
-
+// Retires what a change of preset has finished with, and says how far the
+// change has come: 1 when none is under way.
+float Engine::advanceChange(double dt) {
     if (m_retired && --m_retiredFrames <= 0)
         destroyScene(m_retired);
 
@@ -945,25 +987,12 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
             mix = m_blend * m_blend * (3 - 2 * m_blend);
         }
     }
+    return mix;
+}
 
-    if (m_old)
-        updateScene(*m_old, m_progress);
-    updateScene(*m_scene, m_progress);
-    manageVisitors();
-
-    // 1. Warp last frame into this one. During a change the old preset
-    // bends it its way into a side buffer, and the new preset's pass takes
-    // from that wherever the old one still holds.
-    const Target &previous = m_buffers[m_current];
-    const Target &current = m_buffers[1 - m_current];
-    if (m_old) {
-        warpScene(*m_old, previous, m_other, 1, 0);
-        warpScene(*m_scene, previous, current, mix, m_other.texture);
-    } else {
-        warpScene(*m_scene, previous, current, 1, 0);
-    }
-
-    // 2. Draw the layers onto it. Textured shapes sample last frame.
+// The layers, the old preset's and the visitors' too, onto the warped
+// picture. Textured shapes sample last frame.
+void Engine::drawLayerPass(const Target &previous, const Target &current, float mix) {
     glBindFramebuffer(GL_FRAMEBUFFER, current.fbo);
     glViewport(0, 0, m_width, m_height);
     glUseProgram(m_prim);
@@ -1020,7 +1049,9 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     glBlendEquation(GL_FUNC_ADD);
     glDisable(GL_BLEND);
     glBindVertexArray(m_emptyVao);
+}
 
+void Engine::drawBloom(const Target &current, float mix) {
     // 3. Bloom: keep what is brighter than the threshold at the finest
     // level, take it down through the others, then add each level back into
     // the one above it, by scatter. Close in the glow is tight; the wide levels
@@ -1083,7 +1114,9 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
         glDrawArrays(GL_TRIANGLES, 0, 3);
     }
     glDisable(GL_BLEND);
+}
 
+void Engine::present(unsigned targetFbo, int width, int height, float mix) {
     // 4. To the screen. During a change the old preset's look is rendered
     // aside first, and the new one's pass shows it wherever it still holds.
     // It is rendered in glass too, or its background would cover the desktop
@@ -1096,10 +1129,6 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
         compositeScene(*m_scene, targetFbo, width, height, 1, 0, m_glass);
     }
     overlayText(targetFbo, width, height);
-
-    glBindVertexArray(0);
-    glUseProgram(0);
-    glActiveTexture(GL_TEXTURE0);
 }
 
 void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float blend, GLuint other) {
