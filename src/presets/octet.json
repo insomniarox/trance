@@ -1,9 +1,15 @@
 {
   "name": "Octet",
   "author": "Trance",
-  "description": "Two octahedra, one inside the other, turning against each other. The big one hears the low half of the music and the small one the high half, so a bass line and a lead pull them out of shape at different moments.",
+  "description": "Two octahedra, one inside the other, turning against each other. The big one hears the low half of the music and the small one the high half, so a bass line and a lead pull them out of shape at different moments, and their echoes spiral out and fade behind them.",
   "palette": "bauhaus",
-  "feedback": { "decay": 0.8, "blur": 0.1, "edge": "black" },
+  "feedback": {
+    "decay": 0.9,
+    "zoom": "1.012 + 0.01*min(bass, 1.5)",
+    "rot": -0.012,
+    "blur": 0.25,
+    "edge": "black"
+  },
   "layers": [
     {
       "type": "mesh",
@@ -39,5 +45,8 @@
       "fog": 0.5
     }
   ],
-  "post": { "bloom": 0.3, "vignette": 0.3 }
+  "post": {
+    "bloom": 0.3,
+    "vignette": 0.3
+  }
 }

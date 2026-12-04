@@ -67,12 +67,5 @@
     "bloomThreshold": 0.5,
     "vignette": 0.45
   },
-  "frame": "spin = spin + dt*(0.15 + 1.6*min(bass, 1.5)*min(bass, 1.5))",
-  "background": {
-    "style": "rays",
-    "intensity": "0.12 + 0.25*min(bass, 1.5)",
-    "tint": 1,
-    "spread": 0.5,
-    "speed": 0.3
-  }
+  "frame": "spin = spin + dt*(0.15 + 1.6*min(bass, 1.5)*min(bass, 1.5))"
 }
