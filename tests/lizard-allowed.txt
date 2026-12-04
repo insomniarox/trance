@@ -21,5 +21,4 @@ src/expr.cpp:expr::Parser::primary
 src/expr.cpp:expr::Program::glslNode
 src/expr.cpp:expr::Program::run
 src/expr.cpp:expr::tokenize
-src/preset.cpp:presets::compile
 src/presetdocs.cpp:entries

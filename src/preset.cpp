@@ -1201,47 +1201,42 @@ QVariantMap schema() {
     return built;
 }
 
-CompiledPreset compile(const QJsonObject &json) {
-    CompiledPreset p;
-    Compiler compiler(p);
-    p.name = json.value("name").toString();
+namespace {
 
-    // What the engine provides every frame...
+// What the engine hands every preset's code before any name of its own:
+// what it provides each frame, what it gives a layer's code for each point
+// or copy, and the settings of feedback, post and background, which code
+// may push around. Returns the first slot of the preset's own names.
+int declareEngineNames(expr::Vars &vars) {
     for (const auto &name : variableNames())
-        p.vars.declare(name);
-    p.vars.declare("pi", M_PI);
-    p.vars.declare("tau", 2 * M_PI);
-    // ...and what it hands a layer's own code for each point or instance.
+        vars.declare(name);
+    vars.declare("pi", M_PI);
+    vars.declare("tau", 2 * M_PI);
     for (const char *name : {"t", "i", "v", "v2", "n", "count", "x", "y", "z", "r", "g", "b", "a", "radius",
                              "angle", "size", "r2", "g2", "b2", "a2", "travel"})
-        p.vars.declare(name);
-    // Feedback settings are variables, so the frame code can push them
-    // around and the pixel code can bend them across the screen.
-    const QList<Field> feedbackFields = fields("feedback"), postFields = fields("post"),
-                       backgroundFields = fields("background");
-    for (const Field &field : feedbackFields)
-        if (field.type != Field::Choice)
-            p.vars.declare(QString::fromLatin1(field.key), field.def);
-    for (const Field &field : postFields)
-        if (field.type != Field::Choice)
-            p.vars.declare("post." + QString::fromLatin1(field.key), field.def);
-    for (const Field &field : backgroundFields)
-        if (field.type != Field::Choice)
-            p.vars.declare("bg." + QString::fromLatin1(field.key), field.def);
+        vars.declare(name);
+    for (const auto &[section, prefix] : {std::pair{"feedback", ""}, {"post", "post."}, {"background", "bg."}}) {
+        const QList<Field> settings = fields(section);
+        for (const Field &field : settings)
+            if (field.type != Field::Choice)
+                vars.declare(prefix + QString::fromLatin1(field.key), field.def);
+    }
+    return vars.size();
+}
 
-    const int firstOwn = p.vars.size();
-
+void checkTopLevel(Compiler &compiler, const QJsonObject &json, const QString &name) {
     static const QStringList topLevel = {"name", "author", "description", "palette", "init", "frame", "pixel",
                                          "shade", "feedback", "background", "layers",
                                          "post"};
     for (auto it = json.begin(); it != json.end(); ++it)
         if (!topLevel.contains(it.key()))
             compiler.problem(it.key(), QString("Unknown setting '%1'").arg(it.key()), false);
-    if (p.name.trimmed().isEmpty())
+    if (name.trimmed().isEmpty())
         compiler.problem("name", "A preset needs a name");
+}
 
-    // Palette: a named one, or a list of stops.
-    const QJsonValue palette = json.value("palette");
+// A named palette, or a list of stops; the theme's colors if neither works.
+QStringList compilePalette(Compiler &compiler, const QJsonValue &palette) {
     QStringList stops;
     if (palette.isArray()) {
         for (const auto &stop : palette.toArray())
@@ -1272,102 +1267,71 @@ CompiledPreset compile(const QJsonObject &json) {
     }
     if (stops.size() == 1)
         stops << stops.first();
-    p.palette = stops;
+    return stops;
+}
 
-    for (const char *section : {"feedback", "post", "background"})
-        if (json.contains(section) && !json.value(section).isObject())
-            compiler.problem(section, "Expected settings in { }");
-    p.feedback = compiler.block(json.value("feedback").toObject(), "feedback", "feedback");
-    p.post = compiler.block(json.value("post").toObject(), "post", "post");
-    p.background = compiler.block(json.value("background").toObject(), "background", "background");
-    p.initText = compiler.code(json.value("init"), "init");
-    if (json.contains("init"))
-        p.init = compiler.program(p.initText, "init", true);
-    if (json.contains("frame"))
-        p.frame = compiler.program(compiler.code(json.value("frame"), "frame"), "frame", true);
+// Settings of a layer that are allowed but draw something else than meant.
+void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QJsonObject &object,
+               const QString &path) {
+    if (object.contains("additive"))
+        compiler.problem(path + ".additive", "additive is now blend, which is one of: over, add, max, and takes "
+                                             "no formula", false);
+    // A solid wireframe hides what is behind it by painting black, and
+    // only blend over paints: added or maxed, black changes nothing.
+    const QJsonValue solid = object.value("solid");
+    if (layer.type == "wireframe" && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
+        object.value("blend").toString("add") != "over")
+        compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
+    // Outside a shape's copies, only the color and the point code are
+    // worked out point by point; the engine sets these names to 0 for
+    // everything else, which is never what was meant.
+    if (layer.type == "shape")
+        return;
+    const int own[] = {p.vars.find("t"), p.vars.find("i"), p.vars.find("v"), p.vars.find("v2"), p.vars.find("travel")};
+    for (const Field &field : fields(layer.type)) {
+        const auto found = layer.numbers.constFind(field.key);
+        if (found == layer.numbers.constEnd())
+            continue;
+        QStringList names;
+        for (int slot : own)
+            if (found->reads(slot))
+                names << p.vars.name(slot);
+        if (!names.isEmpty())
+            compiler.problem(path + "." + QString::fromLatin1(field.key),
+                             QString("'%1' %2 always 0 here: only the color and the point code are "
+                                     "worked out point by point")
+                                 .arg(names.join("', '"), names.size() > 1 ? "are" : "is"),
+                             false);
+    }
+}
 
-    if (json.contains("layers") && !json.value("layers").isArray())
+void compileLayers(Compiler &compiler, CompiledPreset &p, const QJsonValue &layers) {
+    if (!layers.isUndefined() && !layers.isArray())
         compiler.problem("layers", "Expected a list of layers");
-    const QJsonArray layers = json.value("layers").toArray();
-    for (int i = 0; i < layers.size(); ++i) {
+    const QJsonArray list = layers.toArray();
+    for (int i = 0; i < list.size(); ++i) {
         const QString path = QString("layers.%1").arg(i);
-        const QJsonObject object = upgradeLayer(layers[i].toObject());
+        const QJsonObject object = upgradeLayer(list[i].toObject());
         const QString type = object.value("type").toString();
         if (!layerTypes().contains(type)) {
             compiler.problem(path + ".type", QString("'%1' is not a layer type; use one of: %2")
                                                  .arg(type, layerTypes().join(", ")));
             continue;
         }
-        if (object.contains("additive"))
-            compiler.problem(path + ".additive", "additive is now blend, which is one of: over, add, max, and takes "
-                                                 "no formula", false);
         Block layer = compiler.block(object, type, path, {"type", "name", "additive"});
         layer.type = type;
-        // A solid wireframe hides what is behind it by painting black, and
-        // only blend over paints: added or maxed, black changes nothing.
-        const QJsonValue solid = object.value("solid");
-        if (type == "wireframe" && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
-            object.value("blend").toString("add") != "over")
-            compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
-        // Outside a shape's copies, only the color and the point code are
-        // worked out point by point; the engine sets these names to 0 for
-        // everything else, which is never what was meant.
-        if (type != "shape") {
-            const int own[] = {p.vars.find("t"), p.vars.find("i"), p.vars.find("v"), p.vars.find("v2"),
-                               p.vars.find("travel")};
-            for (const Field &field : fields(type)) {
-                const auto found = layer.numbers.constFind(field.key);
-                if (found == layer.numbers.constEnd())
-                    continue;
-                const QStringList names = [&] {
-                    QStringList read;
-                    for (int slot : own)
-                        if (found->reads(slot))
-                            read << p.vars.name(slot);
-                    return read;
-                }();
-                if (!names.isEmpty())
-                    compiler.problem(path + "." + QString::fromLatin1(field.key),
-                                     QString("'%1' %2 always 0 here: only the color and the point code are "
-                                             "worked out point by point")
-                                         .arg(names.join("', '"), names.size() > 1 ? "are" : "is"),
-                                     false);
-            }
-        }
+        lintLayer(compiler, p, layer, object, path);
         p.layers.append(layer);
     }
     if (p.layers.size() > 24)
         compiler.problem("layers", "A preset can have at most 24 layers");
+}
 
-    // Everything that runs on the CPU is parsed, so a name still unassigned
-    // is a mistake. rad, ang and lum only exist per pixel: they are declared
-    // after this check, so a frame formula that reads them is still caught.
-    compiler.reportUndefined();
-    for (const char *name : {"rad", "ang", "lum"})
-        p.vars.declare(name);
-
-    // The two generated shaders. Pixel code sees x, y, rad and ang as plain
-    // locals; shade code sees those plus the color it may change.
-    expr::GlslScope warpScope;
-    for (const char *name : {"x", "y", "rad", "ang"})
-        warpScope.predeclare(name);
-    const expr::Program pixel = json.contains("pixel")
-                                    ? compiler.program(compiler.code(json.value("pixel"), "pixel"), "pixel", true)
-                                    : expr::Program();
-    p.pixel = pixel;
-    expr::GlslScope shadeScope;
-    for (const char *name : {"x", "y", "rad", "ang", "r", "g", "b", "lum"})
-        shadeScope.predeclare(name);
-    const expr::Program shade = json.contains("shade")
-                                    ? compiler.program(compiler.code(json.value("shade"), "shade"), "shade", true)
-                                    : expr::Program();
-
-    compiler.reportUndefined();
-    compiler.reportShaderOnly(pixel, shade, firstOwn);
-
-    if (p.vars.size() > 480)
-        compiler.problem("", "Too many variables");
-
+// The feedback step's shader, with the pixel code in it, and the one that
+// takes the picture to the screen, with the shade code, the post settings
+// and the background.
+void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope &warpScope,
+                  const expr::Program &shade, expr::GlslScope &shadeScope) {
     const QString size = QString::number(qMax(1, p.vars.size()));
     const QString edge = p.feedback.choice("edge") == "black"
                              ? "  c *= step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);\n"
@@ -1396,6 +1360,59 @@ CompiledPreset compile(const QJsonObject &json) {
     for (auto it = p.background.numbers.begin(); it != p.background.numbers.end(); ++it)
         p.compositeShader.replace("%bg_" + QString::fromLatin1(it.key()) + "%",
                                   expr::GlslScope().ref("bg." + QString::fromLatin1(it.key()), p.vars));
+}
+
+} // namespace
+
+CompiledPreset compile(const QJsonObject &json) {
+    CompiledPreset p;
+    Compiler compiler(p);
+    p.name = json.value("name").toString();
+    const int firstOwn = declareEngineNames(p.vars);
+    checkTopLevel(compiler, json, p.name);
+    p.palette = compilePalette(compiler, json.value("palette"));
+
+    for (const char *section : {"feedback", "post", "background"})
+        if (json.contains(section) && !json.value(section).isObject())
+            compiler.problem(section, "Expected settings in { }");
+    p.feedback = compiler.block(json.value("feedback").toObject(), "feedback", "feedback");
+    p.post = compiler.block(json.value("post").toObject(), "post", "post");
+    p.background = compiler.block(json.value("background").toObject(), "background", "background");
+    p.initText = compiler.code(json.value("init"), "init");
+    if (json.contains("init"))
+        p.init = compiler.program(p.initText, "init", true);
+    if (json.contains("frame"))
+        p.frame = compiler.program(compiler.code(json.value("frame"), "frame"), "frame", true);
+    compileLayers(compiler, p, json.value("layers"));
+
+    // Everything that runs on the CPU is parsed, so a name still unassigned
+    // is a mistake. rad, ang and lum only exist per pixel: they are declared
+    // after this check, so a frame formula that reads them is still caught.
+    compiler.reportUndefined();
+    for (const char *name : {"rad", "ang", "lum"})
+        p.vars.declare(name);
+
+    // Pixel code sees x, y, rad and ang as plain locals; shade code sees
+    // those plus the color it may change.
+    expr::GlslScope warpScope;
+    for (const char *name : {"x", "y", "rad", "ang"})
+        warpScope.predeclare(name);
+    const expr::Program pixel = json.contains("pixel")
+                                    ? compiler.program(compiler.code(json.value("pixel"), "pixel"), "pixel", true)
+                                    : expr::Program();
+    p.pixel = pixel;
+    expr::GlslScope shadeScope;
+    for (const char *name : {"x", "y", "rad", "ang", "r", "g", "b", "lum"})
+        shadeScope.predeclare(name);
+    const expr::Program shade = json.contains("shade")
+                                    ? compiler.program(compiler.code(json.value("shade"), "shade"), "shade", true)
+                                    : expr::Program();
+    compiler.reportUndefined();
+    compiler.reportShaderOnly(pixel, shade, firstOwn);
+    if (p.vars.size() > 480)
+        compiler.problem("", "Too many variables");
+
+    buildShaders(p, pixel, warpScope, shade, shadeScope);
     return p;
 }
 
