@@ -131,11 +131,11 @@ QString Server::answer(const QString &word, const QString &argument) {
     return "ok";
 }
 
-bool send(const QString &request, QString *reply, const QString &name, int timeoutMs) {
+Sent send(const QString &request, QString *reply, const QString &name, int timeoutMs) {
     QLocalSocket socket;
     socket.connectToServer(name);
     if (!socket.waitForConnected(timeoutMs))
-        return false;
+        return Sent::NoWindow;
     socket.write(request.toUtf8() + '\n');
     QElapsedTimer waited;
     waited.start();
@@ -145,9 +145,9 @@ bool send(const QString &request, QString *reply, const QString &name, int timeo
             break;
     }
     if (!socket.canReadLine())
-        return false;
+        return Sent::NoAnswer;
     *reply = QString::fromUtf8(socket.readLine()).trimmed();
-    return true;
+    return Sent::Answered;
 }
 
 } // namespace remote

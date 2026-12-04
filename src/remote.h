@@ -63,8 +63,10 @@ private:
     std::function<void()> m_quit = [] { QCoreApplication::quit(); };
 };
 
-// The command's side: sends one request and waits for the answer. False
-// when no window is there to give one.
-bool send(const QString &request, QString *reply, const QString &name = defaultName(), int timeoutMs = 2000);
+// The command's side: sends one request and waits for the answer. A
+// window that took the request but gave no answer in time is told apart
+// from none being there, as it may still carry the request out.
+enum class Sent { NoWindow, NoAnswer, Answered };
+Sent send(const QString &request, QString *reply, const QString &name = defaultName(), int timeoutMs = 2000);
 
 } // namespace remote

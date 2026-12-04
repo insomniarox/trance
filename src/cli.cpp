@@ -534,14 +534,16 @@ int steer(const QStringList &arguments) {
     if (steering.argument)
         request += ' ' + command.argument(0);
     QString reply;
-    if (!remote::send(request, &reply)) {
-        // What quitting is for, nothing running, is already so.
-        if (word == "quit") {
-            print(stdout, "Trance isn't running.");
-            return 0;
-        }
-        return fail("Trance isn't running.");
+    const remote::Sent sent = remote::send(request, &reply);
+    // What quitting is for, nothing running, is already so.
+    if (sent == remote::Sent::NoWindow && word == "quit") {
+        print(stdout, "Trance isn't running.");
+        return 0;
     }
+    if (sent == remote::Sent::NoWindow)
+        return fail("Trance isn't running.");
+    if (sent == remote::Sent::NoAnswer)
+        return fail("Trance didn't answer in time; it may still do it.");
     return readReply(word, json, reply, command.argument(0));
 }
 
@@ -553,7 +555,8 @@ int version(const QStringList &arguments) {
     command.json();
     command.process(arguments);
     QString reply;
-    const bool running = remote::send("Version", &reply);
+    // A window that doesn't answer is reported as not running, as before.
+    const bool running = remote::send("Version", &reply) == remote::Sent::Answered;
     // Empty for a window older than 0.4.3, which has no Version to answer.
     const QString window = running && reply.startsWith("ok ") ? reply.mid(3) : QString();
     if (command.parser.isSet("json")) {

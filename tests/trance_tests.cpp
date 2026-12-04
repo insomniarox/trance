@@ -4915,7 +4915,7 @@ private slots:
             QString answer;
             std::atomic<bool> done{false};
             std::thread asking([&] {
-                if (!remote::send(request, &answer, name, 1000))
+                if (remote::send(request, &answer, name, 1000) != remote::Sent::Answered)
                     answer = "nobody";
                 done = true;
             });
@@ -5109,6 +5109,15 @@ private slots:
             run({"trance", "quit"}, &code);
             QCOMPARE(code, 1);
             QCOMPARE(run({"trance", "current", "--json"}, &code), QString());
+            QCOMPARE(code, 1);
+        }
+
+        {
+            // A window that takes the request and is too busy to answer:
+            // not "isn't running", and quitting it hasn't been done.
+            QLocalServer frozen;
+            QVERIFY(frozen.listen(remote::defaultName()));
+            QCOMPARE(run({"trance", "quit"}, &code), QString());
             QCOMPARE(code, 1);
         }
 
