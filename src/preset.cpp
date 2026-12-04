@@ -1271,34 +1271,36 @@ QStringList compilePalette(Compiler &compiler, const QJsonValue &palette) {
 }
 
 // Settings of a layer that are allowed but draw something else than meant.
-void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QJsonObject &object,
-               const QString &path) {
-    if (object.contains("additive"))
-        compiler.problem(path + ".additive", "additive is now blend, which is one of: over, add, max, and takes "
-                                             "no formula", false);
-    // A solid wireframe hides what is behind it by painting black, and
-    // only blend over paints: added or maxed, black changes nothing.
+// A solid wireframe hides what is behind it by painting black, and only
+// blend over paints: added or maxed, black changes nothing.
+void lintSolid(Compiler &compiler, const Block &layer, const QJsonObject &object, const QString &path) {
     const QJsonValue solid = object.value("solid");
     if (layer.type == "wireframe" && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
         object.value("blend").toString("add") != "over")
         compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
-    // Particles born at the wave or the bars take their places from the
-    // layers drawn before them, which are the ones in p.layers so far.
-    if (layer.type == "particles") {
-        const QString origin = layer.choice("emit");
-        const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe"}
-                                 : origin == "bars" ? QStringList{"bars"}
-                                                    : QStringList{};
-        if (!from.isEmpty() && std::none_of(p.layers.begin(), p.layers.end(),
-                                            [&](const Block &before) { return from.contains(before.type); }))
-            compiler.problem(path + ".emit", QString("Born at the %1, but no %2 layer comes before this one to be "
-                                                     "born at")
-                                                 .arg(origin, from.join(" or ")),
-                             false);
-    }
-    // Outside a shape's copies, only the color and the point code are
-    // worked out point by point; the engine sets these names to 0 for
-    // everything else, which is never what was meant.
+}
+
+// Particles born at the wave or the bars take their places from the layers
+// drawn before them, which are the ones in p.layers so far.
+void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
+    if (layer.type != "particles")
+        return;
+    const QString origin = layer.choice("emit");
+    const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe"}
+                             : origin == "bars" ? QStringList{"bars"}
+                                                : QStringList{};
+    if (!from.isEmpty() && std::none_of(p.layers.begin(), p.layers.end(),
+                                        [&](const Block &before) { return from.contains(before.type); }))
+        compiler.problem(path + ".emit", QString("Born at the %1, but no %2 layer comes before this one to be "
+                                                 "born at")
+                                             .arg(origin, from.join(" or ")),
+                         false);
+}
+
+// Outside a shape's copies, only the color and the point code are worked
+// out point by point; the engine sets these names to 0 for everything
+// else, which is never what was meant.
+void lintPointNames(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
     if (layer.type == "shape")
         return;
     const int own[] = {p.vars.find("t"), p.vars.find("i"), p.vars.find("v"), p.vars.find("v2"), p.vars.find("travel")};
@@ -1317,6 +1319,16 @@ void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, 
                                  .arg(names.join("', '"), names.size() > 1 ? "are" : "is"),
                              false);
     }
+}
+
+void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QJsonObject &object,
+               const QString &path) {
+    if (object.contains("additive"))
+        compiler.problem(path + ".additive", "additive is now blend, which is one of: over, add, max, and takes "
+                                             "no formula", false);
+    lintSolid(compiler, layer, object, path);
+    lintBirthplace(compiler, p, layer, path);
+    lintPointNames(compiler, p, layer, path);
 }
 
 void compileLayers(Compiler &compiler, CompiledPreset &p, const QJsonValue &layers) {
