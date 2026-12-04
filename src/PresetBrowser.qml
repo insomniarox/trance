@@ -419,26 +419,18 @@ SidePanel {
                         color: Theme.accent
                     }
                     // Skipped, or not, which shows while pointed at.
-                    AbstractButton {
-                        id: skip
+                    IconButton {
                         implicitWidth: 20
                         implicitHeight: 20
-                        focusPolicy: Qt.NoFocus
-                        hoverEnabled: true
+                        glyph: "skip"
+                        glyphSize: 14
+                        tint: entry.skipped ? Theme.accent : hovered ? Ui.text : Ui.textFaint
+                        tip: entry.skipped ? qsTr("Let it come by itself again") : qsTr("Skip: never comes by itself")
                         opacity: entry.skipped || hover.hovered ? 1 : 0
                         onClicked: {
                             if (Catalog.toggleInList(Catalog.skipped, entry.name))
                                 browser.flash(Catalog.skipped, entry.name)
                         }
-                        contentItem: Glyph {
-                            name: "skip"
-                            size: 14
-                            color: entry.skipped ? Theme.accent : skip.hovered ? Ui.text : Ui.textFaint
-                        }
-                        ToolTip.visible: hovered
-                        ToolTip.delay: 600
-                        ToolTip.text: entry.skipped ? qsTr("Let it come by itself again")
-                                                              : qsTr("Skip: never comes by itself")
                     }
                     // In other lists, and how many; shows while pointed at
                     // when in none. Opens the same menu as a right-click.
@@ -470,10 +462,6 @@ SidePanel {
                                 color: listMarkRow.tint
                             }
                         }
-                        ToolTip.visible: hovered
-                        ToolTip.delay: 600
-                        ToolTip.text: entry.inLists.length > 0 ? qsTr("In %1").arg(entry.inLists.join(", "))
-                                                               : qsTr("Put in a list")
                     }
                     // In Favorites, or not yet, which shows while pointed at.
                     AbstractButton {
