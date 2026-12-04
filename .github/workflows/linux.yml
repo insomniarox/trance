@@ -134,6 +134,16 @@ jobs:
           su builder -c 'cd pkgbuild && makepkg --nodeps --noconfirm'
           ls pkgbuild/*.pkg.tar.*
 
+      # makepkg builds Trance again, with Arch's own flags (link-time
+      # optimisation, the standard library's bounds checks), so what is
+      # published is not the build the tests ran: it is installed and run too.
+      - name: The package runs
+        run: |
+          pacman -U --noconfirm $(ls pkgbuild/trance-*.pkg.tar.zst | grep -v -- -debug-)
+          trance version --json
+          trance check "Neon Tunnel" Whitecaps Hero
+          xvfb-run -a trance render Hero -o package-render.png --seconds 2
+
       # The package, for release.yml to publish. Arch's makepkg also makes a
       # trance-debug package of the symbols, five times the size, which only
       # helps someone reading a crash with a debugger, so it is left out.
