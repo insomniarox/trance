@@ -74,11 +74,19 @@ jobs:
       # under it.
       - uses: actions/checkout@v7
 
+      # The installer runs on Python, and left to itself takes the newest,
+      # for which three of its parts have no wheels yet and are compiled on
+      # each run (about 20 s). A version they have wheels for instead.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
         with:
           version: '6.8.3'
           arch: win64_msvc2022_64
           cache: true
+          setup-python: false
 
       # The runner has no graphics card, and Windows by itself has OpenGL 1.1.
       # Mesa draws in software, and is as strict about shaders as it is on
