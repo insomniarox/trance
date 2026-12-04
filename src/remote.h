@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QLocalServer>
 #include <QString>
+#include <QTimer>
 #include <functional>
 
 class Editor;
@@ -30,7 +31,8 @@ namespace remote {
 QString defaultName();
 
 // The window's side. The first window to open takes the place, and holds it
-// until it closes; one opened beside it is not steered.
+// until it closes; one opened beside it is not steered until then, and
+// takes the place within a few seconds of it going.
 class Server : public QObject {
 public:
     // Steers what shows; holds the preset while the document has unsaved
@@ -44,12 +46,20 @@ public:
     void setQuit(std::function<void()> quit) { m_quit = std::move(quit); }
 
 private:
+    // Longer than any request, in bytes; one longer is not answered.
+    static constexpr qint64 MaxRequest = 4096;
+
+    // Listens if no other window does; if one does, tries again later.
+    void take();
+    void welcome();
     QString answer(const QString &word, const QString &argument);
 
     Show &m_show;
     Settings &m_settings;
     const Editor &m_editor;
+    const QString m_name;
     QLocalServer m_server;
+    QTimer m_retry;
     std::function<void()> m_quit = [] { QCoreApplication::quit(); };
 };
 

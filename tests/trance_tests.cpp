@@ -4842,8 +4842,8 @@ private slots:
 
         // What a window that crashed left in the way doesn't keep this one out.
         write(name, "left behind");
-        remote::Server server(app.show(), app.settings(), app.editor(), nullptr, name);
-        QVERIFY(server.isListening());
+        auto server = std::make_unique<remote::Server>(app.show(), app.settings(), app.editor(), nullptr, name);
+        QVERIFY(server->isListening());
         QCOMPARE(ask("Current"), "ok " + app.editor().name());
         QCOMPARE(ask("Select Whitecaps"), QString("ok"));
         QCOMPARE(app.editor().name(), QString("Whitecaps"));
@@ -4906,7 +4906,7 @@ private slots:
         QCoreApplication::setApplicationVersion(QString());
         // Quit answers first and then goes; not with unsaved changes.
         int quits = 0;
-        server.setQuit([&] { ++quits; });
+        server->setQuit([&] { ++quits; });
         app.editor().setParam("feedback.zoom", "1.05");
         QCOMPARE(ask("Quit"), QString("unsaved"));
         QCoreApplication::processEvents();
@@ -4915,9 +4915,21 @@ private slots:
         QCOMPARE(ask("Quit"), QString("ok"));
         QTRY_COMPARE(quits, 1);
 
-        // The first window keeps the place; one opened beside it is left out.
+        // A request longer than any word and its argument, with no end to
+        // its line, is let go rather than kept in memory.
+        QLocalSocket flood;
+        flood.connectToServer(name);
+        QVERIFY(flood.waitForConnected(1000));
+        flood.write(QByteArray(64 * 1024, 'x'));
+        QTRY_COMPARE(flood.state(), QLocalSocket::UnconnectedState);
+
+        // The first window keeps the place; one opened beside it is left
+        // out, and takes it once the first has gone.
         remote::Server second(app.show(), app.settings(), app.editor(), nullptr, name);
         QVERIFY(!second.isListening());
+        QCOMPARE(ask("Current"), "ok " + app.editor().name());
+        server.reset();
+        QTRY_VERIFY_WITH_TIMEOUT(second.isListening(), 5000);
         QCOMPARE(ask("Current"), "ok " + app.editor().name());
     }
 

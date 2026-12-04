@@ -5,6 +5,7 @@
 #include <QJsonObject>
 #include <QLocalSocket>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include "audiocapture.h"
 #include "editor.h"
@@ -24,37 +25,66 @@ QString defaultName() {
 }
 
 Server::Server(Show &show, Settings &settings, const Editor &editor, QObject *parent, const QString &name)
-    : QObject(parent), m_show(show), m_settings(settings), m_editor(editor) {
+    : QObject(parent), m_show(show), m_settings(settings), m_editor(editor), m_name(name) {
+    m_server.setSocketOptions(QLocalServer::UserAccessOption);
+    connect(&m_server, &QLocalServer::newConnection, this, &Server::welcome);
+    // A window opened beside another takes the place when that one closes,
+    // or `trance quit` would close the first and then say none is running.
+    m_retry.setInterval(2000);
+    connect(&m_retry, &QTimer::timeout, this, &Server::take);
+    take();
+}
+
+void Server::take() {
     // A window that is already there keeps the place. If nobody answers,
     // whatever is in the way was left behind by a window that crashed.
     QLocalSocket probe;
-    probe.connectToServer(name);
-    if (probe.waitForConnected(200))
-        return;
-    QLocalServer::removeServer(name);
-    m_server.setSocketOptions(QLocalServer::UserAccessOption);
-    if (!m_server.listen(name))
-        return;
-    connect(&m_server, &QLocalServer::newConnection, this, [this] {
-        while (QLocalSocket *client = m_server.nextPendingConnection()) {
-            connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
-            connect(client, &QLocalSocket::readyRead, client, [this, client] {
-                if (!client->canReadLine())
-                    return;
-                const QString request = QString::fromUtf8(client->readLine()).trimmed();
-                const QString word = request.section(' ', 0, 0);
-                const QString reply = answer(word, request.section(' ', 1));
-                client->write(reply.toUtf8() + '\n');
-                client->flush();
-                // The answer is on its way before the window goes.
-                if (word == "Quit" && reply == "ok") {
-                    client->waitForBytesWritten(1000);
-                    QMetaObject::invokeMethod(this, m_quit, Qt::QueuedConnection);
-                }
-                client->disconnectFromServer();
-            });
-        }
-    });
+    probe.connectToServer(m_name);
+    if (!probe.waitForConnected(200)) {
+        QLocalServer::removeServer(m_name);
+        m_server.listen(m_name);
+    }
+    if (m_server.isListening())
+        m_retry.stop();
+    else
+        m_retry.start();
+}
+
+void Server::welcome() {
+    while (QLocalSocket *client = m_server.nextPendingConnection()) {
+        connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+        // A request is one short line, sent at once. A client that sends
+        // more, or nothing, is let go, so it can't hold memory or a file
+        // handle of the window's for as long as it likes.
+        const auto drop = [client] {
+            client->abort();
+            client->deleteLater();
+        };
+        QTimer::singleShot(5000, client, drop);
+        connect(client, &QLocalSocket::readyRead, client, [this, client, drop] {
+            if (!client->canReadLine()) {
+                if (client->bytesAvailable() > MaxRequest)
+                    drop();
+                return;
+            }
+            const QByteArray line = client->readLine(MaxRequest);
+            if (!line.endsWith('\n')) {
+                drop();
+                return;
+            }
+            const QString request = QString::fromUtf8(line).trimmed();
+            const QString word = request.section(' ', 0, 0);
+            const QString reply = answer(word, request.section(' ', 1));
+            client->write(reply.toUtf8() + '\n');
+            client->flush();
+            // The answer is on its way before the window goes.
+            if (word == "Quit" && reply == "ok") {
+                client->waitForBytesWritten(1000);
+                QMetaObject::invokeMethod(this, m_quit, Qt::QueuedConnection);
+            }
+            client->disconnectFromServer();
+        });
+    }
 }
 
 QString Server::answer(const QString &word, const QString &argument) {
