@@ -141,7 +141,9 @@ ColumnLayout {
                 Layout.fillWidth: row.formula || row.field.type === "toggle"
                 Layout.preferredWidth: 78
                 invalid: row.problem.length > 0
-                onCommitted: function (text) { Editor.setParam(row.path, text) }
+                // Clicked into and out of, it would write back the value
+                // as shown, rounded to 5 places: only what was typed goes.
+                onCommitted: function (text) { if (text !== row.display(row.current)) Editor.setParam(row.path, text) }
                 onCancelled: text = row.display(row.current)
             }
         }
@@ -211,7 +213,9 @@ ColumnLayout {
                 id: box
                 Layout.fillWidth: true
                 invalid: row.problem.length > 0
-                onCommitted: function (text) { Editor.setParam(row.path, text) }
+                // Clicked into and out of, it would write back the value
+                // as shown, rounded to 5 places: only what was typed goes.
+                onCommitted: function (text) { if (text !== row.display(row.current)) Editor.setParam(row.path, text) }
                 onCancelled: text = row.display(row.current)
             }
         }
