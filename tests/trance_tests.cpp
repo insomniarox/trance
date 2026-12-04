@@ -437,6 +437,27 @@ private slots:
         QVERIFY(frame.spectrum[10] < 0.2f);
     }
 
+    // The spectrum climbs as far in a 60th of a second at 240 fps as at 60
+    // (audit 3): the sound stays the same, only the frames are more.
+    void spectrumRisesAtAnyRate()
+    {
+        const auto risen = [](int fps) {
+            Analyzer analyzer;
+            std::vector<float> tone(48000 * 2);
+            for (int i = 0; i < 48000; ++i)
+                tone[size_t(i) * 2] = tone[size_t(i) * 2 + 1] = float(0.5 * std::sin(2 * M_PI * 1000.0 * i / 48000.0));
+            analyzer.push(tone.data(), 48000);
+            float shown = 0;
+            for (int frame = 0; frame < fps / 60; ++frame) {
+                const AudioFrame &now = analyzer.analyze(1.0 / fps);
+                shown = *std::max_element(now.spectrum, now.spectrum + AudioFrame::SpectrumSize);
+            }
+            return shown;
+        };
+        const float slow = risen(60), fast = risen(240);
+        QVERIFY2(slow > 0.3f && std::abs(slow - fast) < 0.02f, qPrintable(QString("%1 at 60 fps, %2 at 240").arg(slow).arg(fast)));
+    }
+
     // Each narrow range hears its own part of the sound and little of the
     // rest, so layers tied to different ones move apart.
     void analyzerTellsTheBandsApart()

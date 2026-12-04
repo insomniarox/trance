@@ -202,8 +202,11 @@ const AudioFrame &Analyzer::analyze(double dt) {
 
     // Spectrum: log-spaced bands, tilted up 3 dB an octave (music falls off
     // that fast), in decibels over a 34 dB window, with a quick rise and a
-    // slower fall so bars feel alive without flickering.
+    // slower fall so bars feel alive without flickering. Both by the time a
+    // frame took, so a fast screen sees them as a 60 Hz one does: the rise
+    // goes 0.7 of the way in a 60th of a second.
     const double fall = std::exp(-dt * 9.0);
+    const float rise = float(1.0 - std::pow(0.3, 60.0 * dt));
     for (int band = 0; band < AudioFrame::SpectrumSize; ++band) {
         const double f0 = SpectrumLow * std::pow(SpectrumHigh / SpectrumLow, double(band) / AudioFrame::SpectrumSize);
         const double f1 = SpectrumLow * std::pow(SpectrumHigh / SpectrumLow, double(band + 1) / AudioFrame::SpectrumSize);
@@ -223,7 +226,7 @@ const AudioFrame &Analyzer::analyze(double dt) {
         const double decibels = 20 * std::log10(magnitude * gain + 1e-9) + tilt;
         const float value = float(std::min(1.0, std::max(0.0, (decibels + 38.0) / 34.0)));
         float &shown = m_frame.spectrum[band];
-        shown = value > shown ? shown + (value - shown) * 0.7f : std::max(value, float(shown * fall));
+        shown = value > shown ? shown + (value - shown) * rise : std::max(value, float(shown * fall));
     }
 
     // Bass, mid and treble relative to the track's own long-running average,
