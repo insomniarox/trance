@@ -141,6 +141,22 @@ struct FormSize {
     float width, depth, radius;
 };
 
+// A wireframe's or a mesh's turn: about the upright axis (yaw), tipped
+// toward the viewer (pitch), then rolled.
+struct Turn {
+    float cy, sy, cp, sp, cr, sr;
+    Turn(float yaw, float pitch, float roll)
+        : cy(std::cos(yaw)), sy(std::sin(yaw)), cp(std::cos(pitch)), sp(std::sin(pitch)), cr(std::cos(roll)),
+          sr(std::sin(roll)) {}
+    void apply(const float p[3], float out[3]) const {
+        const float x1 = p[0] * cy + p[2] * sy, z1 = p[2] * cy - p[0] * sy;
+        const float y2 = p[1] * cp + z1 * sp, z2 = z1 * cp - p[1] * sp;
+        out[0] = x1 * cr - y2 * sr;
+        out[1] = x1 * sr + y2 * cr;
+        out[2] = z2;
+    }
+};
+
 // Where a form puts the point in this column `age` of the way back in time,
 // standing `h` high.
 void place(int form, const Column &c, const FormSize &size, float age, float h, float out[3]) {
@@ -2053,8 +2069,7 @@ Engine::SheetView Engine::buildSheet(const Block &layer, const LayerState &state
         columns[size_t(col)] = Column::at(col, across, bins, folded);
 
     grid.resize(size_t(rows + 1) * size_t(across));
-    const float cy = std::cos(yaw), sy = std::sin(yaw), cp = std::cos(pitch), sp = std::sin(pitch);
-    const float cr = std::cos(roll), sr = std::sin(roll);
+    const Turn turn(yaw, pitch, roll);
     float nearest = 1e9f, farthest = -1e9f;
     for (int row = 0; row <= rows; ++row) {
         const float age = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
@@ -2099,13 +2114,12 @@ Engine::SheetView Engine::buildSheet(const Block &layer, const LayerState &state
                 rgb[2] = float(V[m_s.b]);
                 a = float(V[m_s.a]);
             }
-            // Turned about the upright axis, tipped toward the viewer, rolled.
-            const float x1 = p[0] * cy + p[2] * sy, z1 = p[2] * cy - p[0] * sy;
-            const float y2 = p[1] * cp + z1 * sp, z2 = z1 * cp - p[1] * sp;
+            float turned[3];
+            turn.apply(p, turned);
             grid[size_t(row) * size_t(across) + size_t(col)] =
-                SheetPoint{x1 * cr - y2 * sr, x1 * sr + y2 * cr, z2, rgb[0], rgb[1], rgb[2], a};
-            nearest = std::min(nearest, z2);
-            farthest = std::max(farthest, z2);
+                SheetPoint{turned[0], turned[1], turned[2], rgb[0], rgb[1], rgb[2], a};
+            nearest = std::min(nearest, turned[2]);
+            farthest = std::max(farthest, turned[2]);
         }
     }
     view.nearest = nearest;
