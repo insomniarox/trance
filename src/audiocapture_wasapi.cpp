@@ -575,9 +575,6 @@ struct AudioCapture::Platform {
     // for.
     std::vector<std::unique_ptr<Listening>> stopping;
     std::thread listing;
-    // Which listening is the current one. What an earlier one sent before it
-    // was stopped may still be on its way, and is told apart by this.
-    quint64 current = 0;
     int againInARow = 0;
     QElapsedTimer sinceAgain;
 };
@@ -639,17 +636,16 @@ void AudioCapture::open() {
     }
     p->listening = std::make_unique<Platform::Listening>();
     Platform::Listening *own = p->listening.get();
-    own->thread = std::thread([this, p, own, source = m_source, rate = m_analyzer->sampleRate(), mine = p->current] {
+    own->thread = std::thread([this, p, own, source = m_source, rate = m_analyzer->sampleRate(), mine = m_generation] {
         QString why;
         const Platform::Ended ended = p->listen(source, rate, mine, own->stop.handle, &why);
         if (ended != Platform::Stopped)
             QMetaObject::invokeMethod(this, [this, p, mine, ended, why] {
-                if (mine != p->current)
+                if (mine != m_generation)
                     return;
                 // Only the listening: the demo track plays on meanwhile,
                 // rather than start over each time.
-                ++p->current;
-                m_analyzer->setGeneration(p->current);
+                nextGeneration();
                 p->retire(p->listening);
                 if (ended == Platform::Again && p->again())
                     launch();
@@ -662,8 +658,6 @@ void AudioCapture::open() {
 
 void AudioCapture::close() {
     Platform *p = m_platform;
-    ++p->current;
-    m_analyzer->setGeneration(p->current);
     p->retire(p->listening);
     p->retire(p->playing);
 }
@@ -751,7 +745,7 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
             told = true;
             toldSound = toldSound || sound;
             QMetaObject::invokeMethod(q, [this, mine, sound] {
-                if (mine == current)
+                if (mine == q->m_generation)
                     q->hearing(sound);
             }, Qt::QueuedConnection);
         }

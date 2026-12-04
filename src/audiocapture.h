@@ -86,6 +86,10 @@ signals:
 private:
     void launch();
     void setError(const QString &error);
+    // Makes the listening started next the current one: the analyzer drops
+    // what any earlier one still sends. On this object's thread; a listening
+    // keeps the number it was started under for the sound it sends.
+    void nextGeneration();
     // For the system's side to report with, on this object's thread: sound
     // arriving since the listening started (and whether any of it is more
     // than silence), the listening having stopped (it is tried again), and
@@ -108,6 +112,8 @@ private:
     Platform *m_platform = nullptr;
     QString m_source;
     QTimer m_retry;
+    // Which listening is the current one. This object's thread only.
+    quint64 m_generation = 0;
     QString m_error;
     QVariantList m_sources;
     bool m_wanted = false;

@@ -146,9 +146,6 @@ struct AudioCapture::Platform {
     spa_hook coreListener{};
     std::unique_ptr<Stream> recorder, player;
     quint64 lastId = 0;
-    // Which listening is the current one, for the analyzer: what a stopped
-    // one sends is dropped there.
-    quint64 generation = 0;
     // The demo track, kept while it plays, and where its player is in it
     // (the player's thread only).
     QByteArray demo;
@@ -341,8 +338,6 @@ void AudioCapture::close() {
         pw_thread_loop_unlock(p.loop);
     }
     p.demo.clear();
-    ++p.generation;
-    m_analyzer->setGeneration(p.generation);
 }
 
 void AudioCapture::Platform::capture(const QStringList &target, bool switching) {
@@ -351,7 +346,7 @@ void AudioCapture::Platform::capture(const QStringList &target, bool switching) 
     auto made = std::make_unique<Stream>();
     made->p = this;
     made->id = ++lastId;
-    made->generation = generation;
+    made->generation = q->m_generation;
     pw_properties *props =
         pw_properties_new(PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE, "Music",
                           PW_KEY_NODE_NAME, OwnNode, PW_KEY_MEDIA_NAME, "Trance", PW_KEY_APP_NAME, "Trance",

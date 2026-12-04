@@ -35,7 +35,13 @@ void AudioCapture::start(const QString &source) {
 void AudioCapture::stop() {
     m_wanted = false;
     m_retry.stop();
+    nextGeneration();
     close();
+}
+
+void AudioCapture::nextGeneration() {
+    ++m_generation;
+    m_analyzer->setGeneration(m_generation);
 }
 
 void AudioCapture::launch() {
