@@ -249,7 +249,9 @@ void Engine::setVisitors(const QList<CompiledPreset> &visitors, double rate) {
 }
 
 void Engine::showText(const QImage &image) {
-    m_textImage = image.isNull() ? QImage() : image.convertToFormat(QImage::Format_RGBA8888);
+    // White letters on nothing, so only how much each pixel covers is kept:
+    // the texture reads as white with that as its alpha (see drawText).
+    m_textImage = image.isNull() ? QImage() : image.convertToFormat(QImage::Format_Alpha8);
     m_textPending = !m_textImage.isNull();
     if (image.isNull())
         m_textAge = 1e9f;
@@ -1316,9 +1318,15 @@ void Engine::drawText() {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        // White everywhere, the letters' edges included: with the color of
+        // nothing as black, filtering darkened the edges into a fringe.
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_ONE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_ONE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_ONE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, int(m_textImage.bytesPerLine() / 4));
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, m_textImage.width(), m_textImage.height(), 0, GL_RGBA,
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, int(m_textImage.bytesPerLine()));
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, m_textImage.width(), m_textImage.height(), 0, GL_RED,
                      GL_UNSIGNED_BYTE, m_textImage.constBits());
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
