@@ -8,7 +8,7 @@ import QtQuick
 QtObject {
     // The window the panels are in, for its help tips and dialogs (showHelp,
     // askName, confirm and the like). Main.qml sets it once it is up.
-    property var window: null
+    property Main window: null
 
     // Panels sit over the picture, so they are dark whatever the theme.
     readonly property color panel: "#f40f0f13"
