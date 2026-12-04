@@ -5200,6 +5200,13 @@ private slots:
         write(broken, "{ not json");
         int code = -1;
 
+        // help about help, --help or -h is the summary: it used to hand
+        // --help back to itself until the stack ran out.
+        for (const char *topic : {"help", "--help", "-h"}) {
+            QVERIFY2(printed({"trance", "help", topic}, &code).startsWith("Usage: trance"), topic);
+            QCOMPARE(code, 0);
+        }
+
         // check: 1 when any preset given has an error, or can't be found.
         QVERIFY(printed({"trance", "check", "Aurora"}, &code).contains("Aurora: ok"));
         QCOMPARE(code, 0);

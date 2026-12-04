@@ -711,7 +711,8 @@ int help(const QStringList &arguments) {
         fputs(guide.readAll().constData(), stdout);
         return 0;
     }
-    if (isCliCommand(topic) && topic != "help")
+    // Not help itself, nor --help or -h, which would come straight back here.
+    if (isCliCommand(topic) && topic != "help" && !topic.startsWith('-'))
         return runCli({arguments[0], topic, "--help"});
     print(stdout, "Usage: trance <command> [options]\n\n" + cliSummary());
     return 0;
