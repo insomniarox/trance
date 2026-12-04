@@ -2009,14 +2009,17 @@ private slots:
     {
         const CompiledPreset held = presets::compile(fixture(
             "{ 'name': 'Held', 'feedback': { 'decay': 1.2, 'zoom': 0, 'rot': 5 },"
-            "  'layers': [ { 'type': 'wave', 'samples': 9999 }, { 'type': 'particles', 'y': 1.2 } ] }"));
+            "  'layers': [ { 'type': 'wave', 'samples': 9999 }, { 'type': 'particles', 'y': 1.2 },"
+            "              { 'type': 'terrain', 'speed': -18 }, { 'type': 'wireframe', 'speed': -1 } ] }"));
         QVERIFY(held.ok());
         QStringList paths;
         for (const auto &problem : held.problems) {
             QVERIFY(!problem.error);
             paths << problem.path;
         }
-        QCOMPARE(paths, (QStringList{"feedback.decay", "feedback.zoom", "layers.0.samples"}));
+        // A speed that went back would bring rows from behind the camera.
+        QCOMPARE(paths, (QStringList{"feedback.decay", "feedback.zoom", "layers.0.samples", "layers.2.speed",
+                                     "layers.3.speed"}));
         QCOMPARE(held.problems.first().message, QString("Held to 0 to 1, so 1.2 draws as 1"));
         QVERIFY(presets::compile(fixture("{ 'name': 'Swing', 'feedback': { 'decay': '0.9 + 0.2*beat' } }"))
                     .problems.isEmpty());

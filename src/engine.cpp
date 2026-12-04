@@ -1839,7 +1839,8 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
     static thread_local std::vector<float> live;
     live.resize(size_t(cols));
     resample(m_audio.spectrum, AudioFrame::SpectrumSize, live, true);
-    state.phase += m_dt * layer.num("speed", V);
+    // Held to 0: going back would bring rows from behind the camera.
+    state.phase += m_dt * std::max(0.0, layer.num("speed", V));
     int pushes = 0;
     while (state.phase >= 1 && pushes++ < rows) {
         std::copy_backward(state.history.begin(), state.history.end() - cols, state.history.end());
@@ -1957,7 +1958,8 @@ const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &st
     reading.smooth = layer.num("smooth", V);
     reading.fade = layer.num("fade", V);
     const std::vector<float> &live = state.bins.update(m_audio, reading, m_dt);
-    state.phase += m_dt * layer.num("speed", V);
+    // Held to 0: going back would bring rows from behind the camera.
+    state.phase += m_dt * std::max(0.0, layer.num("speed", V));
     int pushes = 0;
     while (state.phase >= 1 && pushes++ < rows) {
         std::copy_backward(state.history.begin(), state.history.end() - bins, state.history.end());

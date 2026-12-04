@@ -102,7 +102,7 @@ const QHash<QString, QList<Field>> &allFields() {
         {"terrain", {
             toggle("enabled", true), choice("style", {"mesh", "lines", "dots"}),
             held(integer("rows", 36, 8, 64), 8, 64),
-            held(integer("cols", 64, 16, 128), 16, 128), number("speed", 18, 1, 60), number("height", 0.55, 0, 2),
+            held(integer("cols", 64, 16, 128), 16, 128), held(number("speed", 18, 1, 60), 0), number("height", 0.55, 0, 2),
             number("width", 1.7, 0.2, 4), number("y", -0.75, -1.5, 1), number("horizon", 0.25, -1, 1),
             number("depth", 3, 0.2, 10), number("thickness", 1.6, 0.5, 10), color("color", "palette(t)"),
             held(number("alpha", 0.9, 0, 1), 0, 1), blend("add"),
@@ -115,7 +115,7 @@ const QHash<QString, QList<Field>> &allFields() {
             toggle("enabled", true), choice("form", {"sheet", "tube", "ring", "sphere"}),
             choice("form2", {"sheet", "tube", "ring", "sphere"}), held(number("morph", 0, 0, 1), 0, 1),
             held(integer("bins", 48, 8, 128), 8, 128), held(integer("rows", 32, 4, 64), 4, 64),
-            number("speed", 20, 1, 60),
+            held(number("speed", 20, 1, 60), 0),
             number("low", 40, 0, 4000), number("high", 5000, 200, 16000), number("tilt", 10, 0, 30),
             number("smooth", 0.35, 0, 0.95), number("fade", 0.35, 0.02, 3), number("height", 0.5, -2, 2),
             number("width", 1.2, 0.1, 4), number("depth", 1.2, 0.1, 4), number("radius", 0.6, 0.05, 3),
