@@ -448,6 +448,89 @@ QString reason(HRESULT hr, const QString &source) {
     return AudioCapture::tr("Windows reported error 0x%1.").arg(quint32(hr), 8, 16, QLatin1Char('0'));
 }
 
+// A device's stream, by its id or as the default microphone, with what
+// opening it adds to the flags.
+HRESULT deviceClient(const QString &source, IMMDeviceEnumerator *enumerator, ComPtr<IAudioClient> *client,
+                     DWORD *flags) {
+    HRESULT hr = S_OK;
+    ComPtr<IMMDevice> device;
+    DWORD state = 0;
+    if (source == "microphone")
+        hr = enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &device);
+    else if (FAILED(enumerator->GetDevice(qUtf16Printable(source.mid(source.indexOf(':') + 1)), &device)))
+        hr = AUDCLNT_E_DEVICE_INVALIDATED; // an id Windows doesn't know, or no longer does
+    if (SUCCEEDED(hr))
+        hr = device->GetState(&state);
+    // Unplugged or switched off, Windows still knows it, but there is
+    // nothing to hear from it.
+    if (SUCCEEDED(hr) && state != DEVICE_STATE_ACTIVE)
+        hr = AUDCLNT_E_DEVICE_INVALIDATED;
+    if (SUCCEEDED(hr))
+        hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
+                              reinterpret_cast<void **>(client->ReleaseAndGetAddressOf()));
+    *flags |= AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
+    if (source.startsWith("output:"))
+        *flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
+    return hr;
+}
+
+// Starts a stream in what the analyzer takes, 32-bit float stereo at its own
+// rate, that signals ready as sound comes.
+HRESULT startClient(IAudioClient *client, DWORD flags, int rate, HANDLE ready,
+                    ComPtr<IAudioCaptureClient> *packets) {
+    WAVEFORMATEX format = {};
+    format.wFormatTag = WAVE_FORMAT_IEEE_FLOAT;
+    format.nChannels = 2;
+    format.nSamplesPerSec = DWORD(rate);
+    format.wBitsPerSample = 32;
+    format.nBlockAlign = WORD(2 * sizeof(float));
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+
+    HRESULT hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, Buffer, 0, &format, nullptr);
+    if (SUCCEEDED(hr))
+        hr = client->SetEventHandle(ready);
+    if (SUCCEEDED(hr))
+        hr = client->GetService(IID_PPV_ARGS(packets->ReleaseAndGetAddressOf()));
+    if (SUCCEEDED(hr))
+        hr = client->Start();
+    return hr;
+}
+
+// Adds every packet that has come to samples, and restarts sounded, when
+// given, if any of them is more than silence. Collected when nothing was
+// announced too: that is where a device that was unplugged says so.
+HRESULT collect(IAudioCaptureClient *packets, std::vector<float> &samples, QElapsedTimer *sounded) {
+    HRESULT hr;
+    UINT32 frames = 0;
+    while (SUCCEEDED(hr = packets->GetNextPacketSize(&frames)) && frames > 0) {
+        BYTE *data = nullptr;
+        DWORD kind = 0;
+        hr = packets->GetBuffer(&data, &frames, &kind, nullptr, nullptr);
+        if (hr != S_OK)
+            break;
+        const size_t had = samples.size();
+        samples.resize(had + size_t(frames) * 2);
+        if (!(kind & AUDCLNT_BUFFERFLAGS_SILENT)) {
+            float *const into = samples.data() + had;
+            std::memcpy(into, data, size_t(frames) * 2 * sizeof(float));
+            if (sounded && std::any_of(into, into + size_t(frames) * 2, [](float sample) { return sample != 0.f; }))
+                sounded->restart();
+        }
+        hr = packets->ReleaseBuffer(frames);
+        if (FAILED(hr))
+            break;
+    }
+    return hr;
+}
+
+// Whether the application with this number is still running, by its name
+// too, as its number may have gone to another program since.
+bool stillRunning(DWORD process, const QString &name) {
+    const QHash<DWORD, Running> all = processes();
+    const auto found = all.constFind(process);
+    return found != all.constEnd() && found->name.compare(name, Qt::CaseInsensitive) == 0;
+}
+
 } // namespace
 
 struct AudioCapture::Platform {
@@ -638,45 +721,14 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
         hr = processLoopback(process, only || demo, stop, &client);
         flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
     } else {
-        ComPtr<IMMDevice> device;
-        DWORD state = 0;
-        if (source == "microphone")
-            hr = enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &device);
-        else if (FAILED(enumerator->GetDevice(qUtf16Printable(source.mid(source.indexOf(':') + 1)), &device)))
-            hr = AUDCLNT_E_DEVICE_INVALIDATED; // an id Windows doesn't know, or no longer does
-        if (SUCCEEDED(hr))
-            hr = device->GetState(&state);
-        // Unplugged or switched off, Windows still knows it, but there is
-        // nothing to hear from it.
-        if (SUCCEEDED(hr) && state != DEVICE_STATE_ACTIVE)
-            hr = AUDCLNT_E_DEVICE_INVALIDATED;
-        if (SUCCEEDED(hr))
-            hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, &client);
-        flags |= AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-        if (source.startsWith("output:"))
-            flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
+        hr = deviceClient(source, enumerator.Get(), &client, &flags);
     }
     if (FAILED(hr))
         return failed(hr);
 
-    // What the analyzer takes: 32-bit float stereo at its own rate.
-    WAVEFORMATEX format = {};
-    format.wFormatTag = WAVE_FORMAT_IEEE_FLOAT;
-    format.nChannels = 2;
-    format.nSamplesPerSec = DWORD(rate);
-    format.wBitsPerSample = 32;
-    format.nBlockAlign = WORD(2 * sizeof(float));
-    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
-
     const Handle ready(CreateEventW(nullptr, FALSE, FALSE, nullptr));
     ComPtr<IAudioCaptureClient> packets;
-    hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, Buffer, 0, &format, nullptr);
-    if (SUCCEEDED(hr))
-        hr = client->SetEventHandle(ready.handle);
-    if (SUCCEEDED(hr))
-        hr = client->GetService(IID_PPV_ARGS(&packets));
-    if (SUCCEEDED(hr))
-        hr = client->Start();
+    hr = startClient(client.Get(), flags, rate, ready.handle, &packets);
     if (FAILED(hr))
         return failed(hr);
 
@@ -733,27 +785,7 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
             ended = failed(HRESULT_FROM_WIN32(GetLastError()));
             break;
         }
-        // Collected when nothing was announced too: that is where a device
-        // that was unplugged says so.
-        UINT32 frames = 0;
-        while (SUCCEEDED(hr = packets->GetNextPacketSize(&frames)) && frames > 0) {
-            BYTE *data = nullptr;
-            DWORD kind = 0;
-            hr = packets->GetBuffer(&data, &frames, &kind, nullptr, nullptr);
-            if (hr != S_OK)
-                break;
-            const size_t had = samples.size();
-            samples.resize(had + size_t(frames) * 2);
-            if (!(kind & AUDCLNT_BUFFERFLAGS_SILENT)) {
-                float *const into = samples.data() + had;
-                std::memcpy(into, data, size_t(frames) * 2 * sizeof(float));
-                if (only && std::any_of(into, into + size_t(frames) * 2, [](float sample) { return sample != 0.f; }))
-                    sounded.restart();
-            }
-            hr = packets->ReleaseBuffer(frames);
-            if (FAILED(hr))
-                break;
-        }
+        hr = collect(packets.Get(), samples, only ? &sounded : nullptr);
         if (FAILED(hr)) {
             ended = failed(hr);
             // Changed under it rather than gone, as by a new sample rate, or
@@ -768,13 +800,10 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
         if (!samples.empty())
             deliver(samples);
         // Every so often, whether an application that can't be waited on is
-        // still running, by its name too, as its number may have gone to
-        // another program since.
+        // still running.
         if (lookedFor && sinceLooked.elapsed() >= 2000) {
             sinceLooked.restart();
-            const QHash<DWORD, Running> all = processes();
-            const auto found = all.constFind(lookedFor);
-            if (found == all.constEnd() || found->name.compare(applicationName, Qt::CaseInsensitive) != 0) {
+            if (!stillRunning(lookedFor, applicationName)) {
                 ended = Lost;
                 break;
             }
