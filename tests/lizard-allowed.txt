@@ -9,7 +9,6 @@ src/audiocapture_wasapi.cpp:AudioCapture::Platform::listen
 src/audiocapture_wasapi.cpp:playing
 src/audio.cpp:Analyzer::analyze
 src/cli.cpp:render
-src/cli.cpp:steer
 src/editor.cpp:Editor::setParam
 src/engine.cpp:Engine::buildWave
 src/engine.cpp:Engine::drawLayers

@@ -5207,6 +5207,12 @@ private slots:
             QCOMPARE(code, 0);
         }
 
+        // The summary is written by hand, so it is held to the words there are.
+        for (const QString &word : steeringWords()) {
+            QVERIFY2(isCliCommand(word), qPrintable(word));
+            QVERIFY2(cliSummary().contains(QRegularExpression("\\b" + word + "\\b")), qPrintable(word));
+        }
+
         // check: 1 when any preset given has an error, or can't be found.
         QVERIFY(printed({"trance", "check", "Aurora"}, &code).contains("Aurora: ok"));
         QCOMPARE(code, 0);

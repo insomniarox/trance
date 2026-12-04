@@ -11,6 +11,8 @@ class QImage;
 bool isCliCommand(const QString &word);
 int runCli(const QStringList &arguments);
 QString cliSummary();
+// The words that steer a running Trance (next, preset, quit and the rest).
+QStringList steeringWords();
 
 // What `trance info --json` prints: the requirements, the palettes, the
 // layer types and the preset format's settings. docs/info.json is a copy,

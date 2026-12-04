@@ -455,47 +455,43 @@ int create(const QStringList &arguments) {
 
 const QString tooOld = "The running Trance is older than this command; restart it.";
 
-// Sends one call to the running Trance.
-int steer(const QStringList &arguments) {
-    const QString word = arguments.value(1);
-    Command command(word, word == "preset" ? "Switch a running Trance to the named preset."
-                          : word == "source" ? "Have a running Trance listen to something else: an id from "
-                                               "trance sources, or an application's name."
-                          : word == "quit"   ? "Close a running Trance, unless it has unsaved changes."
-                          : word == "current"
-                              ? "Print the name of the preset a running Trance shows. With --json, an object of "
-                                "preset (that name), source (what it listens to, as trance sources lists it) and "
-                                "locked (whether the preset is held)."
-                              : "Tell a running Trance to do this. Bind it to a key.");
-    if (word == "preset")
-        command.parser.addPositionalArgument("name", "The preset to show.");
-    if (word == "source")
-        command.parser.addPositionalArgument("source", "system, microphone, demo, app:Spotify, or just Spotify.");
-    if (word == "current")
-        command.json();
-    command.process(arguments);
-    const bool json = word == "current" && command.parser.isSet("json");
-    static const QHash<QString, QString> methods = {{"next", "Next"}, {"previous", "Previous"},
-                                                    {"random", "Random"}, {"preset", "Select"},
-                                                    {"lock", "ToggleLock"}, {"current", "Current"},
-                                                    {"mashup", "Mashup"}, {"source", "Source"},
-                                                    {"quit", "Quit"}};
-    if (word == "preset" && command.argument(0).isEmpty())
-        return fail("Give preset a name; trance list shows them.");
-    if (word == "source" && command.argument(0).isEmpty())
-        return fail("Give source something to listen to; trance sources lists what there is.");
-    QString request = json ? QString("State") : methods.value(word);
-    if (word == "preset" || word == "source")
-        request += ' ' + command.argument(0);
-    QString reply;
-    if (!remote::send(request, &reply)) {
-        // What quitting is for, nothing running, is already so.
-        if (word == "quit") {
-            print(stdout, "Trance isn't running.");
-            return 0;
-        }
-        return fail("Trance isn't running.");
-    }
+// The words that steer a running Trance, and what each sends it. Adding
+// one here is all it takes, but for its line in cliSummary(), which a test
+// holds to this list.
+struct Steering {
+    const char *word;
+    const char *request; // the word the window takes; see remote.h
+    const char *about;
+    const char *argument = nullptr, *argumentAbout = nullptr, *missing = nullptr;
+};
+const char *const toKey = "Tell a running Trance to do this. Bind it to a key.";
+const Steering steerings[] = {
+    {"next", "Next", toKey},
+    {"previous", "Previous", toKey},
+    {"random", "Random", toKey},
+    {"preset", "Select", "Switch a running Trance to the named preset.", "name", "The preset to show.",
+     "Give preset a name; trance list shows them."},
+    {"lock", "ToggleLock", toKey},
+    {"current", "Current",
+     "Print the name of the preset a running Trance shows. With --json, an object of preset (that name), source "
+     "(what it listens to, as trance sources lists it) and locked (whether the preset is held)."},
+    {"mashup", "Mashup", toKey},
+    {"source", "Source",
+     "Have a running Trance listen to something else: an id from trance sources, or an application's name.",
+     "source", "system, microphone, demo, app:Spotify, or just Spotify.",
+     "Give source something to listen to; trance sources lists what there is."},
+    {"quit", "Quit", "Close a running Trance, unless it has unsaved changes."},
+};
+
+const Steering *steeringFor(const QString &word) {
+    for (const Steering &steering : steerings)
+        if (word == QLatin1String(steering.word))
+            return &steering;
+    return nullptr;
+}
+
+// What the window answered a steering word, as the command's exit and output.
+int readReply(const QString &word, bool json, const QString &reply, const QString &argument) {
     if (reply == "unsaved")
         return fail("Trance has unsaved changes to the preset it shows; save or discard them in the window first.");
     // A window from before this command, which answers a word it doesn't
@@ -511,14 +507,42 @@ int steer(const QStringList &arguments) {
     }
     const bool done = reply == "ok" || reply.startsWith("ok ");
     if (word == "preset" && reply == "broken")
-        return fail("'" + command.argument(0) + "' couldn't be shown: the window says why.");
+        return fail("'" + argument + "' couldn't be shown: the window says why.");
     if (word == "preset" && !done)
-        return fail("No preset called '" + command.argument(0) + "'.");
+        return fail("No preset called '" + argument + "'.");
     if (word == "mashup" && !done)
         return fail("No mash-up came together this time; try again.");
     if (word == "current")
         print(stdout, reply.mid(3));
     return 0;
+}
+
+// Sends one call to the running Trance.
+int steer(const QStringList &arguments) {
+    const QString word = arguments.value(1);
+    const Steering &steering = *steeringFor(word);
+    Command command(word, steering.about);
+    if (steering.argument)
+        command.parser.addPositionalArgument(steering.argument, steering.argumentAbout);
+    if (word == "current")
+        command.json();
+    command.process(arguments);
+    const bool json = word == "current" && command.parser.isSet("json");
+    if (steering.argument && command.argument(0).isEmpty())
+        return fail(steering.missing);
+    QString request = json ? QString("State") : QString(steering.request);
+    if (steering.argument)
+        request += ' ' + command.argument(0);
+    QString reply;
+    if (!remote::send(request, &reply)) {
+        // What quitting is for, nothing running, is already so.
+        if (word == "quit") {
+            print(stdout, "Trance isn't running.");
+            return 0;
+        }
+        return fail("Trance isn't running.");
+    }
+    return readReply(word, json, reply, command.argument(0));
 }
 
 // This program's version and the running window's, which is older after an
@@ -770,10 +794,16 @@ QString cliSummary() {
 }
 
 bool isCliCommand(const QString &word) {
-    return QStringList{"list", "show", "new", "check", "render", "next", "previous", "random", "preset", "lock",
-                       "current", "mashup", "source", "quit", "version", "sources", "info", "skill", "help", "--help",
-                       "-h"}
-        .contains(word);
+    return steeringFor(word) || QStringList{"list", "show", "new", "check", "render", "version", "sources", "info",
+                                            "skill", "help", "--help", "-h"}
+                                    .contains(word);
+}
+
+QStringList steeringWords() {
+    QStringList words;
+    for (const Steering &steering : steerings)
+        words << steering.word;
+    return words;
 }
 
 int runCli(const QStringList &arguments) {
@@ -787,10 +817,8 @@ int runCli(const QStringList &arguments) {
            : command == "sources" ? sources(arguments)
            : command == "info"   ? infoCommand(arguments)
            : command == "version" ? version(arguments)
-           : QStringList{"next", "previous", "random", "preset", "lock", "current", "mashup", "source", "quit"}
-                     .contains(command)
-                 ? steer(arguments)
-                 : help(arguments);
+           : steeringFor(command) ? steer(arguments)
+                                  : help(arguments);
 }
 
 // Decodes the first `frames` stereo frames of any audio ffmpeg can read to
