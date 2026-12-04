@@ -21,7 +21,11 @@ jobs:
       contents: write   # to publish the release
       actions: read     # to find the runs and take their artifact
     steps:
+      # Two files are read here; the token that may publish isn't kept in
+      # the checkout for anything else to find.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # A release has to be the version the program, the installer and the
       # Arch package say.
