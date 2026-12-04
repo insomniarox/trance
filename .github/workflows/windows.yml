@@ -93,51 +93,27 @@ jobs:
       - name: Build
         run: bin\build.ps1
 
+      # A skip not in SKIPS_ALLOWED fails the run, as on Linux: two timings
+      # and an audit run by hand, the three that listen or read titles, which
+      # steps below run, and four that only Linux can try. Without OpenGL,
+      # every test that draws would skip, and the run would have stayed green.
       - name: Test
-        run: bin\test.ps1
-
-      # The runner has no sound card. A virtual cable gives it an output, and
-      # an input that carries what the output plays, so that what Trance hears
-      # can be tried: a tone that comes and goes is played, and every kind of
-      # source has to hear it come and go. The cable is VB-Audio's and is
-      # fetched from them; without it the rest goes on, and this is left out.
-      - name: A sound card
-        id: sound
-        continue-on-error: true
-        uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf # v1
-
-      # A run that went without is still green, so it says so where the run
-      # is summed up: it has not shown that anything is heard.
-      - name: No sound card
-        if: steps.sound.outcome != 'success'
-        run: echo "::warning title=Hearing not tried::The virtual cable could not be installed, so this run did not try what Trance hears."
-
-      - name: Hearing
-        if: steps.sound.outcome == 'success'
+        env:
+          SKIPS_ALLOWED: >-
+            browserStarCost editorTickCost mashupExposureAudit
+            captureHearsWhatPlays demoTrackIsHeard titlesFollowWhatWindowsSaysIsPlaying aPlayerThatQuitsIsHeardToStop
+            captureListsWhatThereIsToHear captureLeavesOutWhatIsNotPluggedIn themeFollowsHyprlandRounding
         run: |
-          Start-Service Audiosrv
-          # The runner's Windows keeps the microphone from applications.
-          $consent = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone'
-          foreach ($key in "HKLM:\$consent", "HKCU:\$consent", "HKCU:\$consent\NonPackaged") {
-            if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
-            Set-ItemProperty $key -Name Value -Value Allow
+          bin\test.ps1 | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $allowed = $env:SKIPS_ALLOWED -split '\s+'
+          $skipped = Select-String -Path test.log -Pattern '^SKIP   : TranceTests::([A-Za-z0-9_]+)\(' |
+            ForEach-Object { $_.Matches[0].Groups[1].Value } |
+            Where-Object { $allowed -notcontains $_ } | Sort-Object -Unique
+          if ($skipped) {
+            echo "::error title=Skipped::Tests this run was to try were skipped: $($skipped -join ' ')"
+            exit 1
           }
-          $tone = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests\tone.ps1'
-          $env:TRANCE_TEST_HEARS = 'powershell'
-          build\tests\trance_tests.exe captureHearsWhatPlays captureStartsAndStops demoTrackIsHeard
-          $failed = $LASTEXITCODE
-          build\trance.exe sources
-          Stop-Process -Id $tone.Id
-          exit $failed
-
-      # The runner has no media players either. The test is two of them
-      # itself, saying what they play to Windows' media controls as a browser
-      # does, and Trance has to take the right titles from what Windows then
-      # reports.
-      - name: Titles
-        run: |
-          $env:TRANCE_TEST_TITLES = '1'
-          build\tests\trance_tests.exe titlesFollowWhatWindowsSaysIsPlaying
 
       - name: Commands
         run: |
@@ -147,6 +123,10 @@ jobs:
           build\trance.exe check "Neon Tunnel" Whitecaps; Must
           build\trance.exe render "Neon Tunnel" -o render.png --seconds 2; Must
 
+      # Packed, tried and handed to release.yml before the steps that fetch a
+      # driver from VB-Audio and install it as the administrator: what is
+      # published is made before anything from outside this repository and
+      # the pinned actions has run.
       - name: Package
         run: bin\package.ps1
 
@@ -215,6 +195,49 @@ jobs:
             dist/trance-*-windows-x64.zip
             dist/trance-*-setup.exe
           if-no-files-found: error
+
+      # The runner has no sound card. A virtual cable gives it an output, and
+      # an input that carries what the output plays, so that what Trance hears
+      # can be tried: a tone that comes and goes is played, and every kind of
+      # source has to hear it come and go. The cable is VB-Audio's and is
+      # fetched from them; without it the rest goes on, and this is left out.
+      - name: A sound card
+        id: sound
+        continue-on-error: true
+        uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf # v1
+
+      # A run that went without is still green, so it says so where the run
+      # is summed up: it has not shown that anything is heard.
+      - name: No sound card
+        if: steps.sound.outcome != 'success'
+        run: echo "::warning title=Hearing not tried::The virtual cable could not be installed, so this run did not try what Trance hears."
+
+      - name: Hearing
+        if: steps.sound.outcome == 'success'
+        run: |
+          Start-Service Audiosrv
+          # The runner's Windows keeps the microphone from applications.
+          $consent = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone'
+          foreach ($key in "HKLM:\$consent", "HKCU:\$consent", "HKCU:\$consent\NonPackaged") {
+            if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
+            Set-ItemProperty $key -Name Value -Value Allow
+          }
+          $tone = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests\tone.ps1'
+          $env:TRANCE_TEST_HEARS = 'powershell'
+          build\tests\trance_tests.exe captureHearsWhatPlays captureStartsAndStops demoTrackIsHeard
+          $failed = $LASTEXITCODE
+          build\trance.exe sources
+          Stop-Process -Id $tone.Id
+          exit $failed
+
+      # The runner has no media players either. The test is two of them
+      # itself, saying what they play to Windows' media controls as a browser
+      # does, and Trance has to take the right titles from what Windows then
+      # reports.
+      - name: Titles
+        run: |
+          $env:TRANCE_TEST_TITLES = '1'
+          build\tests\trance_tests.exe titlesFollowWhatWindowsSaysIsPlaying
 
       - uses: actions/upload-artifact@v7
         if: always()
