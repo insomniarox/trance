@@ -206,6 +206,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # A fitness function for the code's shape: no new function over 20
+      # cyclomatic complexity or 260 lines, beyond those that were when the
+      # limit came in (tests/lizard-allowed.txt), and none at all over 63.
+      # A few seconds, here rather than in a job of its own.
+      - name: Complexity
+        run: |
+          pipx run --spec lizard==1.26.1 lizard -C 20 -L 260 -w -W tests/lizard-allowed.txt src/
+          pipx run --spec lizard==1.26.1 lizard -C 63 -w src/
+
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
         with:
           version: '6.8.3'
