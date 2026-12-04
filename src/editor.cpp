@@ -400,7 +400,9 @@ void Editor::setParam(const QString &path, const QVariant &value) {
         return;
     pushUndo(path);
     m_json = updated;
-    changed(Edited, parts.value(2) == "enabled" || parts.value(2) == "name", path);
+    // Only what the list of layers shows rebuilds it, and with it every
+    // card: turning a layer off would take the keyboard from another's code.
+    changed(Edited, parts.value(2) == "name", path);
     if (parts.value(2) == "solid")
         refreshFields(parts.mid(0, 2).join('.') + ".blend");
 }
