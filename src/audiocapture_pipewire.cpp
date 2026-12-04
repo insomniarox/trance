@@ -293,8 +293,7 @@ void AudioCapture::open() {
     if (p.recorder || p.resolving)
         return;
     if (!p.connect()) {
-        setError(tr("Could not reach PipeWire, which Trance listens through. Trying again…"));
-        m_retry.start(2000);
+        retryLater(tr("Could not reach PipeWire, which Trance listens through. Trying again…"));
         return;
     }
     if (m_source.startsWith("app:")) {

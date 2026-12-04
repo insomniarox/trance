@@ -98,6 +98,8 @@ private:
     void hearing(bool sound);
     void lost(const QString &detail);
     void listed(const QList<Node> &nodes);
+    // Says what keeps the music from arriving, and tries again in a while.
+    void retryLater(const QString &error);
 
     // The system's side.
     struct Platform;

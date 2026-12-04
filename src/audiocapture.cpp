@@ -8,7 +8,6 @@
 
 AudioCapture::AudioCapture(Analyzer *analyzer, QObject *parent) : QObject(parent), m_analyzer(analyzer) {
     m_retry.setSingleShot(true);
-    m_retry.setInterval(2000);
     connect(&m_retry, &QTimer::timeout, this, &AudioCapture::launch);
     setUp();
 }
@@ -72,13 +71,16 @@ void AudioCapture::lost(const QString &detail) {
         m_retry.start(300);
         return;
     }
-    m_retry.setInterval(2000);
     if (m_source.startsWith("app:"))
-        setError(tr("Waiting for %1 to play something.").arg(m_source.mid(4)));
+        retryLater(tr("Waiting for %1 to play something.").arg(m_source.mid(4)));
     else
-        setError(detail.isEmpty() ? tr("Audio capture stopped. Trying again…")
-                                  : tr("Audio capture stopped: %1").arg(detail));
-    m_retry.start();
+        retryLater(detail.isEmpty() ? tr("Audio capture stopped. Trying again…")
+                                    : tr("Audio capture stopped: %1").arg(detail));
+}
+
+void AudioCapture::retryLater(const QString &error) {
+    setError(error);
+    m_retry.start(2000);
 }
 
 void AudioCapture::listed(const QList<Node> &nodes) {
