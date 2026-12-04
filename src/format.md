@@ -146,7 +146,7 @@ place.
 Every layer has `type`, and may have `enabled` and `blend`: `over` covers
 what is under it, `add` adds light to it, `max` keeps the brighter of the two
 and so never grows past the layer's own color (the cure for a dense layer
-that burns out). Waves, terrain, wireframes, vectors and particles
+that burns out). Waves, terrain, wireframes, meshes, vectors and particles
 default to `add`, bars and shapes to `over`. Light that piles up keeps its
 hue: a hot spot is its own color at full strength, white only where the
 color is. Colors are described below.
@@ -217,6 +217,21 @@ loudest bin of late made 1. A bin rises at once and sinks over `fade`
 seconds. Bars and terrain show everything that is sounding; this shows what
 stands out. `rows` samples are kept, `speed` taken a second.
 
+**mesh** is a solid in space, pushed out by the sound now, all over it at
+once, where a wireframe shows the last few seconds.
+`shape` (`cube`, `octahedron`, `icosahedron`, `sphere`, `torus`), `detail`
+(1–3, how finely the sphere and the torus are cut), `map` (`height`: bass at
+the bottom, treble at the top; `around`: bass at the back, treble at the
+front, the same on either side), `radius` (its size at rest), `height` (how
+far the loudest bin pushes a corner out; negative pulls it in). It reads the
+sound as a wireframe does (`bins`, `low`, `high`, `tilt`, `smooth`, `fade`)
+and has its camera (`yaw`, `pitch`, `roll`, `distance`, `size`, `x`, `y`,
+`fog`). Drawing: `style` (`edges` or `dots`), `thickness`, `solid` (hides its
+far side and earlier layers; needs `"blend": "over"`), `color` (with `t` the
+pitch it reads 0–1, `i` 0–1 through the corners, `v` the level there),
+`alpha`, and `point`: code per corner with `t i v` and `count` (its
+corners), which may change `x y z` (before the camera) and `r g b a`.
+
 **particles** emits sparks.
 `count` (most alive at once), `rate` (per second; `"50 + 2000*beat"` bursts
 on the beat), `x`, `y`, `area`, `speed`, `angle`, `spread`, `gravity`, `drag`
@@ -226,7 +241,7 @@ part of the picture:
 
 - `emit`: where they are born. `point` (at `x`, `y`, within `area`), `wave`
   (along the wave layers drawn before this one, mostly where they are loud,
-  or along a wireframe's newest sample),
+  along a wireframe's newest sample, or at a mesh's corners),
   `bars` (on the tips of the bars), `edges` (the screen's border, heading
   for `x`, `y`), `screen` (anywhere).
 - `flow`: 1 carries them exactly as the feedback carries the picture, so

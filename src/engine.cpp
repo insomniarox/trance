@@ -2,7 +2,9 @@
 
 #include <QOpenGLContext>
 #include <algorithm>
+#include <climits>
 #include <cmath>
+#include <numeric>
 
 namespace {
 
@@ -156,6 +158,25 @@ struct Turn {
         out[2] = z2;
     }
 };
+
+// A wireframe's or a mesh's point code: it may move the point (x y z, before
+// the camera turns it) and change its color.
+void runPointCode(const expr::Program &code, std::vector<double> &V, int x, int y, int z, const int rgba[4],
+                  float p[3], float rgb[3], float &a) {
+    V[size_t(x)] = p[0];
+    V[size_t(y)] = p[1];
+    V[size_t(z)] = p[2];
+    for (int c = 0; c < 3; ++c)
+        V[size_t(rgba[c])] = rgb[c];
+    V[size_t(rgba[3])] = a;
+    code.run(V);
+    p[0] = float(V[size_t(x)]);
+    p[1] = float(V[size_t(y)]);
+    p[2] = float(V[size_t(z)]);
+    for (int c = 0; c < 3; ++c)
+        rgb[c] = float(V[size_t(rgba[c])]);
+    a = float(V[size_t(rgba[3])]);
+}
 
 // Where a form puts the point in this column `age` of the way back in time,
 // standing `h` high.
@@ -1316,6 +1337,8 @@ void Engine::drawLayers(Scene &scene, float alpha, bool stashWaves, bool morphWa
             drawTerrain(layer, state);
         } else if (layer.type == "wireframe") {
             drawWireframe(layer, state);
+        } else if (layer.type == "mesh") {
+            drawMesh(layer, state);
         } else if (layer.type == "particles") {
             drawParticles(layer, state);
         } else if (layer.type == "vectors") {
@@ -2070,6 +2093,7 @@ Engine::SheetView Engine::buildSheet(const Block &layer, const LayerState &state
 
     grid.resize(size_t(rows + 1) * size_t(across));
     const Turn turn(yaw, pitch, roll);
+    const int rgba[4] = {m_s.r, m_s.g, m_s.b, m_s.a};
     float nearest = 1e9f, farthest = -1e9f;
     for (int row = 0; row <= rows; ++row) {
         const float age = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
@@ -2097,23 +2121,8 @@ Engine::SheetView Engine::buildSheet(const Block &layer, const LayerState &state
                     p[c] += (q[c] - p[c]) * morph;
             }
             float a = rowAlpha;
-            if (code) {
-                V[m_s.x] = p[0];
-                V[m_s.y] = p[1];
-                V[m_s.z] = p[2];
-                V[m_s.r] = rgb[0];
-                V[m_s.g] = rgb[1];
-                V[m_s.b] = rgb[2];
-                V[m_s.a] = a;
-                code->run(V);
-                p[0] = float(V[m_s.x]);
-                p[1] = float(V[m_s.y]);
-                p[2] = float(V[m_s.z]);
-                rgb[0] = float(V[m_s.r]);
-                rgb[1] = float(V[m_s.g]);
-                rgb[2] = float(V[m_s.b]);
-                a = float(V[m_s.a]);
-            }
+            if (code)
+                runPointCode(*code, V, m_s.x, m_s.y, m_s.z, rgba, p, rgb, a);
             float turned[3];
             turn.apply(p, turned);
             grid[size_t(row) * size_t(across) + size_t(col)] =
@@ -2352,6 +2361,217 @@ void Engine::sheetMitres(const std::vector<Point> &seen, const std::vector<char>
 // (along a wave, on top of the bars), ride the picture's own flow, drift
 // through a slowly changing field of currents, and be pulled toward or
 // swung around a point.
+// A mesh: one of a few solids, or a torus, pushed out where it reads the
+// sound, turned, and drawn as edges or corners, see-through or solid.
+void Engine::drawMesh(const Block &layer, LayerState &state) {
+    auto &V = m_on.scene->p.vars.values;
+    const QString shape = layer.choice("shape");
+    const int detail = countFrom(layer.num("detail", V), 1, 3);
+    if (state.mesh.count() == 0 || state.meshShape != shape || state.meshDetail != detail) {
+        state.mesh = mesh::build(shape, detail);
+        state.meshShape = shape;
+        state.meshDetail = detail;
+    }
+    // The rest of its settings and its code can read how many corners it has.
+    V[size_t(m_on.scene->s.count)] = state.mesh.count();
+    // Read before the point code runs, which may change what they read.
+    const bool dots = layer.choice("style") == "dots";
+    const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
+    const bool solid = layer.flag("solid", V);
+
+    static thread_local std::vector<SheetPoint> points;
+    static thread_local std::vector<float> levels;
+    const SheetView view = placeMesh(layer, state, points, levels);
+    if (solid)
+        drawSolidMesh(state.mesh, points, view, dots, halfWidth);
+    else
+        drawMeshLines(state.mesh, points, view, dots, halfWidth);
+
+    // Particles born "at the wave" can be born at its corners too.
+    for (size_t k = 0; k < points.size(); ++k)
+        if (view.shows(points[k])) {
+            const Point on = view.project(points[k]);
+            m_on.scene->waveSpots.push_back(Spot{on.x, on.y, levels[k]});
+        }
+}
+
+// Every corner as the camera sees it, before perspective, and the level of
+// the sound it read. Returns the camera.
+Engine::SheetView Engine::placeMesh(const Block &layer, LayerState &state, std::vector<SheetPoint> &points,
+                                    std::vector<float> &levels) {
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
+    Bins::Settings reading;
+    reading.count = countFrom(layer.num("bins", V), 8, 128);
+    reading.low = layer.num("low", V);
+    reading.high = layer.num("high", V);
+    reading.tilt = layer.num("tilt", V);
+    reading.smooth = layer.num("smooth", V);
+    reading.fade = layer.num("fade", V);
+    const std::vector<float> &live = state.bins.update(m_audio, reading, m_dt);
+    const bool around = layer.choice("map") == "around";
+    const float radius = float(layer.num("radius", V)), height = float(layer.num("height", V));
+    const float alpha = float(layer.num("alpha", V));
+    const Turn turn(float(layer.num("yaw", V)), float(layer.num("pitch", V)), float(layer.num("roll", V)));
+    const ColorSpec *color = layer.color("color");
+    const expr::Program *code = layer.program("point");
+    SheetView view{std::max(0.2f, float(layer.num("distance", V))), float(layer.num("size", V)),
+                   float(layer.num("x", V)), float(layer.num("y", V)), clampTo(float(layer.num("fog", V)), 0.f, 1.f),
+                   0, 0};
+    const int rgba[4] = {m_s.r, m_s.g, m_s.b, m_s.a};
+
+    const mesh::Geometry &g = state.mesh;
+    const int n = g.count(), bins = int(live.size());
+    points.resize(size_t(n));
+    levels.resize(size_t(n));
+    float nearest = 1e9f, farthest = -1e9f;
+    for (int k = 0; k < n; ++k) {
+        const float t = around ? g.around[size_t(k)] : g.height[size_t(k)];
+        const float at = t * float(bins - 1);
+        const int below = std::min(int(at), bins - 2);
+        const float value = live[size_t(below)] + (live[size_t(below + 1)] - live[size_t(below)]) * (at - float(below));
+        V[m_s.t] = t;
+        V[m_s.i] = n > 1 ? double(k) / (n - 1) : 0.0;
+        V[m_s.v] = value;
+        float rgb[3], p[3];
+        evalColor(color, rgb);
+        for (int c = 0; c < 3; ++c)
+            p[c] = g.place[size_t(k * 3 + c)] * radius + g.normal[size_t(k * 3 + c)] * height * value;
+        float a = alpha;
+        if (code)
+            runPointCode(*code, V, m_s.x, m_s.y, m_s.z, rgba, p, rgb, a);
+        float turned[3];
+        turn.apply(p, turned);
+        points[size_t(k)] = SheetPoint{turned[0], turned[1], turned[2], rgb[0], rgb[1], rgb[2], a};
+        levels[size_t(k)] = value;
+        nearest = std::min(nearest, turned[2]);
+        farthest = std::max(farthest, turned[2]);
+    }
+    view.nearest = nearest;
+    view.span = std::max(farthest - nearest, 1e-4f);
+    return view;
+}
+
+// One edge, cut where it passes behind the lens.
+void Engine::meshEdge(const SheetPoint &a, const SheetPoint &b, const SheetView &view, float half) {
+    const bool showsA = view.shows(a), showsB = view.shows(b);
+    if (!showsA && !showsB)
+        return;
+    m_points.clear();
+    m_points.push_back(view.project(showsA ? a : view.cut(a, b)));
+    m_points.push_back(view.project(showsB ? b : view.cut(a, b)));
+    polyline(m_points, false, half);
+}
+
+// One corner as a dot, larger near the camera, as a wireframe's are.
+void Engine::meshDot(const SheetPoint &p, const SheetView &view, float halfWidth) {
+    if (view.shows(p))
+        dot(view.project(p), halfWidth * 1.5f * std::min(4.f, view.distance / (view.distance + p.z)));
+}
+
+// See-through: every edge, or every corner.
+void Engine::drawMeshLines(const mesh::Geometry &shape, const std::vector<SheetPoint> &points,
+                           const SheetView &view, bool dots, float halfWidth) {
+    if (dots) {
+        for (const SheetPoint &p : points)
+            meshDot(p, view, halfWidth);
+        return;
+    }
+    for (size_t e = 0; e + 1 < shape.edges.size(); e += 2)
+        meshEdge(points[size_t(shape.edges[e])], points[size_t(shape.edges[e + 1])], view, halfWidth);
+}
+
+// A solid mesh's faces in sight, farthest first, and each one's place in
+// that order (-1 for a face the lens cuts, which is not painted).
+void Engine::orderFaces(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
+                        std::vector<int> &order, std::vector<int> &rank) {
+    static thread_local std::vector<float> depth;
+    const int faces = shape.faces();
+    depth.assign(size_t(faces), 0.f);
+    order.clear();
+    for (int f = 0; f < faces; ++f) {
+        bool inSight = true;
+        for (int k = shape.first[size_t(f)]; k < shape.first[size_t(f + 1)]; ++k) {
+            const SheetPoint &p = points[size_t(shape.corners[size_t(k)])];
+            inSight = inSight && view.shows(p);
+            depth[size_t(f)] += p.z;
+        }
+        if (inSight)
+            order.push_back(f);
+        depth[size_t(f)] /= float(shape.first[size_t(f + 1)] - shape.first[size_t(f)]);
+    }
+    std::stable_sort(order.begin(), order.end(), [](int a, int b) { return depth[size_t(a)] > depth[size_t(b)]; });
+    rank.assign(size_t(faces), -1);
+    for (int n = 0; n < int(order.size()); ++n)
+        rank[size_t(order[size_t(n)])] = n;
+}
+
+// For each edge or corner, the place in the painting order of the nearest
+// face it borders: it is drawn right after that face. -1 for none in sight.
+void Engine::nearestFaces(const mesh::Geometry &shape, const std::vector<int> &rank, bool dots,
+                          std::vector<int> &after) {
+    if (dots) {
+        after.assign(size_t(shape.count()), -1);
+        for (int f = 0; f < shape.faces(); ++f)
+            for (int k = shape.first[size_t(f)]; k < shape.first[size_t(f + 1)]; ++k) {
+                int &corner = after[size_t(shape.corners[size_t(k)])];
+                corner = std::max(corner, rank[size_t(f)]);
+            }
+        return;
+    }
+    after.assign(shape.edges.size() / 2, -1);
+    for (size_t e = 0; e < after.size(); ++e)
+        for (int side = 0; side < 2; ++side) {
+            const int f = shape.faceOf[e * 2 + size_t(side)];
+            if (f >= 0)
+                after[e] = std::max(after[e], rank[size_t(f)]);
+        }
+}
+
+// Hidden lines, as a solid wireframe has them: the faces in sight painted
+// black far to near, each followed by the edges or corners it is the
+// nearest face of, so a near face covers whatever is behind it. What borders
+// no face in sight goes on last. Painting needs blend over.
+void Engine::drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points,
+                           const SheetView &view, bool dots, float halfWidth) {
+    static thread_local std::vector<int> order, rank, after, byFace;
+    orderFaces(shape, points, view, order, rank);
+    nearestFaces(shape, rank, dots, after);
+    // What goes on with each face, in painting order; what goes on last at the end.
+    byFace.resize(after.size());
+    std::iota(byFace.begin(), byFace.end(), 0);
+    std::stable_sort(byFace.begin(), byFace.end(), [](int a, int b) {
+        const int x = after[size_t(a)], y = after[size_t(b)];
+        return (x < 0 ? INT_MAX : x) < (y < 0 ? INT_MAX : y);
+    });
+    const auto draw = [&](int item) {
+        if (dots)
+            meshDot(points[size_t(item)], view, halfWidth);
+        else
+            meshEdge(points[size_t(shape.edges[size_t(item * 2)])], points[size_t(shape.edges[size_t(item * 2 + 1)])],
+                     view, halfWidth);
+    };
+    size_t next = 0;
+    for (int n = 0; n < int(order.size()); ++n) {
+        const int f = order[size_t(n)], start = shape.first[size_t(f)], end = shape.first[size_t(f + 1)];
+        const auto put = [&](int k) {
+            const SheetPoint &p = points[size_t(shape.corners[size_t(k)])];
+            const Point on = view.project(p);
+            const float black[4] = {0, 0, 0, std::min(1.f, p.a * 6)};
+            vertex(on.x, on.y, black, 0, 0);
+        };
+        for (int k = start + 1; k + 1 < end; ++k) {
+            put(start);
+            put(k);
+            put(k + 1);
+        }
+        for (; next < byFace.size() && after[size_t(byFace[next])] == n; ++next)
+            draw(byFace[next]);
+    }
+    for (; next < byFace.size(); ++next)
+        draw(byFace[next]);
+}
+
 void Engine::drawParticles(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const Slots &m_s = m_on.scene->s;

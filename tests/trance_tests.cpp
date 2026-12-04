@@ -47,6 +47,7 @@
 #include "engine.h"
 #include "expr.h"
 #include "library.h"
+#include "mesh.h"
 #include "preset.h"
 #include "remote.h"
 #include "requirements.h"
@@ -1980,6 +1981,129 @@ private slots:
         }
     }
 
+    // Every mesh shape closes on itself: each edge lies between two faces,
+    // and corners less edges plus faces is 2 for the solids, 0 for the torus.
+    void meshShapesAreClosed()
+    {
+        for (const QString &shape : mesh::shapeNames())
+            for (int detail = 1; detail <= 3; ++detail) {
+                const mesh::Geometry g = mesh::build(shape, detail);
+                const int edges = int(g.edges.size() / 2);
+                QVERIFY2(g.count() - edges + g.faces() == (shape == "torus" ? 0 : 2),
+                         qPrintable(QString("%1 at %2: %3 corners, %4 edges, %5 faces")
+                                        .arg(shape).arg(detail).arg(g.count()).arg(edges).arg(g.faces())));
+                for (int e = 0; e < edges; ++e)
+                    QVERIFY(g.faceOf[size_t(e * 2)] >= 0 && g.faceOf[size_t(e * 2 + 1)] >= 0);
+                for (int k = 0; k < g.count(); ++k)
+                    QVERIFY(g.height[size_t(k)] >= 0 && g.height[size_t(k)] <= 1 && g.around[size_t(k)] >= 0 &&
+                            g.around[size_t(k)] <= 1);
+            }
+        QCOMPARE(mesh::build("cube", 1).count(), 8);
+        QCOMPARE(mesh::build("cube", 1).faces(), 6);
+        QCOMPARE(mesh::build("octahedron", 1).faces(), 8);
+        QCOMPARE(mesh::build("icosahedron", 1).faces(), 20);
+        QCOMPARE(mesh::build("sphere", 3).count(), 642);
+        // An unknown name is the cube, and detail is held to 1 to 3.
+        QCOMPARE(mesh::build("blob", 9).count(), 8);
+        QCOMPARE(mesh::build("torus", 9).count(), mesh::build("torus", 3).count());
+    }
+
+    // A solid cube seen face on hides the white behind it; see-through, the
+    // white shows between its edges.
+    void solidMeshHidesWhatIsBehindIt()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        const auto middle = [](const QString &style, bool solid) {
+            const CompiledPreset preset = presets::compile(fixture(QString(
+                "{ 'name': 'Mesh', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+                "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'alpha': 1, 'blend': 'over' },"
+                "{ 'type': 'mesh', 'shape': 'cube', 'style': '%1', 'solid': %2, 'blend': 'over', 'pitch': 0,"
+                "  'yaw': 0, 'height': 0, 'radius': 1, 'thickness': 0.5, 'fog': 0, 'color': '#ff0000' } ] }")
+                .arg(style, solid ? "true" : "false").toUtf8().constData()));
+            if (!preset.ok())
+                return -1;
+            QOpenGLFramebufferObject target(128, 128);
+            Engine engine;
+            engine.setPreset(preset, 0);
+            for (int frame = 0; frame < 4; ++frame)
+                engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+            // Blue, which neither the edges nor the black have.
+            const QImage image = target.toImage();
+            int blue = 0;
+            for (int y = 52; y < 76; ++y)
+                for (int x = 52; x < 76; ++x)
+                    blue += qBlue(image.pixel(x, y));
+            return blue / 576;
+        };
+        for (const QString style : {"edges", "dots"}) {
+            const int clear = middle(style, false), solid = middle(style, true);
+            QVERIFY2(clear > 150 && solid < 10, qPrintable(QString("%1: %2 without solid, %3 with").arg(style).arg(clear).arg(solid)));
+        }
+    }
+
+    // A mesh is pushed out where it reads the sound: seen from the side,
+    // with bass at the bottom, a low tone stretches it down and a high one up.
+    void meshFollowsItsPitch()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        const CompiledPreset preset = presets::compile(fixture(
+            "{ 'name': 'Mesh', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'mesh', 'shape': 'sphere', 'map': 'height', 'pitch': 0, 'radius': 0.3, 'height': 0.5,"
+            "  'fade': 3, 'thickness': 2, 'fog': 0, 'color': '#ff0000', 'blend': 'over' } ] }"));
+        QVERIFY(preset.ok());
+        // How far the mesh reaches above and below the middle, in rows.
+        const auto reach = [&](double hz) {
+            Analyzer analyzer;
+            const AudioFrame frame = play(analyzer, 1.0, [hz](float *out, int frames, qint64 start) {
+                for (int i = 0; i < frames; ++i)
+                    out[i * 2] = out[i * 2 + 1] = float(0.5 * std::sin(2 * M_PI * hz * double(start + i) / 48000.0));
+            });
+            QOpenGLFramebufferObject target(256, 256);
+            Engine engine;
+            engine.setPreset(preset, 0);
+            for (int k = 0; k < 30; ++k)
+                engine.render(frame, 1.0 / 60, target.handle(), 256, 256);
+            const QImage image = target.toImage();
+            int top = 256, bottom = -1;
+            for (int y = 0; y < 256; ++y)
+                for (int x = 0; x < 256; ++x)
+                    if (qRed(image.pixel(x, y)) > 60) {
+                        top = std::min(top, y);
+                        bottom = std::max(bottom, y);
+                    }
+            return std::pair<int, int>{128 - top, bottom - 128};
+        };
+        const auto [lowUp, lowDown] = reach(80);
+        const auto [highUp, highDown] = reach(4000);
+        QVERIFY2(lowDown > lowUp + 8 && highUp > highDown + 8,
+                 qPrintable(QString("80 Hz reaches %1 up, %2 down; 4 kHz %3 up, %4 down")
+                                .arg(lowUp).arg(lowDown).arg(highUp).arg(highDown)));
+    }
+
     // time and frame count from when the preset started, not from when
     // Trance did, and an edit of the same preset carries them on.
     void clocksStartWithThePreset()
@@ -2042,6 +2166,8 @@ private slots:
         QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': 'above(bass, 1)' }"), QStringList{"layers.0.blend"});
         QVERIFY(blendWarnings("{ 'type': 'wireframe', 'solid': true, 'blend': 'over' }").isEmpty());
         QVERIFY(blendWarnings("{ 'type': 'wireframe', 'solid': false }").isEmpty());
+        QCOMPARE(blendWarnings("{ 'type': 'mesh', 'solid': true }"), QStringList{"layers.0.blend"});
+        QVERIFY(blendWarnings("{ 'type': 'mesh', 'solid': true, 'blend': 'over' }").isEmpty());
 
         QTemporaryDir dir;
         App app(dir.path(), false);
@@ -2107,6 +2233,8 @@ private slots:
                  QStringList{"layers.1.emit"});
         QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wireframe' }, { 'type': 'particles', 'emit': 'wave' },"
                       "  { 'type': 'bars' }, { 'type': 'particles', 'emit': 'screen' } ] }"),
+                 QStringList());
+        QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'mesh' }, { 'type': 'particles', 'emit': 'wave' } ] }"),
                  QStringList());
     }
 

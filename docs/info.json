@@ -15,6 +15,7 @@
         "shape",
         "terrain",
         "wireframe",
+        "mesh",
         "particles",
         "vectors",
         "ranges"
@@ -25,6 +26,7 @@
         "shape",
         "terrain",
         "wireframe",
+        "mesh",
         "particles",
         "vectors"
     ],
@@ -1275,6 +1277,290 @@
                         "max"
                     ],
                     "text": "over",
+                    "type": "choice"
+                },
+                {
+                    "def": 0,
+                    "key": "point",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "code"
+                }
+            ],
+            "mesh": [
+                {
+                    "def": 1,
+                    "key": "enabled",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "shape",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "cube",
+                        "octahedron",
+                        "icosahedron",
+                        "sphere",
+                        "torus"
+                    ],
+                    "text": "cube",
+                    "type": "choice"
+                },
+                {
+                    "def": 2,
+                    "key": "detail",
+                    "max": 3,
+                    "min": 1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 0,
+                    "key": "map",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "height",
+                        "around"
+                    ],
+                    "text": "height",
+                    "type": "choice"
+                },
+                {
+                    "def": 32,
+                    "key": "bins",
+                    "max": 128,
+                    "min": 8,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
+                    "def": 40,
+                    "key": "low",
+                    "max": 4000,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 5000,
+                    "key": "high",
+                    "max": 16000,
+                    "min": 200,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 10,
+                    "key": "tilt",
+                    "max": 30,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.35,
+                    "key": "smooth",
+                    "max": 0.95,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.35,
+                    "key": "fade",
+                    "max": 3,
+                    "min": 0.02,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.6,
+                    "key": "radius",
+                    "max": 3,
+                    "min": 0.05,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.4,
+                    "key": "height",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "yaw",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.4,
+                    "key": "pitch",
+                    "max": 1.5708,
+                    "min": -1.5708,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "roll",
+                    "max": 3.1416,
+                    "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 3,
+                    "key": "distance",
+                    "max": 20,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 1,
+                    "key": "size",
+                    "max": 4,
+                    "min": 0.1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "x",
+                    "max": 2,
+                    "min": -2,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "y",
+                    "max": 1,
+                    "min": -1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "style",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "edges",
+                        "dots"
+                    ],
+                    "text": "edges",
+                    "type": "choice"
+                },
+                {
+                    "def": 1.4,
+                    "key": "thickness",
+                    "max": 10,
+                    "min": 0.5,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "color",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "palette(t)",
+                    "type": "color"
+                },
+                {
+                    "def": 0.9,
+                    "key": "alpha",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0.5,
+                    "key": "fog",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "solid",
+                    "max": 1,
+                    "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "toggle"
+                },
+                {
+                    "def": 0,
+                    "key": "blend",
+                    "max": 0,
+                    "min": 0,
+                    "options": [
+                        "over",
+                        "add",
+                        "max"
+                    ],
+                    "text": "add",
                     "type": "choice"
                 },
                 {

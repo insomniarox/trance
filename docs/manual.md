@@ -37,7 +37,7 @@ things, in this order:
    is zoomed, turned, slid and faded a little. This is the *feedback* step,
    and it is where all the motion comes from.
 3. **It draws the layers on top**, in the order they are listed: waves,
-   bars, shapes, a terrain, a wireframe, particles, vectors.
+   bars, shapes, a terrain, a wireframe, a mesh, particles, vectors.
 4. **It finishes the picture** on its way to the screen: glow, color
    changes, mirrors, and a background wherever the picture is dark.
 
@@ -381,7 +381,7 @@ glows where it is drawn but never grows past its own color, however long
 the decay and however often it crosses itself: G-Force's way, where a line
 overwrites the picture instead of adding to it. Dense layers that flatten
 out as `add` keep their detail as `max`; a dark color drawn with it shows only
-on darker ground. Waves, terrain, wireframes, vectors and particles are
+on darker ground. Waves, terrain, wireframes, meshes, vectors and particles are
 `add` unless you say otherwise, bars and shapes `over`. Older presets that
 say `"additive": true` or `false` mean `add` and `over`.
 
@@ -389,21 +389,21 @@ A layer's formulas can read everything in sections 3 and 4, plus a few
 numbers of the layer's own, which are different for each point, bar, copy or
 spark. Those are what make one layer a rainbow rather than one color:
 
-| Name | In a wave | In bars | In a shape | In a terrain | In a wireframe | In particles | In vectors |
-|---|---|---|---|---|---|---|---|
-| `t` | 0 to 1 along the line | 0 to 1 across | 0 to 1 across the copies | 0 to 1 across | 0 to 1, lowest pitch to highest | age, 0 to 1 | 0 to 1 across |
-| `i` | the point's number | the bar's number | the copy's number | distance, 0 front to 1 | age, 0 newest to 1 | a random number kept for life | 0 to 1 up |
-| `v` | the sound there | the bar's height | the spectrum at `t` | the height there | the height there | speed | how fast the picture moves there |
-| `v2` | the other channel | | the waveform at `t` | | | | |
-| `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | | |
-| `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | |
+| Name | In a wave | In bars | In a shape | In a terrain | In a wireframe | In a mesh | In particles | In vectors |
+|---|---|---|---|---|---|---|---|---|
+| `t` | 0 to 1 along the line | 0 to 1 across | 0 to 1 across the copies | 0 to 1 across | 0 to 1, lowest pitch to highest | 0 to 1, lowest pitch to highest | age, 0 to 1 | 0 to 1 across |
+| `i` | the point's number | the bar's number | the copy's number | distance, 0 front to 1 | age, 0 newest to 1 | 0 to 1 through the corners | a random number kept for life | 0 to 1 up |
+| `v` | the sound there | the bar's height | the spectrum at `t` | the height there | the height there | the level it hears | speed | how fast the picture moves there |
+| `v2` | the other channel | | the waveform at `t` | | | | | |
+| `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | `count`: how many corners it has | | |
+| `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | | |
 
 Only the color and the `point` code are worked out point by point. Every
 other setting, `alpha` included, is worked out once a frame for the whole
 layer, before its first point, so there `t`, `i` and `v` are always 0: a
 terrain with `"alpha": "1 - 0.7*i"` is simply drawn at full strength, and
 `trance check` warns about it. To fade a layer point by point, set `a` in
-its `point` code, which waves, bars and wireframes have. Particles already fade as they age and a terrain
+its `point` code, which waves, bars, wireframes and meshes have. Particles already fade as they age and a terrain
 as it recedes, so they don't need it. Shapes are the exception: with
 several copies, every setting is worked out once per copy and may use them.
 
@@ -690,6 +690,89 @@ Like a terrain it is its own memory, and needs nothing from the feedback: a
 low decay gives clean lines, a high one lets the turning form smear into a
 solid. Particles with `"emit": "wave"` are born along its newest sample.
 
+### Mesh
+
+A solid in space whose corners the music pushes out: a cube, an
+octahedron, an icosahedron, a ball of triangles or a ring. Where a
+wireframe draws the last few seconds, a mesh is the sound as it is now,
+spread over the surface of one object. `"type": "mesh"`.
+
+*What is it, and how does the sound move it?*
+
+| In the editor | In the file | Default | Range | What it does |
+|---|---|---|---|---|
+| Shape | `shape` | `cube` | | `cube`, `octahedron`, `icosahedron`, `sphere` or `torus` |
+| Detail | `detail` | 2 | 1 to 3 | How finely the sphere and the torus are cut |
+| Pitch runs | `map` | `height` | | `height` or `around` |
+| Radius | `radius` | 0.6 | 0.05 to 3 | Its size at rest |
+| Height | `height` | 0.4 | -2 to 2 | How far the loudest bin pushes its corners out |
+
+Every corner reads one place in the spectrum and moves out along its own
+direction by *Height* times what it hears there; a negative *Height* pulls
+the corners in. *Pitch runs* says which place: `height` puts the bass at
+the bottom of the shape and the treble at the top, so a kick swells its
+underside; `around` puts the bass at the back and the treble at the front,
+the same on either side, so the two halves meet without a step. The
+solids have few corners (a cube 8, an icosahedron 12), so they jolt like
+a drawing being kicked; the `sphere` and the `torus` move like cloth.
+The sphere is an icosahedron cut finer *Detail* times (42, 162 or 642
+corners), and the torus lies flat, cut into 16, 24 or 32 sections round
+the ring (128, 288 or 512 corners).
+
+It hears the way a wireframe does, and the same table applies:
+
+| In the editor | In the file | Default | Range | What it does |
+|---|---|---|---|---|
+| Bins | `bins` | 32 | 8 to 128 | Into how many bins its stretch of the sound is cut |
+| Lowest pitch | `low` | 40 | 0 to 4000 | Where its stretch of the sound begins, in Hz |
+| Highest pitch | `high` | 5000 | 200 to 16000 | Where it ends, in Hz |
+| Treble weight | `tilt` | 10 | 0 to 30 | How much more the top of the stretch counts |
+| Smoothing | `smooth` | 0.35 | 0 to 0.95 | Rounds neighbouring bins into each other |
+| Fall time | `fade` | 0.35 | 0.02 to 3 | Seconds a bin takes to sink back |
+
+Bins of equal width in Hz, loudness as it is, the loudest bin of the last
+few seconds as 1: see [Wireframe](#wireframe) for what that means. A mesh
+with `"low": 40, "high": 200` and a long *Fall time* breathes with the
+bass alone; `"low": 1000, "high": 8000` makes it bristle with the hi-hats.
+
+*Where is it seen from, and how is it drawn?*
+
+| In the editor | In the file | Default | Range | What it does |
+|---|---|---|---|---|
+| Turn | `yaw` | 0 | | Turns it about its upright axis |
+| Tip | `pitch` | 0.4 | -1.57 to 1.57 | Tips it toward you: 0 is from the side, 1.57 from above |
+| Roll | `roll` | 0 | | Turns the view itself |
+| Distance | `distance` | 3 | 0.5 to 20 | How far away the camera stands |
+| Size | `size` | 1 | 0.1 to 4 | Scales the whole of it on screen |
+| X, Y | `x` `y` | 0 | | Where its middle is on screen |
+| Style | `style` | `edges` | | `edges` or `dots` |
+| Thickness | `thickness` | 1.4 | 0.5 to 10 | Line width, or dot size, in pixels |
+| Color | `color` | `palette(t)` | | Worked out for every corner |
+| Opacity | `alpha` | 0.9 | 0 to 1 | How strongly it is drawn |
+| Fog | `fog` | 0.5 | 0 to 1 | How much the far side is dimmed |
+| Solid | `solid` | off | | Hides what is behind its faces |
+| Point code | `point` | | | Moves and colors every corner |
+
+The camera is the wireframe's: *Turn* with a formula (`"time*0.3"`) is
+what makes it read as an object. `edges` draws every edge once, its color
+running from one corner's to the other's; `dots` puts one at each corner,
+which suits the finer sphere. In *Color* and the *Point code*, `t` is the
+corner's place in the spectrum as *Pitch runs* says, `i` runs 0 to 1
+through the corners, `v` is the level it hears, and `count` is how many
+corners there are. The point code may change `x`, `y` and `z` (right, up
+and away from you, before the camera turns anything) and `r`, `g`, `b` and
+`a`, after the sound has pushed the corner out.
+
+*Solid* works as it does on a wireframe: the faces are painted black from
+far to near, each face's own edges going on after it, so the near side
+hides the far side and every layer drawn before this one. It needs
+`"blend": "over"`, which turning it on in the editor sets. A solid shape
+lets a sphere's dots or a cube's edges read as a surface rather than a
+cage.
+
+Particles with `"emit": "wave"` are born at its corners, so a mesh can shed
+sparks from where the sound pushes it.
+
 ### Particles
 
 Sparks. `"type": "particles"`.
@@ -723,7 +806,7 @@ questions.
 *Where are they born?* `point` is a fountain at X, Y. `wave` puts them
 along the wave layers listed **before** this one, mostly where the sound is
 loudest, so the line seems to shed them (a wireframe counts: they come from
-its newest sample). `bars` puts them on the tips of the
+its newest sample; so does a mesh, from its corners). `bars` puts them on the tips of the
 bars. `edges` starts them on the border heading for X, Y. `screen` is
 anywhere. *Birth rate* decides how many; tie it to the beat or to a range
 and the sparks become that instrument.

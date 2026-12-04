@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "audio.h"
+#include "mesh.h"
 #include "preset.h"
 
 // Draws presets with OpenGL. It knows nothing about windows: give it a
@@ -128,7 +129,7 @@ private:
     struct SheetPoint {
         float x, y, z, r, g, b, a;
     };
-    // The camera that puts a wireframe's sheet on the screen.
+    // The camera that puts a wireframe's sheet, or a mesh, on the screen.
     struct SheetView {
         float distance, size, x, y, fog, nearest, span;
         static constexpr float lens = 0.05f; // nearer than this is cut off
@@ -144,7 +145,11 @@ private:
         double phase = 0;
         double taken = 0; // samples a wireframe has taken, for its travel
         std::vector<float> peaks;
-        Bins bins; // a wireframe's own reading of the spectrum
+        Bins bins; // a wireframe's or a mesh's own reading of the spectrum
+        // A mesh's shape, made when its shape or detail changes.
+        mesh::Geometry mesh;
+        QString meshShape;
+        int meshDetail = 0;
     };
     struct Slots {
         int time, dt, frame, fps, bass, mid, treb, vol, bassAtt, midAtt, trebAtt, volAtt, beat, beats, aspect,
@@ -260,6 +265,19 @@ private:
                            std::vector<int> &order, std::vector<int> &rank);
     static void sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, int rows, int across,
                             int step, float half, std::vector<float> &mitres);
+    void drawMesh(const Block &layer, LayerState &state);
+    SheetView placeMesh(const Block &layer, LayerState &state, std::vector<SheetPoint> &points,
+                        std::vector<float> &levels);
+    void drawMeshLines(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
+                       bool dots, float halfWidth);
+    void drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
+                       bool dots, float halfWidth);
+    void meshEdge(const SheetPoint &a, const SheetPoint &b, const SheetView &view, float half);
+    void meshDot(const SheetPoint &p, const SheetView &view, float halfWidth);
+    static void orderFaces(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
+                           std::vector<int> &order, std::vector<int> &rank);
+    static void nearestFaces(const mesh::Geometry &shape, const std::vector<int> &rank, bool dots,
+                             std::vector<int> &after);
     void drawParticles(const Block &layer, LayerState &state);
     void drawVectors(const Block &layer);
     void darkenCenter();

@@ -1,6 +1,7 @@
 #include "preset.h"
 
 #include "audio.h"
+#include "mesh.h"
 
 #include <QColor>
 #include <QJsonArray>
@@ -124,6 +125,21 @@ const QHash<QString, QList<Field>> &allFields() {
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"mesh", "lines", "strands", "dots"}),
             number("thickness", 1.4, 0.5, 10), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
+        }},
+        // A solid, or a torus, pushed out where it reads the spectrum: the
+        // sound now, all over it at once, where a wireframe shows the last
+        // few seconds. It reads the spectrum as a wireframe does and has
+        // its camera.
+        {"mesh", {
+            toggle("enabled", true), choice("shape", mesh::shapeNames()), held(integer("detail", 2, 1, 3), 1, 3),
+            choice("map", {"height", "around"}), held(integer("bins", 32, 8, 128), 8, 128),
+            number("low", 40, 0, 4000), number("high", 5000, 200, 16000), number("tilt", 10, 0, 30),
+            number("smooth", 0.35, 0, 0.95), number("fade", 0.35, 0.02, 3), number("radius", 0.6, 0.05, 3),
+            number("height", 0.4, -2, 2), number("yaw", 0, -3.1416, 3.1416), number("pitch", 0.4, -1.5708, 1.5708),
+            number("roll", 0, -3.1416, 3.1416), number("distance", 3, 0.5, 20), number("size", 1, 0.1, 4),
+            number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"edges", "dots"}),
+            number("thickness", 1.4, 0.5, 10), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
+            held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
         }},
         // MilkDrop's motion vectors: a grid of short strokes showing which
         // way the picture is flowing at each place.
@@ -913,7 +929,9 @@ const QList<Field> &fields(const QString &section) {
     return it == allFields().constEnd() ? none : *it;
 }
 
-QStringList layerTypes() { return {"wave", "bars", "shape", "terrain", "wireframe", "particles", "vectors"}; }
+QStringList layerTypes() {
+    return {"wave", "bars", "shape", "terrain", "wireframe", "mesh", "particles", "vectors"};
+}
 
 QStringList transitionStyles() {
     return {"mixed", "dissolve", "center", "edges", "sweep", "clouds", "wipe", "blinds", "tiles", "spiral", "shards"};
@@ -985,6 +1003,8 @@ QJsonObject starterLayer(const QString &type) {
         return {{"type", "terrain"}, {"color", "palette(t)"}};
     if (type == "wireframe")
         return {{"type", "wireframe"}, {"yaw", "time*0.2"}, {"color", "palette(0.15 + 0.6*v + 0.2*i)"}};
+    if (type == "mesh")
+        return {{"type", "mesh"}, {"shape", "icosahedron"}, {"yaw", "time*0.3"}, {"color", "palette(0.2 + 0.6*v)"}};
     if (type == "particles")
         return {{"type", "particles"}, {"rate", "60 + 600*beat"}, {"color", "palette(i)"}, {"flow", 1}};
     if (type == "vectors")
@@ -1271,11 +1291,11 @@ QStringList compilePalette(Compiler &compiler, const QJsonValue &palette) {
 }
 
 // Settings of a layer that are allowed but draw something else than meant.
-// A solid wireframe hides what is behind it by painting black, and only
-// blend over paints: added or maxed, black changes nothing.
+// A solid wireframe or mesh hides what is behind it by painting black, and
+// only blend over paints: added or maxed, black changes nothing.
 void lintSolid(Compiler &compiler, const Block &layer, const QJsonObject &object, const QString &path) {
     const QJsonValue solid = object.value("solid");
-    if (layer.type == "wireframe" && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
+    if ((layer.type == "wireframe" || layer.type == "mesh") && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
         object.value("blend").toString("add") != "over")
         compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
 }
@@ -1286,7 +1306,7 @@ void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &la
     if (layer.type != "particles")
         return;
     const QString origin = layer.choice("emit");
-    const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe"}
+    const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe", "mesh"}
                              : origin == "bars" ? QStringList{"bars"}
                                                 : QStringList{};
     if (!from.isEmpty() && std::none_of(p.layers.begin(), p.layers.end(),

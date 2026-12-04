@@ -220,6 +220,43 @@ const QHash<QString, Entry> &entries() {
                                            "sample lies, in lengths of the sheet: it stays the same while the "
                                            "sample moves back, so hills drawn from it move with the rows."}},
 
+        // ----------------------------------------------------------- mesh
+        {"mesh.shape", {"Shape", "What is drawn: cube, octahedron, icosahedron (twenty triangles), sphere (a ball "
+                                 "of triangles) or torus (a ring, lying flat)."}},
+        {"mesh.detail", {"Detail", "How finely the sphere and the torus are cut, 1 to 3. The solids have none."}},
+        {"mesh.map", {"Pitch runs", "How the spectrum is spread over it: height (bass at the bottom, treble at "
+                                    "the top) or around (bass at the back, treble at the front, the same on "
+                                    "either side)."}},
+        {"mesh.bins", {"Bins", "Into how many bins of equal width its stretch of the sound is cut, each the average "
+                               "of everything that falls in it."}},
+        {"mesh.low", {"Lowest pitch", "Where its stretch of the sound begins, in Hz. Raise it to leave the kick out."}},
+        {"mesh.high", {"Highest pitch", "Where its stretch of the sound ends, in Hz."}},
+        {"mesh.tilt", {"Treble weight", "How much more the top of the stretch counts than the bottom. Music is far "
+                                        "louder low down, so at 0 only the bass moves it."}},
+        {"mesh.smooth", {"Smoothing", "Rounds neighbouring bins into each other. 0 leaves every bin on its own."}},
+        {"mesh.fade", {"Fall time", "Seconds a bin takes to sink back after something sounds in it. It rises at "
+                                    "once."}},
+        {"mesh.radius", {"Radius", "Its size at rest."}},
+        {"mesh.height", {"Height", "How far the loudest bin pushes its corners out. Negative pulls them in."}},
+        {"mesh.yaw", {"Turn", "Turns it about its upright axis, in radians. time*0.3 keeps it turning."}},
+        {"mesh.pitch", {"Tip", "Tips it toward you, in radians. 0 looks at it from the side, 1.57 from straight "
+                               "above."}},
+        {"mesh.roll", {"Roll", "Turns the view itself, in radians, like tilting your head."}},
+        {"mesh.distance", {"Distance", "How far away the camera stands. Close makes the near side loom; closer than "
+                                       "its own size puts the camera inside it."}},
+        {"mesh.size", {"Size", "Scales the whole of it on screen."}},
+        {"mesh.style", {"Style", "edges (lines along its edges) or dots (one at each corner)."}},
+        {"mesh.fog", {"Fog", "How much the far side is dimmed, so near and far can be told apart. 0 draws all of it "
+                             "alike."}},
+        {"mesh.solid", {"Solid", "Hides what is behind its faces: its own far side and the layers drawn before it. It "
+                                 "paints black, so it needs blend over, which turning it on sets."}},
+        {"mesh.color", {"Color", "A color, worked out for every corner: t runs 0 to 1 from the lowest pitch to the "
+                                 "highest as Pitch runs says, i 0 to 1 through the corners, and v is the level of "
+                                 "the sound it reads."}},
+        {"mesh.point", {"Point code", "Runs for every corner, after the sound has pushed it out. Reads t, i, v and "
+                                      "count (its corners), and may change x, y and z (right, up and away, before "
+                                      "the camera) and r, g, b and a."}},
+
         // -------------------------------------------------------- vectors
         {"vectors.cols", {"Columns", "How many strokes across the screen."}},
         {"vectors.rows", {"Rows", "How many strokes up the screen."}},
@@ -232,7 +269,7 @@ const QHash<QString, Entry> &entries() {
         {"particles.count", {"Most alive", "The most sparks alive at once. No more are born until some die."}},
         {"particles.rate", {"Birth rate", "Sparks born every second. 50 + 2000*beat bursts on the beat."}},
         {"particles.emit", {"Born at", "point (at X, Y), wave (along the waves drawn before this layer, mostly where "
-                                       "they are loud, or along a wireframe's newest sample), bars (on the tips of the bars), edges (the screen's border, "
+                                       "they are loud, along a wireframe's newest sample, or at a mesh's corners), bars (on the tips of the bars), edges (the screen's border, "
                                        "heading for X, Y) or screen (anywhere)."}},
         {"particles.x", {"X", "The birth point, and the point that pull and swirl work around."}},
         {"particles.y", {"Y", "The birth point, and the point that pull and swirl work around."}},
@@ -279,6 +316,8 @@ const QHash<QString, Entry> &entries() {
         {"type.wireframe", {"Wireframe", "The spectrum's last few seconds as a sheet of lines in space, flat or rolled "
                                          "into a form, with a camera turning round it."}},
         {"type.vectors", {"Vectors", "A grid of strokes showing which way the picture is flowing."}},
+        {"type.mesh", {"Mesh", "A solid or a torus, its corners pushed out by the sound as it turns, see-through or "
+                               "solid."}},
         {"type.particles", {"Particles", "Sparks that can be born on a wave or the bars and ride the flow."}},
     };
     return all;

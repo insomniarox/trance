@@ -42,10 +42,12 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
   `sub`, `low`, `lowmid`, `highmid`, `presence`, `air` (and `_att` for the
   smoothed ones) sit beside `bass`, `mid` and `treb`. `trance show Strata`
   and `trance show Clockwork` do this with one layer per range.
-- A `wireframe` layer is the one thing in three dimensions, and it reads the
-  sound differently from every other layer (even steps of pitch between
-  `low` and `high`, no decibels), so it is the quickest way to make a preset
-  that doesn't look or move like the rest. Give `yaw` a formula such as
+- `wireframe` and `mesh` layers are the things in three dimensions, and they
+  read the sound differently from every other layer (even steps of pitch
+  between `low` and `high`, no decibels), so they are the quickest way to
+  make a preset that doesn't look or move like the rest. A wireframe shows
+  the last few seconds as a sheet; a mesh is a solid the sound pushes out
+  now. Give `yaw` a formula such as
   `time*0.2` or it reads as flat. `trance show Whitecaps` is the plain
   sheet, `trance show Scroll` morphs two forms, `trance show Ribbon` bends
   one with `point` code, and `trance show Borehole` puts the camera inside.
@@ -60,8 +62,8 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
   600-2000, presence 2000-6000, air 6000-16000) and drive its height or
   size with the matching `_att`. `trance show Terraces` and `trance show
   Moons` do it six times over.
-- `add` layers (the default for waves, particles, terrain, wireframes and
-  vectors) with a `decay` near 1 and a `zoom` above 1 pile up into flat
+- `add` layers (the default for waves, particles, terrain, wireframes, meshes
+  and vectors) with a `decay` near 1 and a `zoom` above 1 pile up into flat
   patches at the full strength of their color.
   `render --json` reports `clipped`, the share of the picture at the top;
   over about 0.15 it reads as blown out. Lower `alpha` or `decay`, or give
