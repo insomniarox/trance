@@ -83,6 +83,7 @@ private:
 
     static constexpr int FftSize = 2048;
     static constexpr int RingSize = 8192;
+    static constexpr double StaleAfter = 0.2; // seconds with nothing arriving that are silence
 
     int m_rate;
     // Set from the window, read while a frame is made.
@@ -105,6 +106,7 @@ private:
     AudioFrame m_frame;
     double m_level = 0.05;      // envelope the automatic gain follows
     double m_quietFor = 10;     // seconds without signal
+    double m_waitedFor = 0;     // seconds with nothing arriving at all
     double m_average[3 + AudioFrame::Bands] = {}, m_longAverage[3 + AudioFrame::Bands] = {};
     double m_sinceBeat = 1;
     double m_heardFor = 0; // seconds of sound since the last silence

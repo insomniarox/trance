@@ -624,6 +624,41 @@ private slots:
         QVERIFY(!analyzer.latest().silent);
     }
 
+    // A listening that ends, and an output with nothing playing, send nothing
+    // at all: no silence either. The analyzer takes that for silence itself,
+    // or it would show the last sound it was given for as long as it lasts.
+    // Each platform used to fill the gap on its own; Windows stopped doing so
+    // once a listening had ended, as when the application listened to quit.
+    void analyzerFallsSilentWhenNothingArrives()
+    {
+        Analyzer analyzer;
+        std::vector<float> chunk(800 * 2);
+        for (int i = 0; i < 120; ++i) {
+            synthesize(chunk.data(), 800, qint64(i) * 800, 48000);
+            analyzer.push(chunk.data(), 800);
+            analyzer.analyze(1.0 / 60);
+        }
+        QVERIFY(!analyzer.frame().silent);
+        // Nothing for a whole second: silent, with the picture's sound gone.
+        for (int i = 0; i < 60; ++i)
+            analyzer.analyze(1.0 / 60);
+        QVERIFY(analyzer.frame().silent);
+        QCOMPARE(analyzer.frame().bass, 0.f);
+        for (const float sample : analyzer.frame().wave[0])
+            QCOMPARE(sample, 0.f);
+        // Sound that arrives slower than frames are drawn is not silence.
+        for (int i = 120; i < 240; ++i) {
+            if (i % 8 == 0) {
+                std::vector<float> longer(800 * 8 * 2);
+                synthesize(longer.data(), 800 * 8, qint64(i) * 800, 48000);
+                analyzer.push(longer.data(), 800 * 8);
+            }
+            analyzer.analyze(1.0 / 60);
+            if (i >= 180)
+                QVERIFY2(!analyzer.frame().silent, qPrintable(QString::number(i)));
+        }
+    }
+
     // The sound arrives on the capture's thread while the frames are made on
     // the one that draws and the window changes the sensitivity: under
     // ThreadSanitizer (bin/tsan) this is what shows the three don't race.
@@ -3742,7 +3777,7 @@ private slots:
     void aPlayerThatQuitsIsHeardToStop()
     {
 #ifdef Q_OS_WIN
-        QSKIP("captureHearsWhatPlays covers it on Windows");
+        QSKIP("pw-cat is PipeWire's; analyzerFallsSilentWhenNothingArrives covers what a player that quits leaves");
 #else
         if (!qEnvironmentVariableIsSet("TRANCE_TEST_HEARS"))
             QSKIP("Plays the demo track out loud: set TRANCE_TEST_HEARS");

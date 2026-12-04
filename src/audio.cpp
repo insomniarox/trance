@@ -123,6 +123,7 @@ const AudioFrame &Analyzer::analyze(double dt) {
     dt = std::min(std::max(dt, 1e-4), 0.25);
     // What arrived since the last frame, no more than the ring holds: after
     // a long wait only the newest of it matters.
+    bool arrived = false;
     {
         std::lock_guard lock(m_arriving);
         const qint64 from = std::max(m_written, m_arrived - RingSize);
@@ -131,8 +132,18 @@ const AudioFrame &Analyzer::analyze(double dt) {
             m_ring[0][at] = m_incoming[0][at];
             m_ring[1][at] = m_incoming[1][at];
         }
+        arrived = m_arrived != m_written;
         m_written = m_arrived;
     }
+    // Nothing arriving for a while is silence. A listening that has ended,
+    // and an output with nothing playing, send nothing at all, and the last
+    // sound they sent would otherwise be shown for as long as that lasts.
+    // A capture hands sound over every 20 ms or so, 186 ms at the most.
+    if (arrived)
+        m_waitedFor = 0;
+    else if (m_waitedFor < StaleAfter && (m_waitedFor += dt) >= StaleAfter)
+        for (auto &channel : m_ring)
+            std::fill(channel.begin(), channel.end(), 0.f);
     const double sensitivity = m_sensitivity.load(std::memory_order_relaxed);
 
     // Waveform: the newest 1024 samples halved to 512 points, started on a

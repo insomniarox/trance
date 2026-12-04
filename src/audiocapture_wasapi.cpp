@@ -51,9 +51,9 @@ namespace {
 // is collected as it arrives.
 const REFERENCE_TIME Buffer = 2000000;
 
-// Nothing arriving for this long, in ms, is silence. An output's loopback
-// sends nothing at all while nothing plays, and the analyzer has to be told
-// that it is quiet, or it would go on showing the last sound it was given.
+// How long, in ms, a wait for sound lasts before the device and the
+// application are looked at again. An output's loopback sends nothing at all
+// while nothing plays; the analyzer takes that for silence by itself.
 const int Gap = 50;
 
 // PKEY_Device_FriendlyName: a device's name as Windows shows it, as in
@@ -709,8 +709,7 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
     // Ahead of ordinary work, as Windows offers to threads that handle sound.
     DWORD task = 0;
     const HANDLE priority = AvSetMmThreadCharacteristicsW(L"Audio", &task);
-    QElapsedTimer quiet, sounded, sinceLooked, sinceAsked, running;
-    quiet.start();
+    QElapsedTimer sounded, sinceLooked, sinceAsked, running;
     sounded.start();
     sinceLooked.start();
     sinceAsked.start();
@@ -766,12 +765,6 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
                 ended = Again;
             break;
         }
-        // Nothing for a while is silence, and is passed on as that much of
-        // it. Not as all of a long wait, such as the computer's sleep.
-        if (!samples.empty())
-            quiet.restart();
-        else if (quiet.elapsed() >= Gap)
-            samples.assign(size_t(qMin<qint64>(quiet.restart(), 4 * Gap) * rate / 1000) * 2, 0.f);
         if (!samples.empty())
             deliver(samples);
         // Every so often, whether an application that can't be waited on is

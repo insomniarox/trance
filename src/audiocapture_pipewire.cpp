@@ -44,12 +44,6 @@ const char *const DemoNode = "trance-demo";
 // for less makes PipeWire change the pace of the whole graph, which mangles
 // a tenth of a second of what is playing.
 const char *const Latency = "960/48000";
-// Nothing arriving for this long, in ms, is silence: the analyzer holds on to
-// the last sound it was given. PipeWire hands out 8192 frames at a time at
-// the most, 186 ms at 44.1 kHz, so sound that does arrive has no silence put
-// between it.
-const qint64 Gap = 200;
-
 // The stream to tap for an application: of those it has, one that is
 // playing, and of several the newest. With onlyRunning, none unless one
 // plays, and not besides. -1 for none.
@@ -122,8 +116,6 @@ struct AudioCapture::Platform {
     void dumped();
     // While an application is quiet, whether another of its streams plays.
     void lookAround();
-    // Tells the analyzer it is quiet while nothing arrives.
-    void fillGap();
 
     // From PipeWire's threads, handed on to the window's.
     static void captured(void *data);
@@ -169,11 +161,6 @@ struct AudioCapture::Platform {
     // player can for hours.
     std::atomic<qint64> sounded{0};
     QTimer looking;
-    // When the analyzer was last given anything, sound or silence. The timer
-    // runs for as long as Trance listens, with or without a stream: without
-    // one is when nothing arrives.
-    std::atomic<qint64> arrived{0};
-    QTimer gaps;
     std::mutex telling;
     std::vector<std::function<void()>> messages;
     QTimer toTake;
@@ -283,8 +270,6 @@ void AudioCapture::setUp() {
     connect(&p->looking, &QTimer::timeout, this, [p] { p->lookAround(); });
     p->toTake.setSingleShot(true);
     connect(&p->toTake, &QTimer::timeout, this, [p] { p->takeMessages(); });
-    p->gaps.setInterval(int(Gap / 2));
-    connect(&p->gaps, &QTimer::timeout, this, [p] { p->fillGap(); });
     connect(&p->dump, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart && p->resolving) {
             p->resolving = false;
@@ -308,10 +293,6 @@ void AudioCapture::tearDown() {
 
 void AudioCapture::open() {
     Platform &p = *m_platform;
-    if (!p.gaps.isActive()) {
-        p.arrived = now();
-        p.gaps.start();
-    }
     if (p.recorder || p.resolving)
         return;
     if (!p.connect()) {
@@ -352,7 +333,6 @@ void AudioCapture::close() {
     p.resolving = false;
     p.lookingAround = false;
     p.looking.stop();
-    p.gaps.stop();
     p.tapped = -1;
     if (p.loop) {
         pw_thread_loop_lock(p.loop);
@@ -460,7 +440,6 @@ void AudioCapture::Platform::captured(void *data) {
         const int frames = int(size / (2 * sizeof(float)));
         if (frames > 0) {
             p->q->m_analyzer->push(samples, frames, stream->generation);
-            p->arrived = now();
             const bool sound = std::any_of(samples, samples + 2 * frames, [](float sample) { return sample != 0.f; });
             if (sound)
                 p->sounded = now();
@@ -599,17 +578,6 @@ void AudioCapture::Platform::lookAround() {
     lookingAround = true;
     startDump();
     looking.start(qMin(2 * looking.interval(), 10000));
-}
-
-void AudioCapture::Platform::fillGap() {
-    const qint64 time = now(), quiet = time - arrived;
-    if (quiet < Gap)
-        return;
-    arrived = time;
-    // Not all of a long wait, such as the computer's sleep.
-    const int frames = int(Gap * q->m_analyzer->sampleRate() / 1000);
-    const std::vector<float> silence(size_t(frames) * 2, 0.f);
-    q->m_analyzer->push(silence.data(), frames, generation);
 }
 
 void AudioCapture::Platform::dumped() {
