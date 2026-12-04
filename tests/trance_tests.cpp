@@ -1959,6 +1959,52 @@ private slots:
         }
     }
 
+    // time and frame count from when the preset started, not from when
+    // Trance did, and an edit of the same preset carries them on.
+    void clocksStartWithThePreset()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // A white square that shows while the formula holds.
+        const auto preset = [](const char *shows, quint64 document) {
+            CompiledPreset compiled = presets::compile(fixture(QString(
+                "{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+                "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'alpha': '%1', 'blend': 'over' } ] }")
+                .arg(shows).toUtf8().constData()));
+            compiled.document = document;
+            return compiled;
+        };
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        const auto shown = [&](int frames) {
+            for (int frame = 0; frame < frames; ++frame)
+                engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+            return qGray(target.toImage().pixel(32, 32)) > 128;
+        };
+        const char *early = "time < 1 && frame < 60";
+        engine.setPreset(preset(early, 1), 0);
+        QVERIFY(shown(1));
+        QVERIFY(!shown(119));
+        // Another preset starts at 0, two seconds into Trance.
+        engine.setPreset(preset(early, 2), 0);
+        QVERIFY(shown(1));
+        QVERIFY(!shown(119));
+        // The same one edited carries on from two seconds.
+        engine.setPreset(preset("time > 1.5 && frame > 90", 2), 0);
+        QVERIFY(shown(1));
+    }
+
     // Solid paints black, which only blend over does: check says so, and
     // turning it on in the editor sets blend over in the same step.
     void solidNeedsBlendOver()

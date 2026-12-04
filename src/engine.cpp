@@ -627,6 +627,8 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
                 scene->p.vars.values[size_t(slot)] = was.p.vars.values[size_t(before)];
         }
         scene->ranInit = was.ranInit && scene->p.initText == was.p.initText;
+        scene->time = was.time;
+        scene->frames = was.frames;
         scene->warpTime = was.warpTime;
         scene->backgroundTime = was.backgroundTime;
         if (was.hasColors) {
@@ -771,11 +773,22 @@ void Engine::updateScene(Scene &scene, double progress) {
         uploadPalette(scene);
     }
 
+    // Shaders get the clocks in single precision, whose steps grow with the
+    // value: 3.9 ms below 2^16 seconds, 7.8 ms above, where motion driven by
+    // them starts to stutter at 60 frames a second. A preset left running
+    // that long, as a locked one can be, starts them again (about once in
+    // 18 hours), which shows as one jump.
+    if (scene.time >= ClockLimit) {
+        scene.time = scene.warpTime = scene.backgroundTime = 0;
+        scene.frames = 0;
+    }
+    scene.time += m_dt;
+    ++scene.frames;
     auto &V = scene.p.vars.values;
     const Slots &s = scene.s;
-    V[s.time] = m_time;
+    V[s.time] = scene.time;
     V[s.dt] = m_dt;
-    V[s.frame] = double(m_frame);
+    V[s.frame] = double(scene.frames);
     V[s.fps] = m_fps;
     V[s.bass] = m_audio.bass;
     V[s.mid] = m_audio.mid;
@@ -856,7 +869,6 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     m_audio = audio;
     m_dt = dt;
     m_time += dt;
-    ++m_frame;
     m_fps += (1.0 / dt - m_fps) * 0.05;
 
     glDisable(GL_DEPTH_TEST);
@@ -2378,7 +2390,7 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 
     const float slow = std::exp(-drag * dt);
     const float edgeX = m_aspect + 0.05f, edgeY = 1.05f;
-    const double fieldTime = m_time * fieldSpeed;
+    const double fieldTime = m_c->time * fieldSpeed;
     size_t kept = 0;
     for (Particle &p : state.particles) {
         p.age += dt;

@@ -61,7 +61,7 @@ Variables:
 | `sub_att` … `air_att` | The same, smoothed |
 | `beat` | Jumps to 1 on a beat and falls back to 0 in about half a second |
 | `beats` | How many beats so far |
-| `time` `dt` `frame` `fps` | Seconds since start, seconds per frame, frame number, frame rate |
+| `time` `dt` `frame` `fps` | Seconds since the preset started, seconds per frame, frames since it started, frame rate |
 | `aspect` | Width divided by height |
 | `progress` | 0 to 1 through the time before the next automatic preset change |
 | `pi` `tau` | 3.14159…, 6.28318… |

@@ -179,7 +179,10 @@ private:
         std::vector<std::pair<int, const expr::Program *>> feedbackPrograms, postPrograms, backgroundPrograms;
         std::vector<LayerState> layers;
         bool ranInit = false, colorsDirty = true, hasColors = false;
-        double warpTime = 0, backgroundTime = 0;
+        // Its clocks: `time` and `frame` as its code sees them, and how far
+        // its warp and background have moved. They start with the preset.
+        double time = 0, warpTime = 0, backgroundTime = 0;
+        qint64 frames = 0;
         float lut[256][3] = {}, lutFrom[256][3] = {}, lutTo[256][3] = {};
         float lutFade = 1, paletteSpan = 1;
         std::vector<Spot> waveSpots, barSpots;
@@ -351,6 +354,7 @@ private:
     //   1.5 brings the near glow of a 720-line picture back to what the
     //   single quarter-size blur that bloom used to be gave.
     static constexpr int BloomLevels = 6;
+    static constexpr double ClockLimit = 65536; // seconds; see updateScene
     static constexpr float BloomScatter = 0.7f, BloomGlow = 1.5f;
     Target m_buffers[2], m_bloom[BloomLevels], m_snapshot, m_other;
     int m_bloomTop = 0; // the finest level this size of picture has
@@ -367,7 +371,6 @@ private:
     AudioFrame m_audio;
 
     double m_time = 0, m_dt = 1.0 / 60, m_fps = 60, m_progress = 0;
-    qint64 m_frame = 0;
     // A preset whose shaders are being built elsewhere, and the number the
     // builder knows it by; anything older that comes back is thrown away.
     ProgramBuilder *m_builder = nullptr;

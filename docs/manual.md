@@ -168,9 +168,9 @@ Besides the music, a formula can read:
 
 | Name | What it is |
 |---|---|
-| `time` | Seconds since the preset started |
+| `time` | Seconds since the preset started (a preset left running for 18 hours starts again from 0) |
 | `dt` | Seconds since the last frame (about 0.0167) |
-| `frame` `fps` | Frame number, and frames a second |
+| `frame` `fps` | Frames since the preset started, and frames a second |
 | `aspect` | The screen's width divided by its height (1.78 on a wide screen) |
 | `progress` | 0 to 1 through the time before the next automatic preset change |
 | `pi` `tau` | 3.14159…, 6.28318… |
