@@ -130,7 +130,6 @@ void Editor::openBroken(const QString &path, const QString &name) {
     m_lastEditKey.clear();
     m_engineError.clear();
     ++m_document;
-    ++m_revision;
     // Its mistake, as the JSON tab reports one; the picture stays as it
     // was, as nothing compiles.
     setPresetText(text);
@@ -193,7 +192,6 @@ void Editor::compile() {
 }
 
 void Editor::changed(Kind kind, bool structure, const QString &path) {
-    ++m_revision;
     compile();
     refreshFields(path);
     emit revisionChanged();
@@ -493,7 +491,6 @@ bool Editor::setPresetText(const QString &text) {
         // A broken file keeps what was typed into it, which is unsaved.
         if (broken() && text != m_raw) {
             m_raw = text;
-            ++m_revision;
             emit revisionChanged();
         }
         emit problemsChanged();

@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// What this copy of Trance is, shown with A: its version and how it was
+// What this copy of Trance is, shown from the menu: its version and how it was
 // built, the system it runs on, what is in the library, and where your
 // presets and settings are kept.
 Rectangle {
@@ -120,7 +120,6 @@ Rectangle {
         }
 
         Flickable {
-            id: scroller
             anchors { top: heading.bottom; left: parent.left; right: parent.right; bottom: footer.top; margins: 28; topMargin: 20; bottomMargin: 16 }
             contentHeight: body.implicitHeight
             clip: true

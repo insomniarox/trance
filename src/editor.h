@@ -76,8 +76,6 @@ class Editor : public QObject {
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(bool yours READ yours NOTIFY yoursChanged)
     Q_PROPERTY(bool shadowsBuiltin READ shadowsBuiltin NOTIFY yoursChanged)
-    // How far the document has come: one more on every change to it.
-    Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
     // One more each time the desktop theme's colors change, for the color
     // previews to pass to colorPreview().
     Q_PROPERTY(int themeRevision READ themeRevision NOTIFY themeRevisionChanged)
@@ -121,7 +119,6 @@ public:
     bool inLibrary() const;
     bool yours() const;
     bool shadowsBuiltin() const;
-    int revision() const { return m_revision; }
     int themeRevision() const { return m_themeRevision; }
     bool dirty() const;
     bool canUndo() const { return !m_undo.isEmpty(); }
@@ -238,7 +235,6 @@ private:
     QList<QJsonObject> m_undo, m_redo;
     QString m_lastEditKey;
     QElapsedTimer m_lastEdit;
-    int m_revision = 0;
     int m_themeRevision = 0;
     QHash<QString, EditorField *> m_fields;
     // Which document this is, for the renderer: a new number for each

@@ -280,7 +280,6 @@ SidePanel {
                     Layout.fillWidth: true
                     spacing: 8
                     Picker {
-                        id: paletteBox
                         Layout.preferredWidth: 130
                         model: panel.schema.palettes
                         readonly property var current: Editor.field("palette").value

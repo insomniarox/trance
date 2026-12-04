@@ -64,7 +64,6 @@ SidePanel {
             border.color: swatch.chosen ? Ui.text : swatch.hovered ? Ui.textFaint : "transparent"
         }
         contentItem: Canvas {
-            id: dot
             readonly property var colors: swatch.family.colors
             onColorsChanged: requestPaint()
             onPaint: {
