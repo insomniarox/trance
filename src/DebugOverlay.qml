@@ -265,12 +265,16 @@ Item {
         Row {
             spacing: 10
             Layout.alignment: Qt.AlignVCenter
+            // A count for a model, so the meters are made once and only
+            // their values follow each new reading: a fresh list would make
+            // them anew four times a second, and add to the cost shown above.
             Repeater {
-                model: overlay.stats.bands
+                model: overlay.stats.bands ? overlay.stats.bands.length : 0
                 Meter {
-                    required property var modelData
-                    label: modelData.name
-                    value: modelData.level
+                    required property int index
+                    readonly property var band: overlay.stats.bands[index] || ({})
+                    label: band.name || ""
+                    value: band.level || 0
                     barWidth: 18
                 }
             }
