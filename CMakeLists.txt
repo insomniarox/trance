@@ -207,8 +207,9 @@ if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     add_executable(trance_tests tests/trance_tests.cpp ${TRANCE_TSAN_SHIM})
     target_link_libraries(trance_tests PRIVATE trance_core trance_coreplugin Qt6::Test)
-    # Where the README is, so the counts it gives can be checked.
-    target_compile_definitions(trance_tests PRIVATE TRANCE_ROOT="${CMAKE_SOURCE_DIR}")
+    # Where the README is, so the counts it gives can be checked, and the
+    # version, which the Arch package has to give too.
+    target_compile_definitions(trance_tests PRIVATE TRANCE_ROOT="${CMAKE_SOURCE_DIR}" TRANCE_VERSION="${PROJECT_VERSION}")
     set_target_properties(trance_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
     add_test(NAME trance_tests COMMAND trance_tests)
     set_tests_properties(trance_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

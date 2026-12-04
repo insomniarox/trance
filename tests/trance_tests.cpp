@@ -754,6 +754,18 @@ private slots:
                  "docs/info.json is out of date: build/trance info --json > docs/info.json");
     }
 
+    // The Arch package says the version CMakeLists.txt does. release.yml
+    // checks it too, but only once a tag is pushed, after both runs passed.
+    void packageVersionIsCurrent()
+    {
+        QFile file(TRANCE_ROOT "/pkgbuild/PKGBUILD");
+        QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QRegularExpressionMatch found =
+            QRegularExpression("^pkgver=(.*)$", QRegularExpression::MultilineOption).match(file.readAll());
+        QVERIFY(found.hasMatch());
+        QCOMPARE(found.captured(1).trimmed(), QString(TRANCE_VERSION));
+    }
+
     // Every setting has a name and an explanation for the editor, and the
     // manual covers every one of them by the name it has in the file.
     void everySettingIsExplained()
