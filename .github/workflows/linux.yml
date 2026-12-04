@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the run for the one before it moot,
+# so that run is stopped. A push to master is never stopped: release.yml may
+# be waiting on it, and a stopped run never counts as tested.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Bash named outright runs each step with pipefail, so a command that fails
 # before a pipe (the tests, into tee) fails the step. Left to the default,
 # sh or bash without it, only the pipe's last command counted.

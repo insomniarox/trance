@@ -21,6 +21,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the run for the one before it moot,
+# so that run is stopped. A push to master is never stopped: release.yml may
+# be waiting on it, and a stopped run never counts as tested.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # On master, a commit a pull request's run of this workflow already
   # built and tested isn't built and tested again. Merges here are
