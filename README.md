@@ -278,6 +278,12 @@ borrows from it, even from a list the changes are kept to; picked from the list,
 still shows. Cycling through Skipped itself is the one way to have them
 come round. Skip everything and everything comes back, rather than nothing.
 
+**Custom** shows up once you have presets of your own, and holds all of
+them and only them: one you save goes in by itself, and when the last is
+deleted it goes away. It isn't written to `lists.json`, and it can't be
+renamed or deleted. The same person icon marks your presets in the list;
+its tip says whether one is your copy of a built-in.
+
 **Cycle through these only** keeps every change among the presets that
 match, a list's included: the ones that come by themselves, `Space`, `Backspace`, `R` and
 mash-ups, and with **Colors drift** on, the colors stay in the chosen

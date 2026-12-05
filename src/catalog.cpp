@@ -170,6 +170,9 @@ void Catalog::reload() {
 void Catalog::libraryChanges() {
     // What was left out for not compiling may be fixed in what was read.
     m_rotation.clearLeftOut();
+    // Custom, picked, goes with the last of the user's presets.
+    if (m_rotation.setList(m_rotation.list()))
+        filtered("filterList", m_rotation.list());
     countMatches();
     emit libraryChanged();
     emit listsChanged();
@@ -238,12 +241,19 @@ QString Catalog::first() const { return m_library.presets().isEmpty() ? QString(
 
 QVariantList Catalog::presetLists() const {
     QVariantList lists;
-    for (const Rotation::List &list : m_rotation.lists()) {
+    const auto &saved = m_rotation.lists();
+    for (int i = 0; i < saved.size(); ++i) {
         int count = 0;
-        for (const QString &name : list.presets)
+        for (const QString &name : saved[i].presets)
             count += m_library.indexOf(name) >= 0;
-        lists << QVariantMap{{"name", list.name}, {"count", count}};
+        lists << QVariantMap{{"name", saved[i].name},
+                             {"count", count},
+                             {"kind", i == 0 ? "favorites" : i == 1 ? "skipped" : "list"}};
     }
+    // Custom after the two that are always there, while there is anything
+    // in it.
+    if (const int count = m_rotation.customCount(); count > 0)
+        lists.insert(2, QVariantMap{{"name", Rotation::custom()}, {"count", count}, {"kind", "custom"}});
     return lists;
 }
 

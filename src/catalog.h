@@ -90,8 +90,9 @@ class Catalog : public QObject {
     // How many match the filters, the search aside: what the changes keep to.
     Q_PROPERTY(int matchCount READ matchCount NOTIFY matchCountChanged)
 
-    // The lists, Favorites and Skipped first: each one's name and how many
-    // presets of the library are in it.
+    // The lists, Favorites and Skipped first, then Custom while the user has
+    // presets of their own: each one's name, how many presets of the library
+    // are in it, and its kind (favorites, skipped, custom or list).
     Q_PROPERTY(QVariantList presetLists READ presetLists NOTIFY listsChanged)
     Q_PROPERTY(QString favorites READ favorites CONSTANT)
     Q_PROPERTY(QString skipped READ skipped CONSTANT)

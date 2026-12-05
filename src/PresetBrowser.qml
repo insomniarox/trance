@@ -148,11 +148,11 @@ SidePanel {
     }
 
     // One of the user's lists, picked like a filter. Right-click to rename
-    // or delete it; Favorites and Skipped are always there.
+    // or delete it; Favorites and Skipped are always there, and Custom,
+    // which gathers the user's own presets, is there while it has any.
     component ListChip: AbstractButton {
         id: listChip
         required property var modelData
-        required property int index
         readonly property bool chosen: Catalog.filterList === modelData.name
         readonly property bool flashing: browser.flashList === modelData.name
         implicitWidth: listMark.implicitWidth + listLabel.implicitWidth + listCount.implicitWidth + 31
@@ -177,8 +177,8 @@ SidePanel {
             Glyph {
                 id: listMark
                 anchors.verticalCenter: parent.verticalCenter
-                name: listChip.index === 0 ? "star" : listChip.index === 1 ? "skip" : "list"
-                filled: listChip.index === 0
+                name: ({ favorites: "star", skipped: "skip", custom: "person" })[listChip.modelData.kind] || "list"
+                filled: listChip.modelData.kind === "favorites"
                 size: 12
                 color: listChip.chosen ? Theme.accentForeground : Ui.textFaint
             }
@@ -201,7 +201,7 @@ SidePanel {
         }
         TapHandler {
             acceptedButtons: Qt.RightButton
-            enabled: listChip.index > 1
+            enabled: listChip.modelData.kind === "list"
             onTapped: function (point) {
                 const name = listChip.modelData.name
                 menu.show(listChip, point.position.x, point.position.y, [
@@ -217,9 +217,11 @@ SidePanel {
         }
     }
 
-    // Every list, ticked where the preset is in it, and a new one.
+    // Every list a preset can be put in, ticked where it is, and a new one.
     function listEntries(preset) {
-        const entries = Catalog.presetLists.map(function (list) {
+        const entries = Catalog.presetLists.filter(function (list) {
+            return list.kind !== "custom"
+        }).map(function (list) {
             return { text: list.name, ticked: preset.lists.indexOf(list.name) >= 0,
                      run: function () {
                          if (Catalog.toggleInList(list.name, preset.name))
@@ -457,12 +459,24 @@ SidePanel {
                         color: entry.current || hover.hovered ? Ui.text : entry.skipped ? Ui.textFaint : Ui.textDim
                         font.weight: entry.current ? Font.DemiBold : Font.Normal
                     }
+                    // The user's own, as in Custom; which kind is in its tip.
+                    // A second file under a taken name says so in words.
                     Label {
-                        visible: !entry.builtin
-                        text: entry.duplicate ? qsTr("duplicate")
-                              : entry.shadowsBuiltin ? qsTr("your copy") : qsTr("yours")
+                        visible: entry.duplicate
+                        text: qsTr("duplicate")
                         font.pixelSize: Ui.tiny
                         color: Theme.accent
+                    }
+                    Glyph {
+                        visible: !entry.builtin
+                        name: "person"
+                        size: 14
+                        color: Theme.accent
+                        HoverHandler { id: yoursHover }
+                        ToolTip.visible: yoursHover.hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: entry.shadowsBuiltin ? qsTr("Your copy of a built-in: delete it to have the built-in back")
+                                                           : qsTr("Your own preset")
                     }
                     // Skipped, or not, which shows while pointed at.
                     IconButton {

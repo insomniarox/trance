@@ -1370,11 +1370,17 @@ private slots:
             QVERIFY(app.catalog().toggleInList("Late night", "Glow"));
             app.editor().setParam("name", "Glow Two");
             QVERIFY(app.editor().save());
-            QCOMPARE(app.catalog().presetLists().at(2).toMap().value("count").toInt(), 3);
+            const auto late = [&] {
+                for (const QVariant &list : app.catalog().presetLists())
+                    if (list.toMap().value("name") == "Late night")
+                        return list.toMap().value("count").toInt();
+                return -1;
+            };
+            QCOMPARE(late(), 3);
             QVERIFY(app.catalog().rotation().listsOf("Glow Two")
                         .contains("Late night"));
             QVERIFY(app.editor().deletePreset("Glow Two"));
-            QCOMPARE(app.catalog().presetLists().at(2).toMap().value("count").toInt(), 2);
+            QCOMPARE(late(), 2);
 
             // Neither a mash-up nor Favorites' own name and place can be had.
             // (A mash-up kept to two presets has too few to draw from.)
@@ -1417,6 +1423,108 @@ private slots:
             QVERIFY(file.open(QIODevice::ReadOnly));
             QCOMPARE(file.readAll(), text);
         }
+    }
+
+    // Custom gathers the user's own presets by itself: there only while
+    // they have any, holding them and nothing else, a copy of a built-in
+    // included, picked and kept to like a list, but never written to
+    // lists.json, and not to be made, renamed, deleted or put in by hand.
+    void customListGathersTheUsersPresets()
+    {
+        QTemporaryDir dir;
+        App app(dir.path(), false);
+        Catalog &catalog = app.catalog();
+        const auto custom = [&]() -> QVariantMap {
+            for (const QVariant &list : catalog.presetLists())
+                if (list.toMap().value("kind") == "custom")
+                    return list.toMap();
+            return {};
+        };
+        const auto written = [&] {
+            QFile file(dir.path() + "/lists.json");
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        QVERIFY(custom().isEmpty());
+        catalog.setFilterList("Custom");
+        QCOMPARE(catalog.filterList(), QString());
+
+        QSignalSpy lists(&catalog, &Catalog::listsChanged);
+        QVERIFY(app.editor().newPreset("Glow"));
+        QVERIFY(app.editor().save());
+        QVERIFY(lists.count() > 0);
+        QCOMPARE(custom().value("name").toString(), QString("Custom"));
+        QCOMPARE(custom().value("count").toInt(), 1);
+        QCOMPARE(catalog.presetLists().indexOf(QVariant(custom())), 2);
+        QCOMPARE(catalog.presetLists().at(0).toMap().value("kind").toString(), QString("favorites"));
+        QCOMPARE(catalog.presetLists().at(1).toMap().value("kind").toString(), QString("skipped"));
+
+        // A copy of a built-in is the user's too.
+        QVERIFY(app.show().select("Aurora"));
+        QVERIFY(app.editor().save());
+        QCOMPARE(custom().value("count").toInt(), 2);
+        catalog.setFilterList("custom");
+        QCOMPARE(catalog.filterList(), QString("Custom"));
+        QCOMPARE(catalog.matchCount(), 2);
+        PresetModel &rows = *catalog.presets();
+        QCOMPARE(rows.rowCount(), 2);
+        QSet<QString> shown;
+        for (int row = 0; row < rows.rowCount(); ++row) {
+            QVERIFY(!rows.data(rows.index(row), PresetModel::Builtin).toBool());
+            shown << rows.nameAt(row);
+        }
+        QCOMPARE(shown, QSet<QString>({"Glow", "Aurora"}));
+        QVERIFY(rows.data(rows.index(0), PresetModel::ShadowsBuiltin).toBool());
+        QVERIFY(!catalog.rotation().listsOf("Glow").contains("Custom"));
+        catalog.setKeepToFilter(true);
+        for (int i = 0; i < 4; ++i) {
+            app.show().next();
+            QVERIFY2(shown.contains(app.editor().name()), qPrintable(app.editor().name()));
+        }
+
+        // Nothing of it by hand, and nothing of it in the file, which a
+        // star writes.
+        QSignalSpy notices(&catalog, &Catalog::notice);
+        QVERIFY(!catalog.toggleInList("Custom", "Borehole"));
+        QVERIFY(!catalog.newList("custom"));
+        QCOMPARE(notices.last().first().toString(), QString("Custom is kept for your own presets"));
+        QVERIFY(catalog.newList("Late"));
+        QVERIFY(!catalog.renameList("Late", "Custom"));
+        QVERIFY(!catalog.renameList("Custom", "Mine"));
+        QVERIFY(!catalog.deleteList("Custom"));
+        QVERIFY(catalog.toggleFavorite("Glow"));
+        QVERIFY(!written().isEmpty());
+        QVERIFY2(!written().contains("Custom"), written().constData());
+
+        // Deleting the copy brings the built-in back, out of Custom;
+        // deleting the last takes Custom away, and the filter with it.
+        QVERIFY(app.editor().deletePreset("Aurora"));
+        QCOMPARE(custom().value("count").toInt(), 1);
+        QCOMPARE(catalog.matchCount(), 1);
+        QVERIFY(app.editor().deletePreset("Glow"));
+        QVERIFY(custom().isEmpty());
+        QCOMPARE(catalog.filterList(), QString());
+        QCOMPARE(rows.rowCount(), catalog.count());
+        QVERIFY(!written().contains("Custom"));
+
+        // A file put in the folder by hand is found on the next read.
+        write(app.library().userDirectory() + "/by-hand.json", "{\"name\": \"By hand\"}");
+        catalog.reload();
+        QCOMPARE(custom().value("count").toInt(), 1);
+
+        // A list the user made under that name before keeps it.
+        QTemporaryDir other;
+        write(other.path() + "/lists.json", "{\"lists\": [{\"name\": \"Custom\", \"presets\": [\"Borehole\"]}]}");
+        App before(other.path(), false);
+        QVERIFY(before.editor().newPreset("Glow"));
+        QVERIFY(before.editor().save());
+        int named = 0;
+        for (const QVariant &list : before.catalog().presetLists())
+            named += list.toMap().value("name") == "Custom";
+        QCOMPARE(named, 1);
+        QCOMPARE(before.catalog().rotation().customCount(), 0);
+        before.catalog().setFilterList("Custom");
+        QCOMPARE(before.catalog().matchCount(), 1);
+        QVERIFY(before.catalog().rotation().contains("Custom", "Borehole"));
     }
 
     // A skipped preset never comes by itself: not by Space, Backspace, R, a
@@ -4453,7 +4561,7 @@ private slots:
             traits += layer ? 0 : 1;
         }
         QCOMPARE(traits, 1); // Six ranges
-        for (const char *name : {"star", "skip", "list"})
+        for (const char *name : {"star", "skip", "list", "person"})
             QVERIFY2(drawn(name), name);
     }
 
@@ -5747,7 +5855,12 @@ private slots:
         };
         QTest::qWait(300);
         catalog.newList("Late night", "Aurora");
-        for (const char *script : {"win.toggleBrowser()", "Catalog.filterList = 'Late night'", "win.toggleBrowser()",
+        // A preset of the user's and a copy of a built-in, for Custom and
+        // the mark on their rows.
+        QVERIFY(app.editor().newPreset("Glow") && app.editor().save());
+        QVERIFY(app.show().select("Aurora") && app.editor().save());
+        for (const char *script : {"win.toggleBrowser()", "Catalog.filterList = 'Custom'", "Catalog.filterList = 'Late night'",
+                                   "win.toggleBrowser()",
                                    "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",
                                    "win.editorTab = 3", "win.toggleSide('settings')", "win.toggleSide('settings')",
                                    "win.toggleHelp()", "win.toggleHelp()", "win.toggleAbout()", "win.toggleAbout()",
