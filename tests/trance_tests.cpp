@@ -5859,6 +5859,23 @@ private slots:
         // the mark on their rows.
         QVERIFY(app.editor().newPreset("Glow") && app.editor().save());
         QVERIFY(app.show().select("Aurora") && app.editor().save());
+        // The mark on a row of the user's opens that preset in the editor;
+        // on the one showing, with what was changed in it kept.
+        const auto read = [&](const QString &script) {
+            QQmlExpression expression(qmlContext(window), window, script);
+            return expression.evaluate();
+        };
+        run("browser.edit('Glow', false)");
+        QCOMPARE(app.editor().name(), QString("Glow"));
+        QCOMPARE(read("win.sidePanel").toString(), QString("editor"));
+        run("win.sidePanel = ''");
+        app.editor().setParam("feedback.decay", 0.5);
+        run("browser.edit('Glow', true)");
+        QCOMPARE(read("win.sidePanel").toString(), QString("editor"));
+        QCOMPARE(read("discardDialog.visible").toBool(), false);
+        QVERIFY(app.editor().dirty());
+        app.editor().undo();
+        run("win.sidePanel = ''");
         for (const char *script : {"win.toggleBrowser()", "Catalog.filterList = 'Custom'", "Catalog.filterList = 'Late night'",
                                    "win.toggleBrowser()",
                                    "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",

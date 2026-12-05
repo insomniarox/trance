@@ -243,6 +243,17 @@ SidePanel {
     function pick(name) {
         Ui.window.guarded(function () { Show.select(name) })
     }
+    // The one showing keeps what was changed in it; another is shown first,
+    // as a pick would.
+    function edit(name, current) {
+        if (current)
+            Ui.window.sidePanel = "editor"
+        else
+            Ui.window.guarded(function () {
+                Show.select(name)
+                Ui.window.sidePanel = "editor"
+            })
+    }
 
     tools: IconButton { glyph: "plus"; tip: qsTr("New preset"); onClicked: Ui.window.newPreset() }
 
@@ -459,7 +470,6 @@ SidePanel {
                         color: entry.current || hover.hovered ? Ui.text : entry.skipped ? Ui.textFaint : Ui.textDim
                         font.weight: entry.current ? Font.DemiBold : Font.Normal
                     }
-                    // The user's own, as in Custom; which kind is in its tip.
                     // A second file under a taken name says so in words.
                     Label {
                         visible: entry.duplicate
@@ -467,16 +477,18 @@ SidePanel {
                         font.pixelSize: Ui.tiny
                         color: Theme.accent
                     }
-                    Glyph {
+                    // The user's own, as in Custom, which kind in its tip;
+                    // opens it in the editor.
+                    IconButton {
                         visible: !entry.builtin
-                        name: "person"
-                        size: 14
-                        color: Theme.accent
-                        HoverHandler { id: yoursHover }
-                        ToolTip.visible: yoursHover.hovered
-                        ToolTip.delay: 600
-                        ToolTip.text: entry.shadowsBuiltin ? qsTr("Your copy of a built-in: delete it to have the built-in back")
-                                                           : qsTr("Your own preset")
+                        implicitWidth: 20
+                        implicitHeight: 20
+                        glyph: "person"
+                        glyphSize: 14
+                        tint: Theme.accent
+                        tip: entry.shadowsBuiltin ? qsTr("Your copy of a built-in: edit it, or delete it to have the built-in back")
+                                                  : qsTr("Your own preset: edit it")
+                        onClicked: browser.edit(entry.name, entry.current)
                     }
                     // Skipped, or not, which shows while pointed at.
                     IconButton {

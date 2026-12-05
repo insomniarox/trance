@@ -281,8 +281,9 @@ come round. Skip everything and everything comes back, rather than nothing.
 **Custom** shows up once you have presets of your own, and holds all of
 them and only them: one you save goes in by itself, and when the last is
 deleted it goes away. It isn't written to `lists.json`, and it can't be
-renamed or deleted. The same person icon marks your presets in the list;
-its tip says whether one is your copy of a built-in.
+renamed or deleted. The same person icon marks your presets in the list:
+click it to open that preset in the editor. Its tip says whether one is
+your copy of a built-in.
 
 **Cycle through these only** keeps every change among the presets that
 match, a list's included: the ones that come by themselves, `Space`, `Backspace`, `R` and
