@@ -1,0 +1,49 @@
+{
+  "name": "Corolla",
+  "author": "Trance",
+  "description": "A ring seen from above, opening like a flower. Its rim swells into six petals that turn slowly round it, every kick spreads them wider and the mids thicken them, and each part of the ring hears its own part of the sound, the bass at the back and the treble at the front. Its far side stays hidden.",
+  "palette": "tropic",
+  "frame": "open = open + dt*(0.2 + 0.6*min(bass_att, 1.5))",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 1.008,
+    "rot": 0.004,
+    "blur": 0.3,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "torus",
+      "detail": 3,
+      "style": "edges",
+      "map": "around",
+      "low": 50,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "radius": 0.6,
+      "height": 0.15,
+      "pitch": 1.25,
+      "yaw": "time*0.1",
+      "thickness": 1.8,
+      "color": "palette(0.05 + 0.75*t + 0.15*v)",
+      "alpha": 1,
+      "fog": 0.3,
+      "solid": true,
+      "blend": "over",
+      "point": [
+        "around = atan2(x, z)",
+        "petal = 1 + (0.18 + 0.12*min(bass, 1.5))*sin(6*around + open)",
+        "x = x*petal",
+        "z = z*petal",
+        "y = y*(1 + 0.6*min(mid_att, 1.5))"
+      ]
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.35
+  }
+}

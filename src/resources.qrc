@@ -3,6 +3,7 @@
         <file alias="presets/aperture.json">presets/aperture.json</file>
         <file alias="presets/apogee.json">presets/apogee.json</file>
         <file alias="presets/aurora.json">presets/aurora.json</file>
+        <file alias="presets/bathysphere.json">presets/bathysphere.json</file>
         <file alias="presets/blueprint.json">presets/blueprint.json</file>
         <file alias="presets/borehole.json">presets/borehole.json</file>
         <file alias="presets/breath.json">presets/breath.json</file>
@@ -15,6 +16,7 @@
         <file alias="presets/concentric.json">presets/concentric.json</file>
         <file alias="presets/confetti.json">presets/confetti.json</file>
         <file alias="presets/corkscrew.json">presets/corkscrew.json</file>
+        <file alias="presets/corolla.json">presets/corolla.json</file>
         <file alias="presets/corona.json">presets/corona.json</file>
         <file alias="presets/corridor.json">presets/corridor.json</file>
         <file alias="presets/counterpoint.json">presets/counterpoint.json</file>
@@ -27,6 +29,7 @@
         <file alias="presets/doppler.json">presets/doppler.json</file>
         <file alias="presets/double-helix.json">presets/double-helix.json</file>
         <file alias="presets/drift.json">presets/drift.json</file>
+        <file alias="presets/droplet.json">presets/droplet.json</file>
         <file alias="presets/drumhead.json">presets/drumhead.json</file>
         <file alias="presets/duckweed.json">presets/duckweed.json</file>
         <file alias="presets/dunes.json">presets/dunes.json</file>
@@ -98,6 +101,7 @@
         <file alias="presets/planetarium.json">presets/planetarium.json</file>
         <file alias="presets/plankton.json">presets/plankton.json</file>
         <file alias="presets/plasma-globe.json">presets/plasma-globe.json</file>
+        <file alias="presets/platonic.json">presets/platonic.json</file>
         <file alias="presets/plumage.json">presets/plumage.json</file>
         <file alias="presets/pollen-drift.json">presets/pollen-drift.json</file>
         <file alias="presets/prism.json">presets/prism.json</file>
@@ -145,6 +149,7 @@
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
+        <file alias="presets/twister.json">presets/twister.json</file>
         <file alias="presets/undertow.json">presets/undertow.json</file>
         <file alias="presets/unfurl.json">presets/unfurl.json</file>
         <file alias="presets/urchin.json">presets/urchin.json</file>

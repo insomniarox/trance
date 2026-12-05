@@ -1,0 +1,56 @@
+{
+  "name": "Bathysphere",
+  "author": "Trance",
+  "description": "Inside a diving bell, looking out through its lattice into the deep. The walls press in where the music is loud, the bass from behind and the treble from in front, the cage turns slowly, and specks of marine snow drift up past the glass as the bell sinks, more of them on every beat.",
+  "palette": "abyss",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 0.994,
+    "blur": 0.3,
+    "edge": "black",
+    "rot": 0.002
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "sphere",
+      "detail": 2,
+      "map": "around",
+      "low": 40,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.4,
+      "radius": 1.5,
+      "height": -0.35,
+      "distance": 0.5,
+      "yaw": "time*0.08",
+      "pitch": "0.2*sin(time*0.05)",
+      "size": 1,
+      "thickness": 1.2,
+      "color": "palette(0.3 + 0.55*v)",
+      "alpha": 0.9,
+      "fog": 0.3,
+      "style": "edges"
+    },
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 800,
+      "rate": "60 + 300*beat",
+      "speed": 0.02,
+      "gravity": -0.04,
+      "drag": 0.5,
+      "field": 0.3,
+      "fieldScale": 1.5,
+      "fieldSpeed": 0.3,
+      "life": 3,
+      "size": 2.6,
+      "color": "palette(0.7 + 0.15*i)",
+      "alpha": 0.8
+    }
+  ],
+  "post": {
+    "bloom": 0.4,
+    "vignette": 0.5
+  }
+}

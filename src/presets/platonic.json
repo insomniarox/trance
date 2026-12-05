@@ -1,0 +1,79 @@
+{
+  "name": "Platonic",
+  "author": "Trance",
+  "description": "Three solids in a row, each hearing its own part of the music: a cube the bass, an octahedron the voices and leads, an icosahedron the cymbals. Each hides its far side, turns at its own pace and swells when its part is loud.",
+  "palette": "retro",
+  "feedback": {
+    "decay": 0.85,
+    "zoom": 1.003,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "cube",
+      "low": 40,
+      "high": 250,
+      "tilt": 2,
+      "fade": 0.3,
+      "radius": 0.32,
+      "height": 0.12,
+      "x": -1.05,
+      "yaw": "time*0.3",
+      "pitch": "0.45 + 0.1*sin(time*0.4)",
+      "size": "1 + 0.15*min(low, 2)",
+      "thickness": 3.2,
+      "color": "palette(0.02 + 0.12*v)",
+      "alpha": 1,
+      "fog": 0.4,
+      "solid": true,
+      "blend": "over"
+    },
+    {
+      "type": "mesh",
+      "shape": "octahedron",
+      "low": 300,
+      "high": 2500,
+      "tilt": 6,
+      "fade": 0.3,
+      "radius": 0.38,
+      "height": 0.14,
+      "yaw": "-time*0.4",
+      "pitch": 0.35,
+      "roll": "0.2*sin(time*0.3)",
+      "size": "1 + 0.15*min(highmid, 2)",
+      "thickness": 3.2,
+      "color": "palette(0.3 + 0.12*v)",
+      "alpha": 1,
+      "fog": 0.4,
+      "solid": true,
+      "blend": "over"
+    },
+    {
+      "type": "mesh",
+      "shape": "icosahedron",
+      "low": 3000,
+      "high": 12000,
+      "tilt": 10,
+      "fade": 0.25,
+      "radius": 0.34,
+      "height": 0.12,
+      "x": 1.05,
+      "yaw": "time*0.5",
+      "pitch": 0.3,
+      "size": "1 + 0.15*min(air, 2)",
+      "thickness": 3.2,
+      "color": "palette(0.58 + 0.12*v)",
+      "alpha": 1,
+      "fog": 0.4,
+      "solid": true,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "bloom": 0.7,
+    "bloomThreshold": 0.4,
+    "vignette": 0.35
+  }
+}
