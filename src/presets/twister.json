@@ -1,13 +1,14 @@
 {
   "name": "Twister",
   "author": "Trance",
-  "description": "A ball of lines wrung like a cloth. The bass twists its top one way and its foot the other, the mids pinch its waist, and each ring of corners stands out with its own part of the sound, the low notes at the bottom and the treble at the top.",
+  "description": "A ball of lines wrung like a cloth. The bass twists its top one way and its foot the other, the mids pinch its waist, and each ring of corners stands out with its own part of the sound, the low notes at the bottom and the treble at the top. On the beat, sparks spin off its corners and are wrung round with it.",
   "palette": "turbo",
   "frame": "wring = wring + dt*(0.4 + 1.2*min(bass_att, 1.5))",
   "feedback": {
-    "decay": 0.88,
-    "zoom": 1.004,
-    "blur": 0.2,
+    "decay": 0.9,
+    "zoom": "1.006 + 0.006*min(bass, 1.5)",
+    "rot": "0.012*sin(wring)",
+    "blur": 0.25,
     "edge": "black"
   },
   "layers": [
@@ -42,6 +43,21 @@
       ],
       "solid": true,
       "blend": "over"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 1800,
+      "rate": "80 + 1000*beat",
+      "speed": 0.55,
+      "swirl": 2.5,
+      "drag": 1.5,
+      "life": 1.4,
+      "size": 2.5,
+      "streak": 0.05,
+      "color": "palette(0.1 + 0.8*i)",
+      "alpha": 0.8,
+      "blend": "add"
     }
   ],
   "post": {

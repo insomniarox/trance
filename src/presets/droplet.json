@@ -1,7 +1,7 @@
 {
   "name": "Droplet",
   "author": "Trance",
-  "description": "A drop of water hanging in the dark. Ripples run down it from its tip to its belly, higher when the bass is loud, and its skin swells where its part of the sound is loud, the bass at the bottom and the treble at the top.",
+  "description": "A drop of water hanging in the dark. Ripples run down it from its tip to its belly, higher when the bass is loud, and its skin swells where its part of the sound is loud, the bass at the bottom and the treble at the top. A soft glow hangs behind it, swelling with the bass, and on the beat drops fall from its skin.",
   "palette": "arctic",
   "feedback": {
     "decay": 0.86,
@@ -9,7 +9,24 @@
     "blur": 0.25,
     "edge": "black"
   },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.25,
+    "tint": 0.6,
+    "spread": 0.6
+  },
   "layers": [
+    {
+      "type": "shape",
+      "sides": 64,
+      "radius": "0.75 + 0.08*min(bass_att, 1.5)",
+      "y": 0.05,
+      "color": "palette(0.45)",
+      "alpha": "0.12 + 0.1*min(bass_att, 1.5)",
+      "color2": "palette(0.3)",
+      "alpha2": 0,
+      "blend": "add"
+    },
     {
       "type": "mesh",
       "shape": "sphere",
@@ -38,7 +55,23 @@
         "z = z*k",
         "y = y*1.4 - 0.15",
         "a = a*(0.6 + 0.4*wave)"
-      ]
+      ],
+      "y": 0.15
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 600,
+      "rate": "15 + 260*beat",
+      "speed": 0.02,
+      "gravity": 0.7,
+      "drag": 0.1,
+      "life": 1.4,
+      "size": 3.6,
+      "streak": 0.04,
+      "color": "palette(0.65 + 0.25*i)",
+      "alpha": 1,
+      "blend": "add"
     }
   ],
   "post": {

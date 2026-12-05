@@ -1,12 +1,13 @@
 {
   "name": "Platonic",
   "author": "Trance",
-  "description": "Three solids in a row, each hearing its own part of the music: a cube the bass, an octahedron the voices and leads, an icosahedron the cymbals. Each hides its far side, turns at its own pace and swells when its part is loud.",
+  "description": "Three solids in a row, each hearing its own part of the music: a cube the bass, an octahedron the voices and leads, an icosahedron the cymbals. Each hides its far side, turns at its own pace and swells when its part is loud. Their echoes stream out from the middle, turning as they fade.",
   "palette": "retro",
   "feedback": {
-    "decay": 0.85,
-    "zoom": 1.003,
-    "blur": 0.2,
+    "decay": 0.9,
+    "zoom": "1.012 + 0.01*min(bass, 1.5)",
+    "rot": -0.012,
+    "blur": 0.25,
     "edge": "black"
   },
   "layers": [
@@ -23,8 +24,8 @@
       "yaw": "time*0.3",
       "pitch": "0.45 + 0.1*sin(time*0.4)",
       "size": "1 + 0.15*min(low, 2)",
-      "thickness": 3.2,
-      "color": "palette(0.02 + 0.12*v)",
+      "thickness": 3.6,
+      "color": "palette(0.12 + 0.1*v)",
       "alpha": 1,
       "fog": 0.4,
       "solid": true,
