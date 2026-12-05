@@ -107,7 +107,7 @@ jobs:
 
       # A skip not in SKIPS_ALLOWED fails the run, as on Linux: two timings
       # and an audit run by hand, the three that listen or read titles, which
-      # steps below run, and four that only Linux can try. Without OpenGL,
+      # steps below run, and five that only Linux can try. Without OpenGL,
       # every test that draws would skip, and the run would have stayed green.
       - name: Test
         env:
@@ -115,6 +115,7 @@ jobs:
             browserStarCost editorTickCost mashupExposureAudit
             captureHearsWhatPlays demoTrackIsHeard titlesFollowWhatWindowsSaysIsPlaying aPlayerThatQuitsIsHeardToStop
             captureListsWhatThereIsToHear captureLeavesOutWhatIsNotPluggedIn themeFollowsHyprlandRounding
+            wallpaperHearsHideAndShow
         run: |
           bin\test.ps1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

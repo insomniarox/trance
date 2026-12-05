@@ -371,6 +371,11 @@ clicks to the desktop. It goes on drawing under your windows, and under most
 fullscreen ones, so on a laptop, stop it on battery. `trance next` and the
 others steer the window, not these.
 
+Whatever starts the wallpaper can take it off the desktop and bring it back
+by writing `hide` or `show`, a line each, to its standard input: it goes on
+where it was, at once, rather than starting over on another preset. Hidden,
+it draws nothing but keeps its memory and goes on listening.
+
 ## Presets
 
 [The manual](docs/manual.md) explains how to make one: how a frame is built,

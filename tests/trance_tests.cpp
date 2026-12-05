@@ -5081,6 +5081,50 @@ private slots:
         QVERIFY2(error.startsWith("Unknown option --glass"), qPrintable(error));
     }
 
+    // What starts the wallpaper hides and shows it with a word a line on its
+    // input, which can come in pieces or run on, and which ends one day.
+    void wallpaperHearsHideAndShow()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("There is no wallpaper on Windows");
+#else
+        int ends[2];
+        QVERIFY(::pipe(ends) == 0);
+        const auto say = [&](const QByteArray &text) { return ::write(ends[1], text.constData(), size_t(text.size())) == text.size(); };
+        auto orders = std::make_unique<desktop::Orders>(ends[0]);
+        QSignalSpy hidden(orders.get(), &desktop::Orders::hidden);
+        // What it has said since last asked, once that many words are in.
+        const auto heard = [&](int count) {
+            if (!QTest::qWaitFor([&] { return hidden.count() >= count; }, 2000))
+                return QList<bool>{};
+            QTest::qWait(20);
+            QList<bool> words;
+            for (const QList<QVariant> &call : std::as_const(hidden))
+                words.append(call.at(0).toBool());
+            hidden.clear();
+            return words;
+        };
+        QVERIFY(say("hide\n"));
+        QCOMPARE(heard(1), QList<bool>{true});
+        // Half a word is waited out, and the rest heard with what follows.
+        QVERIFY(say("sh"));
+        QTest::qWait(50);
+        QCOMPARE(hidden.count(), 0);
+        QVERIFY(say("ow\nwave\n  hide \r\nshow\n"));
+        QCOMPARE(heard(3), (QList<bool>{false, true, false}));
+        // A line that runs on is no word, nor is its end.
+        QVERIFY(say(QByteArray(300, 'x') + "hide\nshow\n"));
+        QCOMPARE(heard(1), QList<bool>{false});
+        QVERIFY(orders->listening());
+        // The end: nothing more, and nothing read again and again.
+        ::close(ends[1]);
+        QTRY_VERIFY(!orders->listening());
+        QCOMPARE(hidden.count(), 0);
+        orders.reset();
+        ::close(ends[0]);
+#endif
+    }
+
     // `trance next` and friends, as the window hears them. The command waits
     // for its answer, so it is given a thread of its own to wait on.
     void remoteSteersTheWindow()

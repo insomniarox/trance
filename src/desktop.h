@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QHash>
 #include <QLockFile>
 #include <QObject>
@@ -9,6 +10,7 @@
 
 class QQuickWindow;
 class QScreen;
+class QSocketNotifier;
 class Show;
 
 // Trance as part of the desktop: `trance wallpaper`, behind the windows, and
@@ -43,6 +45,30 @@ private:
     QHash<QObject *, QPointF> m_seen;
 };
 
+// What whoever started the wallpaper says on its standard input, a word to
+// a line: `hide` takes it off the desktop, and `show` brings it back as it
+// was rather than started over, at once either way. Anything else is passed
+// over, and the end of the input changes nothing. Not on Windows, which has
+// no wallpaper.
+class Orders : public QObject {
+    Q_OBJECT
+public:
+    // Reads file: the standard input, but for tests.
+    explicit Orders(int file, QObject *parent = nullptr);
+    // False once the input has ended.
+    bool listening() const;
+
+signals:
+    void hidden(bool hidden);
+
+private:
+    void readable();
+
+    int m_file;
+    QSocketNotifier *m_notifier = nullptr;
+    QByteArray m_line;
+};
+
 // One run of either command. Made before the App, which it has a folder
 // for, and shown once the rest is there.
 class Session {
@@ -61,11 +87,13 @@ public:
 
 private:
     void cover(QScreen *screen);
+    void setHidden(bool hidden);
 
-    bool m_screensaver = false, m_glass = false;
+    bool m_screensaver = false, m_glass = false, m_hidden = false;
     QString m_folder;
     std::unique_ptr<QLockFile> m_lock;
     Dismissal m_dismissal;
+    std::unique_ptr<Orders> m_orders;
     QHash<QScreen *, QQuickWindow *> m_windows;
 };
 

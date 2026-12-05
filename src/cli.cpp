@@ -773,6 +773,7 @@ QString cliSummary() {
            "  open [preset]                 Open the window, on the last preset by default\n\n"
            "On the desktop (Linux, with a layer shell such as Hyprland's):\n"
            "  wallpaper [--glass]           Draw behind the windows; --glass over the desktop's own wallpaper\n"
+           "                                Reads hide and show, a line each, on its standard input\n"
            "  screensaver                   Cover every screen until a key, a click or the mouse\n\n"
            "Steering a running Trance (bind these to keys):\n"
            "  next | previous | random      Change preset\n"

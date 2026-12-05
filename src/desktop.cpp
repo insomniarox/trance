@@ -8,7 +8,13 @@
 #include <QQuickWindow>
 #include <QScreen>
 #include <QSettings>
+#include <QSocketNotifier>
 #include <QStandardPaths>
+
+#ifndef Q_OS_WIN
+#include <cerrno>
+#include <unistd.h>
+#endif
 
 #ifdef TRANCE_LAYER_SHELL
 #include <LayerShellQt/Window>
@@ -105,6 +111,39 @@ bool Dismissal::eventFilter(QObject *watched, QEvent *event) {
     return QObject::eventFilter(watched, event);
 }
 
+Orders::Orders(int file, QObject *parent) : QObject(parent), m_file(file) {
+#ifndef Q_OS_WIN
+    m_notifier = new QSocketNotifier(file, QSocketNotifier::Read, this);
+    connect(m_notifier, &QSocketNotifier::activated, this, &Orders::readable);
+#endif
+}
+
+bool Orders::listening() const { return m_notifier && m_notifier->isEnabled(); }
+
+void Orders::readable() {
+#ifndef Q_OS_WIN
+    char buffer[256];
+    const ssize_t got = ::read(m_file, buffer, sizeof(buffer));
+    if (got < 0 && (errno == EINTR || errno == EAGAIN))
+        return;
+    // The end, which would otherwise be read again and again for nothing.
+    if (got <= 0) {
+        m_notifier->setEnabled(false);
+        return;
+    }
+    m_line.append(buffer, qsizetype(got));
+    for (qsizetype end = m_line.indexOf('\n'); end >= 0; end = m_line.indexOf('\n')) {
+        const QByteArray word = m_line.left(end).trimmed();
+        m_line.remove(0, end + 1);
+        if (word == "hide" || word == "show")
+            emit hidden(word == "hide");
+    }
+    // A line that goes on and on is no word.
+    if (m_line.size() > 64)
+        m_line.clear();
+#endif
+}
+
 Session::Session() = default;
 
 Session::~Session() {
@@ -164,6 +203,24 @@ void Session::show(Show &show) {
                      [this](QScreen *screen) { delete m_windows.take(screen); });
     for (QScreen *screen : QGuiApplication::screens())
         cover(screen);
+#ifndef Q_OS_WIN
+    // Not from a terminal: its input is the person's, and reading it from
+    // the background, as after `trance wallpaper &`, would stop Trance.
+    if (!m_screensaver && !isatty(STDIN_FILENO)) {
+        m_orders = std::make_unique<Orders>(STDIN_FILENO);
+        QObject::connect(m_orders.get(), &Orders::hidden, m_orders.get(), [this](bool hidden) { setHidden(hidden); });
+    }
+#endif
+}
+
+// Hidden, its windows are taken off the desktop and draw nothing, but what
+// they draw is kept, and so is what it hears: showing them again goes on
+// from there in a frame, where starting over would take a tenth of a second
+// and another preset.
+void Session::setHidden(bool hidden) {
+    m_hidden = hidden;
+    for (QQuickWindow *window : std::as_const(m_windows))
+        window->setVisible(!hidden);
 }
 
 void Session::hide() {
@@ -209,7 +266,7 @@ void Session::cover(QScreen *screen) {
     QObject::connect(window, &QWindow::heightChanged, picture, fit);
     window->setGeometry(screen->geometry());
     fit();
-    window->show();
+    window->setVisible(!m_hidden);
 #else
     Q_UNUSED(screen)
 #endif
