@@ -445,7 +445,7 @@ ApplicationWindow {
                     elide: Text.ElideRight
                     visible: text.length > 0
                     font.pixelSize: Math.max(15, Math.min(24, picture.height / 32))
-                    color: Theme.accent
+                    color: Ui.textDim
                     style: Text.Raised
                     styleColor: "#c0000000"
                 }

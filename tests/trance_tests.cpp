@@ -4540,6 +4540,40 @@ private slots:
     // Every chip in the browser's filters has an icon drawn for it, and
     // says whether it is a kind of layer or a trait of the preset; the
     // lists' chips use the icons the preset rows already show.
+    // The accent means one thing, on or chosen (see Ui.qml). Every use is
+    // counted, so a new one is a choice someone makes, not a habit.
+    void accentMeansOnlyOnOrChosen()
+    {
+        const QHash<QString, int> allowed{
+            // A field's focus, and the colours of its selected text.
+            {"CompactField.qml", 3}, {"CodeField.qml", 3},
+            // The tab showing; the JSON box's focus and selected text.
+            {"EditorPanel.qml", 4},
+            // Material's own controls, for their checked and focused states.
+            {"Main.qml", 1},
+            // A ticked entry.
+            {"Picker.qml", 1}, {"PopupMenu.qml", 1},
+            // Chosen chips and their text, the preset showing, and a star,
+            // skip or list a preset is in.
+            {"PresetBrowser.qml", 12},
+            // A switch that is on.
+            {"Toggle.qml", 2}};
+        QHash<QString, int> found;
+        QDirIterator files(TRANCE_ROOT "/src", {"*.qml"}, QDir::Files, QDirIterator::Subdirectories);
+        while (files.hasNext()) {
+            QFile file(files.next());
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            if (const int uses = int(file.readAll().count("Theme.accent")))
+                found.insert(QFileInfo(file).fileName(), uses);
+        }
+        for (auto it = found.cbegin(); it != found.cend(); ++it)
+            QVERIFY2(allowed.value(it.key()) == it.value(),
+                     qPrintable(QString("%1 uses the accent %2 times, where %3 are counted for on or chosen")
+                                    .arg(it.key()).arg(it.value()).arg(allowed.value(it.key()))));
+        for (auto it = allowed.cbegin(); it != allowed.cend(); ++it)
+            QVERIFY2(found.contains(it.key()), qPrintable(it.key() + " no longer uses the accent: take it off the count"));
+    }
+
     void everyFilterHasAnIcon()
     {
         QTemporaryDir dir;

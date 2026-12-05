@@ -64,7 +64,7 @@ ColumnLayout {
             elide: Text.ElideRight
             font.pixelSize: Ui.body
             font.weight: row.edited ? Font.DemiBold : Font.Normal
-            color: row.edited ? Theme.accent : row.changed ? Ui.text : Ui.textDim
+            color: row.edited || row.changed ? Ui.text : Ui.textDim
             // The mark of a setting the preset sets, which gives way to the
             // bar below once it is changed.
             Rectangle {
@@ -83,7 +83,7 @@ ColumnLayout {
                 width: 3
                 height: parent.height
                 radius: Math.min(1.5, Theme.radius)
-                color: Theme.accent
+                color: Ui.text
             }
             // Double-click a name to put the setting back to its default.
             TapHandler { onDoubleTapped: Editor.resetParam(row.path) }

@@ -3,7 +3,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 
 // A button with a word on it. The one that carries the panel's main action
-// is `primary` and takes the accent.
+// is `primary`, and stands out in the text's own colour: the accent is for
+// what is on or chosen, which a button is not.
 AbstractButton {
     id: button
     property bool primary: false
@@ -17,7 +18,7 @@ AbstractButton {
 
     background: Rectangle {
         radius: Math.min(4, Theme.radius)
-        color: button.lit ? Theme.accent
+        color: button.lit ? Ui.text
              : button.down ? Ui.fieldActive : button.hovered && button.enabled ? Ui.fieldHover : Ui.field
         opacity: button.lit && button.down ? 0.8 : 1
     }
@@ -26,7 +27,7 @@ AbstractButton {
         text: button.text
         font.pixelSize: button.font.pixelSize
         font.weight: button.lit ? Font.DemiBold : Font.Normal
-        color: button.lit ? Theme.accentForeground : Ui.text
+        color: button.lit ? Ui.panel : Ui.text
         opacity: button.enabled ? 1 : 0.35
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

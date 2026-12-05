@@ -186,7 +186,7 @@ Item {
             Rectangle {
                 height: parent.height
                 width: parent.width * Math.max(0, Math.min(1, meter.value / meter.full))
-                color: meter.full === 1 ? "white" : Theme.accent
+                color: meter.full === 1 ? Ui.text : Ui.textDim
             }
         }
         Text {

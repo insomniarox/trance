@@ -73,12 +73,12 @@ Rectangle {
             id: heading
             anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 22; leftMargin: 28; rightMargin: 16 }
             spacing: 14
-            // The app's icon, in the desktop's accent.
+            // The app's icon.
             Rectangle {
                 Layout.preferredWidth: 44
                 Layout.preferredHeight: 44
                 radius: Math.min(10, Math.max(4, Theme.radius))
-                color: Theme.accent
+                color: Ui.text
                 Row {
                     anchors.centerIn: parent
                     spacing: 2
@@ -90,7 +90,7 @@ Rectangle {
                             width: 4
                             height: modelData * 0.6
                             radius: 2
-                            color: Theme.accentForeground
+                            color: Ui.panel
                         }
                     }
                 }

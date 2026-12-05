@@ -5,6 +5,13 @@ import QtQuick
 // sizes, so the browser, the editor, the settings and the overlays read as
 // one app. The accent and the corner radius are not here; those follow the
 // desktop and come from Theme.
+//
+// The accent means one thing: on, or chosen. The preset showing, a chosen
+// chip, tab or menu entry, a switch that is on, a star, skip or list a
+// preset is in, the field the keys go to, selected text. Nothing else
+// takes it: not changes waiting to be saved, what is the user's own,
+// problems, amounts and levels, or the app's own mark. The
+// test accentMeansOnlyOnOrChosen counts every use.
 QtObject {
     // The window the panels are in, for its help tips and dialogs (showHelp,
     // askName, confirm and the like). Main.qml sets it once it is up.

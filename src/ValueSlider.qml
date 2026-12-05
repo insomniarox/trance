@@ -22,7 +22,7 @@ Slider {
             width: slider.visualPosition * parent.width
             height: parent.height
             radius: parent.radius
-            color: Theme.accent
+            color: Ui.textDim
         }
     }
     handle: Rectangle {

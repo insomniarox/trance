@@ -21,7 +21,7 @@ Row {
                 width: parent.width
                 radius: parent.radius
                 height: parent.height * Math.max(0, Math.min(1, Audio.levels[bar.index] || 0))
-                color: bar.index === 3 ? "white" : Theme.accent
+                color: bar.index === 3 ? Ui.text : Ui.textDim
             }
         }
     }

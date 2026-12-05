@@ -167,7 +167,7 @@ SidePanel {
                                 width: 5
                                 height: 5
                                 radius: 2.5
-                                color: Theme.accent
+                                color: Ui.text
                             }
                             Rectangle {
                                 anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 }
@@ -189,7 +189,7 @@ SidePanel {
             // How last frame's picture is bent before this one is drawn on it.
             Page {
                 SectionTitle { text: qsTr("Feedback") }
-                Note { text: qsTr("Each frame, the last one is zoomed, turned and faded, then drawn over. Type a formula in any box to make it follow the music. Rest the pointer on a name to see what it does; a name in color has been changed since the save.") }
+                Note { text: qsTr("Each frame, the last one is zoomed, turned and faded, then drawn over. Type a formula in any box to make it follow the music. Rest the pointer on a name to see what it does; a name with a bar beside it has been changed since the save.") }
                 Item { Layout.preferredHeight: 2 }
                 Repeater {
                     model: panel.schema.feedback

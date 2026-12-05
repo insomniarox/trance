@@ -57,7 +57,7 @@ Rectangle {
                     text: card.kind.label
                     font.weight: Font.DemiBold
                     font.pixelSize: Ui.body
-                    color: card.edited ? Theme.accent : Ui.text
+                    color: Ui.text
                     opacity: card.on ? 1 : 0.5
                     elide: Text.ElideRight
                 }
@@ -68,7 +68,7 @@ Rectangle {
                     width: 6
                     height: 6
                     radius: 3
-                    color: Theme.accent
+                    color: Ui.text
                 }
                 TapHandler { onTapped: card.toggled() }
                 HoverHandler {

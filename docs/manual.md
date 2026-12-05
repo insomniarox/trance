@@ -68,8 +68,9 @@ tabs are the three parts above, plus the whole file as JSON. Every change
 shows at once and nothing is written until you save. Saving one of your
 presets under a name you have changed renames it; Save as (`Ctrl+Shift+S`)
 leaves it as it was and saves a copy. Neither writes over another of your
-presets. A setting whose name is in the accent color has been changed since
-the last save; a dot on a tab or a layer says something inside it has.
+presets. A setting with a bar beside its name has been changed since the
+last save; a dot on a tab, a layer or a code box says something inside it
+has.
 Double-click a name to put that setting back to its default.
 
 **In a file.** Your presets are in `~/.config/trance/presets/`

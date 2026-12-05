@@ -166,8 +166,8 @@ SidePanel {
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: listChip.chosen ? Theme.accentForeground : Theme.accent
-                opacity: listChip.flashing ? 0.4 : 0
+                color: listChip.chosen ? Theme.accentForeground : Ui.text
+                opacity: listChip.flashing ? 0.3 : 0
                 Behavior on opacity { NumberAnimation { duration: listChip.flashing ? 80 : 600; easing.type: Easing.OutQuad } }
             }
         }
@@ -452,8 +452,8 @@ SidePanel {
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
-                        color: Theme.accent
-                        opacity: entry.flashing ? 0.3 : 0
+                        color: Ui.text
+                        opacity: entry.flashing ? 0.2 : 0
                         Behavior on opacity { NumberAnimation { duration: entry.flashing ? 80 : 600; easing.type: Easing.OutQuad } }
                     }
                 }
@@ -475,7 +475,7 @@ SidePanel {
                         visible: entry.duplicate
                         text: qsTr("duplicate")
                         font.pixelSize: Ui.tiny
-                        color: Theme.accent
+                        color: Ui.warning
                     }
                     // The user's own, as in Custom, which kind in its tip;
                     // opens it in the editor.
@@ -485,7 +485,7 @@ SidePanel {
                         implicitHeight: 20
                         glyph: "person"
                         glyphSize: 14
-                        tint: Theme.accent
+                        tint: hovered ? Ui.text : Ui.textDim
                         tip: entry.shadowsBuiltin ? qsTr("Your copy of a built-in: edit it, or delete it to have the built-in back")
                                                   : qsTr("Your own preset: edit it")
                         onClicked: browser.edit(entry.name, entry.current)

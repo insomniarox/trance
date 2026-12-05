@@ -35,11 +35,20 @@ ColumnLayout {
             font.family: Ui.mono
             font.pixelSize: Ui.body
             font.weight: block.edited ? Font.DemiBold : Font.Normal
-            color: block.edited ? Theme.accent : Ui.text
+            color: Ui.text
             HoverHandler {
                 enabled: block.help.length > 0
                 onHoveredChanged: hovered ? Ui.window.showHelp(name, block.label, block.help, "") : Ui.window.hideHelp(name)
             }
+        }
+        // The mark of code that has been changed since the save, as on a
+        // layer's card.
+        Rectangle {
+            visible: block.edited
+            Layout.preferredWidth: 6
+            Layout.preferredHeight: 6
+            radius: 3
+            color: Ui.text
         }
         Label {
             Layout.fillWidth: true
