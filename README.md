@@ -257,7 +257,8 @@ search box: type to find a preset by name, then `Enter` to show it, or
 `Esc` to give the keys back to the shortcuts.
 Under the search, the round swatches filter by the colors of a preset's
 palette: reds and pinks, oranges and yellows, greens, blues and teals,
-violets, many colors, grays, or the desktop theme's. The chips filter by
+violets, many colors, grays, or the desktop theme's. The chips, an icon
+each with its name on hover, filter by
 what a preset is made of: a kind of layer, or **Six ranges** for presets
 that move with one narrow range of the sound. **Custom**, there once you
 have presets of your own, picks out those, your copies of built-ins

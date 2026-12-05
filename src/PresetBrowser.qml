@@ -108,19 +108,23 @@ SidePanel {
         }
     }
 
-    // A feature to filter by, lit while it is.
+    // A feature to filter by, lit while it is: its icon alone, its name in
+    // the tooltip, as on the icon buttons.
     component Chip: AbstractButton {
         id: chip
         required property var modelData
         readonly property var feature: modelData
         readonly property bool chosen: Catalog.filterFeatures.indexOf(feature.name) >= 0
-        implicitWidth: chipMark.implicitWidth + chipLabel.implicitWidth + 23
+        implicitWidth: 28
         implicitHeight: 24
         // Custom, the user's own presets, while there are any.
         visible: feature.name !== "custom" || Catalog.customCount > 0
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
         onClicked: Catalog.toggleFeature(feature.name)
+        ToolTip.visible: hovered
+        ToolTip.delay: 600
+        ToolTip.text: feature.label
         readonly property bool trait: feature.kind === "trait"
         background: Rectangle {
             radius: Math.min(height / 2, Math.max(4, Theme.radius))
@@ -128,23 +132,12 @@ SidePanel {
             border.width: chip.trait && !chip.chosen ? 1 : 0
             border.color: Ui.fieldHover
         }
-        contentItem: Row {
-            spacing: 5
-            leftPadding: 9
+        contentItem: Item {
             Glyph {
-                id: chipMark
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.centerIn: parent
                 name: chip.feature.icon
-                size: 12
-                color: chip.chosen ? Theme.accentForeground : Ui.textFaint
-            }
-            Label {
-                id: chipLabel
-                anchors.verticalCenter: parent.verticalCenter
-                text: chip.feature.label
-                font.pixelSize: Ui.small
-                font.weight: chip.chosen ? Font.DemiBold : Font.Normal
-                color: chip.chosen ? Theme.accentForeground : Ui.textDim
+                size: 14
+                color: chip.chosen ? Theme.accentForeground : chip.hovered ? Ui.text : Ui.textDim
             }
         }
     }

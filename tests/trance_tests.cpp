@@ -4584,7 +4584,7 @@ private slots:
             {"Picker.qml", 1}, {"PopupMenu.qml", 1},
             // Chosen chips and their text, the preset showing, and a star,
             // skip or list a preset is in.
-            {"PresetBrowser.qml", 12},
+            {"PresetBrowser.qml", 11},
             // A switch that is on.
             {"Toggle.qml", 2}};
         QHash<QString, int> found;
