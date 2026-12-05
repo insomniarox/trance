@@ -34,6 +34,7 @@
 #include "preset.h"
 #include "remote.h"
 #include "requirements.h"
+#include "rotation.h"
 #include "theme.h"
 
 namespace {
@@ -105,7 +106,20 @@ int list(const QStringList &arguments) {
                                      {"shadowsBuiltin", preset.shadowsBuiltin}, {"path", preset.path},
                                      {"family", preset.family},
                                      {"features", QJsonArray::fromStringList(preset.features)}});
-        print({{"presets", array}, {"directory", library.userDirectory()}});
+        // The user's lists, Favorites and Skipped first, as the window keeps
+        // them in lists.json beside the presets folder. Only presets there
+        // are, by the names the list above gives them: a list keeps the name
+        // of one that is gone, for when it comes back.
+        const Rotation rotation(library, QFileInfo(library.userDirectory()).dir().filePath("lists.json"));
+        QJsonArray lists;
+        for (const auto &list : rotation.lists()) {
+            QJsonArray names;
+            for (const auto &name : list.presets)
+                if (const int index = library.indexOf(name); index >= 0)
+                    names.append(library.presets()[index].name);
+            lists.append(QJsonObject{{"name", list.name}, {"presets", names}});
+        }
+        print({{"presets", array}, {"lists", lists}, {"directory", library.userDirectory()}});
     } else {
         for (const auto &preset : library.presets())
             print(stdout, preset.builtin           ? preset.name

@@ -5553,17 +5553,35 @@ private slots:
         QCOMPARE(Library::readFile(copied["path"].toString(), nullptr)["name"].toString(), QString("Copy"));
 #endif
 
+#ifndef Q_OS_WIN
+        // Lists beside the presets folder, as the window keeps them: one of
+        // the user's own first, a preset that is gone, and a name in another case.
+        write(QFileInfo(QFileInfo(mine).path()).path() + "/lists.json",
+              R"({"lists": [{"name": "Mood", "presets": ["Aurora", "Gone", "mine"]},
+                            {"name": "Favorites", "presets": ["Mine"]}]})");
+#endif
+
         // list --json: every preset, saying which are built in, and where
-        // the user's own are.
+        // the user's own are; and the user's lists, Favorites and Skipped
+        // first, of the presets there are by the names they have.
         const QJsonObject listed = QJsonDocument::fromJson(printed({"trance", "list", "--json"}, &code)).object();
         QCOMPARE(code, 0);
         QHash<QString, bool> builtin;
         for (const QJsonValue &preset : listed["presets"].toArray())
             builtin.insert(preset["name"].toString(), preset["builtin"].toBool());
         QVERIFY(builtin.value("Aurora"));
+        const QJsonArray lists = listed["lists"].toArray();
+        QVERIFY(lists.size() >= 2);
+        QCOMPARE(lists[0]["name"].toString(), QString("Favorites"));
+        QCOMPARE(lists[1]["name"].toString(), QString("Skipped"));
 #ifndef Q_OS_WIN
         QCOMPARE(listed["directory"].toString(), QFileInfo(mine).path());
         QVERIFY(builtin.contains("Mine") && !builtin.value("Mine"));
+        QCOMPARE(lists.size(), 3);
+        QCOMPARE(lists[0]["presets"].toArray(), QJsonArray{"Mine"});
+        QCOMPARE(lists[1]["presets"].toArray(), QJsonArray{});
+        QCOMPARE(lists[2]["name"].toString(), QString("Mood"));
+        QCOMPARE(lists[2]["presets"].toArray(), (QJsonArray{"Aurora", "Mine"}));
         qputenv("HOME", home);
 #endif
     }
