@@ -75,6 +75,7 @@
         <file alias="presets/loom.json">presets/loom.json</file>
         <file alias="presets/louche.json">presets/louche.json</file>
         <file alias="presets/magnetosphere.json">presets/magnetosphere.json</file>
+        <file alias="presets/main-stage.json">presets/main-stage.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
         <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
