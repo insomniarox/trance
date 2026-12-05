@@ -1612,7 +1612,7 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
     const float angle = float(layer.num("angle", V)), alpha = float(layer.num("alpha", V));
     const ColorSpec *color = layer.color("color");
     const expr::Program *code = layer.program("point");
-    out.halfWidth = float(layer.num("thickness", V)) / 1080.f;
+    out.halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 80.f) / 1080.f;
     out.dots = layer.flag("dots", V);
     out.mirror = layer.choice("mirror");
 
@@ -1903,7 +1903,7 @@ void Engine::drawShape(const Block &layer) {
                 p.b = edge[2];
                 p.a = borderAlpha;
             }
-            polyline(m_points, true, float(layer.num("borderWidth", V)) / 1080.f);
+            polyline(m_points, true, clampTo(float(layer.num("borderWidth", V)), 0.f, 40.f) / 1080.f);
         }
     }
 }
@@ -1918,7 +1918,8 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
     const float height = float(layer.num("height", V)), width = float(layer.num("width", V));
     const float front = float(layer.num("y", V)), horizon = float(layer.num("horizon", V));
     const float depth = std::max(0.05f, float(layer.num("depth", V)));
-    const float halfWidth = float(layer.num("thickness", V)) / 1080.f, alpha = float(layer.num("alpha", V));
+    const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f,
+                alpha = float(layer.num("alpha", V));
     const ColorSpec *color = layer.color("color");
 
     if (state.rows != rows || state.cols != cols) {
@@ -2004,7 +2005,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
 
     // Read before the point code runs, which may change what they read.
     const QString style = layer.choice("style");
-    const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
+    const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
     const bool solid = layer.flag("solid", V);
 
     static thread_local std::vector<SheetPoint> grid;
@@ -2376,7 +2377,7 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
     V[size_t(m_on.scene->s.count)] = state.mesh.count();
     // Read before the point code runs, which may change what they read.
     const bool dots = layer.choice("style") == "dots";
-    const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
+    const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
     const bool solid = layer.flag("solid", V);
 
     static thread_local std::vector<SheetPoint> points;
@@ -2585,7 +2586,8 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
     const float fieldScale = float(layer.num("fieldScale", V)), fieldSpeed = float(layer.num("fieldSpeed", V));
     const float pull = float(layer.num("pull", V)), swirl = float(layer.num("swirl", V));
     const float streak = float(layer.num("streak", V));
-    const float halfSize = float(layer.num("size", V)) / 1080.f, alpha = float(layer.num("alpha", V));
+    const float halfSize = clampTo(float(layer.num("size", V)), 0.f, 60.f) / 1080.f,
+                alpha = float(layer.num("alpha", V));
     const ColorSpec *color = layer.color("color");
     const float dt = float(m_dt);
 
@@ -2700,7 +2702,7 @@ void Engine::drawVectors(const Block &layer) {
     const Slots &m_s = m_on.scene->s;
     const int cols = countFrom(layer.num("cols", V), 2, 64), rows = countFrom(layer.num("rows", V), 2, 48);
     const float length = float(layer.num("length", V)), alpha = float(layer.num("alpha", V));
-    const float halfWidth = float(layer.num("thickness", V)) / 1080.f;
+    const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 24.f) / 1080.f;
     const bool dots = layer.flag("dots", V);
     const ColorSpec *color = layer.color("color");
     Scene &host = m_scene ? *m_scene : *m_on.scene;

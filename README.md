@@ -441,7 +441,8 @@ brightness (over about 0.15 it reads as burnt out), its `mean` brightness,
 and per frame the drawing time in `ms` and the `vertices` drawn.
 
 `check` warns about a number the engine holds to a range it is past, such
-as a decay of 1.2 or 9999 samples, and says what it draws as.
+as a decay of 1.2, 9999 samples or a line 200 thick, and says what it
+draws as.
 
 ## Development
 

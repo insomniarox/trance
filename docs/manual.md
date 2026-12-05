@@ -181,8 +181,10 @@ Arithmetic is `+ - * / %` and `^` for powers. Comparisons (`<`, `>`, `==`)
 give 1 or 0, `&&` `||` `!` combine them, and `condition ? a : b` chooses.
 Dividing by zero gives 0 rather than an error. A formula can put brackets,
 signs and functions inside one another up to 64 deep, and a statement can
-chain up to 256 operations, as a long sum does: far more than any preset
-needs, and the check says so if one goes past.
+chain up to 256 operations, as a long sum does. One formula or block of
+code holds up to 2048 numbers, names and operations in all, about ten times
+the largest built-in preset's. That is far more than any preset needs, and
+the check says so if one goes past.
 
 Functions:
 
@@ -1094,6 +1096,7 @@ one layer for each of the six ranges.
 reported as warnings rather than ignored. So is a number past what the engine
 draws: `decay` and the opacities are held to 0 to 1, `zoom` and the
 stretches to at least 0.01, and the counts (samples, bars, copies, rows,
-particles) to the largest the editor offers, so `"decay": 1.2` warns that it
-draws as 1. The editor's other ranges are only where its sliders stop; a
-number past them does what it says.
+particles) to the largest the editor offers, and a line's `thickness`, a
+border's `borderWidth` and a particle's `size` to twice the editor's top. So
+`"decay": 1.2` warns that it draws as 1. The editor's other ranges are only
+where its sliders stop; a number past them does what it says.

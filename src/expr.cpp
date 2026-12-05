@@ -341,6 +341,10 @@ QString GlslScope::ref(const QString &name, const Vars &vars) const {
 // brackets, signs and functions inside one another, and operations built on
 // one another, as a long sum is. The built-in presets need 6 and 16.
 constexpr int MaxNesting = 64, MaxChain = 256;
+// How much one formula or block of code may do: it runs each frame, for
+// each point or copy, or for each pixel, and its cost grows with every
+// operation. The largest built-in block holds 202.
+constexpr int MaxOperations = 2048;
 
 class Parser {
 public:
@@ -393,6 +397,8 @@ private:
                 height = qMax(height, m_heights[size_t(child)] + 1);
         if (height > MaxChain)
             return tooLong();
+        if (m_program.m_nodes.size() >= MaxOperations)
+            return fail(QString("Too much in one block: at most %1 numbers, names and operations").arg(MaxOperations));
         m_program.m_nodes.push_back(node);
         m_heights.push_back(height);
         return int(m_program.m_nodes.size()) - 1;

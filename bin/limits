@@ -42,7 +42,7 @@ What each one tests, and what it should look like:
                        particles at the force limits.
     Limit Code         The 480-variable limit, spread over every code block.
                        Compiles, runs, and costs little more than it draws.
-    Limit Beyond       Past the ranges the engine holds: 20 warnings, each a
+    Limit Beyond       Past the ranges the engine holds: 22 warnings, each a
                        setting drawn at the end it passed ("decay 1.2 draws
                        as 1", grain 3 as 1, the counts at their caps), and
                        nothing worse. Grainy by design, at grain 1.
@@ -53,12 +53,12 @@ What each one tests, and what it should look like:
                        cost), all 480 variables spent on code chained so no
                        compiler drops any, pixel code run per flowing
                        particle and vectors stroke, and every feedback,
-                       background and post setting at its top. Settings the
-                       engine holds nothing to stay in the editor's range:
-                       past it (a thicker border, a larger dot) the cost has
-                       no ceiling. One color at a time glowing in the middle,
-                       dark at the corners, under grain and scanlines, its
-                       hue turning as it goes. About a second a frame at
+                       background and post setting at its top: line widths
+                       and dot sizes at twice the editor's, where the engine
+                       holds them, and pixel code at 2048 operations, the
+                       most a block holds. One color at a time glowing in
+                       the middle, dark at the corners, under grain and
+                       scanlines, its hue turning as it goes. About a second a frame at
                        720p and several at 1080p, the window's controls as
                        slow to answer; never a crash, a black frame or a
                        warning. Its layers keep the cost in a mash-up.
@@ -86,10 +86,10 @@ ms is this machine's and only compares with itself.
     Limit Post         clipped 0.038  mean 0.156  ms 4.9    vertices 4506
     Limit Reach        clipped 0.079  mean 0.351  ms 8.6    vertices 44647
     Limit Code         clipped 0.001  mean 0.035  ms 6.8    vertices 12282
-    Limit Beyond       clipped 0.29   mean 0.337  ms 61.2   vertices 274160
-                       20 warnings
-    Limit Killer       clipped 0.007  mean 0.085  ms 1000   vertices 5267756
-                       at 1920x1080 3.5 s, at 2560x1440 9.1 s; 17 shape
+    Limit Beyond       clipped 0.29   mean 0.337  ms 47.9   vertices 274160
+                       22 warnings
+    Limit Killer       clipped 0.007  mean 0.085  ms 874    vertices 5267756
+                       at 1920x1080 3.4 s; 17 shape
                        layers are 90% of it, and fill is: shrunk to radius
                        0.02 the same vertices cost a sixth
 
@@ -464,7 +464,7 @@ def killer():
     where it holds nothing, at the top of the editor's range."""
     # Pixel code runs for every pixel on the graphics card, and on the CPU
     # once for every particle that flows and every vectors stroke.
-    pixel, p = chain("kp", 145, lambda k, last: f"sin({last}*1.{k % 9 + 1} + rad*{k % 7 + 1} + ang*{k % 5} "
+    pixel, p = chain("kp", 74, lambda k, last: f"sin({last}*1.{k % 9 + 1} + rad*{k % 7 + 1} + ang*{k % 5} "
                                                    f"+ time*0.{k % 8 + 1})*0.5 + cos(x*{k % 3 + 2} - y)*0.5")
     pixel += [f"zoom = zoom + 0.01*{p}", f"rot = rot + 0.004*{p}", f"dx = dx + 0.002*sin({p} + y*9)",
               f"dy = dy + 0.002*cos({p} + x*9)", f"warp = warp + {p}"]
@@ -473,7 +473,7 @@ def killer():
                                                   f"+ time*0.{k % 7 + 1})*0.5 + 0.5")
     shade += [f"r = r*(0.8 + 0.4*{s})", f"g = g*(1.2 - 0.4*{s})", f"b = mix(b, {s}, 0.2)"]
     # A shape's code runs once for every copy: 512 a layer, 17 layers.
-    copy, c = chain("kc", 40, lambda k, last: f"sin({last}*1.{k % 9 + 1} + n*0.{k % 7 + 1} + v*{k % 3 + 1} "
+    copy, c = chain("kc", 111, lambda k, last: f"sin({last}*1.{k % 9 + 1} + n*0.{k % 7 + 1} + v*{k % 3 + 1} "
                                                  f"+ time*0.{k % 5 + 1})")
     copy += [f"x = x + 0.3*{c}*aspect", f"y = y + 0.3*cos({c}*3 + n)", f"angle = angle + {c}",
              f"r = r*(0.6 + 0.4*{c})", f"b2 = b2*(0.6 - 0.4*{c})"]
@@ -501,22 +501,22 @@ def killer():
     shapes = [{"type": "shape", "sides": 64, "instances": 512, "radius": 2, "x": "(t*2 - 1)*0.2", "y": "v2*0.2",
                "angle": "n*0.37 + time", "color": "palette(t + time*0.1)", "alpha": 0.02,
                "color2": "palette(t + 0.5)", "alpha2": 0.02, "border": "palette(t + 0.25)", "borderAlpha": 0.05,
-               "borderWidth": 20, "blend": "over", "code": copy} for _ in range(17)]
+               "borderWidth": 40, "blend": "over", "code": copy} for _ in range(17)]
     layers = [
-        {"type": "wave", "shape": "custom", "samples": 512, "thickness": 40, "mirror": "quad", "scale": 2,
+        {"type": "wave", "shape": "custom", "samples": 512, "thickness": 80, "mirror": "quad", "scale": 2,
          "alpha": 0.05, "color": "palette(t + time*0.1)", "point": wave},
         {"type": "bars", "layout": "radial", "count": 128, "radius": 1, "height": 2, "width": 1, "gap": 0,
          "symmetric": True, "peaks": True, "fade": 0, "alpha": 0.3, "color": "palette(t)", "point": bars},
         {"type": "terrain", "style": "mesh", "rows": 64, "cols": 128, "speed": 60, "height": 2, "width": 4,
-         "depth": 10, "thickness": 10, "alpha": 0.3, "blend": "max"},
+         "depth": 10, "thickness": 20, "alpha": 0.3, "blend": "max"},
         {"type": "wireframe", "form": "sphere", "form2": "tube", "morph": "0.5 + 0.5*sin(time*0.3)", "bins": 128,
-         "rows": 64, "speed": 60, "style": "mesh", "thickness": 10, "fog": 1, "solid": True, "blend": "over",
+         "rows": 64, "speed": 60, "style": "mesh", "thickness": 20, "fog": 1, "solid": True, "blend": "over",
          "yaw": "time*0.3", "distance": 0.5, "size": 4, "alpha": 0.4, "point": sheet},
         {"type": "mesh", "shape": "sphere", "detail": 3, "bins": 128, "map": "around", "style": "edges",
-         "thickness": 10, "solid": True, "blend": "over", "distance": 0.5, "size": 4, "height": 2,
+         "thickness": 20, "solid": True, "blend": "over", "distance": 0.5, "size": 4, "height": 2,
          "yaw": "time*0.4", "alpha": 0.4, "point": corner},
-        {"type": "vectors", "cols": 64, "rows": 48, "length": 8, "thickness": 12, "alpha": 0.2},
-        {"type": "particles", "emit": "wave", "count": 4000, "rate": 2000, "life": 10, "size": 30,
+        {"type": "vectors", "cols": 64, "rows": 48, "length": 8, "thickness": 24, "alpha": 0.2},
+        {"type": "particles", "emit": "wave", "count": 4000, "rate": 2000, "life": 10, "size": 60,
          "streak": 0.5, "flow": 2, "field": 4, "fieldScale": 8, "fieldSpeed": 3, "swirl": 6, "pull": 6,
          "edge": "bounce", "alpha": 0.1, "color": "palette(i + t)", "blend": "max"},
     ] + shapes

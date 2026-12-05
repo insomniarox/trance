@@ -82,7 +82,8 @@ The middle of the screen is (0, 0). `y` runs from -1 at the bottom to 1 at
 the top; `x` from `-aspect` on the left to `aspect` on the right, so a circle
 is always round. Angles are in radians, counter-clockwise. Sizes named in
 pixels (`thickness`, `size`, `borderWidth`) are for a 1080-line screen and
-scale with the window.
+scale with the window. They are held to 80 for a wave, 40 for a border, 60
+for a particle, 24 for vectors and 20 for the rest.
 
 ## Code
 

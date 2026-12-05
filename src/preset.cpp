@@ -21,6 +21,10 @@ Field integer(const char *key, double def, double min, double max) {
     return Field{key, Field::Integer, def, min, max, {}, {}};
 }
 Field toggle(const char *key, bool def) { return Field{key, Field::Toggle, def ? 1.0 : 0.0, 0, 1, {}, {}}; }
+// A line's width and a dot's size are held to twice the editor's top:
+// past it each stroke covers more of the screen, and a preset's cost has no
+// ceiling. Where a shape is or how large needs no hold, as the screen clips
+// what goes past its edge for nothing.
 Field held(Field field, double low, double high = std::numeric_limits<double>::infinity()) {
     field.heldLow = low;
     field.heldHigh = high;
@@ -77,7 +81,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("scale", 0.4, 0, 2), held(number("smooth", 0.3, 0, 1), 0, 0.98), number("x", 0, -2, 2),
             number("y", 0, -1, 1),
             number("width", 1, 0, 2), number("radius", 0.5, 0, 1.5), number("angle", 0, -3.1416, 3.1416),
-            number("thickness", 2.5, 0.5, 40), color("color", "accent"), held(number("alpha", 1, 0, 1), 0, 1),
+            held(number("thickness", 2.5, 0.5, 40), 0, 80), color("color", "accent"), held(number("alpha", 1, 0, 1), 0, 1),
             blend("add"), toggle("dots", false), choice("mirror", {"none", "x", "y", "quad"}),
             code("point"),
         }},
@@ -96,7 +100,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("x", 0, -2, 2), number("y", 0, -1, 1), number("radius", 0.3, 0, 2),
             number("angle", 0, -3.1416, 3.1416), color("color", "accent"), held(number("alpha", 1, 0, 1), 0, 1),
             color("color2", "black"), held(number("alpha2", 0, 0, 1), 0, 1), color("border", "foreground"),
-            held(number("borderAlpha", 0, 0, 1), 0, 1), number("borderWidth", 2, 0.5, 20), blend("over"),
+            held(number("borderAlpha", 0, 0, 1), 0, 1), held(number("borderWidth", 2, 0.5, 20), 0, 40), blend("over"),
             toggle("textured", false), number("texZoom", 1, 0.2, 5), number("texAngle", 0, -3.1416, 3.1416),
             code("code"),
         }},
@@ -105,7 +109,7 @@ const QHash<QString, QList<Field>> &allFields() {
             held(integer("rows", 36, 8, 64), 8, 64),
             held(integer("cols", 64, 16, 128), 16, 128), held(number("speed", 18, 1, 60), 0), number("height", 0.55, 0, 2),
             number("width", 1.7, 0.2, 4), number("y", -0.75, -1.5, 1), number("horizon", 0.25, -1, 1),
-            number("depth", 3, 0.2, 10), number("thickness", 1.6, 0.5, 10), color("color", "palette(t)"),
+            number("depth", 3, 0.2, 10), held(number("thickness", 1.6, 0.5, 10), 0, 20), color("color", "palette(t)"),
             held(number("alpha", 0.9, 0, 1), 0, 1), blend("add"),
         }},
         // SoundSpectrum's WhiteCap: the last few seconds of the spectrum as
@@ -123,7 +127,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("yaw", 0, -3.1416, 3.1416), number("pitch", 0.5, -1.5708, 1.5708),
             number("roll", 0, -3.1416, 3.1416), number("distance", 3, 0.5, 20), number("size", 1, 0.1, 4),
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"mesh", "lines", "strands", "dots"}),
-            number("thickness", 1.4, 0.5, 10), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
+            held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
         }},
         // A solid, or a torus, pushed out where it reads the spectrum: the
@@ -138,14 +142,14 @@ const QHash<QString, QList<Field>> &allFields() {
             number("height", 0.4, -2, 2), number("yaw", 0, -3.1416, 3.1416), number("pitch", 0.4, -1.5708, 1.5708),
             number("roll", 0, -3.1416, 3.1416), number("distance", 3, 0.5, 20), number("size", 1, 0.1, 4),
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"edges", "dots"}),
-            number("thickness", 1.4, 0.5, 10), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
+            held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
         }},
         // MilkDrop's motion vectors: a grid of short strokes showing which
         // way the picture is flowing at each place.
         {"vectors", {
             toggle("enabled", true), held(integer("cols", 28, 2, 64), 2, 64), held(integer("rows", 16, 2, 48), 2, 48),
-            number("length", 1, 0, 8), number("thickness", 1.5, 0.5, 12), color("color", "palette(t + i)"),
+            number("length", 1, 0, 8), held(number("thickness", 1.5, 0.5, 12), 0, 24), color("color", "palette(t + i)"),
             held(number("alpha", 0.5, 0, 1), 0, 1), toggle("dots", false), blend("add"),
         }},
         {"particles", {
@@ -156,7 +160,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("gravity", 0, -3, 3), number("drag", 0.4, -3, 6), number("flow", 0, 0, 2),
             number("field", 0, 0, 4), number("fieldScale", 1.5, 0.2, 8), number("fieldSpeed", 0.2, 0, 3),
             number("pull", 0, -6, 6), number("swirl", 0, -6, 6), choice("edge", {"none", "wrap", "bounce"}),
-            number("life", 2, 0.1, 10), number("size", 3, 0.5, 30), number("streak", 0, 0, 0.5),
+            number("life", 2, 0.1, 10), held(number("size", 3, 0.5, 30), 0, 60), number("streak", 0, 0, 0.5),
             color("color", "palette(i)"), held(number("alpha", 1, 0, 1), 0, 1), blend("add"),
         }},
     };

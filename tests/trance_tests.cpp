@@ -345,6 +345,13 @@ private slots:
         onWindowsStack->start();
         QVERIFY(onWindowsStack->wait(30000));
         QCOMPARE(chained, QString("Expression is too long: at most 256 operations one after another"));
+        // However many statements a block holds, what it does each time it
+        // runs is held too: a shorter one would have no ceiling on its cost.
+        QCOMPARE(parseError(repeat("x = 1\n", 2048)), QString());
+        QCOMPARE(parseError(repeat("x = 1\n", 2049)),
+                 QString("Too much in one block: at most 2048 numbers, names and operations"));
+        QCOMPARE(parseError(repeat("x = (1 + 1) + (1 + 1)\n", 300)),
+                 QString("Too much in one block: at most 2048 numbers, names and operations"));
         // What the parser took before still parses; how far a chain may go
         // after that is the program's stack, as it was.
         QCOMPARE(parseError(repeat("1 ? 1 : ", 20) + "1"), QString());
@@ -2018,6 +2025,51 @@ private slots:
                  qPrintable(QString::number(qGray(target.toImage().pixel(32, 32)))));
     }
 
+    // A line's width held by check is held where it is drawn too, so a
+    // formula that swings past the hold draws no wider than the hold.
+    void engineHoldsLineWidths()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // How many pixels down the middle a layer lights.
+        const auto lit = [](const QString &layer) {
+            const CompiledPreset preset = presets::compile(fixture(
+                ("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ " + layer + " ] }")
+                    .toUtf8().constData()));
+            QOpenGLFramebufferObject target(256, 256);
+            Engine engine;
+            engine.setPreset(preset, 0);
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 256, 256);
+            const QImage image = target.toImage();
+            int count = 0;
+            for (int y = 0; y < image.height(); ++y)
+                count += qGray(image.pixel(128, y)) > 64;
+            return count;
+        };
+        const auto wave = [&](const char *thickness) {
+            return lit(QString("{ 'type': 'wave', 'color': '#ffffff', 'thickness': %1 }").arg(thickness));
+        };
+        QVERIFY2(wave("40") < wave("80"), qPrintable(QString("%1 %2").arg(wave("40")).arg(wave("80"))));
+        QCOMPARE(wave("'500 + 0*time'"), wave("80"));
+        const auto border = [&](const char *width) {
+            return lit(QString("{ 'type': 'shape', 'alpha': 0, 'radius': 0.5, 'border': '#ffffff', "
+                               "'borderAlpha': 1, 'borderWidth': %1 }").arg(width));
+        };
+        QVERIFY(border("20") < border("40"));
+        QCOMPARE(border("'500 + 0*time'"), border("40"));
+    }
+
     // A solid wireframe paints black under its lines, so what is behind it
     // (here a white layer drawn first) is hidden, in every style.
     void solidWireframeHidesWhatIsBehindIt()
@@ -2327,8 +2379,9 @@ private slots:
     {
         const CompiledPreset held = presets::compile(fixture(
             "{ 'name': 'Held', 'feedback': { 'decay': 1.2, 'zoom': 0, 'rot': 5 },"
-            "  'layers': [ { 'type': 'wave', 'samples': 9999 }, { 'type': 'particles', 'y': 1.2 },"
-            "              { 'type': 'terrain', 'speed': -18 }, { 'type': 'wireframe', 'speed': -1 } ] }"));
+            "  'layers': [ { 'type': 'wave', 'samples': 9999 }, { 'type': 'particles', 'y': 1.2, 'size': 61 },"
+            "              { 'type': 'terrain', 'speed': -18 }, { 'type': 'wireframe', 'speed': -1 },"
+            "              { 'type': 'shape', 'borderWidth': 40 }, { 'type': 'vectors', 'thickness': 25 } ] }"));
         QVERIFY(held.ok());
         QStringList paths;
         for (const auto &problem : held.problems) {
@@ -2336,8 +2389,10 @@ private slots:
             paths << problem.path;
         }
         // A speed that went back would bring rows from behind the camera.
-        QCOMPARE(paths, (QStringList{"feedback.decay", "feedback.zoom", "layers.0.samples", "layers.2.speed",
-                                     "layers.3.speed"}));
+        // A line's width and a dot's size past twice the editor's top would
+        // have no ceiling on what they cost.
+        QCOMPARE(paths, (QStringList{"feedback.decay", "feedback.zoom", "layers.0.samples", "layers.1.size",
+                                     "layers.2.speed", "layers.3.speed", "layers.5.thickness"}));
         QCOMPARE(held.problems.first().message, QString("Held to 0 to 1, so 1.2 draws as 1"));
         QVERIFY(presets::compile(fixture("{ 'name': 'Swing', 'feedback': { 'decay': '0.9 + 0.2*beat' } }"))
                     .problems.isEmpty());
