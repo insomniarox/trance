@@ -565,12 +565,14 @@ int steer(const QStringList &arguments) {
 // update until it is restarted.
 // What this trance can do, for a script or the Omarchy plugin to check
 // rather than read the help, whose words may change: wallpaper and
-// screensaver where it was built with them, and wallpaper-hide, the words
-// on the wallpaper's input. Each word stays for as long as what it names.
+// screensaver where it was built with them, wallpaper-hide, the words on
+// the wallpaper's input, and lists, the lists in `list --json`. Each word
+// stays for as long as what it names.
 QJsonArray capabilities() {
-    QJsonArray can;
+    QJsonArray can{"lists"};
 #ifdef TRANCE_LAYER_SHELL
-    can = {"wallpaper", "wallpaper-hide", "screensaver"};
+    for (const char *word : {"wallpaper", "wallpaper-hide", "screensaver"})
+        can.append(word);
 #endif
     return can;
 }

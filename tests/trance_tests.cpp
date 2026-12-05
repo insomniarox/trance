@@ -5288,9 +5288,9 @@ private slots:
             for (const QJsonValue &word : can)
                 words.append(word.toString());
             for (const QString &word : words)
-                if (!QStringList{"wallpaper", "wallpaper-hide", "screensaver"}.contains(word))
+                if (!QStringList{"lists", "wallpaper", "wallpaper-hide", "screensaver"}.contains(word))
                     object.insert("unknown capability", word);
-            if (words.contains("wallpaper") != words.contains("wallpaper-hide"))
+            if (words.contains("wallpaper") != words.contains("wallpaper-hide") || !words.contains("lists"))
                 object.insert("capabilities", can);
             return object;
         };

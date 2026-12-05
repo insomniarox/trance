@@ -349,7 +349,7 @@ preset refuse, and say so, rather than throw the changes away. `trance quit`
 closes the window, and refuses the same way. `trance version` prints the
 installed version and the running window's, which stays the old one after an
 update until the window is restarted. With `--json` it adds
-`capabilities`, words for what this Trance can do (`wallpaper`,
+`capabilities`, words for what this Trance can do (`lists`, `wallpaper`,
 `wallpaper-hide`, `screensaver`), for scripts to check rather than read
 the help. `trance
 current` prints the preset the window shows; with `--json` it prints that
