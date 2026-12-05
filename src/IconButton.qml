@@ -8,6 +8,7 @@ AbstractButton {
     property string glyph
     property string tip
     property real glyphSize: 16
+    property bool filled: false
     property color tint: Ui.text
     implicitWidth: Ui.control
     implicitHeight: Ui.control
@@ -23,6 +24,7 @@ AbstractButton {
             anchors.centerIn: parent
             name: button.glyph
             size: button.glyphSize
+            filled: button.filled
             color: button.tint
             opacity: !button.enabled ? 0.28 : button.hovered ? 1 : 0.78
         }

@@ -506,6 +506,7 @@ SidePanel {
                     }
                     // In other lists, and how many; shows while pointed at
                     // when in none. Opens the same menu as a right-click.
+                    // Made like an IconButton, which can't hold the count.
                     AbstractButton {
                         id: listMark
                         implicitWidth: listMarkRow.implicitWidth + 6
@@ -514,10 +515,18 @@ SidePanel {
                         hoverEnabled: true
                         opacity: entry.inLists.length > 0 || hover.hovered ? 1 : 0
                         onClicked: menu.show(listMark, 0, height, browser.listEntries(entry))
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: qsTr("Put it in a list")
+                        background: Rectangle {
+                            radius: Math.min(4, Theme.radius)
+                            color: listMark.down ? Ui.fieldActive : listMark.hovered ? Ui.hover : "transparent"
+                        }
                         contentItem: Row {
                             id: listMarkRow
                             spacing: 3
                             leftPadding: 3
+                            opacity: listMark.hovered ? 1 : 0.78
                             readonly property color tint: entry.inLists.length > 0 ? Theme.accent
                                                         : listMark.hovered ? Ui.text : Ui.textFaint
                             Glyph {
@@ -539,22 +548,18 @@ SidePanel {
                         }
                     }
                     // In Favorites, or not yet, which shows while pointed at.
-                    AbstractButton {
-                        id: star
+                    IconButton {
                         implicitWidth: 20
                         implicitHeight: 20
-                        focusPolicy: Qt.NoFocus
-                        hoverEnabled: true
+                        glyph: "star"
+                        glyphSize: 14
+                        filled: entry.favorite
+                        tint: entry.favorite ? Theme.accent : hovered ? Ui.text : Ui.textFaint
+                        tip: entry.favorite ? qsTr("Take it out of Favorites") : qsTr("Favorite: put it in Favorites")
                         opacity: entry.favorite || hover.hovered ? 1 : 0
                         onClicked: {
                             if (Catalog.toggleFavorite(entry.name))
                                 browser.flash(Catalog.favorites, entry.name)
-                        }
-                        contentItem: Glyph {
-                            name: "star"
-                            size: 14
-                            filled: entry.favorite
-                            color: entry.favorite ? Theme.accent : star.hovered ? Ui.text : Ui.textFaint
                         }
                     }
                 }
