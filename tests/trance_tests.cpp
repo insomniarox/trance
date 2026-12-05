@@ -5279,8 +5279,22 @@ private slots:
         QCOMPARE(run({"trance", "quit"}, &code), QString("Trance isn't running."));
         QCOMPARE(code, 0);
         QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window not running"));
-        QCOMPARE(QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object(),
-                 (QJsonObject{{"version", "9.9.9"}, {"running", false}, {"window", ""}}));
+        // What it can do comes as words, the same with a window or without;
+        // what this one was built with decides the wallpaper's.
+        const auto versionJson = [&] {
+            QJsonObject object = QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object();
+            const QJsonArray can = object.take("capabilities").toArray();
+            QStringList words;
+            for (const QJsonValue &word : can)
+                words.append(word.toString());
+            for (const QString &word : words)
+                if (!QStringList{"wallpaper", "wallpaper-hide", "screensaver"}.contains(word))
+                    object.insert("unknown capability", word);
+            if (words.contains("wallpaper") != words.contains("wallpaper-hide"))
+                object.insert("capabilities", can);
+            return object;
+        };
+        QCOMPARE(versionJson(), (QJsonObject{{"version", "9.9.9"}, {"running", false}, {"window", ""}}));
         QCOMPARE(code, 0);
         QCOMPARE(run({"trance", "current", "--json"}, &code), QString());
         QCOMPARE(code, 1);
@@ -5292,8 +5306,7 @@ private slots:
             int quits = 0;
             server.setQuit([&] { ++quits; });
             QCOMPARE(run({"trance", "version"}, &code), QString("trance 9.9.9, window 9.9.9"));
-            QCOMPARE(QJsonDocument::fromJson(run({"trance", "version", "--json"}, &code).toUtf8()).object(),
-                     (QJsonObject{{"version", "9.9.9"}, {"running", true}, {"window", "9.9.9"}}));
+            QCOMPARE(versionJson(), (QJsonObject{{"version", "9.9.9"}, {"running", true}, {"window", "9.9.9"}}));
             // current as it always was, and with --json the three things a bar shows.
             QCOMPARE(run({"trance", "current"}, &code), app.editor().name());
             QCOMPARE(code, 0);

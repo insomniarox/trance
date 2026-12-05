@@ -348,7 +348,10 @@ While the window has unsaved changes to a preset, the commands that change
 preset refuse, and say so, rather than throw the changes away. `trance quit`
 closes the window, and refuses the same way. `trance version` prints the
 installed version and the running window's, which stays the old one after an
-update until the window is restarted (`--json` for scripts). `trance
+update until the window is restarted. With `--json` it adds
+`capabilities`, words for what this Trance can do (`wallpaper`,
+`wallpaper-hide`, `screensaver`), for scripts to check rather than read
+the help. `trance
 current` prints the preset the window shows; with `--json` it prints that
 as `preset`, with `source`, what it listens to, and `locked`, whether the
 preset is held, for a bar or a script.

@@ -549,6 +549,18 @@ int steer(const QStringList &arguments) {
 
 // This program's version and the running window's, which is older after an
 // update until it is restarted.
+// What this trance can do, for a script or the Omarchy plugin to check
+// rather than read the help, whose words may change: wallpaper and
+// screensaver where it was built with them, and wallpaper-hide, the words
+// on the wallpaper's input. Each word stays for as long as what it names.
+QJsonArray capabilities() {
+    QJsonArray can;
+#ifdef TRANCE_LAYER_SHELL
+    can = {"wallpaper", "wallpaper-hide", "screensaver"};
+#endif
+    return can;
+}
+
 int version(const QStringList &arguments) {
     Command command("version", "Print this trance's version and the running window's, which stays older after "
                                "an update until the window is restarted.");
@@ -560,7 +572,8 @@ int version(const QStringList &arguments) {
     // Empty for a window older than 0.4.3, which has no Version to answer.
     const QString window = running && reply.startsWith("ok ") ? reply.mid(3) : QString();
     if (command.parser.isSet("json")) {
-        print({{"version", QCoreApplication::applicationVersion()}, {"running", running}, {"window", window}});
+        print({{"version", QCoreApplication::applicationVersion()}, {"running", running}, {"window", window},
+               {"capabilities", capabilities()}});
         return 0;
     }
     print(stdout, QString("trance %1, window %2")
