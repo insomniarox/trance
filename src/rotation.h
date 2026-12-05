@@ -65,15 +65,14 @@ public:
     // The presets in it never come by themselves: not on a change, nor in a
     // mash-up, unless the changes are kept to Skipped itself.
     static QString skipped();
-    // The user's own presets, gathered by themselves: there while they
-    // have any, never written to the file, and not changed by hand. It is
-    // not in lists(), but it can be picked and kept to like one.
+    // A filter beside the features: the user's own presets, a copy of a
+    // built-in included. A property of the preset, like a layer type, so a
+    // filter, not a list: nothing to keep, make or name.
     static QString custom();
-    // How many are in it: none while a list of the user's from before has
-    // its name, which then stays theirs.
+    // How many there are.
     int customCount() const;
     const QList<List> &lists() const { return m_lists; }
-    // The lists a preset is in, Custom aside.
+    // The lists a preset is in.
     QStringList listsOf(const QString &preset) const;
     bool contains(const QString &list, const QString &preset) const;
     // Puts the preset in the list, or takes it out if it is in already.

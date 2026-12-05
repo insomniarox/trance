@@ -90,9 +90,9 @@ class Catalog : public QObject {
     // How many match the filters, the search aside: what the changes keep to.
     Q_PROPERTY(int matchCount READ matchCount NOTIFY matchCountChanged)
 
-    // The lists, Favorites and Skipped first, then Custom while the user has
-    // presets of their own: each one's name, how many presets of the library
-    // are in it, and its kind (favorites, skipped, custom or list).
+    // The lists, Favorites and Skipped first: each one's name, how many
+    // presets of the library are in it, and its kind (favorites, skipped or
+    // list).
     Q_PROPERTY(QVariantList presetLists READ presetLists NOTIFY listsChanged)
     Q_PROPERTY(QString favorites READ favorites CONSTANT)
     Q_PROPERTY(QString skipped READ skipped CONSTANT)
@@ -101,6 +101,9 @@ class Catalog : public QObject {
     // (the theme's in its own colors), and the features.
     Q_PROPERTY(QVariantList colorFamilies READ colorFamilies NOTIFY colorFamiliesChanged)
     Q_PROPERTY(QVariantList featureList READ featureList CONSTANT)
+    // How many presets are the user's own: the Custom filter shows while
+    // there are any.
+    Q_PROPERTY(int customCount READ customCount NOTIFY libraryChanged)
 
 public:
     // The presets in that folder besides the built-in ones, the lists in
@@ -148,6 +151,7 @@ public:
     static QString skipped() { return Rotation::skipped(); }
     QVariantList colorFamilies() const;
     QVariantList featureList() const;
+    int customCount() const { return m_rotation.customCount(); }
 
     // The first preset of the library, or none.
     Q_INVOKABLE QString first() const;

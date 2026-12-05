@@ -171,8 +171,8 @@ void Catalog::libraryChanges() {
     // What was left out for not compiling may be fixed in what was read.
     m_rotation.clearLeftOut();
     // Custom, picked, goes with the last of the user's presets.
-    if (m_rotation.setList(m_rotation.list()))
-        filtered("filterList", m_rotation.list());
+    if (m_rotation.setFeatures(m_rotation.features()))
+        filtered("filterFeatures", m_rotation.features());
     countMatches();
     emit libraryChanged();
     emit listsChanged();
@@ -250,10 +250,6 @@ QVariantList Catalog::presetLists() const {
                              {"count", count},
                              {"kind", i == 0 ? "favorites" : i == 1 ? "skipped" : "list"}};
     }
-    // Custom after the two that are always there, while there is anything
-    // in it.
-    if (const int count = m_rotation.customCount(); count > 0)
-        lists.insert(2, QVariantMap{{"name", Rotation::custom()}, {"count", count}, {"kind", "custom"}});
     return lists;
 }
 
@@ -350,6 +346,9 @@ QVariantList Catalog::featureList() const {
     for (const QString &feature : presets::featureNames())
         list << QVariantMap{{"name", feature},
                             {"label", feature == "ranges" ? QString("Six ranges") : presets::fieldDoc("type", feature).label},
-                            {"kind", presets::layerTypes().contains(feature) ? "layer" : "trait"}};
+                            {"kind", presets::layerTypes().contains(feature) ? "layer" : "trait"},
+                            {"icon", feature}};
+    // The user's own, shown while there are any (customCount).
+    list << QVariantMap{{"name", Rotation::custom()}, {"label", QString("Custom")}, {"kind", "trait"}, {"icon", "person"}};
     return list;
 }

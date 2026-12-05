@@ -59,13 +59,9 @@ Rotation::Rotation(const Library &library, const QString &listsFile)
 
 QString Rotation::favorites() { return QStringLiteral("Favorites"); }
 QString Rotation::skipped() { return QStringLiteral("Skipped"); }
-QString Rotation::custom() { return QStringLiteral("Custom"); }
+QString Rotation::custom() { return QStringLiteral("custom"); }
 
 int Rotation::customCount() const {
-    // A list made by hand before Custom was, under its name, stays the
-    // user's.
-    if (indexOfList(custom()) >= 0)
-        return 0;
     const auto &all = m_library.presets();
     return int(std::count_if(all.begin(), all.end(), [](const PresetInfo &preset) { return !preset.builtin; }));
 }
@@ -87,10 +83,6 @@ QStringList Rotation::listsOf(const QString &preset) const {
 
 bool Rotation::contains(const QString &list, const QString &preset) const {
     const int index = indexOfList(list);
-    if (index < 0 && same(list.trimmed(), custom())) {
-        const int found = m_library.indexOf(preset);
-        return found >= 0 && !m_library.presets()[found].builtin;
-    }
     return index >= 0 && m_lists[index].presets.contains(preset.trimmed(), Qt::CaseInsensitive);
 }
 
@@ -112,11 +104,9 @@ bool Rotation::toggle(const QString &list, const QString &preset, QString *error
 
 bool Rotation::addList(const QString &name, QString *error) {
     const QString wanted = name.trimmed();
-    if (wanted.isEmpty() || indexOfList(wanted) >= 0 || same(wanted, custom())) {
+    if (wanted.isEmpty() || indexOfList(wanted) >= 0) {
         if (error)
-            *error = wanted.isEmpty()           ? QString("A list needs a name")
-                     : same(wanted, custom()) ? QString("%1 is kept for your own presets").arg(custom())
-                                              : QString("There is already a list called %1").arg(wanted);
+            *error = wanted.isEmpty() ? QString("A list needs a name") : QString("There is already a list called %1").arg(wanted);
         return false;
     }
     m_lists << List{wanted, {}};
@@ -133,8 +123,6 @@ bool Rotation::renameList(const QString &from, const QString &to, QString *error
         problem = QString("%1 keeps its name").arg(m_lists[index].name);
     else if (wanted.isEmpty())
         problem = QString("A list needs a name");
-    else if (same(wanted, custom()))
-        problem = QString("%1 is kept for your own presets").arg(custom());
     else if (indexOfList(wanted) >= 0 && indexOfList(wanted) != index)
         problem = QString("There is already a list called %1").arg(wanted);
     if (!problem.isEmpty()) {
@@ -220,6 +208,9 @@ bool Rotation::setFeatures(const QStringList &features) {
     for (const QString &feature : presets::featureNames())
         if (features.contains(feature))
             wanted << feature;
+    // Custom only while there is something in it.
+    if (features.contains(custom()) && customCount() > 0)
+        wanted << custom();
     if (wanted == m_features)
         return false;
     m_features = wanted;
@@ -228,10 +219,7 @@ bool Rotation::setFeatures(const QStringList &features) {
 
 bool Rotation::setList(const QString &name) {
     const int index = name.trimmed().isEmpty() ? -1 : indexOfList(name);
-    // Custom only while there is something in it.
-    const QString wanted = index >= 0                                            ? m_lists[index].name
-                           : same(name.trimmed(), custom()) && customCount() > 0 ? custom()
-                                                                                 : QString();
+    const QString wanted = index >= 0 ? m_lists[index].name : QString();
     if (wanted == m_list)
         return false;
     m_list = wanted;
@@ -249,7 +237,7 @@ bool Rotation::matches(const PresetInfo &preset) const {
     if (!m_color.isEmpty() && preset.family != m_color)
         return false;
     for (const QString &feature : m_features)
-        if (!preset.features.contains(feature))
+        if (feature == custom() ? preset.builtin : !preset.features.contains(feature))
             return false;
     return m_list.isEmpty() || contains(m_list, preset.name);
 }

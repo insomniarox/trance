@@ -259,8 +259,9 @@ Under the search, the round swatches filter by the colors of a preset's
 palette: reds and pinks, oranges and yellows, greens, blues and teals,
 violets, many colors, grays, or the desktop theme's. The chips filter by
 what a preset is made of: a kind of layer, or **Six ranges** for presets
-that move with one narrow range of the sound. A preset must have every
-chip that is lit. Both are read from the presets themselves, so a new
+that move with one narrow range of the sound. **Custom**, there once you
+have presets of your own, picks out those, your copies of built-ins
+included. A preset must have every chip that is lit. Both are read from the presets themselves, so a new
 palette, or a preset of your own, is sorted as soon as it is saved.
 
 Below them are your lists, picked the same way. **Favorites** is always
@@ -278,12 +279,9 @@ borrows from it, even from a list the changes are kept to; picked from the list,
 still shows. Cycling through Skipped itself is the one way to have them
 come round. Skip everything and everything comes back, rather than nothing.
 
-**Custom** shows up once you have presets of your own, and holds all of
-them and only them: one you save goes in by itself, and when the last is
-deleted it goes away. It isn't written to `lists.json`, and it can't be
-renamed or deleted. The same person icon marks your presets in the list:
-click it to open that preset in the editor. Its tip says whether one is
-your copy of a built-in.
+A person icon marks your own presets in the list, the same as on the
+Custom chip: click it to open that preset in the editor. Its tip says
+whether one is your copy of a built-in.
 
 **Cycle through these only** keeps every change among the presets that
 match, a list's included: the ones that come by themselves, `Space`, `Backspace`, `R` and

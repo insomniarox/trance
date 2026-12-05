@@ -116,6 +116,8 @@ SidePanel {
         readonly property bool chosen: Catalog.filterFeatures.indexOf(feature.name) >= 0
         implicitWidth: chipMark.implicitWidth + chipLabel.implicitWidth + 23
         implicitHeight: 24
+        // Custom, the user's own presets, while there are any.
+        visible: feature.name !== "custom" || Catalog.customCount > 0
         focusPolicy: Qt.NoFocus
         hoverEnabled: true
         onClicked: Catalog.toggleFeature(feature.name)
@@ -132,7 +134,7 @@ SidePanel {
             Glyph {
                 id: chipMark
                 anchors.verticalCenter: parent.verticalCenter
-                name: chip.feature.name
+                name: chip.feature.icon
                 size: 12
                 color: chip.chosen ? Theme.accentForeground : Ui.textFaint
             }
@@ -148,8 +150,7 @@ SidePanel {
     }
 
     // One of the user's lists, picked like a filter. Right-click to rename
-    // or delete it; Favorites and Skipped are always there, and Custom,
-    // which gathers the user's own presets, is there while it has any.
+    // or delete it; Favorites and Skipped are always there.
     component ListChip: AbstractButton {
         id: listChip
         required property var modelData
@@ -177,7 +178,7 @@ SidePanel {
             Glyph {
                 id: listMark
                 anchors.verticalCenter: parent.verticalCenter
-                name: ({ favorites: "star", skipped: "skip", custom: "person" })[listChip.modelData.kind] || "list"
+                name: ({ favorites: "star", skipped: "skip" })[listChip.modelData.kind] || "list"
                 filled: listChip.modelData.kind === "favorites"
                 size: 12
                 color: listChip.chosen ? Theme.accentForeground : Ui.textFaint
@@ -219,9 +220,7 @@ SidePanel {
 
     // Every list a preset can be put in, ticked where it is, and a new one.
     function listEntries(preset) {
-        const entries = Catalog.presetLists.filter(function (list) {
-            return list.kind !== "custom"
-        }).map(function (list) {
+        const entries = Catalog.presetLists.map(function (list) {
             return { text: list.name, ticked: preset.lists.indexOf(list.name) >= 0,
                      run: function () {
                          if (Catalog.toggleInList(list.name, preset.name))
@@ -477,8 +476,8 @@ SidePanel {
                         font.pixelSize: Ui.tiny
                         color: Ui.warning
                     }
-                    // The user's own, as in Custom, which kind in its tip;
-                    // opens it in the editor.
+                    // The user's own, as the Custom filter has them, which
+                    // kind in its tip; opens it in the editor.
                     IconButton {
                         visible: !entry.builtin
                         implicitWidth: 20

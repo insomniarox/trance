@@ -1426,45 +1426,40 @@ private slots:
         }
     }
 
-    // Custom gathers the user's own presets by itself: there only while
-    // they have any, holding them and nothing else, a copy of a built-in
-    // included, picked and kept to like a list, but never written to
-    // lists.json, and not to be made, renamed, deleted or put in by hand.
-    void customListGathersTheUsersPresets()
+    // Custom is a filter beside the layer types: the user's own presets, a
+    // copy of a built-in included, offered only while there are any. A
+    // filter, not a list, so nothing of it is kept in lists.json, and a
+    // list may be called Custom like any other.
+    void customFilterGathersTheUsersPresets()
     {
         QTemporaryDir dir;
         App app(dir.path(), false);
         Catalog &catalog = app.catalog();
-        const auto custom = [&]() -> QVariantMap {
-            for (const QVariant &list : catalog.presetLists())
-                if (list.toMap().value("kind") == "custom")
-                    return list.toMap();
-            return {};
-        };
         const auto written = [&] {
             QFile file(dir.path() + "/lists.json");
             return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
         };
-        QVERIFY(custom().isEmpty());
-        catalog.setFilterList("Custom");
-        QCOMPARE(catalog.filterList(), QString());
+        QVariantMap chip;
+        for (const QVariant &feature : catalog.featureList())
+            if (feature.toMap().value("name") == "custom")
+                chip = feature.toMap();
+        QCOMPARE(chip.value("icon").toString(), QString("person"));
+        QCOMPARE(chip.value("kind").toString(), QString("trait"));
+        QCOMPARE(catalog.customCount(), 0);
+        catalog.toggleFeature("custom");
+        QVERIFY(catalog.filterFeatures().isEmpty());
 
-        QSignalSpy lists(&catalog, &Catalog::listsChanged);
+        QSignalSpy library(&catalog, &Catalog::libraryChanged);
         QVERIFY(app.editor().newPreset("Glow"));
         QVERIFY(app.editor().save());
-        QVERIFY(lists.count() > 0);
-        QCOMPARE(custom().value("name").toString(), QString("Custom"));
-        QCOMPARE(custom().value("count").toInt(), 1);
-        QCOMPARE(catalog.presetLists().indexOf(QVariant(custom())), 2);
-        QCOMPARE(catalog.presetLists().at(0).toMap().value("kind").toString(), QString("favorites"));
-        QCOMPARE(catalog.presetLists().at(1).toMap().value("kind").toString(), QString("skipped"));
-
+        QVERIFY(library.count() > 0);
+        QCOMPARE(catalog.customCount(), 1);
         // A copy of a built-in is the user's too.
         QVERIFY(app.show().select("Aurora"));
         QVERIFY(app.editor().save());
-        QCOMPARE(custom().value("count").toInt(), 2);
-        catalog.setFilterList("custom");
-        QCOMPARE(catalog.filterList(), QString("Custom"));
+        QCOMPARE(catalog.customCount(), 2);
+        catalog.toggleFeature("custom");
+        QCOMPARE(catalog.filterFeatures(), QStringList{"custom"});
         QCOMPARE(catalog.matchCount(), 2);
         PresetModel &rows = *catalog.presets();
         QCOMPARE(rows.rowCount(), 2);
@@ -1474,58 +1469,36 @@ private slots:
             shown << rows.nameAt(row);
         }
         QCOMPARE(shown, QSet<QString>({"Glow", "Aurora"}));
-        QVERIFY(rows.data(rows.index(0), PresetModel::ShadowsBuiltin).toBool());
-        QVERIFY(!catalog.rotation().listsOf("Glow").contains("Custom"));
+        // With a layer type too, both have to hold.
+        catalog.toggleFeature("wave");
+        QVERIFY(catalog.matchCount() <= 2);
+        catalog.toggleFeature("wave");
         catalog.setKeepToFilter(true);
         for (int i = 0; i < 4; ++i) {
             app.show().next();
             QVERIFY2(shown.contains(app.editor().name()), qPrintable(app.editor().name()));
         }
 
-        // Nothing of it by hand, and nothing of it in the file, which a
-        // star writes.
-        QSignalSpy notices(&catalog, &Catalog::notice);
-        QVERIFY(!catalog.toggleInList("Custom", "Borehole"));
-        QVERIFY(!catalog.newList("custom"));
-        QCOMPARE(notices.last().first().toString(), QString("Custom is kept for your own presets"));
-        QVERIFY(catalog.newList("Late"));
-        QVERIFY(!catalog.renameList("Late", "Custom"));
-        QVERIFY(!catalog.renameList("Custom", "Mine"));
-        QVERIFY(!catalog.deleteList("Custom"));
+        // A list may have the name, and nothing of the filter is written.
+        QVERIFY(catalog.newList("Custom"));
         QVERIFY(catalog.toggleFavorite("Glow"));
         QVERIFY(!written().isEmpty());
-        QVERIFY2(!written().contains("Custom"), written().constData());
+        QVERIFY2(!written().contains("custom"), written().constData());
 
         // Deleting the copy brings the built-in back, out of Custom;
-        // deleting the last takes Custom away, and the filter with it.
+        // deleting the last takes the filter away.
         QVERIFY(app.editor().deletePreset("Aurora"));
-        QCOMPARE(custom().value("count").toInt(), 1);
+        QCOMPARE(catalog.customCount(), 1);
         QCOMPARE(catalog.matchCount(), 1);
         QVERIFY(app.editor().deletePreset("Glow"));
-        QVERIFY(custom().isEmpty());
-        QCOMPARE(catalog.filterList(), QString());
+        QCOMPARE(catalog.customCount(), 0);
+        QVERIFY(catalog.filterFeatures().isEmpty());
         QCOMPARE(rows.rowCount(), catalog.count());
-        QVERIFY(!written().contains("Custom"));
 
         // A file put in the folder by hand is found on the next read.
         write(app.library().userDirectory() + "/by-hand.json", "{\"name\": \"By hand\"}");
         catalog.reload();
-        QCOMPARE(custom().value("count").toInt(), 1);
-
-        // A list the user made under that name before keeps it.
-        QTemporaryDir other;
-        write(other.path() + "/lists.json", "{\"lists\": [{\"name\": \"Custom\", \"presets\": [\"Borehole\"]}]}");
-        App before(other.path(), false);
-        QVERIFY(before.editor().newPreset("Glow"));
-        QVERIFY(before.editor().save());
-        int named = 0;
-        for (const QVariant &list : before.catalog().presetLists())
-            named += list.toMap().value("name") == "Custom";
-        QCOMPARE(named, 1);
-        QCOMPARE(before.catalog().rotation().customCount(), 0);
-        before.catalog().setFilterList("Custom");
-        QCOMPARE(before.catalog().matchCount(), 1);
-        QVERIFY(before.catalog().rotation().contains("Custom", "Borehole"));
+        QCOMPARE(catalog.customCount(), 1);
     }
 
     // A skipped preset never comes by itself: not by Space, Backspace, R, a
@@ -4584,18 +4557,19 @@ private slots:
         const QString glyphs = QString::fromUtf8(file.readAll());
         const auto drawn = [&](const QString &name) { return glyphs.contains("\"" + name + "\": \""); };
 
+        // The preset's features, and Custom.
         const QVariantList features = app.catalog().featureList();
-        QCOMPARE(features.size(), presets::featureNames().size());
+        QCOMPARE(features.size(), presets::featureNames().size() + 1);
         int traits = 0;
         for (const QVariant &item : features) {
             const QVariantMap feature = item.toMap();
             const QString name = feature.value("name").toString();
-            QVERIFY2(drawn(name), qPrintable("No icon for the filter " + name));
+            QVERIFY2(drawn(feature.value("icon").toString()), qPrintable("No icon for the filter " + name));
             const bool layer = presets::layerTypes().contains(name);
             QCOMPARE(feature.value("kind").toString(), QString(layer ? "layer" : "trait"));
             traits += layer ? 0 : 1;
         }
-        QCOMPARE(traits, 1); // Six ranges
+        QCOMPARE(traits, 2); // Six ranges and Custom
         for (const char *name : {"star", "skip", "list", "person"})
             QVERIFY2(drawn(name), name);
     }
@@ -5911,7 +5885,7 @@ private slots:
         QVERIFY(app.editor().dirty());
         app.editor().undo();
         run("win.sidePanel = ''");
-        for (const char *script : {"win.toggleBrowser()", "Catalog.filterList = 'Custom'", "Catalog.filterList = 'Late night'",
+        for (const char *script : {"win.toggleBrowser()", "Catalog.toggleFeature('custom')", "Catalog.filterList = 'Late night'",
                                    "win.toggleBrowser()",
                                    "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",
                                    "win.editorTab = 3", "win.toggleSide('settings')", "win.toggleSide('settings')",
