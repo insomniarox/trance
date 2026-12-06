@@ -6135,6 +6135,8 @@ private slots:
         run("win.askDelete('Glow', false)");
         QCOMPARE(read("deleteDialog.name").toString(), QString("Glow"));
         run("deleteDialog.close(); win.toggleBrowser()");
+        // A popup gives focus back when its closing ends, so wait for that.
+        QTRY_VERIFY(!read("deleteDialog.visible").toBool());
 
         // The browser's search picks out its rows, and Enter shows the one
         // at the top: the one place a row is read by its number.
