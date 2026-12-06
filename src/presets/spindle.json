@@ -1,20 +1,94 @@
 {
   "name": "Spindle",
   "author": "Trance",
-  "description": "The spectrum wound onto a spinning tube in jade, swaying as it turns. Each new ring comes in at the near end and ripples with the notes, the bass thickens the spindle, and the tube is solid, so its far wall stays hidden.",
+  "description": "A spinning wheel in jade, driving the spindle by its band. The spectrum is the wheel's spokes, the rim flares with the bass and sends fading rings out, the bass turns the wheel and the spindle faster, and the band ripples with the sound. The spindle is the music of the last few seconds wound onto a tube, solid so its far wall stays hidden, swinging slowly round as fibre drifts off it.",
   "palette": "jade",
   "init": "ph = rand(6)",
+  "frame": "spin = spin + dt*(0.25 + 0.5*min(bass_att, 2))",
   "feedback": {
-    "decay": 0.65,
+    "decay": 0.7,
     "blur": 0.15,
     "edge": "black"
   },
-  "post": {
-    "bloom": 0.6,
-    "bloomThreshold": 0.5,
-    "vignette": 0.45
-  },
   "layers": [
+    {
+      "type": "shape",
+      "sides": 64,
+      "x": -1.0,
+      "y": 0.02,
+      "radius": 0.65,
+      "color": "palette(0.25)",
+      "alpha": 0.14,
+      "color2": "black",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 18,
+      "x": -1.0,
+      "y": 0.02,
+      "radius": 0.08,
+      "height": 0.42,
+      "gap": 0.55,
+      "angle": "spin",
+      "peaks": false,
+      "fade": 0.4,
+      "color": "palette(0.3 + 0.5*min(v, 1))",
+      "alpha": 0.9,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "x": -1.0,
+      "y": 0.02,
+      "radius": 0.5,
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "palette(0.45)",
+      "borderAlpha": "0.2 + 0.25*min(bass_att, 2) + 0.35*beat",
+      "borderWidth": 3,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "instances": 3,
+      "sides": 64,
+      "x": -1.0,
+      "y": 0.02,
+      "radius": "0.5 + 0.3*fract(time*0.3 + n/count)",
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "palette(0.55)",
+      "borderAlpha": "(1 - fract(time*0.3 + n/count))^2*(0.1 + 0.3*min(bass_att, 1.5))",
+      "borderWidth": 2,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 32,
+      "x": -1.0,
+      "y": 0.02,
+      "radius": "0.06 + 0.02*min(bass_att, 2)",
+      "color": "palette(0.8)",
+      "alpha": 0.9,
+      "color2": "palette(0.35)",
+      "alpha2": 0.6,
+      "blend": "add"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 384,
+      "smooth": 0.5,
+      "thickness": 1.6,
+      "color": "palette(0.55 + 0.25*t)",
+      "alpha": 0.85,
+      "point": "wx = -1.0; wy = 0.02; rw = 0.5; sx = 0.72; sy = 0.02; rs = 0.07\nu1 = clamp(t/0.27, 0, 1); u2 = clamp((t - 0.27)/0.08, 0, 1)\nu3 = clamp((t - 0.35)/0.27, 0, 1); u4 = clamp((t - 0.62)/0.38, 0, 1)\nth = if(below(t, 0.35), 1.5708 - 3.1416*u2, -1.5708 - 3.1416*u4)\nrip = 0.08*v*(sin(3.1416*u1) + sin(3.1416*u3))\nxa = mix(wx, sx, u1); ya = mix(wy + rw, sy + rs, u1)\nxc = mix(sx, wx, u3); yc = mix(sy - rs, wy - rw, u3)\nx = if(below(t, 0.27), xa, if(below(t, 0.35), sx + rs*cos(th), if(below(t, 0.62), xc, wx + rw*cos(th))))\ny = rip + if(below(t, 0.27), ya, if(below(t, 0.35), sy + rs*sin(th), if(below(t, 0.62), yc, wy + rw*sin(th))))"
+    },
     {
       "type": "wireframe",
       "solid": true,
@@ -32,15 +106,40 @@
       "radius": "0.38 + 0.03*min(bass_att, 2)",
       "depth": 1.6,
       "height": 0.22,
-      "yaw": "1.5708 + 0.3*sin(time*0.07 + ph)",
-      "pitch": "0.25 + 0.1*sin(time*0.09)",
+      "yaw": "0.75 + 0.35*sin(time*0.06 + ph)",
+      "pitch": "0.3 + 0.12*sin(time*0.09)",
+      "x": 0.72,
+      "y": 0.02,
       "distance": 4.2,
-      "size": 0.72,
+      "size": 0.5,
       "thickness": 1.2,
       "fog": 0.5,
       "color": "palette(0.3 + 0.6*min(v, 1))",
       "alpha": 1,
-      "point": "w = time*0.4\nx1 = x*cos(w) - y*sin(w)\ny = x*sin(w) + y*cos(w)\nx = x1"
+      "point": "w = spin*1.5\nx1 = x*cos(w) - y*sin(w)\ny = x*sin(w) + y*cos(w)\nx = x1"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 900,
+      "rate": "15 + 250*beat",
+      "speed": 0.08,
+      "spread": 6.28,
+      "gravity": -0.04,
+      "drag": 0.8,
+      "field": 0.7,
+      "fieldScale": 2,
+      "fieldSpeed": 0.15,
+      "life": 3.5,
+      "size": 1.4,
+      "color": "palette(0.5 + 0.4*i)",
+      "alpha": 0.55
     }
-  ]
+  ],
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45,
+    "grain": 0.02
+  }
 }
