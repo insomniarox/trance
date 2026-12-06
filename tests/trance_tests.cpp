@@ -4609,9 +4609,10 @@ private slots:
             {"Main.qml", 1},
             // A ticked entry.
             {"Picker.qml", 1}, {"PopupMenu.qml", 1},
-            // Chosen chips and their text, the preset showing, and a star,
-            // skip or list a preset is in.
-            {"PresetBrowser.qml", 11},
+            // Chosen chips and their text, the preset showing (for a
+            // mash-up, its second part's name too), and a star, skip or
+            // list a preset is in.
+            {"PresetBrowser.qml", 12},
             // A switch that is on.
             {"Toggle.qml", 2}};
         QHash<QString, int> found;
@@ -4782,8 +4783,8 @@ private slots:
         }
     }
 
-    // What the Show and the App show QML: what is on screen and its colors,
-    // and the About screen. A property put back on either, or one gone
+    // What the Show and the App show QML: what is on screen (a mash-up's
+    // parts among it) and its colors, and the About screen. A property put back on either, or one gone
     // that wasn't meant to, fails it.
     void showAndAppShowQmlOnlyTheirOwn()
     {
@@ -4794,7 +4795,7 @@ private slots:
             list.sort();
             return list;
         };
-        QCOMPARE(names(Show::staticMetaObject), QStringList({"activePalette", "glassHeld", "paletteColors"}));
+        QCOMPARE(names(Show::staticMetaObject), QStringList({"activePalette", "glassHeld", "mashupParts", "paletteColors"}));
         QCOMPARE(names(App::staticMetaObject), QStringList({"about"}));
     }
 
