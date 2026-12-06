@@ -140,6 +140,7 @@ private:
     void advance(bool automatic);
     bool mashup(double blend);
     double quickBlend() const { return qMin(m_settings.blendSeconds(), 1.2); }
+    QString listedName() const;
     void tick();
     void store(const QString &key, const QVariant &value);
 

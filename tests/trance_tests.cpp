@@ -3445,10 +3445,24 @@ private slots:
                      qPrintable(app.editor().name()));
             QVERIFY(!app.editor().dirty());
         }
-        // A mash-up is nobody's until it is saved.
+        // Next and previous go on from its first part, the row the list
+        // lights for it, not from the top of the list.
+        const QString first = app.show().mashupParts().first();
+        const auto &presets = app.catalog().library().presets();
+        app.show().next();
+        QCOMPARE(app.editor().name(), presets[app.catalog().rotation().step(first, 1)].name);
+        QVERIFY(app.show().mashupParts().isEmpty());
+        QVERIFY(app.show().mashup());
+        const QString again = app.show().mashupParts().first();
+        app.show().previous();
+        QCOMPARE(app.editor().name(), presets[app.catalog().rotation().step(again, -1)].name);
+        QVERIFY(app.show().mashup());
+        // A mash-up is nobody's until it is saved; saved, it is a preset of
+        // its own, with its own row and no parts.
         QVERIFY(!app.editor().yours());
         QVERIFY(app.editor().save());
         QVERIFY(app.editor().yours());
+        QVERIFY(app.show().mashupParts().isEmpty());
     }
 
     // A mash-up takes its motion from one preset and its layers from

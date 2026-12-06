@@ -23,8 +23,15 @@ Show::Show(Settings &settings, Catalog &catalog, Editor &editor, AudioInput &aud
     : QObject(parent), m_settings(settings), m_catalog(catalog), m_editor(editor), m_audio(audio) {
     // What becomes of the document is what is drawn.
     connect(&m_editor, &Editor::documentChanged, this, &Show::documentChanged);
-    // A preset saved under a new name is the one to open on next time.
-    connect(&m_editor, &Editor::saved, this, [this](const QString &name) { store("lastPreset", name); });
+    // A preset saved under a new name is the one to open on next time. A
+    // mash-up saved is a preset of its own, with its own row, and no parts.
+    connect(&m_editor, &Editor::saved, this, [this](const QString &name) {
+        store("lastPreset", name);
+        if (!m_mashupParts.isEmpty()) {
+            m_mashupParts.clear();
+            emit mashupPartsChanged();
+        }
+    });
     // Deleted while showing, it makes way for what is now in its place.
     connect(&m_editor, &Editor::showingDeleted, this, [this](int place) { load(place, m_settings.blendSeconds()); });
     // Being edited, the preset holds, and shows its own palette.
@@ -252,9 +259,13 @@ bool Show::open(const QString &nameOrPath, QString *error) {
 
 // A change asked for by hand is quick; one that comes round by itself takes
 // its time (G-Force keeps the same two speeds).
-void Show::next() { load(m_catalog.rotation().step(m_editor.name(), 1), quickBlend()); }
+// Next and previous go on from the row the list lights: for a mash-up, its
+// first part's, as it has no place in the list of its own.
+QString Show::listedName() const { return m_mashupParts.isEmpty() ? m_editor.name() : m_mashupParts.first(); }
 
-void Show::previous() { load(m_catalog.rotation().step(m_editor.name(), -1), quickBlend()); }
+void Show::next() { load(m_catalog.rotation().step(listedName(), 1), quickBlend()); }
+
+void Show::previous() { load(m_catalog.rotation().step(listedName(), -1), quickBlend()); }
 
 void Show::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
 
@@ -291,7 +302,7 @@ void Show::advance(bool automatic) {
         return;
     const auto pick = [this] {
         return m_settings.shuffle() ? m_catalog.rotation().random(m_editor.name())
-                                    : m_catalog.rotation().step(m_editor.name(), 1);
+                                    : m_catalog.rotation().step(listedName(), 1);
     };
     // One that can't be shown is stepped past once, at once, rather than
     // left under its name for a whole cycle; no more than once, so that a
