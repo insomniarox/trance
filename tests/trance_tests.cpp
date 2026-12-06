@@ -6100,6 +6100,11 @@ private slots:
         QVERIFY(app.show().select("Borehole"));
         QTest::qWait(50);
         QCOMPARE(presetList->property("contentY").toDouble(), rowTop);
+        // A mash-up has no row to have scrolled away from: the change after
+        // it is followed again.
+        QVERIFY(app.show().mashup());
+        QVERIFY(app.show().select("Aurora"));
+        QTRY_VERIFY(shows("Aurora"));
         // Deleting one of your own, from its row's menu, asks about that one,
         // whichever is showing.
         run("win.askDelete('Glow', false)");

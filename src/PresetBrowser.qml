@@ -18,9 +18,11 @@ SidePanel {
     // shortcuts.
     signal picked()
     // Opened, the list shows the preset on screen, if it is in it. While it
-    // is up it follows the preset as it changes, but only if the row of the
-    // one before was in sight: scrolled away to look for another, it stays
-    // where it was put, as it does when a star or a list changes a row.
+    // is up it follows the preset as it changes, unless the row of the one
+    // before was out of sight: scrolled away to look for another, it stays
+    // where it was put, as it does when a star or a list changes a row. One
+    // before that has no row (a mash-up, or one the filters leave out) was
+    // scrolled away from by nobody, so the list follows.
     onVisibleChanged: if (visible) {
         list.followed = Editor.name
         Qt.callLater(list.showCurrent)
@@ -28,7 +30,8 @@ SidePanel {
     Connections {
         target: Editor
         function onNameChanged() {
-            if (browser.visible && list.inSight(list.rowOf(list.followed)))
+            const row = list.rowOf(list.followed)
+            if (browser.visible && (row < 0 || list.inSight(row)))
                 Qt.callLater(list.showCurrent)
             list.followed = Editor.name
         }
