@@ -6125,13 +6125,11 @@ private slots:
         QCOMPARE(app.editor().name(), parts[0] + " × " + parts[1]);
         QTRY_COMPARE(read("browser.shownName").toString(), parts[0]);
         QTRY_VERIFY(shows(parts[0]));
-        // A preset of your own with a × in its name is no mash-up.
-        QVERIFY(app.editor().newPreset("Aurora × Glow"));
-        QVERIFY(app.editor().save());
-        QVERIFY(app.show().mashupParts().isEmpty());
-        QTRY_COMPARE(read("browser.shownName").toString(), QString("Aurora × Glow"));
-        QVERIFY(app.editor().deletePreset("Aurora × Glow"));
+        // Any other preset is lit on its own row. (A preset of yours with a
+        // × in its name is no mash-up: mashupsHoldTogether saves one.)
         QVERIFY(app.show().select("Borehole"));
+        QVERIFY(app.show().mashupParts().isEmpty());
+        QTRY_COMPARE(read("browser.shownName").toString(), QString("Borehole"));
         // Deleting one of your own, from its row's menu, asks about that one,
         // whichever is showing.
         run("win.askDelete('Glow', false)");
