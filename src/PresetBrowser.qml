@@ -17,25 +17,23 @@ SidePanel {
     // A preset clicked in the list, after which the keys go back to the
     // shortcuts.
     signal picked()
+    // The row that stands for the preset on screen: its own, or for a
+    // mash-up the row of the preset its motion came from, which shows the
+    // second part's name beside it.
+    readonly property string shownName: Show.mashupParts.length > 0 ? Show.mashupParts[0] : Editor.name
     // Opened, the list shows the preset on screen, if it is in it. While it
     // is up it follows the preset as it changes, unless the row of the one
     // before was out of sight: scrolled away to look for another, it stays
     // where it was put, as it does when a star or a list changes a row. One
-    // before that has no row (a mash-up, or one the filters leave out) was
-    // scrolled away from by nobody, so the list follows.
+    // before that has no row (one the filters leave out, or a file from
+    // elsewhere) was scrolled away from by nobody, so the list follows.
     onVisibleChanged: if (visible) {
-        list.followed = Editor.name
+        list.followed = shownName
         Qt.callLater(list.showCurrent)
     }
-    Connections {
-        target: Editor
-        function onNameChanged() {
-            const row = list.rowOf(list.followed)
-            if (browser.visible && (row < 0 || list.inSight(row)))
-                Qt.callLater(list.showCurrent)
-            list.followed = Editor.name
-        }
-    }
+    // Once a change has settled: a mash-up names itself before its parts
+    // are known, and the name in between has no row.
+    onShownNameChanged: Qt.callLater(list.follow)
 
     // The preset and the list it was just put in or taken out of, lit for
     // a moment so the change is seen where it happened.
@@ -403,9 +401,17 @@ SidePanel {
             // The row of the preset on screen brought into the middle, unless
             // it is in sight already.
             function showCurrent() {
-                const row = rowOf(Editor.name)
+                const row = rowOf(browser.shownName)
                 if (row >= 0 && !inSight(row))
                     positionViewAtIndex(row, ListView.Center)
+            }
+            function follow() {
+                if (followed === browser.shownName)
+                    return
+                const row = rowOf(followed)
+                if (browser.visible && (row < 0 || inSight(row)))
+                    showCurrent()
+                followed = browser.shownName
             }
             Component.onCompleted: shownFor = browser.query()
             Connections {
@@ -458,6 +464,10 @@ SidePanel {
                 width: list.width
                 height: list.rowHeight
                 readonly property bool current: name === Editor.name
+                // Lit as the one on screen: itself, or the first part of a
+                // mash-up, which then names the second in the accent.
+                readonly property bool lit: name === browser.shownName
+                readonly property string partner: lit && Show.mashupParts.length > 1 ? Show.mashupParts[1] : ""
                 readonly property bool flashing: browser.flashPreset === name
                 // The lists it is in besides Favorites and Skipped, which have
                 // buttons of their own. A row the model has just let go of,
@@ -469,11 +479,11 @@ SidePanel {
                     anchors.fill: parent
                     anchors.rightMargin: 8
                     radius: Math.min(4, Theme.radius)
-                    color: entry.current ? Ui.fieldActive : list.currentIndex === entry.index && search.editing ? Ui.fieldHover
+                    color: entry.lit ? Ui.fieldActive : list.currentIndex === entry.index && search.editing ? Ui.fieldHover
                          : hover.hovered ? Ui.hover : "transparent"
                     // The preset on screen.
                     Rectangle {
-                        visible: entry.current
+                        visible: entry.lit
                         width: 3
                         height: parent.height - 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -494,12 +504,22 @@ SidePanel {
                     anchors.rightMargin: 18
                     spacing: 8
                     Label {
-                        Layout.fillWidth: true
+                        Layout.fillWidth: entry.partner === ""
                         text: entry.name
                         elide: Text.ElideRight
                         font.pixelSize: Ui.body
-                        color: entry.current || hover.hovered ? Ui.text : entry.skipped ? Ui.textFaint : Ui.textDim
-                        font.weight: entry.current ? Font.DemiBold : Font.Normal
+                        color: entry.lit || hover.hovered ? Ui.text : entry.skipped ? Ui.textFaint : Ui.textDim
+                        font.weight: entry.lit ? Font.DemiBold : Font.Normal
+                    }
+                    // The mash-up's second part, in the bar's color.
+                    Label {
+                        visible: entry.partner !== ""
+                        Layout.fillWidth: true
+                        text: "× " + entry.partner
+                        elide: Text.ElideRight
+                        font.pixelSize: Ui.body
+                        font.weight: Font.DemiBold
+                        color: Theme.accent
                     }
                     // A second file under a taken name says so in words.
                     Label {

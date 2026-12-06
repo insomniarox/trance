@@ -35,6 +35,11 @@ class Show : public QObject {
     // Set by the window while glass can't work, whatever the setting says.
     Q_PROPERTY(bool glassHeld MEMBER m_glassHeld)
     Q_PROPERTY(QString activePalette READ effectivePalette NOTIFY paletteChanged)
+    // The presets a mash-up on screen was put together from (motion, layers,
+    // look, background); empty for any other preset. Its name is only the
+    // first two, so a preset of yours with a × in its name is never taken
+    // for one.
+    Q_PROPERTY(QStringList mashupParts READ mashupParts NOTIFY mashupPartsChanged)
 
 public:
     Show(Settings &settings, Catalog &catalog, Editor &editor, AudioInput &audio, QObject *parent = nullptr);
@@ -54,6 +59,7 @@ public:
     // drift's in place of its own.
     QStringList paletteColors() const;
     bool glassHeld() const { return m_glassHeld; }
+    QStringList mashupParts() const { return m_mashupParts; }
     // The track now playing, for the title drawn into the picture.
     void setTrack(const QString &title, const QString &artist);
 
@@ -115,6 +121,7 @@ public:
 
 signals:
     void paletteChanged();
+    void mashupPartsChanged();
     // A short message for the window to show and let fade.
     void notice(const QString &message);
 

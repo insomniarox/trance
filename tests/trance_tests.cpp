@@ -6100,11 +6100,23 @@ private slots:
         QVERIFY(app.show().select("Borehole"));
         QTest::qWait(50);
         QCOMPARE(presetList->property("contentY").toDouble(), rowTop);
-        // A mash-up has no row to have scrolled away from: the change after
-        // it is followed again.
-        QVERIFY(app.show().mashup());
+        // A mash-up is lit on the row of its first part, naming the second,
+        // and followed there like any other preset.
+        presetList->setProperty("contentY", 0);
         QVERIFY(app.show().select("Aurora"));
-        QTRY_VERIFY(shows("Aurora"));
+        QVERIFY(app.show().mashup());
+        const QStringList parts = app.show().mashupParts();
+        QCOMPARE(parts.size(), 4);
+        QCOMPARE(app.editor().name(), parts[0] + " × " + parts[1]);
+        QTRY_COMPARE(read("browser.shownName").toString(), parts[0]);
+        QTRY_VERIFY(shows(parts[0]));
+        // A preset of your own with a × in its name is no mash-up.
+        QVERIFY(app.editor().newPreset("Aurora × Glow"));
+        QVERIFY(app.editor().save());
+        QVERIFY(app.show().mashupParts().isEmpty());
+        QTRY_COMPARE(read("browser.shownName").toString(), QString("Aurora × Glow"));
+        QVERIFY(app.editor().deletePreset("Aurora × Glow"));
+        QVERIFY(app.show().select("Borehole"));
         // Deleting one of your own, from its row's menu, asks about that one,
         // whichever is showing.
         run("win.askDelete('Glow', false)");

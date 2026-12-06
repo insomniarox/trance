@@ -216,7 +216,10 @@ void Show::adopt(const QJsonObject &json, const QString &name, bool saved, doubl
 
 void Show::documentChanged(Editor::Kind kind) {
     if (kind == Editor::Replaced) {
-        m_mashupParts.clear();
+        if (!m_mashupParts.isEmpty()) {
+            m_mashupParts.clear();
+            emit mashupPartsChanged();
+        }
         m_sinceChange.restart();
     }
     // Only a version that compiled is drawn, and only that one's change is
@@ -368,6 +371,7 @@ bool Show::mashup(double blend) {
             continue;
         adopt(json, name, true, blend, false);
         m_mashupParts = {all[motionIndex].name, all[layersIndex].name, all[lookIndex].name, all[backIndex].name};
+        emit mashupPartsChanged();
         return true;
     }
     return false;
