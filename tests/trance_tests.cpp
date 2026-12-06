@@ -6072,7 +6072,7 @@ private slots:
         run("Catalog.clearFilter(); win.browserVisible = false");
         QVERIFY(app.show().select("Wisteria"));
         run("win.toggleBrowser()");
-        const auto *presetList = window->findChild<QQuickItem *>("presetList");
+        auto *presetList = window->findChild<QQuickItem *>("presetList");
         QVERIFY(presetList);
         int wisteria = 0;
         while (catalog.presets()->nameAt(wisteria) != "Wisteria") {
@@ -6083,6 +6083,23 @@ private slots:
         QTRY_VERIFY(presetList->property("contentY").toDouble() <= rowTop &&
                     rowTop + presetList->property("rowHeight").toDouble() <=
                         presetList->property("contentY").toDouble() + presetList->height());
+        // Up, it follows the preset on screen to a row out of sight...
+        const auto shows = [&](const QString &name) {
+            int row = 0;
+            while (catalog.presets()->nameAt(row) != name && row < 1000)
+                ++row;
+            const double top = row * presetList->property("rowHeight").toDouble();
+            const double y = presetList->property("contentY").toDouble();
+            return y <= top && top + presetList->property("rowHeight").toDouble() <= y + presetList->height();
+        };
+        QVERIFY(app.show().select("Aurora"));
+        QTRY_VERIFY(shows("Aurora"));
+        // ...but not once it has been scrolled away from that row.
+        presetList->setProperty("contentY", rowTop);
+        QVERIFY(!shows("Aurora"));
+        QVERIFY(app.show().select("Borehole"));
+        QTest::qWait(50);
+        QCOMPARE(presetList->property("contentY").toDouble(), rowTop);
         // Deleting one of your own, from its row's menu, asks about that one,
         // whichever is showing.
         run("win.askDelete('Glow', false)");

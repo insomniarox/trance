@@ -17,10 +17,22 @@ SidePanel {
     // A preset clicked in the list, after which the keys go back to the
     // shortcuts.
     signal picked()
-    // Opened, the list shows the preset on screen, if it is in it. Only
-    // then: while the list is up it stays where it was put, as it does when
-    // a star or a list changes a row.
-    onVisibleChanged: if (visible) Qt.callLater(list.showCurrent)
+    // Opened, the list shows the preset on screen, if it is in it. While it
+    // is up it follows the preset as it changes, but only if the row of the
+    // one before was in sight: scrolled away to look for another, it stays
+    // where it was put, as it does when a star or a list changes a row.
+    onVisibleChanged: if (visible) {
+        list.followed = Editor.name
+        Qt.callLater(list.showCurrent)
+    }
+    Connections {
+        target: Editor
+        function onNameChanged() {
+            if (browser.visible && list.inSight(list.rowOf(list.followed)))
+                Qt.callLater(list.showCurrent)
+            list.followed = Editor.name
+        }
+    }
 
     // The preset and the list it was just put in or taken out of, lit for
     // a moment so the change is seen where it happened.
@@ -373,17 +385,24 @@ SidePanel {
             readonly property int rowHeight: 32
             property string shownFor
             property real keptY
+            // The preset the list last showed as the one on screen.
+            property string followed
+            function rowOf(name) {
+                for (let row = 0; row < count; ++row) {
+                    if (Catalog.presets.nameAt(row) === name)
+                        return row
+                }
+                return -1
+            }
+            function inSight(row) {
+                return row >= 0 && row * rowHeight >= contentY && (row + 1) * rowHeight <= contentY + height
+            }
             // The row of the preset on screen brought into the middle, unless
             // it is in sight already.
             function showCurrent() {
-                for (let row = 0; row < count; ++row) {
-                    if (Catalog.presets.nameAt(row) !== Editor.name)
-                        continue
-                    const y = row * rowHeight
-                    if (y < contentY || y + rowHeight > contentY + height)
-                        positionViewAtIndex(row, ListView.Center)
-                    return
-                }
+                const row = rowOf(Editor.name)
+                if (row >= 0 && !inSight(row))
+                    positionViewAtIndex(row, ListView.Center)
             }
             Component.onCompleted: shownFor = browser.query()
             Connections {
