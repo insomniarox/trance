@@ -601,9 +601,9 @@ ApplicationWindow {
         // move on while the question is up.
         property string name
         property bool shadows
-        function ask() {
-            name = Editor.name
-            shadows = Editor.shadowsBuiltin
+        function ask(preset, shadowsBuiltin) {
+            name = preset
+            shadows = shadowsBuiltin
             open()
         }
         Label {
@@ -642,7 +642,7 @@ ApplicationWindow {
     }
 
     // Panels reach the window's helpers through these.
-    function askDelete() { deleteDialog.ask() }
+    function askDelete(preset, shadowsBuiltin) { deleteDialog.ask(preset, shadowsBuiltin) }
     function confirm(title, text, button, action) {
         confirmDialog.title = title
         confirmDialog.text = text

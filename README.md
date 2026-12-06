@@ -282,7 +282,8 @@ come round. Skip everything and everything comes back, rather than nothing.
 
 A person icon marks your own presets in the list, the same as on the
 Custom chip: click it to open that preset in the editor. Its tip says
-whether one is your copy of a built-in.
+whether one is your copy of a built-in. Right-click one of your own to
+delete it. Opened, the list scrolls to the preset on screen.
 
 **Cycle through these only** keeps every change among the presets that
 match, a list's included: the ones that come by themselves, `Space`, `Backspace`, `R` and

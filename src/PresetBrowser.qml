@@ -17,6 +17,10 @@ SidePanel {
     // A preset clicked in the list, after which the keys go back to the
     // shortcuts.
     signal picked()
+    // Opened, the list shows the preset on screen, if it is in it. Only
+    // then: while the list is up it stays where it was put, as it does when
+    // a star or a list changes a row.
+    onVisibleChanged: if (visible) Qt.callLater(list.showCurrent)
 
     // The preset and the list it was just put in or taken out of, lit for
     // a moment so the change is seen where it happened.
@@ -365,9 +369,22 @@ SidePanel {
             // out or puts it in. Anything more starts them over, which on
             // its own would take the list back to the top.
             model: Catalog.presets
+            objectName: "presetList"
             readonly property int rowHeight: 32
             property string shownFor
             property real keptY
+            // The row of the preset on screen brought into the middle, unless
+            // it is in sight already.
+            function showCurrent() {
+                for (let row = 0; row < count; ++row) {
+                    if (Catalog.presets.nameAt(row) !== Editor.name)
+                        continue
+                    const y = row * rowHeight
+                    if (y < contentY || y + rowHeight > contentY + height)
+                        positionViewAtIndex(row, ListView.Center)
+                    return
+                }
+            }
             Component.onCompleted: shownFor = browser.query()
             Connections {
                 target: Catalog.presets
@@ -562,22 +579,22 @@ SidePanel {
                         browser.pick(entry.name)
                     }
                 }
+                // The lists, and for a preset of the user's, deleting it: the
+                // one place it is done.
                 TapHandler {
                     acceptedButtons: Qt.RightButton
                     onTapped: function (point) {
-                        menu.show(entry, point.position.x, point.position.y, browser.listEntries(entry))
+                        const entries = browser.listEntries(entry)
+                        if (!entry.builtin) {
+                            entries.push({ line: true })
+                            entries.push({ text: qsTr("Delete…"), run: function () {
+                                Ui.window.askDelete(entry.name, entry.shadowsBuiltin)
+                            } })
+                        }
+                        menu.show(entry, point.position.x, point.position.y, entries)
                     }
                 }
             }
-        }
-
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Ui.line }
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.margins: 12
-            spacing: 8
-            TextButton { Layout.fillWidth: true; text: qsTr("New"); onClicked: Ui.window.newPreset() }
-            TextButton { Layout.fillWidth: true; text: qsTr("Delete"); enabled: Editor.yours; onClicked: Ui.window.askDelete() }
         }
     }
 }

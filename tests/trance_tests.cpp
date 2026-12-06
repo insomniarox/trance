@@ -6068,6 +6068,27 @@ private slots:
         QTRY_VERIFY(!seconds->isVisible());
         run("win.sidePanel = ''");
 
+        // Opened, the list scrolls to the preset on screen, here far down it.
+        run("Catalog.clearFilter(); win.browserVisible = false");
+        QVERIFY(app.show().select("Wisteria"));
+        run("win.toggleBrowser()");
+        const auto *presetList = window->findChild<QQuickItem *>("presetList");
+        QVERIFY(presetList);
+        int wisteria = 0;
+        while (catalog.presets()->nameAt(wisteria) != "Wisteria") {
+            QVERIFY(wisteria < 1000);
+            ++wisteria;
+        }
+        const double rowTop = wisteria * presetList->property("rowHeight").toDouble();
+        QTRY_VERIFY(presetList->property("contentY").toDouble() <= rowTop &&
+                    rowTop + presetList->property("rowHeight").toDouble() <=
+                        presetList->property("contentY").toDouble() + presetList->height());
+        // Deleting one of your own, from its row's menu, asks about that one,
+        // whichever is showing.
+        run("win.askDelete('Glow', false)");
+        QCOMPARE(read("deleteDialog.name").toString(), QString("Glow"));
+        run("deleteDialog.close(); win.toggleBrowser()");
+
         // The browser's search picks out its rows, and Enter shows the one
         // at the top: the one place a row is read by its number.
         if (QTest::qWaitForWindowActive(window)) {
