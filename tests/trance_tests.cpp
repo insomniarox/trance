@@ -765,6 +765,19 @@ private slots:
         }
     }
 
+    // resources.qrc names each preset by hand: one left out there would be
+    // missing from Trance, and every count would still agree with itself.
+    void everyPresetFileIsBuiltIn()
+    {
+        for (const QString &folder : {QString("presets"), QString("visitors"), QString("secret")}) {
+            const QStringList files =
+                QDir(TRANCE_ROOT "/src/" + folder).entryList({"*.json"}, QDir::Files, QDir::Name);
+            const QStringList built = QDir(":/" + folder).entryList({"*.json"}, QDir::Files, QDir::Name);
+            QVERIFY2(!files.isEmpty(), qPrintable(folder));
+            QCOMPARE(built, files);
+        }
+    }
+
     // The README's counts follow the presets and palettes as they are, and
     // it asks for what Trance needs, as CMakeLists.txt does.
     void readmeIsCurrent()

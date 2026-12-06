@@ -473,10 +473,11 @@ the per-pixel ones into GLSL), `src/preset.cpp` the preset format, and
 `src/audio.cpp` the analysis. The window is Qt Quick, in `src/*.qml`.
 
 A release is made by raising the version in `project()` in `CMakeLists.txt`
-(and `pkgver` in `pkgbuild/PKGBUILD` with it), trying the tests once under
-AddressSanitizer, which no run on GitHub does, and then pushing a tag of the
-same number. The tests leave the desktop's input method out: fcitx5's plugin
-leaks what it makes, and the sanitizer would count that against Trance.
+(and `pkgver` in `pkgbuild/PKGBUILD` with it), and then pushing a tag of the
+same number. The Linux run tries the tests under AddressSanitizer and
+UndefinedBehaviorSanitizer on every pull request. To do the same by hand,
+leave the desktop's input method out: fcitx5's plugin leaks what it makes,
+and the sanitizer would count that against Trance.
 
 ```sh
 cmake --preset asan && cmake --build build-asan -j"$(nproc)"

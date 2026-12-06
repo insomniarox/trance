@@ -194,6 +194,43 @@ jobs:
           path: build-tsan/tsan-logs
           if-no-files-found: ignore
 
+  # AddressSanitizer and UndefinedBehaviorSanitizer on Arch's Qt: the tests,
+  # in a PipeWire of their own as in arch. A bad read or write, a leak, or
+  # undefined behaviour fails it; UBSan only prints unless told to stop.
+  # This was a step done by hand before each release, and 0.4.7 went out
+  # without it.
+  asan:
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    timeout-minutes: 30
+    env:
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - name: Tools and Qt
+        run: |
+          pacman -Syu --noconfirm --needed base-devel cmake qt6-base qt6-declarative qt6-wayland layer-shell-qt \
+            pipewire pipewire-audio wireplumber dbus mesa xorg-server-xvfb
+
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          cmake --preset asan
+          cmake --build build-asan --target trance_tests -j"$(nproc)"
+
+      - name: Test
+        run: |
+          cd build-asan/tests
+          xvfb-run -a ../../tests/pipewire-sandbox env TRANCE_TEST_HEARS=1 QT_QPA_PLATFORM=offscreen ./trance_tests 2>&1 \
+            | tee test.log
+          skipped=$(sed -n 's/^SKIP   : TranceTests::\([A-Za-z0-9_]*\)(.*/\1/p' test.log | grep -vxF -f <(printf '%s\n' $SKIPS_ALLOWED) || true)
+          if [ -n "$skipped" ]; then
+            echo "::error title=Skipped::Tests this run was to try were skipped:" $skipped
+            exit 1
+          fi
+
   # The oldest Qt Trance says it builds with (CMakeLists.txt asks for 6.8), so
   # that nothing newer creeps in unnoticed, built by Clang rather than GCC.
   oldest-qt:
