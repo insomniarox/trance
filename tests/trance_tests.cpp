@@ -6115,6 +6115,16 @@ private slots:
         QVERIFY(app.show().select("Borehole"));
         QTest::qWait(50);
         QCOMPARE(presetList->property("contentY").toDouble(), rowTop);
+        // A filter starts the list at the top. Cleared, the list is back at
+        // the preset on screen, far down it, as when opened, and follows the
+        // next change from there.
+        QVERIFY(app.show().select("Wisteria"));
+        run("Catalog.filterColor = Catalog.colorFamilies[0].name");
+        QTRY_COMPARE(presetList->property("contentY").toDouble(), 0.0);
+        run("Catalog.clearFilter()");
+        QTRY_VERIFY(shows("Wisteria"));
+        QVERIFY(app.show().select("Aurora"));
+        QTRY_VERIFY(shows("Aurora"));
         // A mash-up is lit on the row of its first part, naming the second,
         // and followed there like any other preset.
         presetList->setProperty("contentY", 0);

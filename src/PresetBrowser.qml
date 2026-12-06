@@ -421,6 +421,13 @@ SidePanel {
                     const same = list.shownFor === browser.query()
                     list.shownFor = browser.query()
                     list.contentY = same ? Math.min(list.keptY, Math.max(0, list.count * list.rowHeight - list.height)) : 0
+                    // Back to every preset, from a filter or a search, the
+                    // list shows the preset on screen, as it does when opened.
+                    // Left at the top, the preset's row would be out of sight,
+                    // which reads as scrolled away, and the list would stop
+                    // following it.
+                    if (!same && browser.visible && !Catalog.filtering && Catalog.search.trim() === "")
+                        Qt.callLater(list.showCurrent)
                 }
             }
             // No rows made ahead, out of sight: a search that starts the
