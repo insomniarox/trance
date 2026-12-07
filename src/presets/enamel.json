@@ -1,0 +1,37 @@
+{
+  "name": "Enamel",
+  "author": "Trance",
+  "description": "A wheel of blades in black and rose lacquer, rushing out from a dark hub. The mids turn it faster, the bass throws it outward, and the light runs along each blade's edge like a lacquered tray tipped to the window.",
+  "palette": "lacquer",
+  "init": "ph = rand(6)",
+  "frame": "spin = spin + dt*(0.1 + 0.3*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.996,
+    "drain": 0.004,
+    "zoom": "1.02 + 0.02*min(bass_att, 2)",
+    "rot": 0.004,
+    "blur": 0.1,
+    "edge": "mirror"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 4,
+      "instances": 12,
+      "radius": 0.07,
+      "code": "a = n*tau/count + spin\nd = 0.25 + 0.05*v\nx = d*cos(a)\ny = d*sin(a)\nangle = a",
+      "color": "palette(0.35 + 0.1*t)",
+      "alpha": 1,
+      "color2": "palette(0.15)",
+      "alpha2": 1,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "colorize": 1,
+    "relief": 0.8,
+    "edges": -0.4,
+    "bloom": 0.25,
+    "vignette": 0.2
+  }
+}

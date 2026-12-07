@@ -45,7 +45,8 @@ const QHash<QString, QList<Field>> &allFields() {
         // Values are per frame at 60 fps; the engine scales them to the real
         // frame time, so a preset looks the same at 60 and 144 Hz.
         {"feedback", {
-            held(number("decay", 0.96, 0.5, 1), 0, 1), held(number("zoom", 1, 0.8, 1.2), 0.01),
+            held(number("decay", 0.96, 0.5, 1), 0, 1), held(number("drain", 0.0012, 0, 0.01), 0, 0.05),
+            held(number("zoom", 1, 0.8, 1.2), 0.01),
             held(number("zoomexp", 1, 0.25, 4), 0.01),
             number("rot", 0, -0.2, 0.2), number("warp", 0, 0, 5), held(number("warpScale", 1, 0.1, 5), 0.01),
             number("warpSpeed", 1, 0, 5), number("cx", 0, -1, 1), number("cy", 0, -1, 1),
@@ -62,9 +63,11 @@ const QHash<QString, QList<Field>> &allFields() {
             held(number("colorize", 0, 0, 1), 0, 1), number("colorShift", 0, -1, 1),
             held(number("colorCurve", 1, 0.2, 4), 0.05),
             held(number("bloom", 0.5, 0, 3), 0), number("bloomThreshold", 0.55, 0, 1.2),
+            held(number("relief", 0, 0, 1), 0, 1), number("reliefAngle", 2.36, -3.1416, 3.1416),
+            held(number("edges", 0, -1, 1), -1, 1),
             number("brightness", 1, 0, 3), number("contrast", 1, 0, 2), number("saturation", 1, 0, 2),
             held(number("gamma", 1, 0.3, 3), 0.05), number("hue", 0, -3.1416, 3.1416),
-            held(number("invert", 0, 0, 1), 0, 1),
+            held(number("invert", 0, 0, 1), 0, 1), held(number("solarize", 0, 0, 1), 0, 1),
             choice("mirror", {"none", "x", "y", "quad"}), integer("kaleido", 0, 0, 16),
             number("kaleidoAngle", 0, -3.1416, 3.1416), held(number("echoAlpha", 0, 0, 1), 0, 1),
             held(number("echoZoom", 1, 0.25, 4), 0.05), choice("echoFlip", {"none", "x", "y", "xy"}),
@@ -278,6 +281,11 @@ const QHash<QString, QStringList> &palettes() {
         // with a rose band and milk white at the end.
         {"agate", {"#05020a", "#3a1460", "#c9a2f0", "#12051f", "#8a4fd0", "#f6ecff", "#2a0d3a", "#e58fc4",
                    "#fff6fb"}},
+        // And in rose: black lacquer, magenta and silver in turn with a band
+        // of teal, as a lacquered or chromed surface catches the light; with
+        // relief it shines like one.
+        {"lacquer", {"#05030a", "#3a1030", "#d23c8c", "#f2eaf6", "#0d2a2e", "#3fb8b0", "#2a0d22", "#ff7ac0",
+                     "#fff4fa"}},
         // Three more from black: washi paper over indigo ink with a
         // vermilion seal where it is brightest; the deep sea up to the cyan
         // and green of things that glow in it; and candlelight, from the
@@ -732,8 +740,8 @@ void main() {
   if (hs != 0.0) c = max(hueRotate(c, hs * u_k), vec3(0.0));
   c *= pow(clamp(%decay%, 0.0, 1.0), u_k);
   // The small subtraction lets trails reach true black instead of leaving a
-  // faint permanent stain.
-  c = max(c - 0.0012 * u_k, vec3(0.0));
+  // faint permanent stain; drain sets how much, every 60th of a second.
+  c = max(c - clamp(%drain%, 0.0, 0.05) * u_k, vec3(0.0));
   // During a change of preset, u_other is the same frame bent the old way.
   float w = f_blendAt(v_uv);
   if (w < 1.0) c = mix(texture(u_other, v_uv).rgb, c, w);
@@ -815,6 +823,35 @@ void main() {
 %ECHO%
     c = mix(c, pick(e + 0.5), echoAlpha);
   }
+  // Relief and edges read the picture's light as a surface: its slope,
+  // measured in pixels of a 1080-line picture so it looks the same at any
+  // size. Relief lights the surface from reliefAngle, and its highlights
+  // take the color under them, never white unless that is white. Edges
+  // light the steep places (above 0) or draw them dark (below 0).
+  float relief = clamp(%relief%, 0.0, 1.0), edges = clamp(%edges%, -1.0, 1.0);
+  if (relief > 0.0 || edges != 0.0) {
+    // Two pixels either side: one picked up the grain of the trail, four
+    // rounded the light off; the slope is the light's change per pixel.
+    vec2 e = vec2(1.0 / u_aspect, 1.0) * (2.0 / 1080.0);
+    const vec3 lum = vec3(0.2126, 0.7152, 0.0722);
+    vec2 slope = vec2(dot(pick(uv + vec2(e.x, 0.0)) - pick(uv - vec2(e.x, 0.0)), lum),
+                      dot(pick(uv + vec2(0.0, e.y)) - pick(uv - vec2(0.0, e.y)), lum)) / 4.0;
+    float top = max(c.r, max(c.g, c.b));
+    vec3 tint = top > 1e-4 ? c / top * smoothstep(0.0, 0.08, top) : vec3(0.0);
+    if (relief > 0.0) {
+      float a = %reliefAngle%;
+      vec3 n = normalize(vec3(-slope * 40.0, 1.0));
+      vec3 l = normalize(vec3(cos(a), sin(a), 1.0));
+      vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
+      float shade = max(dot(n, l), 0.0) / l.z;
+      float shine = max(pow(max(dot(n, h), 0.0), 40.0) - pow(h.z, 40.0), 0.0);
+      c = mix(c, c * shade + tint * shine, relief);
+    }
+    // Only the steepest places, so edges draw lines rather than dim or
+    // light whole stretches of a busy picture.
+    float steep = smoothstep(0.5, 2.0, length(slope) * 30.0);
+    c = edges > 0.0 ? c + tint * steep * edges : c * (1.0 - steep * -edges);
+  }
   c += texture(u_bloom, fold(uv)).rgb * max(%bloom%, 0.0);
   float colorize = clamp(%colorize%, 0.0, 1.0);
   if (colorize > 0.0) {
@@ -831,6 +868,10 @@ void main() {
   if (hue != 0.0) c = hueRotate(c, hue);
   c = pow(max(c, vec3(0.0)), vec3(1.0 / max(%gamma%, 0.05)));
   c = mix(c, 1.0 - min(c, vec3(1.0)), clamp(%invert%, 0.0, 1.0));
+  // MilkDrop's solarize, x(1 - x)*4: the middle tones brightest, light and
+  // dark both turned down.
+  vec3 s = min(c, vec3(1.0));
+  c = mix(c, s * (1.0 - s) * 4.0, clamp(%solarize%, 0.0, 1.0));
   float l_x = screen.x, l_y = screen.y;
   float l_rad = length(screen);
   float l_ang = f_atan2(screen.y, screen.x);
@@ -989,7 +1030,7 @@ QStringList paletteNames() {
             "abyss",   "tropic", "twilight", "nova", "jade",    "retro",  "carnival", "phase",
             "crimson", "sulfur", "cobalt", "bauhaus", "citrus", "opal", "cividis", "noir", "storm",
             "spectral", "reef", "hologram", "blacklight", "sakura", "autumn", "riso", "turbo",
-            "contour", "inkwell", "agate", "washi", "biolume", "vesper", "peacock", "mesa",
+            "contour", "inkwell", "agate", "lacquer", "washi", "biolume", "vesper", "peacock", "mesa",
             "topo", "duotone", "orchid", "ultraviolet", "wisteria", "graphite", "absinthe", "mono"};
 }
 

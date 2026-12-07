@@ -113,6 +113,7 @@ Motion values are per frame at 60 fps (Trance adjusts for other rates).
 | Setting | Default | |
 |---|---|---|
 | `decay` | 0.96 | How much of the last frame survives. 1 never fades |
+| `drain` | 0.0012 | 0 to 0.01: light taken from every pixel every 60th of a second, so trails end at black. More lets a `decay` near 1 fill the screen without haze |
 | `zoom` | 1 | Above 1 pushes outward, below 1 pulls inward |
 | `zoomexp` | 1 | Above 1 zooms the edges more than the middle |
 | `rot` | 0 | Turn, in radians |
@@ -282,7 +283,7 @@ A color is text, one of:
 `retro`, `carnival`, `phase`, `crimson`, `sulfur`, `cobalt`, `bauhaus`,
 `citrus`, `opal`, `cividis`, `noir`, `storm`, `spectral`, `reef`, `hologram`,
 `blacklight`, `sakura`, `autumn`, `riso`, `turbo`, `contour`,
-`inkwell`, `agate`, `washi`, `biolume`, `vesper`, `peacock`,
+`inkwell`, `agate`, `lacquer`, `washi`, `biolume`, `vesper`, `peacock`,
 `mesa`, `topo`, `duotone`, `orchid`, `ultraviolet`, `wisteria`, `graphite`,
 `absinthe`, `mono`) or a list of colors: `["#000000", "accent", "#ffffff"]`.
 `theme` and `accent` are built from the desktop theme. Presets that color
@@ -295,10 +296,13 @@ with the T key.
 |---|---|---|
 | `colorize` | 0 | 0 to 1: replace colors with the palette, dark to bright. Draw in white and let this color it (G-Force's ColorMap) |
 | `colorShift` `colorCurve` | 0, 1 | Slide that mapping along the palette (`"0.05*sin(time*0.1)"`), and bend it: a curve above 1 keeps the dark colors longer |
+| `relief` `reliefAngle` | 0, 2.36 | 0 to 1: lights the picture as a surface whose height is its brightness, so it looks embossed, metallic or wet; and where the light comes from (2.36 is the top left) |
+| `edges` | 0 | -1 to 1: lines where the light changes fastest, glowing above 0, dark (veins, ink) below |
 | `bloom` `bloomThreshold` | 0.5, 0.55 | Glow, and how bright something must be to glow |
 | `brightness` `contrast` `saturation` `gamma` | 1 | |
 | `hue` | 0 | Turn all colors, in radians |
 | `invert` | 0 | 0 to 1 |
+| `solarize` | 0 | 0 to 1: MilkDrop's solarize, middle tones brightest; best on the beat |
 | `mirror` | `none` | `x`, `y` or `quad` |
 | `kaleido` `kaleidoAngle` | 0 | Number of mirrored wedges (2 or more), and their turn |
 | `echoAlpha` `echoZoom` `echoFlip` | 0, 1, `none` | A second, scaled copy over the first |

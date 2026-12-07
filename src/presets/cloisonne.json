@@ -1,0 +1,43 @@
+{
+  "name": "Cloisonne",
+  "author": "Trance",
+  "description": "A ring of sound and a crown of bars folded six ways and pulled outward, enamelled in teal, emerald and gold, with every cell outlined in bright wire the way cloisonn\u00e9 is.",
+  "palette": "peacock",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.993,
+    "drain": 0.004,
+    "zoom": "1.015 + 0.01*min(bass_att, 2)",
+    "rot": "0.006*sin(time*0.1 + ph)",
+    "warp": 0.6,
+    "edge": "mirror"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": "0.3 + 0.1*sin(time*0.3)",
+      "scale": 0.5,
+      "smooth": 0.4,
+      "thickness": 8,
+      "color": "palette(t + time*0.05)"
+    },
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 24,
+      "radius": 0.15,
+      "height": 0.5,
+      "color": "palette(t)",
+      "alpha": 0.8
+    }
+  ],
+  "post": {
+    "kaleido": 6,
+    "kaleidoAngle": "time*0.05",
+    "relief": 0.7,
+    "edges": 0.6,
+    "bloom": 0.3,
+    "vignette": 0.3
+  }
+}

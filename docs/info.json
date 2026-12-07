@@ -676,6 +676,20 @@
             ]
         },
         {
+            "name": "lacquer",
+            "stops": [
+                "#05030a",
+                "#3a1030",
+                "#d23c8c",
+                "#f2eaf6",
+                "#0d2a2e",
+                "#3fb8b0",
+                "#2a0d22",
+                "#ff7ac0",
+                "#fff4fa"
+            ]
+        },
+        {
             "name": "washi",
             "stops": [
                 "#05070f",
@@ -902,6 +916,16 @@
                 "key": "decay",
                 "max": 1,
                 "min": 0.5,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0.0012,
+                "key": "drain",
+                "max": 0.01,
+                "min": 0,
                 "options": [
                 ],
                 "text": "",
@@ -2882,6 +2906,36 @@
                 "type": "number"
             },
             {
+                "def": 0,
+                "key": "relief",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 2.36,
+                "key": "reliefAngle",
+                "max": 3.1416,
+                "min": -3.1416,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "edges",
+                "max": 1,
+                "min": -1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
                 "def": 1,
                 "key": "brightness",
                 "max": 3,
@@ -2934,6 +2988,16 @@
             {
                 "def": 0,
                 "key": "invert",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "solarize",
                 "max": 1,
                 "min": 0,
                 "options": [

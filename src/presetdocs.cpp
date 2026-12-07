@@ -21,6 +21,9 @@ const QHash<QString, Entry> &entries() {
         // ------------------------------------------------------- feedback
         {"feedback.decay", {"Decay", "How much of the last frame is still there in the next. 1 never fades; 0.9 is gone "
                                      "in under a second. Long trails want it high, a crisp picture wants it low."}},
+        {"feedback.drain", {"Drain", "Takes the same small amount of light from every pixel every frame, so trails "
+                                     "end at black instead of fading for ever. With a decay near 1 it keeps a full "
+                                     "picture from turning to haze. 0.0012 is the usual amount."}},
         {"feedback.zoom", {"Zoom", "Grows the last frame a little every frame (above 1) or shrinks it (below 1). Above "
                                    "1 everything streams outward like a tunnel; below 1 it falls into the middle."}},
         {"feedback.zoomexp", {"Zoom curve", "Bends the zoom across the screen. Above 1 the edges zoom more than the "
@@ -54,6 +57,15 @@ const QHash<QString, Entry> &entries() {
                                                     "feeding the middle into itself, and this stops it burning out."}},
 
         // ----------------------------------------------------------- post
+        {"post.relief", {"Relief", "Lights the picture as if its brightness were the height of a surface, so trails "
+                                   "look embossed, metallic or wet. Highlights take the color under them. 0 is off."}},
+        {"post.reliefAngle", {"Light angle", "Where the relief's light comes from, as an angle: 2.36 is the top left, 0 "
+                                             "the right. A formula such as time*0.5 moves the light round."}},
+        {"post.edges", {"Edges", "Lines where the picture's light changes fastest. Above 0 they glow in the color under "
+                                 "them; below 0 they are drawn dark, like veins or ink. 0 is off."}},
+        {"post.solarize", {"Solarize", "The middle tones brightest and both the light and the dark turned down, each "
+                                       "color on its own, so colors swing to their opposites. Best as a flash on the "
+                                       "beat."}},
         {"post.colorize", {"Colorize", "Replaces the picture's colors with the palette, by brightness: dark parts take "
                                        "the palette's first colors, bright parts its last. 0 leaves the colors alone. "
                                        "Draw in white and let this do the coloring."}},

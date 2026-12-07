@@ -13,6 +13,7 @@
         <file alias="presets/chorus.json">presets/chorus.json</file>
         <file alias="presets/cicada.json">presets/cicada.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
+        <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
         <file alias="presets/concentric.json">presets/concentric.json</file>
         <file alias="presets/confetti.json">presets/confetti.json</file>
         <file alias="presets/corkscrew.json">presets/corkscrew.json</file>
@@ -24,6 +25,7 @@
         <file alias="presets/crosswinds.json">presets/crosswinds.json</file>
         <file alias="presets/crystal.json">presets/crystal.json</file>
         <file alias="presets/curtain.json">presets/curtain.json</file>
+        <file alias="presets/darkroom.json">presets/darkroom.json</file>
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
         <file alias="presets/doppler.json">presets/doppler.json</file>
@@ -34,6 +36,7 @@
         <file alias="presets/duckweed.json">presets/duckweed.json</file>
         <file alias="presets/dunes.json">presets/dunes.json</file>
         <file alias="presets/ember-drift.json">presets/ember-drift.json</file>
+        <file alias="presets/enamel.json">presets/enamel.json</file>
         <file alias="presets/equalizer.json">presets/equalizer.json</file>
         <file alias="presets/equinox.json">presets/equinox.json</file>
         <file alias="presets/event-horizon.json">presets/event-horizon.json</file>
@@ -102,6 +105,7 @@
         <file alias="presets/orrery.json">presets/orrery.json</file>
         <file alias="presets/oscilloscope.json">presets/oscilloscope.json</file>
         <file alias="presets/passe-partout.json">presets/passe-partout.json</file>
+        <file alias="presets/patina.json">presets/patina.json</file>
         <file alias="presets/pendulum.json">presets/pendulum.json</file>
         <file alias="presets/pinhole.json">presets/pinhole.json</file>
         <file alias="presets/planetarium.json">presets/planetarium.json</file>
@@ -162,6 +166,7 @@
         <file alias="presets/unfurl.json">presets/unfurl.json</file>
         <file alias="presets/urchin.json">presets/urchin.json</file>
         <file alias="presets/vectorscope.json">presets/vectorscope.json</file>
+        <file alias="presets/venation.json">presets/venation.json</file>
         <file alias="presets/venetian.json">presets/venetian.json</file>
         <file alias="presets/vinyl.json">presets/vinyl.json</file>
         <file alias="presets/vortex.json">presets/vortex.json</file>

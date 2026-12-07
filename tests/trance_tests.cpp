@@ -3287,10 +3287,103 @@ private slots:
                  qPrintable(QString::number(base.green / still.green) + " times the glow's light"));
     }
 
+    // Relief, edges and solarize change the picture on its way to the
+    // screen and never the trail: with them on for the first half second
+    // and off after, the picture a second in is the one drawn without them.
+    void postLooksStayOutOfTheTrail()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // A soft disc that moves and leaves a long trail, which a look that
+        // got into the feedback would carry on past the half second.
+        auto after = [&](const QString &post, double seconds) {
+            const CompiledPreset trail = presets::compile(fixture(qPrintable(
+                QString("{ 'name': 'Trail', 'feedback': { 'decay': 0.99 }, 'layers': [ { 'type': 'shape', "
+                        "'sides': 32, 'radius': 0.25, 'x': '0.5*sin(time*3)', 'color': '#ff8040', "
+                        "'color2': '#000000', 'alpha': 1, 'alpha2': 1 } ], "
+                        "'post': { 'bloom': 0, 'vignette': 0%1 } }")
+                    .arg(post))));
+            QOpenGLFramebufferObject target(160, 90);
+            Engine engine;
+            engine.setPreset(trail, 0);
+            for (int frame = 0; frame < int(seconds * 60); ++frame)
+                engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+            return target.toImage();
+        };
+        auto apart = [](const QImage &a, const QImage &b) {
+            double most = 0;
+            for (int row = 0; row < a.height(); ++row)
+                for (int col = 0; col < a.width(); ++col) {
+                    const QColor x = a.pixelColor(col, row), y = b.pixelColor(col, row);
+                    most = std::max<double>({most, std::abs(x.redF() - y.redF()), std::abs(x.greenF() - y.greenF()),
+                                     std::abs(x.blueF() - y.blueF())});
+                }
+            return most;
+        };
+        const QString looks = ", 'relief': 'below(time, 0.5)', 'edges': '-below(time, 0.5)', "
+                              "'solarize': 'below(time, 0.5)'";
+        QVERIFY2(apart(after(looks, 0.4), after("", 0.4)) > 0.2, "the looks didn't change the picture while on");
+        const double left = apart(after(looks, 1), after("", 1));
+        QVERIFY2(left <= 1.0 / 255, qPrintable(QString("the trail differs by %1 after the looks went off").arg(left)));
+    }
+
+    // Relief's highlights and edges' lines take the color under them: a red
+    // glow lit and outlined stays red, with no white shine.
+    void reliefKeepsTheHue()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        auto drawn = [&](double relief) {
+            const CompiledPreset glow = presets::compile(fixture(qPrintable(
+                QString("{ 'name': 'Glow', 'feedback': { 'decay': 0 }, 'layers': [ { 'type': 'shape', 'sides': 64, "
+                        "'radius': 0.6, 'color': '#ff0000', 'color2': '#400000', 'alpha': 1, 'alpha2': 1 } ], "
+                        "'post': { 'bloom': 0, 'vignette': 0, 'relief': %1, 'edges': %1 } }")
+                    .arg(relief))));
+            QOpenGLFramebufferObject target(320, 180);
+            Engine engine;
+            engine.setPreset(glow, 0);
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 320, 180);
+            return target.toImage();
+        };
+        const QImage lit = drawn(1), plain = drawn(0);
+        double changed = 0, other = 0;
+        for (int row = 0; row < 180; ++row)
+            for (int col = 0; col < 320; ++col) {
+                const QColor a = lit.pixelColor(col, row);
+                changed = std::max<double>(changed, std::abs(a.redF() - plain.pixelColor(col, row).redF()));
+                other = std::max<double>({other, a.greenF(), a.blueF()});
+            }
+        QVERIFY2(changed > 0.1, qPrintable(QString("relief changed the red by only %1").arg(changed)));
+        QVERIFY2(other < 0.02, qPrintable(QString("green or blue reached %1 in a red glow").arg(other)));
+    }
+
     // A picture left to fade loses as much in three seconds at 144 or 240
     // frames a second as at 60, whatever the card does with the digits its
     // buffers can't keep. With no decay only the small subtraction that
-    // takes trails to black works on it, 0.0012 every sixtieth of a second.
+    // takes trails to black works on it, drain: 0.0012 every sixtieth of a
+    // second unless the preset says otherwise.
     void fadeIsTheSameAtAnyRate()
     {
         QSurfaceFormat format;
@@ -3307,18 +3400,20 @@ private slots:
             QSKIP("No OpenGL context here");
 
         // White everywhere on the first frame only, then left to fade.
-        const CompiledPreset white = presets::compile(fixture(
-            "{ 'name': 'White', 'feedback': { 'decay': 1 }, 'layers': [ { 'type': 'shape', 'sides': 4, 'radius': 3, "
-            "'color': '#ffffff', 'color2': '#ffffff', 'alpha': 'below(frame, 1.5)', 'alpha2': 'below(frame, 1.5)' } ], "
-            "'post': { 'bloom': 0, 'vignette': 0 } }"));
+        for (const double drain : {0.0012, 0.004})
         for (const int rate : {60, 144, 240}) {
+            const CompiledPreset white = presets::compile(fixture(qPrintable(
+                QString("{ 'name': 'White', 'feedback': { 'decay': 1, 'drain': %1 }, 'layers': [ { 'type': 'shape', "
+                        "'sides': 4, 'radius': 3, 'color': '#ffffff', 'color2': '#ffffff', 'alpha': 'below(frame, 1.5)', "
+                        "'alpha2': 'below(frame, 1.5)' } ], 'post': { 'bloom': 0, 'vignette': 0 } }")
+                    .arg(drain))));
             QOpenGLFramebufferObject target(64, 64);
             Engine engine;
             engine.setPreset(white, 0);
             for (int frame = 0; frame < 3 * rate; ++frame)
                 engine.render(AudioFrame(), 1.0 / rate, target.handle(), 64, 64);
             // The first frame is drawn after its own subtraction.
-            const double expected = 1 - 0.0012 * 60 * (3 - 1.0 / rate);
+            const double expected = 1 - drain * 60 * (3 - 1.0 / rate);
             double mean = 0;
             const QImage image = target.toImage();
             for (int row = 0; row < 64; ++row)

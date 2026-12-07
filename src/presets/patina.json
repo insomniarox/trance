@@ -1,0 +1,46 @@
+{
+  "name": "Patina",
+  "author": "Trance",
+  "description": "Copper beaten into ribbons by the sound and lit from the side, so every fold of the trail shines like metal and the verdigris lies in its hollows; the light swings slowly round as the song goes on.",
+  "palette": "copper",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.995,
+    "drain": 0.004,
+    "zoom": "1.004 + 0.004*min(bass_att, 2)",
+    "rot": 0.002,
+    "warp": 1.2,
+    "warpScale": 1.5,
+    "blur": 0.15,
+    "edge": "mirror"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "line",
+      "scale": "0.5 + 0.2*min(bass_att, 2)",
+      "smooth": 0.5,
+      "thickness": 7,
+      "color": "palette(0.5 + 0.5*t)",
+      "angle": "0.4*sin(time*0.1 + ph)"
+    },
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": 0.35,
+      "scale": 0.3,
+      "smooth": 0.6,
+      "thickness": 4,
+      "color": "palette(0.9)",
+      "alpha": "0.4 + 0.6*beat",
+      "angle": "time*0.2"
+    }
+  ],
+  "post": {
+    "colorize": 0.7,
+    "relief": 0.9,
+    "reliefAngle": "2.36 + 0.5*sin(time*0.2)",
+    "bloom": 0.3,
+    "vignette": 0.3
+  }
+}

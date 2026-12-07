@@ -89,6 +89,13 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
   with a `zoom` just under 1: the outline is pulled in, frame inside frame.
   `sharpen` and `lightFlow` work on the trail itself: `trance show Lacework`
   and `trance show Marbling`; `trance show Proscenium` has the frames.
+- For MilkDrop's full, shining pictures, fill the screen and light it: a
+  `decay` of 0.99 or 1 with `"drain": 0.004` so trails still end at black,
+  a warp or light flow for soft gradients, and `"relief": 0.8` in `post`,
+  which lights the picture as a surface (metal, lacquer, wet glass).
+  `"edges"` below 0 draws dark veins on a bright picture, above 0 bright
+  outlines. `trance show Patina`, `trance show Enamel` (with the banded
+  `lacquer` palette under `colorize`) and `trance show Venation`.
 
 ## Steering a running Trance
 

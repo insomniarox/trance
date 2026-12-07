@@ -289,12 +289,13 @@ rates, so a preset moves the same on any screen.
 
 They are applied in this order: the `pixel` code, then zoom, stretch,
 rotation, slide, warp and light flow decide *where* each pixel is copied
-from; then blur, sharpen, hue drift and decay decide *how it looks* when it
-gets there.
+from; then blur, sharpen, hue drift, decay and drain decide *how it looks*
+when it gets there.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
 | Decay | `decay` | 0.96 | 0.5 to 1 | How much of the last frame survives. 1 never fades; 0.9 is gone in under a second |
+| Drain | `drain` | 0.0012 | 0 to 0.01 | The same small amount of light taken from every pixel every frame, so trails end at black |
 | Zoom | `zoom` | 1 | 0.8 to 1.2 | Above 1 grows the last frame, so everything streams outward. Below 1 shrinks it, so everything falls into the middle |
 | Zoom curve | `zoomexp` | 1 | 0.25 to 4 | Above 1 zooms the edges more than the middle; below 1 the middle more than the edges |
 | Rotation | `rot` | 0 | -0.2 to 0.2 | Turns the last frame, in radians per frame |
@@ -362,6 +363,13 @@ and eddies like marbled paper. The sign picks the way round; a slow sine
 (`"0.006*sin(time*0.1)"`) combs it back and forth. It never moves light up
 or down the slope, which would spread it until the screen burnt out or wear
 it away. Particles and motion vectors follow the rest of the flow, not this.
+
+*Drain* is the other half of fading. Decay takes a share of the light,
+so bright parts lose a lot and dim parts almost nothing, and a decay near
+1 leaves a haze that takes a long time to go; drain takes the same amount
+from every pixel, so the dim ends of trails reach black while the bright
+parts hardly notice. Raise it (0.003 to 0.006) with a decay of 0.99 or 1
+and the picture can fill the screen, MilkDrop's way, without turning grey.
 
 *Hue drift* makes age visible: the newest light is the color it was drawn
 in and older light has turned further round the color wheel.
@@ -898,7 +906,7 @@ The theme's colors are `accent`, `foreground`, `background`, `selection`,
 | `opal` | Pale all the way round, for a glow that changes color but never darkens; its ends meet too |
 | `hologram` | Light and bright all the way round, like the foil of a hologram turning; its ends meet too |
 | `turbo` | A rainbow from the plotting world, dark blue up through cyan, green and yellow and down through orange to dark red: dark at both ends and brightest in the middle |
-| `contour` `inkwell` `topo` `agate` | Dark and light in turn, bright at the end: under Colorize a fading trail passes through every band, so the screen is drawn in contours, the way G-Force colors its pictures |
+| `contour` `inkwell` `topo` `agate` `lacquer` | Dark and light in turn, bright at the end: under Colorize a fading trail passes through every band, so the screen is drawn in contours, the way G-Force colors its pictures. `lacquer`, in magenta, silver and teal, shines like a lacquered surface with Relief |
 | `mono` | Black to white |
 | `duotone` | Night violet to coral, the same two-color way |
 
@@ -972,6 +980,9 @@ or smear. They are applied in the order of this table.
 | Echo | `echoAlpha` | 0 | 0 to 1 | A second copy of the picture over the first |
 | Echo zoom | `echoZoom` | 1 | 0.25 to 4 | The size of that copy |
 | Echo flip | `echoFlip` | `none` | | Flips the copy: `x`, `y` or `xy` |
+| Relief | `relief` | 0 | 0 to 1 | Lights the picture as a surface: embossed, metallic, wet |
+| Light angle | `reliefAngle` | 2.36 | | Where that light comes from; 2.36 is the top left |
+| Edges | `edges` | 0 | -1 to 1 | Lines where the light changes fastest: glowing above 0, dark below |
 | Bloom | `bloom` | 0.5 | 0 to 3 | Glow around the bright parts |
 | Bloom threshold | `bloomThreshold` | 0.55 | 0 to 1.2 | How bright something must be to glow |
 | Colorize | `colorize` | 0 | 0 to 1 | Replaces colors with the palette, by brightness |
@@ -983,11 +994,12 @@ or smear. They are applied in the order of this table.
 | Hue | `hue` | 0 | | Turns every color, in radians |
 | Gamma | `gamma` | 1 | 0.3 to 3 | Lifts or sinks the middle tones |
 | Invert | `invert` | 0 | 0 to 1 | Mixes in the negative |
+| Solarize | `solarize` | 0 | 0 to 1 | Middle tones brightest, light and dark turned down |
 | Vignette | `vignette` | 0.3 | 0 to 1.5 | Darkens the corners |
 | Scanlines | `scanlines` | 0 | 0 to 1 | Dark horizontal lines |
 | Grain | `grain` | 0 | 0 to 0.5 | Film grain |
 
-The `shade` code runs after Invert, and the background is added after
+The `shade` code runs after Solarize, and the background is added after
 that, so neither colorize nor `shade` changes the background.
 
 **The logic of the ones that matter most.**
@@ -1002,6 +1014,23 @@ onto the palette: the dim ends of trails take the palette's first colors and
 the bright cores its last. Fire, ice and anything that should look like one
 material are made this way. *Palette curve* decides how much of the picture
 is in the dark colors, and a slowly moving *Palette shift* keeps it alive.
+
+*Relief* is the look of MilkDrop's lit composite shaders: the picture's
+brightness is read as the height of a surface and lit from one side, so
+soft trails turn to lacquer, brushed metal or wet glass. The highlights
+take the color under them, so a red stays red where it shines. It reads
+best on a full picture with soft gradients (warp, blur, light flow); on a
+few thin lines on black there is little surface to light. A *Light angle*
+that moves (`"time*0.4"`) makes the surface shimmer. A banded palette
+under Colorize (`lacquer`, `agate`) gives it bands of shine.
+
+*Edges* draws lines where the light changes fastest. Above 0 they glow in
+their own color, an engraving; below 0 they are drawn dark, the veins and
+cracks of MilkDrop's edge-detecting presets, which show best on a bright
+picture.
+
+*Solarize* swings each color toward its opposite where it is brightest.
+Held, it is harsh; as a flash (`"beat"`) it is the classic MilkDrop jolt.
 
 *Mirror* and *Kaleidoscope* make symmetry out of anything. They only fold
 the finished picture, so the layers and the feedback underneath stay as
