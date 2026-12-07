@@ -4,7 +4,7 @@
   "description": "Sixteen voices summed into one green trace across a phosphor screen, while hundreds of tiny hexagons swing up and down in time with the bass, leaving dotted arcs behind them.",
   "palette": "phosphor",
   "init": "f0 = rand(1)\nf1 = rand(2)\nf2 = rand(3)",
-  "frame": "f0 = f0*0.9 + 0.1*sin(time*1 + 0)*bass_att\nf1 = f1*0.9 + 0.1*sin(time*2 + 1)*bass_att\nf2 = f2*0.9 + 0.1*sin(time*3 + 2)*bass_att",
+  "frame": "ease = 1 - pow(0.9, 60*dt)\nf0 = f0 + (sin(time*1 + 0)*bass_att - f0)*ease\nf1 = f1 + (sin(time*2 + 1)*bass_att - f1)*ease\nf2 = f2 + (sin(time*3 + 2)*bass_att - f2)*ease",
   "feedback": {
     "decay": 0.93,
     "zoom": 1.01

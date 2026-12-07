@@ -1,7 +1,7 @@
 {
   "name": "Cricket",
   "init": "cx = (rand(2) - 1)*0.7\ncy = (rand(2) - 1)*0.5\nph = rand(6)",
-  "frame": "chirp = max(chirp*0.85, min(highmid, 2.5) - 0.8)",
+  "frame": "chirp = max(chirp*pow(0.85, 60*dt), min(highmid, 2.5) - 0.8)",
   "layers": [
     {
       "type": "wave",

@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "Seventies wallpaper on the move: rows of nested circles in orange, mustard and teal, sliding past as if the room were turning. The bass swells every circle, and the beat flips which colors sit inside which.",
   "palette": "retro",
-  "frame": "slide = slide + dt*(0.05 + 0.1*min(vol_att, 2))\nflip = flip + beat*0.2",
+  "frame": "slide = slide + dt*(0.05 + 0.1*min(vol_att, 2))\nflip = flip + beat*12*dt",
   "feedback": {
     "decay": 0.6,
     "dx": 0.001,

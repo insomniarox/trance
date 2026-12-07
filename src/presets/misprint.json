@@ -4,7 +4,7 @@
   "description": "A risograph poster run off in two inks that never quite line up. A rose of the spectrum is printed in pink and again in blue, slipping out of register on every beat, in a coarse dot screen with the grain of cheap paper.",
   "palette": "riso",
   "init": "ph = rand(6)\nslip = 0",
-  "frame": "slip = max(slip*0.9, beat)\nturn = turn + dt*(0.05 + 0.1*min(mid_att, 2))",
+  "frame": "slip = max(slip*pow(0.9, 60*dt), beat)\nturn = turn + dt*(0.05 + 0.1*min(mid_att, 2))",
   "feedback": {
     "decay": 0.5,
     "edge": "black"

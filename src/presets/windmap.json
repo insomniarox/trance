@@ -4,7 +4,7 @@
   "description": "The flow itself, drawn as a field of strokes, with dust carried along it.",
   "palette": "aurora",
   "init": "k1 = 1.5 + rand(2)\nk2 = 1.5 + rand(2)\nk3 = rand(6)",
-  "frame": "gust = 0.6 + 0.8*bass_att\nturn = turn + 0.004 + 0.01*treb_att",
+  "frame": "gust = 0.6 + 0.8*bass_att\nturn = turn + dt*(0.24 + 0.6*treb_att)",
   "feedback": {
     "decay": 0.93,
     "edge": "wrap"

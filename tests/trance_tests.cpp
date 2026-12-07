@@ -2754,6 +2754,89 @@ private slots:
         QVERIFY2(worst < 3.0 / 255, qPrintable(QString::number(worst * 255) + " levels apart"));
     }
 
+    // A motion vector's stroke is as long at 240 frames a second as at 60:
+    // the flow it draws is one frame's, so it is drawn for a fixed time.
+    void vectorsAreTheSameLengthAtAnyRate()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // A steady slide sideways, drawn afresh each frame with nothing kept.
+        const CompiledPreset slide = presets::compile(fixture(
+            "{ 'name': 'Slide', 'feedback': { 'decay': 0, 'dx': 0.004 }, 'layers': [ { 'type': 'vectors', 'cols': 4, "
+            "'rows': 4, 'length': 2, 'thickness': 12, 'color': '#ffffff', 'alpha': 1 } ], "
+            "'post': { 'bloom': 0, 'vignette': 0 } }"));
+        auto lit = [&](int rate) {
+            QOpenGLFramebufferObject target(256, 256);
+            Engine engine;
+            engine.setPreset(slide, 0);
+            for (int frame = 0; frame < rate / 10; ++frame)
+                engine.render(AudioFrame(), 1.0 / rate, target.handle(), 256, 256);
+            const QImage image = target.toImage();
+            // The strokes' light, which grows with their length.
+            double light = 0;
+            for (int row = 0; row < image.height(); ++row)
+                for (int col = 0; col < image.width(); ++col)
+                    light += image.pixelColor(col, row).redF();
+            return light;
+        };
+        const double base = lit(60);
+        QVERIFY2(base > 100, qPrintable(QString::number(base) + " of light at 60"));
+        const double fast = lit(240);
+        QVERIFY2(std::abs(fast / base - 1) < 0.1,
+                 qPrintable(QString::number(fast / base) + " times as long at 240 frames a second"));
+    }
+
+    // Formulas in frame code run once a frame, so one that steps or decays a
+    // value of its own by a fixed amount runs faster at 144 frames a second
+    // than at 60. A built-in does it by dt, or by a value it worked out from
+    // dt earlier in the frame. Holding a value, as if(hit, new, old) does,
+    // is the same at any rate.
+    void frameCodeKeepsTimeInBuiltins()
+    {
+        static const QRegularExpression assignment(R"(^\s*([A-Za-z_]\w*)\s*=(?!=)(.*)$)");
+        static const QRegularExpression word("[A-Za-z_][A-Za-z0-9_]*");
+        QStringList found;
+        for (const QString &dir : {QString(":/presets"), QString(":/visitors"), QString(":/secret")}) {
+            for (const QFileInfo &file : QDir(dir).entryInfoList({"*.json"}, QDir::Files)) {
+                QFile in(file.filePath());
+                QVERIFY(in.open(QIODevice::ReadOnly));
+                const QJsonValue frame = QJsonDocument::fromJson(in.readAll()).object().value("frame");
+                QString code = frame.toString();
+                for (const auto &line : frame.toArray())
+                    code += line.toString() + "\n";
+                QSet<QString> timed{"dt"};
+                for (const QString &statement : code.split(QRegularExpression("[\n;]"))) {
+                    const auto match = assignment.match(statement);
+                    if (!match.hasMatch())
+                        continue;
+                    const QString name = match.captured(1), right = match.captured(2);
+                    bool keepsTime = false;
+                    for (auto it = word.globalMatch(right); it.hasNext() && !keepsTime;)
+                        keepsTime = timed.contains(it.next().captured());
+                    if (keepsTime) {
+                        timed << name;
+                        continue;
+                    }
+                    const QString n = QRegularExpression::escape(name);
+                    if (QRegularExpression("\\b" + n + "\\s*[-+*/]|[-+*/]\\s*" + n + "\\b").match(right).hasMatch())
+                        found << file.fileName() + ": " + statement.trimmed();
+                }
+            }
+        }
+        QVERIFY2(found.isEmpty(), qPrintable("frame code that runs faster at a higher frame rate:\n" + found.join("\n")));
+    }
+
     // pow(0, y) is the same on the CPU as in a shader, where the card's own
     // pow leaves it undefined for y of 0 or less: 1 for 0, and 0 below it,
     // as for any division by zero.

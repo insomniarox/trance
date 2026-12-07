@@ -4,7 +4,7 @@
   "description": "A tropical flower opening and closing on the mid range: five petals and a crown of stamens, mirrored round into a full bloom that slowly drifts outward. The voices open it, the bass sets it pulsing.",
   "palette": "tropic",
   "init": "ph = rand(6)",
-  "frame": "op = op + (min(mid_att, 2) - op)*0.05\nturn = turn + dt*0.06",
+  "frame": "op = op + (min(mid_att, 2) - op)*(1 - pow(0.95, 60*dt))\nturn = turn + dt*0.06",
   "feedback": {
     "decay": 0.82,
     "zoom": "1.006 + 0.01*min(bass_att, 2)",

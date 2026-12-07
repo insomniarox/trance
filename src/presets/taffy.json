@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "A candy puller: a rope of pastel sugar looped round two turning arms, folded and drawn out again on the loudness and squeezed on every beat. Nothing moves underneath; only the rope.",
   "palette": "candy",
-  "frame": "pull = pull + dt*(0.4 + 0.9*min(vol_att, 2))\nsq = max(sq*0.9, beat)",
+  "frame": "pull = pull + dt*(0.4 + 0.9*min(vol_att, 2))\nsq = max(sq*pow(0.9, 60*dt), beat)",
   "feedback": {
     "decay": 0.55,
     "blur": 0.2,

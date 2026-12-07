@@ -4,7 +4,7 @@
   "description": "Lying back under the dome of a planetarium: the dome's ribs are the last few seconds of the music, heaving with the bass and brightening where it is loud, and every beat kicks the dome round and lets the light swell. A sky of points turns across it, quicker and brighter with the cymbals, and now and then a shooting star crosses on the beat.",
   "palette": "twilight",
   "init": "ph = rand(6)",
-  "frame": "spin = spin + dt*(0.02 + 0.06*min(bass_att, 2)) + 0.004*beat\nsky = sky + dt*(0.05 + 0.3*min(treb_att, 2))",
+  "frame": "spin = spin + dt*(0.02 + 0.06*min(bass_att, 2) + 0.24*beat)\nsky = sky + dt*(0.05 + 0.3*min(treb_att, 2))",
   "feedback": {
     "decay": 0.68,
     "zoom": "1 + 0.012*beat",

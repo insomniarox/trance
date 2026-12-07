@@ -2713,8 +2713,11 @@ void Engine::drawVectors(const Block &layer) {
             const float x = -m_aspect + (float(col) + 0.5f) * cellX, y = -1 + (float(row) + 0.5f) * cellY;
             float tx, ty;
             flowAt(host, x, y, &tx, &ty);
-            // One frame's movement is tiny; twelve of them make a stroke.
-            float dx = (tx - x) * 12 * length, dy = (ty - y) * 12 * length;
+            // One frame's movement is tiny; twelve sixtieths of a second of it
+            // make a stroke. The flow comes scaled to the frame's length, so
+            // a stroke is as long at 240 frames a second as at 60.
+            const float frames = 12 * length / std::max(float(m_dt * 60.0), 0.05f);
+            float dx = (tx - x) * frames, dy = (ty - y) * frames;
             const float reach = std::sqrt(dx * dx + dy * dy);
             if (reach > longest) {
                 dx *= longest / reach;
