@@ -28,6 +28,10 @@ logs="$ROOT/$build/tsan-logs"
 rm -rf "$logs"
 mkdir -p "$logs"
 export TSAN_OPTIONS="halt_on_error=0 second_deadlock_stack=1 report_thread_leaks=0 log_path=$logs/tsan"
+# Qt Test stops a test function after five minutes. engineDrawsEveryPreset
+# draws every preset through Mesa's software renderer, which runs about ten
+# times slower under TSan: 175 presets reached the five minutes on a runner.
+export QTEST_FUNCTION_TIMEOUT=900000
 
 # The tests. A run with reports exits 66; the test results decide here.
 cd "$build/tests"
