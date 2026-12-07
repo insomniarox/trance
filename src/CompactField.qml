@@ -10,6 +10,8 @@ Rectangle {
     property string placeholder
     // Room on the leading side, for an icon laid over the box.
     property real inset: 9
+    // Room on the trailing side, for a button laid over the box.
+    property real trail: 9
     property int textSize: Ui.body
     property int textWeight: Font.Normal
     readonly property bool editing: input.activeFocus
@@ -48,7 +50,9 @@ Rectangle {
         id: input
         anchors.fill: parent
         anchors.leftMargin: box.inset
-        anchors.rightMargin: 9
+        anchors.rightMargin: box.trail
+        // Long text scrolls inside the margins, not under the icons.
+        clip: true
         verticalAlignment: TextInput.AlignVCenter
         color: Ui.text
         selectionColor: Theme.accent

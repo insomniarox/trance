@@ -277,6 +277,7 @@ SidePanel {
             mono: false
             placeholder: qsTr("Search presets")
             inset: 32
+            trail: clear.visible ? clear.width + 4 : 9
             onTextChanged: {
                 Catalog.search = text
                 list.currentIndex = 0
@@ -291,6 +292,23 @@ SidePanel {
             onAccepted: if (list.currentIndex >= 0 && list.currentIndex < list.count)
                             browser.pick(Catalog.presets.nameAt(list.currentIndex))
             Glyph { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Ui.textFaint }
+            // Empties the box and leaves the cursor in it, for the next search.
+            IconButton {
+                id: clear
+                anchors.right: parent.right
+                anchors.rightMargin: 3
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 24
+                implicitHeight: 24
+                glyph: "close"
+                glyphSize: 12
+                tint: Ui.textFaint
+                visible: search.text.length > 0
+                onClicked: {
+                    search.text = ""
+                    search.take()
+                }
+            }
         }
 
         GroupTitle { text: qsTr("Filters") }
