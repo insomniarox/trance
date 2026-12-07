@@ -78,6 +78,7 @@ struct CompiledPreset {
     Block feedback, post, background;
     QList<Block> layers;
     QStringList palette;       // color stops: #rrggbb or theme color names
+    bool readsLight = false;   // the feedback step needs the soft copy (sharpen, lightFlow)
     QString warpShader;        // fragment shaders, without the #version line
     QString compositeShader;
     QList<Problem> problems;

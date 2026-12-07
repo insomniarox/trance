@@ -68,6 +68,7 @@
         <file alias="presets/jellyfish.json">presets/jellyfish.json</file>
         <file alias="presets/kaleidoscope.json">presets/kaleidoscope.json</file>
         <file alias="presets/kelp.json">presets/kelp.json</file>
+        <file alias="presets/lacework.json">presets/lacework.json</file>
         <file alias="presets/lanterns.json">presets/lanterns.json</file>
         <file alias="presets/lathe.json">presets/lathe.json</file>
         <file alias="presets/lava-lamp.json">presets/lava-lamp.json</file>
@@ -77,6 +78,7 @@
         <file alias="presets/magnetosphere.json">presets/magnetosphere.json</file>
         <file alias="presets/main-stage.json">presets/main-stage.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
+        <file alias="presets/marbling.json">presets/marbling.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
         <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
         <file alias="presets/misprint.json">presets/misprint.json</file>
@@ -97,6 +99,7 @@
         <file alias="presets/origami.json">presets/origami.json</file>
         <file alias="presets/orrery.json">presets/orrery.json</file>
         <file alias="presets/oscilloscope.json">presets/oscilloscope.json</file>
+        <file alias="presets/passe-partout.json">presets/passe-partout.json</file>
         <file alias="presets/pendulum.json">presets/pendulum.json</file>
         <file alias="presets/pinhole.json">presets/pinhole.json</file>
         <file alias="presets/planetarium.json">presets/planetarium.json</file>
@@ -107,6 +110,7 @@
         <file alias="presets/pollen-drift.json">presets/pollen-drift.json</file>
         <file alias="presets/prism.json">presets/prism.json</file>
         <file alias="presets/projection.json">presets/projection.json</file>
+        <file alias="presets/proscenium.json">presets/proscenium.json</file>
         <file alias="presets/pulse-grid.json">presets/pulse-grid.json</file>
         <file alias="presets/quasar.json">presets/quasar.json</file>
         <file alias="presets/radar.json">presets/radar.json</file>

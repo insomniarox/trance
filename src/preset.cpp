@@ -52,6 +52,9 @@ const QHash<QString, QList<Field>> &allFields() {
             number("dx", 0, -0.05, 0.05), number("dy", 0, -0.05, 0.05), held(number("sx", 1, 0.8, 1.2), 0.01),
             held(number("sy", 1, 0.8, 1.2), 0.01), held(number("blur", 0, 0, 1), 0, 1),
             number("hueshift", 0, -0.2, 0.2),
+            // Read from a soft copy of the picture, which is made only for a
+            // preset that uses them (readsLight).
+            held(number("sharpen", 0, 0, 0.2), 0, 0.5), number("lightFlow", 0, -0.01, 0.01),
             choice("edge", {"wrap", "mirror", "clamp", "black"}), toggle("darkenCenter", false),
         }},
         // What happens between the feedback buffer and the screen.
@@ -98,8 +101,8 @@ const QHash<QString, QList<Field>> &allFields() {
             toggle("enabled", true), held(integer("sides", 4, 3, 64), 3, 64),
             held(integer("instances", 1, 1, 512), 1, 512),
             number("x", 0, -2, 2), number("y", 0, -1, 1), number("radius", 0.3, 0, 2),
-            number("angle", 0, -3.1416, 3.1416), color("color", "accent"), held(number("alpha", 1, 0, 1), 0, 1),
-            color("color2", "black"), held(number("alpha2", 0, 0, 1), 0, 1), color("border", "foreground"),
+            number("angle", 0, -3.1416, 3.1416), held(number("stretch", 0, 0, 1), 0, 1), color("color", "accent"),
+            held(number("alpha", 1, 0, 1), 0, 1), color("color2", "black"), held(number("alpha2", 0, 0, 1), 0, 1), color("border", "foreground"),
             held(number("borderAlpha", 0, 0, 1), 0, 1), held(number("borderWidth", 2, 0.5, 20), 0, 40), blend("over"),
             toggle("textured", false), number("texZoom", 1, 0.2, 5), number("texAngle", 0, -3.1416, 3.1416),
             code("code"),
@@ -619,6 +622,41 @@ float f_blendAt(vec2 uv) {
 }
 )";
 
+// The pieces of the feedback step that read the picture's light, from a
+// soft copy of last frame the engine makes only for a preset that uses them.
+const char *const SoftPieces[3] = {
+    R"(uniform sampler2D u_soft;
+uniform vec2 u_softTexel;
+float f_softLum(vec2 p) { return dot(texture(u_soft, p).rgb, vec3(0.2126, 0.7152, 0.0722)); })",
+    // Light flow: the picture runs along the contours of its own light, as
+    // fast as the soft copy's light is steep there, per unit of the picture
+    // (whose height is 2). Along the contours, never up or down the slope:
+    // reading from up the slope copies light outward, which spread bright
+    // cells until the picture burnt white, and reading from down it wore
+    // the light away to nothing.
+    R"(  float flow = %lightFlow%;
+  if (flow != 0.0) {
+    vec2 e = u_softTexel;
+    vec2 slope = vec2((f_softLum(uv + vec2(e.x, 0.0)) - f_softLum(uv - vec2(e.x, 0.0))) / (4.0 * e.x * u_aspect),
+                      (f_softLum(uv + vec2(0.0, e.y)) - f_softLum(uv - vec2(0.0, e.y))) / (4.0 * e.y));
+    uv += flow * u_k * vec2(-slope.y, slope.x) * vec2(0.5 / u_aspect, 0.5);
+  })",
+    // Sharpen: light finer than the soft copy grows by 1 + sharpen every
+    // 60th of a second, at any frame rate, and what is darker than the soft
+    // copy around it sinks: lines and edges stand out, and the warp's
+    // ceiling and the decay hold them. It works on the
+    // light, not on each channel, so a color keeps its hue: channel by
+    // channel, a pale color split into red, green and blue stripes. The
+    // soft copy's light is never below 0, so no pixel grows by more than
+    // 1 + sharpen, however dark it was.
+    R"(  float sharpen = clamp(%sharpen%, 0.0, 0.5);
+  if (sharpen > 0.0) {
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float lit = max(l + (pow(1.0 + sharpen, u_k) - 1.0) * (l - f_softLum(uv)), 0.0);
+    c *= l > 1e-5 ? lit / l : 0.0;
+  })",
+};
+
 const char *const WarpTemplate = R"(
 uniform sampler2D u_prev;
 uniform sampler2D u_other;
@@ -633,6 +671,7 @@ in vec2 v_uv;
 out vec4 o_color;
 %PRELUDE%
 %BLEND%
+%SOFT%
 vec3 hueRotate(vec3 c, float a) {
   const vec3 k = vec3(0.57735);
   float ca = cos(a), sa = sin(a);
@@ -668,6 +707,7 @@ void main() {
     q.y += w * sin(t * 0.825 + (m.x * f.x + m.y * f.w));
   }
   vec2 uv = vec2(q.x / u_aspect, q.y) * 0.5 + 0.5;
+%FLOW%
   vec3 c = texture(u_prev, uv).rgb;
   // Blur spreads the picture the way heat spreads, and what it spreads in a
   // second stays the same at any refresh rate and at any size of picture.
@@ -686,6 +726,7 @@ void main() {
                   texture(u_prev, uv + vec2(0.0, d.y)).rgb + texture(u_prev, uv - vec2(0.0, d.y)).rgb;
     c = mix(c, around * 0.25, spread / (reach * reach));
   }
+%SHARPEN%
 %EDGE%
   float hs = %hueshift%;
   if (hs != 0.0) c = max(hueRotate(c, hs * u_k), vec3(0.0));
@@ -1377,6 +1418,18 @@ void compileLayers(Compiler &compiler, CompiledPreset &p, const QJsonValue &laye
         compiler.problem("layers", "A preset can have at most 24 layers");
 }
 
+// Whether the feedback step reads the picture's light: sharpen or light flow
+// is set to something other than a plain 0, or the pixel code sets one.
+bool readsLight(const CompiledPreset &p, const expr::Program &pixel) {
+    for (const char *key : {"sharpen", "lightFlow"}) {
+        const expr::Program setting = p.feedback.numbers.value(key);
+        std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+        if (!setting.isConstant() || setting.run(scratch) != 0 || pixel.assigns(p.vars.find(key)))
+            return true;
+    }
+    return false;
+}
+
 // The feedback step's shader, with the pixel code in it, and the one that
 // takes the picture to the screen, with the shade code, the post settings
 // and the background.
@@ -1387,8 +1440,10 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
                              ? "  c *= step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);\n"
                              : QString();
     const QString warpCode = pixel.glsl(warpScope, p.vars);
+    const auto soft = [&](int piece) { return p.readsLight ? QString::fromLatin1(SoftPieces[piece]) : QString(); };
     p.warpShader = fill(WarpTemplate, {{"SIZE", size}, {"PRELUDE", expr::glslPrelude()}, {"BLEND", BlendFunction},
-                                       {"CODE", warpCode}, {"EDGE", edge}},
+                                       {"CODE", warpCode}, {"EDGE", edge}, {"SOFT", soft(0)}, {"FLOW", soft(1)},
+                                       {"SHARPEN", soft(2)}},
                         p.feedback, "", warpScope, p.vars);
 
     const QString mirror = p.post.choice("mirror");
@@ -1459,6 +1514,7 @@ CompiledPreset compile(const QJsonObject &json) {
                                     : expr::Program();
     compiler.reportUndefined();
     compiler.reportShaderOnly(pixel, shade, firstOwn);
+    p.readsLight = readsLight(p, pixel);
     if (p.vars.size() > 480)
         compiler.problem("", "Too many variables");
 

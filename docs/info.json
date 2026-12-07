@@ -1049,6 +1049,26 @@
             },
             {
                 "def": 0,
+                "key": "sharpen",
+                "max": 0.2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "key": "lightFlow",
+                "max": 0.01,
+                "min": -0.01,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
                 "key": "edge",
                 "max": 0,
                 "min": 0,
@@ -1903,6 +1923,16 @@
                     "key": "angle",
                     "max": 3.1416,
                     "min": -3.1416,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 0,
+                    "key": "stretch",
+                    "max": 1,
+                    "min": 0,
                     "options": [
                     ],
                     "text": "",

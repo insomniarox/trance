@@ -3127,6 +3127,166 @@ private slots:
         QVERIFY2(std::abs(large / base - 1) < 0.1, qPrintable(QString::number(large / base) + " times as wide at 2160 lines"));
     }
 
+    // A shape's stretch widens it to the screen's own shape: a square of
+    // radius 1.414 stretched all the way lies on the screen's edges, and
+    // unstretched it leaves the sides of a wide screen dark.
+    void stretchedSquareSitsOnTheScreensEdge()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        auto drawn = [&](double stretch) {
+            const CompiledPreset square = presets::compile(fixture(qPrintable(
+                QString("{ 'name': 'Square', 'feedback': { 'decay': 0 }, 'layers': [ { 'type': 'shape', 'sides': 4, "
+                        "'radius': 1.41, 'stretch': %1, 'color': '#ffffff', 'color2': '#ffffff', 'alpha': 1, "
+                        "'alpha2': 1 } ], 'post': { 'bloom': 0, 'vignette': 0 } }")
+                    .arg(stretch))));
+            QOpenGLFramebufferObject target(320, 180);
+            Engine engine;
+            engine.setPreset(square, 0);
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 320, 180);
+            return target.toImage();
+        };
+        const QImage stretched = drawn(1), square = drawn(0);
+        for (const QPoint &spot : {QPoint(3, 90), QPoint(316, 90), QPoint(160, 2), QPoint(160, 177), QPoint(4, 4)})
+            QVERIFY2(stretched.pixelColor(spot).redF() > 0.9,
+                     qPrintable(QString("stretched, dark at %1, %2").arg(spot.x()).arg(spot.y())));
+        QVERIFY(square.pixelColor(160, 90).redF() > 0.9);
+        QVERIFY2(square.pixelColor(3, 90).redF() < 0.1, "unstretched, the square reaches the side of a wide screen");
+    }
+
+    // Sharpen brings edges out, and leaves the same picture after a second
+    // at 240 frames a second as at 60: the two differ far less than either
+    // differs from the picture without it.
+    void sharpenIsTheSameAtAnyRate()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        // A grey disc, drawn for the first sixtieth of a second, which lays
+        // it down the same at any rate, its soft rim included: one frame at
+        // 60, four at 240, each covering what a quarter of a frame does.
+        // Sharpen lights a ring inside its edge.
+        auto after = [&](double sharpen, int rate) {
+            const CompiledPreset disc = presets::compile(fixture(qPrintable(
+                QString("{ 'name': 'Disc', 'feedback': { 'decay': 1, 'sharpen': %1 }, 'layers': [ { 'type': 'shape', "
+                        "'sides': 64, 'radius': 0.3, 'color': '#808080', 'color2': '#808080', "
+                        "'alpha': 'below(frame*dt, 0.017)', 'alpha2': 'below(frame*dt, 0.017)' } ], "
+                        "'post': { 'bloom': 0, 'vignette': 0 } }")
+                    .arg(sharpen))));
+            QOpenGLFramebufferObject target(270, 270);
+            Engine engine;
+            engine.setPreset(disc, 0);
+            for (int frame = 0; frame < rate; ++frame)
+                engine.render(AudioFrame(), 1.0 / rate, target.handle(), 270, 270);
+            return target.toImage();
+        };
+        // The light at each distance from the middle, averaged round the
+        // circle, so that the grain the buffer's rounding leaves, which
+        // sharpen brings out too and which differs from run to run, counts
+        // for nothing and the ring counts in full.
+        auto profile = [](const QImage &image) {
+            std::vector<double> sum(136, 0), count(136, 0);
+            for (int row = 0; row < image.height(); ++row)
+                for (int col = 0; col < image.width(); ++col) {
+                    const int r = int(std::hypot(col - 134.5, row - 134.5));
+                    if (r < 136) {
+                        sum[size_t(r)] += image.pixelColor(col, row).redF();
+                        count[size_t(r)] += 1;
+                    }
+                }
+            for (size_t r = 0; r < sum.size(); ++r)
+                sum[r] /= std::max(1.0, count[r]);
+            return sum;
+        };
+        auto apart = [](const std::vector<double> &a, const std::vector<double> &b) {
+            double most = 0;
+            for (size_t r = 0; r < a.size(); ++r)
+                most = std::max(most, std::abs(a[r] - b[r]));
+            return most;
+        };
+        const auto plain = profile(after(0, 60)), base = profile(after(0.02, 60)), fast = profile(after(0.02, 240));
+        const double changed = apart(base, plain), drift = apart(base, fast);
+        QVERIFY2(changed > 0.05, qPrintable(QString("sharpen changed the picture by only %1").arg(changed)));
+        QVERIFY2(drift < 0.15 * changed,
+                 qPrintable(QString("60 and 240 frames a second differ by %1, sharpen by %2").arg(drift).arg(changed)));
+    }
+
+    // Light flow turns the picture along the contours of its own light: a
+    // mark on the side of a glow goes round it, as far at 240 frames a
+    // second as at 60, and the glow keeps its light.
+    void lightFlowRunsAlongTheLight()
+    {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        QOpenGLContext context;
+        context.setFormat(format);
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!context.makeCurrent(&surface))
+            QSKIP("No OpenGL context here");
+
+        struct Seen {
+            double angle, green;
+        };
+        auto after = [&](double flow, int rate) {
+            const CompiledPreset glow = presets::compile(fixture(qPrintable(
+                QString("{ 'name': 'Glow', 'feedback': { 'decay': 1, 'lightFlow': %1 }, 'layers': [ "
+                        "{ 'type': 'shape', 'sides': 64, 'radius': 0.6, 'color': '#00ff00', 'color2': '#000000', "
+                        "'alpha': 'below(frame, 1.5)', 'alpha2': 'below(frame, 1.5)' }, "
+                        "{ 'type': 'shape', 'sides': 16, 'radius': 0.04, 'x': 0.25, 'color': '#ff0000', "
+                        "'alpha': 'below(frame, 1.5)', 'alpha2': 'below(frame, 1.5)', 'color2': '#ff0000' } ], "
+                        "'post': { 'bloom': 0, 'vignette': 0 } }")
+                    .arg(flow))));
+            QOpenGLFramebufferObject target(270, 270);
+            Engine engine;
+            engine.setPreset(glow, 0);
+            for (int frame = 0; frame < rate; ++frame)
+                engine.render(AudioFrame(), 1.0 / rate, target.handle(), 270, 270);
+            const QImage image = target.toImage();
+            double x = 0, y = 0, red = 0, green = 0;
+            for (int row = 0; row < 270; ++row)
+                for (int col = 0; col < 270; ++col) {
+                    const QColor c = image.pixelColor(col, row);
+                    x += c.redF() * (col - 134.5);
+                    y += c.redF() * (134.5 - row);
+                    red += c.redF();
+                    green += c.greenF();
+                }
+            return Seen{std::atan2(y / red, x / red), green};
+        };
+        const Seen still = after(0, 60), base = after(0.002, 60), fast = after(0.002, 240);
+        QVERIFY2(std::abs(base.angle) > 0.2, qPrintable(QString("the mark only went %1 round").arg(base.angle)));
+        QVERIFY2(std::abs(fast.angle / base.angle - 1) < 0.15,
+                 qPrintable(QString::number(fast.angle / base.angle) + " times as far round at 240 frames a second"));
+        QVERIFY2(std::abs(base.green / still.green - 1) < 0.1,
+                 qPrintable(QString::number(base.green / still.green) + " times the glow's light"));
+    }
+
     // A picture left to fade loses as much in three seconds at 144 or 240
     // frames a second as at 60, whatever the card does with the digits its
     // buffers can't keep. With no decay only the small subtraction that

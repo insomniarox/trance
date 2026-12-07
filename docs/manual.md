@@ -288,8 +288,9 @@ values are per frame at 60 frames a second; Trance adjusts them at other
 rates, so a preset moves the same on any screen.
 
 They are applied in this order: the `pixel` code, then zoom, stretch,
-rotation, slide and warp decide *where* each pixel is copied from; then
-blur, hue drift and decay decide *how it looks* when it gets there.
+rotation, slide, warp and light flow decide *where* each pixel is copied
+from; then blur, sharpen, hue drift and decay decide *how it looks* when it
+gets there.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
@@ -305,6 +306,8 @@ blur, hue drift and decay decide *how it looks* when it gets there.
 | Stretch X, Stretch Y | `sx` `sy` | 1 | 0.8 to 1.2 | Stretches the last frame wider or taller (above 1) or squeezes it (below 1) |
 | Blur | `blur` | 0 | 0 to 1 | Softens the last frame, so trails turn to smoke |
 | Hue drift | `hueshift` | 0 | -0.2 to 0.2 | Turns the trail's colors a little every frame |
+| Sharpen | `sharpen` | 0 | 0 to 0.2 | Brings out lines and edges in the trail every frame |
+| Light flow | `lightFlow` | 0 | -0.01 to 0.01 | Stirs the trail along the contours of its own light |
 | Edge | `edge` | `wrap` | | What lies past the screen: `wrap`, `mirror`, `clamp` or `black` |
 | Darken center | `darkenCenter` | off | | A soft dark spot in the middle every frame |
 
@@ -344,6 +347,21 @@ smears the picture into horizontal streaks.
 
 *Blur* decides whether trails are ink or smoke. Sharp trails show every
 frame as a separate copy; a little blur melts them together.
+
+*Sharpen* is blur's opposite. Light finer than a soft copy of the picture
+grows a little every frame and what is darker than its surroundings sinks,
+so lines stay crisp however long they last. A little (0.03) only keeps
+trails clean; with a warp or a slow zoom, more (0.1) grows them into fine
+stripes and loops, the look of MilkDrop's sharpening warp shaders. It works
+on brightness, so colors keep their hue. Watch `clipped` in `trance render
+--json`: past about 0.2 ridges press against the top.
+
+*Light flow* moves the picture along the contours of its own light, fastest
+where light gives way to dark, so the rims of bright shapes curl into veins
+and eddies like marbled paper. The sign picks the way round; a slow sine
+(`"0.006*sin(time*0.1)"`) combs it back and forth. It never moves light up
+or down the slope, which would spread it until the screen burnt out or wear
+it away. Particles and motion vectors follow the rest of the flow, not this.
 
 *Hue drift* makes age visible: the newest light is the color it was drawn
 in and older light has turned further round the color wheel.
@@ -492,6 +510,7 @@ A polygon, or many copies of one. `"type": "shape"`.
 | X, Y | `x` `y` | 0 | | Where its middle is |
 | Size | `radius` | 0.3 | 0 to 2 | From the middle to the corners |
 | Angle | `angle` | 0 | | Turns it |
+| Stretch | `stretch` | 0 | 0 to 1 | Widens it toward the screen's own shape |
 | Center color, Center opacity | `color` `alpha` | `accent`, 1 | | The fill at the middle |
 | Rim color, Rim opacity | `color2` `alpha2` | `black`, 0 | | The fill at the corners |
 | Outline color | `border` | `foreground` | | The line round it |
@@ -508,6 +527,10 @@ fact gives three quite different things:
 - Center solid, rim opacity 0: a **soft glowing ball**, the usual way to
   draw a light.
 - Both opacities 0 and an outline: a **ring** or an empty polygon.
+- The same with `"sides": 4`, `"radius": 1.38` and `"stretch": 1`: a
+  **frame** on the screen's edge. With a zoom just under 1 each frame is
+  pulled in after the last, MilkDrop's border tunnel. 64 sides and a radius
+  of 0.95 give an oval mat instead.
 
 *Copies* turn one shape into a crowd. Every setting is worked out again for
 each copy with `n` (0, 1, 2…), `count` and `t` (0 to 1 across them), so a

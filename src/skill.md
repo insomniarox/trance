@@ -79,6 +79,16 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
   (`"flow": 1`), and one palette coloring all of it. `trance show Tidewater`
   and `trance show "Ember Drift"` are short examples.
 - `render A --then B --sheet 12` shows how two presets change over.
+- `frame` code runs once a frame, and screens run at 60 to 240 frames a
+  second. Step a value by `dt` (`spin = spin + dt*(0.2 + bass_att)`) and
+  ease or decay one by a power of it (`peak = max(peak*pow(0.9, 60*dt),
+  beat)`), or the preset runs four times as fast at 240 Hz; `render --fps
+  240` shows it.
+- For MilkDrop's picture frames, give a `shape` `"sides": 4`, `"radius":
+  1.38`, `"stretch": 1`, `"alpha": 0` and an outline, last among the layers,
+  with a `zoom` just under 1: the outline is pulled in, frame inside frame.
+  `sharpen` and `lightFlow` work on the trail itself: `trance show Lacework`
+  and `trance show Marbling`; `trance show Proscenium` has the frames.
 
 ## Steering a running Trance
 

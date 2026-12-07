@@ -44,6 +44,12 @@ const QHash<QString, Entry> &entries() {
                                             "picture is, the further round the color wheel it has gone."}},
         {"feedback.edge", {"Edge", "What the flow finds when it reaches past the screen: wrap (the opposite side), "
                                    "mirror (a reflection), clamp (the edge's own color, stretched) or black (nothing)."}},
+        {"feedback.sharpen", {"Sharpen", "Brings out lines and edges in the trail every frame, where blur softens "
+                                         "them. A little keeps trails crisp; more grows them into stripes and "
+                                         "ridges. 0 is off."}},
+        {"feedback.lightFlow", {"Light flow", "Stirs the trail along the contours of its own light, fastest where the "
+                                              "light changes most, so bright shapes curl and marble at their edges. "
+                                              "Negative turns the other way. Particles and vectors don't follow it."}},
         {"feedback.darkenCenter", {"Darken center", "Paints a soft dark spot in the middle every frame. A zoom keeps "
                                                     "feeding the middle into itself, and this stops it burning out."}},
 
@@ -142,6 +148,8 @@ const QHash<QString, Entry> &entries() {
                                        "1, 2 and so on), count, t (0 to 1 across the copies), v (the spectrum at t) "
                                        "and v2 (the waveform at t)."}},
         {"shape.radius", {"Size", "From the middle of the shape to its corners. 1 reaches the top of the screen."}},
+        {"shape.stretch", {"Stretch", "Widens it toward the screen's own shape: at 1 a square of size 1.414 lies on "
+                                      "the screen's edges, and an outline there is a frame that the zoom pulls in."}},
         {"shape.color", {"Center color", "The fill at the middle of the shape."}},
         {"shape.alpha", {"Center opacity", "How solid the middle is."}},
         {"shape.color2", {"Rim color", "The fill at the corners. The fill runs smoothly from the center color to this."}},

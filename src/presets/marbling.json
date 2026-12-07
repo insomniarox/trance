@@ -1,0 +1,30 @@
+{
+  "name": "Marbling",
+  "author": "Trance",
+  "description": "Ink floating on water: a ring of sound dropped in the middle is combed along its own light into curls and veins, and the comb turns back on itself now and then.",
+  "palette": "magma",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.976,
+    "zoom": "1.002 + 0.003*min(bass_att, 2)",
+    "rot": 0.002,
+    "lightFlow": "0.007*sin(time*0.09 + ph) + 0.002*min(treb_att, 2)",
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": "0.3 + 0.05*bass_att",
+      "scale": 0.55,
+      "smooth": 0.45,
+      "thickness": 4,
+      "color": "palette(0.25 + 0.7*t)",
+      "angle": "time*0.15"
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "vignette": 0.45
+  }
+}

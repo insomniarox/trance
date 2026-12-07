@@ -1,0 +1,58 @@
+{
+  "name": "Passe-partout",
+  "author": "Trance",
+  "description": "Oval mats cut one inside the other around a ring of the spectrum, turning slowly as the music pulls them inward.",
+  "palette": "washi",
+  "init": "ph = rand(6)",
+  "frame": "turn = turn + dt*(0.1 + 0.3*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.958,
+    "zoom": "0.984 - 0.006*min(bass_att, 2)",
+    "rot": "0.005*sin(turn*0.5 + ph)",
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.15,
+    "tint": 0.1,
+    "spread": 0.2
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 48,
+      "radius": "0.16 + 0.03*bass_att",
+      "height": 0.22,
+      "symmetric": true,
+      "angle": "turn",
+      "color": "palette(0.35 + 0.6*v)",
+      "alpha": 0.9
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "radius": "0.93 + 0.03*sin(turn)",
+      "stretch": 1,
+      "alpha": 0,
+      "border": "palette(0.2 + 0.25*sin(turn*0.3))",
+      "borderAlpha": "0.45 + 0.5*beat",
+      "borderWidth": 6
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "radius": "0.86 + 0.03*sin(turn)",
+      "stretch": 1,
+      "alpha": 0,
+      "border": "palette(0.8)",
+      "borderAlpha": "0.2 + 0.25*min(treb_att, 2)",
+      "borderWidth": 2.5
+    }
+  ],
+  "post": {
+    "bloom": 0.5,
+    "vignette": 0.3,
+    "grain": 0.04
+  }
+}

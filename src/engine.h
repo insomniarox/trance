@@ -227,6 +227,7 @@ private:
     // The stages of render(), in order.
     void prepareTargets(int width, int height);
     float advanceChange(double dt);
+    void makeSoft(const Target &from);
     void drawLayerPass(const Target &previous, const Target &current, float mix);
     void drawBloom(const Target &current, float mix);
     void present(unsigned targetFbo, int width, int height, float mix);
@@ -381,7 +382,10 @@ private:
     static constexpr int BloomLevels = 6;
     static constexpr double ClockLimit = 65536; // seconds; see updateScene
     static constexpr float BloomScatter = 0.7f, BloomGlow = 1.5f;
-    Target m_buffers[2], m_bloom[BloomLevels], m_snapshot, m_other;
+    // The soft copy of last frame that sharpen and light flow read: this
+    // many lines at any size of picture, so it is as soft on any screen.
+    static constexpr int SoftLines = 180;
+    Target m_buffers[2], m_bloom[BloomLevels], m_snapshot, m_other, m_soft[2];
     int m_bloomTop = 0; // the finest level this size of picture has
     int m_current = 0;
     int m_width = 0, m_height = 0;

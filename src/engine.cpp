@@ -245,7 +245,7 @@ Engine::~Engine() {
     for (GLuint program : {m_prim, m_bright})
         if (program)
             glDeleteProgram(program);
-    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other})
+    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1]})
         releaseTarget(*target);
     for (Target &level : m_bloom)
         releaseTarget(level);
@@ -948,6 +948,8 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     // from that wherever the old one still holds.
     const Target &previous = m_buffers[m_current];
     const Target &current = m_buffers[1 - m_current];
+    if (m_scene->p.readsLight || (m_old && m_old->p.readsLight))
+        makeSoft(previous);
     if (m_old) {
         warpScene(*m_old, previous, m_other, 1, 0);
         warpScene(*m_scene, previous, current, mix, m_other.texture);
@@ -1022,6 +1024,41 @@ void Engine::prepareTargets(int width, int height) {
     // change begins is a pause exactly there.
     ensureTarget(m_other, m_width, m_height, m_wide, GL_LINEAR);
     ensureTarget(m_snapshot, m_width, m_height, false, GL_LINEAR);
+    const int softLines = std::min(SoftLines, std::max(2, m_height / 2));
+    for (Target &soft : m_soft)
+        ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
+                     GL_LINEAR);
+}
+
+// The soft copy of last frame that sharpen and light flow read, made with
+// bloom's averaging pass and no threshold: down to its size with enough taps
+// to take in every pixel, then twice softened by taps a texel out.
+void Engine::makeSoft(const Target &from) {
+    glDisable(GL_BLEND);
+    glUseProgram(m_bright);
+    glActiveTexture(GL_TEXTURE0);
+    glUniform1i(glGetUniformLocation(m_bright, "u_tex"), 0);
+    const GLint texel = glGetUniformLocation(m_bright, "u_texel"), taps = glGetUniformLocation(m_bright, "u_taps");
+    glUniform1f(glGetUniformLocation(m_bright, "u_threshold"), 0.f);
+    glUniform1f(glGetUniformLocation(m_bright, "u_gain"), 1.f);
+    glBindVertexArray(m_emptyVao);
+    const int width = m_soft[0].width, height = m_soft[0].height;
+    const int grid = std::max(2, int(std::ceil(std::max(double(from.width) / width, double(from.height) / height) / 2 -
+                                               0.05)));
+    glViewport(0, 0, width, height);
+    const Target *source = &from;
+    for (int pass = 0; pass < 3; ++pass) {
+        const Target &to = m_soft[pass % 2 == 0 ? 0 : 1];
+        glBindFramebuffer(GL_FRAMEBUFFER, to.fbo);
+        glBindTexture(GL_TEXTURE_2D, source->texture);
+        if (pass == 0)
+            glUniform2f(texel, 0.5f / grid / width, 0.5f / grid / height);
+        else
+            glUniform2f(texel, 1.f / width, 1.f / height);
+        glUniform1i(taps, pass == 0 ? grid : 2);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        source = &to;
+    }
 }
 
 // Retires what a change of preset has finished with, and says how far the
@@ -1191,6 +1228,12 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glViewport(0, 0, m_width, m_height);
     glDisable(GL_BLEND);
     glUseProgram(scene.warp);
+    if (scene.p.readsLight) {
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, m_soft[0].texture);
+        glUniform1i(glGetUniformLocation(scene.warp, "u_soft"), 2);
+        glUniform2f(glGetUniformLocation(scene.warp, "u_softTexel"), 1.f / m_soft[0].width, 1.f / m_soft[0].height);
+    }
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, other ? other : from.texture);
     glActiveTexture(GL_TEXTURE0);
@@ -1866,11 +1909,14 @@ void Engine::drawShape(const Block &layer) {
         const float rim[4] = {float(V[m_s.r2]), float(V[m_s.g2]), float(V[m_s.b2]), float(V[m_s.a2])};
         const float texZoom = std::max(0.05f, float(layer.num("texZoom", V)));
         const float texAngle = float(layer.num("texAngle", V));
+        // Stretched sideways toward the screen's own shape, after turning: at
+        // 1 a square of radius 1.414 lies on the screen's edges.
+        const float wide = 1 + (m_aspect - 1) * clampTo(float(layer.num("stretch", V)), 0.f, 1.f);
 
         m_points.clear();
         for (int k = 0; k < sides; ++k) {
             const float a = angle + rest + float(k) / float(sides) * Tau;
-            m_points.push_back(Point{x + radius * std::cos(a), y + radius * std::sin(a), 0, 0, 0, 0});
+            m_points.push_back(Point{x + radius * std::cos(a) * wide, y + radius * std::sin(a), 0, 0, 0, 0});
         }
         if (center[3] > 0 || rim[3] > 0) {
             for (int k = 0; k < sides; ++k) {
@@ -1879,7 +1925,7 @@ void Engine::drawShape(const Block &layer) {
                     // The shape shows last frame's picture, zoomed and turned.
                     auto tex = [&](int corner, float *u, float *v) {
                         const float a = rest + float(corner) / float(sides) * Tau + texAngle;
-                        *u = 0.5f + 0.5f * std::cos(a) / texZoom / m_aspect;
+                        *u = 0.5f + 0.5f * std::cos(a) * wide / texZoom / m_aspect;
                         *v = 0.5f + 0.5f * std::sin(a) / texZoom;
                     };
                     float u1, v1, u2, v2;

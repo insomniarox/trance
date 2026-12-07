@@ -1,0 +1,31 @@
+{
+  "name": "Lacework",
+  "author": "Trance",
+  "description": "A line of sound pulled through liquid that sharpens everything it carries, so the trail grows into fine stripes and loops like lace, and the louder passages thread it tighter.",
+  "palette": "cobalt",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.968,
+    "zoom": "1.003 + 0.004*min(bass_att, 2)",
+    "rot": "0.003*sin(time*0.11 + ph)",
+    "warp": "0.5 + 0.3*min(mid_att, 2)",
+    "warpScale": 1.4,
+    "sharpen": "0.06 + 0.04*min(vol_att, 2)",
+    "edge": "mirror"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "line",
+      "scale": "0.4 + 0.1*min(bass_att, 2)",
+      "smooth": 0.5,
+      "thickness": 3.5,
+      "color": "palette(t*0.6 + 0.3 + 0.1*sin(time*0.2))",
+      "angle": "0.3*sin(time*0.07 + ph)"
+    }
+  ],
+  "post": {
+    "bloom": 0.45,
+    "vignette": 0.4
+  }
+}

@@ -122,6 +122,8 @@ Motion values are per frame at 60 fps (Trance adjusts for other rates).
 | `sx` `sy` | 1 | Stretch |
 | `blur` | 0 | 0 to 1, softens the trail |
 | `hueshift` | 0 | Turns the trail's colors a little every frame |
+| `sharpen` | 0 | 0 to 0.2: brings out lines and edges every frame, as `blur` softens them. A little keeps trails crisp; more grows them into stripes |
+| `lightFlow` | 0 | About -0.01 to 0.01: stirs the trail along the contours of its own light, so bright shapes curl and marble at their edges. The sign picks the way round. Particles and `vectors` follow the rest of the flow, not this |
 | `edge` | `wrap` | What lies beyond the screen: `wrap`, `mirror`, `clamp` or `black` |
 | `darkenCenter` | off | A soft dark spot in the middle every frame, so a zoom doesn't burn out the centre |
 
@@ -176,7 +178,9 @@ dark the foot of a bar is), `peaks`, `symmetric` (bass in the middle), and
 
 **shape** draws polygons.
 `sides` (3–64; many sides make a circle), `instances` (copies), `x`, `y`,
-`radius`, `angle`, `color` and `alpha` (middle), `color2` and `alpha2` (rim),
+`radius`, `angle`, `stretch` (0–1: widens it toward the screen's shape, so
+`sides` 4, `radius` 1.414 and `stretch` 1 lie on the screen's edges),
+`color` and `alpha` (middle), `color2` and `alpha2` (rim),
 `border`, `borderAlpha`, `borderWidth`, `textured` (fill it with last frame's
 picture) with `texZoom` and `texAngle`, and `code`. With several instances,
 every setting and the code run once per copy with `n` (0, 1, 2…), `count`,
