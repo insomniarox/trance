@@ -1,0 +1,41 @@
+{
+  "name": "Gilt",
+  "author": "Trance",
+  "description": "A gold frame laid on the screen's edge on every beat and drawn in toward a knot of sound, while its own light stirs it, so each frame melts and curls like carving as it goes; the cymbals stir it faster.",
+  "palette": "citrus",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.975,
+    "zoom": "0.99 - 0.004*min(bass_att, 2)",
+    "lightFlow": "0.008*sin(time*0.07 + ph) + 0.003*min(treb_att, 2)",
+    "sharpen": 0.04,
+    "edge": "black",
+    "darkenCenter": true
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": "0.12 + 0.04*bass_att",
+      "scale": 0.3,
+      "smooth": 0.5,
+      "thickness": 3,
+      "color": "palette(0.2 + 0.6*t)",
+      "angle": "time*0.25"
+    },
+    {
+      "type": "shape",
+      "sides": 4,
+      "radius": 1.4,
+      "stretch": 1,
+      "alpha": 0,
+      "border": "palette(0.55 + 0.1*sin(time*0.1))",
+      "borderAlpha": "beat*beat",
+      "borderWidth": 10
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "vignette": 0.25
+  }
+}

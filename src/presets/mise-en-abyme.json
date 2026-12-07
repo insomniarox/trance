@@ -1,0 +1,42 @@
+{
+  "name": "Mise en Abyme",
+  "author": "Trance",
+  "description": "The screen inside the screen inside the screen: a frame the shape of the window holds last frame's picture, so the sound's line runs on down a well of smaller and later copies, which lean as the mids go by and step back on the bass.",
+  "palette": "sepia",
+  "frame": "turn = turn + dt*(0.03 + 0.08*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.9,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 4,
+      "radius": "1.1 - 0.06*min(bass_att, 2)",
+      "stretch": 1,
+      "textured": true,
+      "texZoom": 0.7071,
+      "texAngle": "0.08*sin(turn)",
+      "color": "white",
+      "alpha": 0.96,
+      "color2": "white",
+      "alpha2": 0.96,
+      "border": "palette(0.8)",
+      "borderAlpha": "0.4 + 0.6*beat",
+      "borderWidth": 3
+    },
+    {
+      "type": "wave",
+      "shape": "line",
+      "scale": 0.5,
+      "smooth": 0.5,
+      "thickness": 3,
+      "width": 1.6,
+      "color": "palette(0.3 + 0.6*t)"
+    }
+  ],
+  "post": {
+    "bloom": 0.45,
+    "vignette": 0.3
+  }
+}

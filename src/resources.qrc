@@ -47,6 +47,7 @@
         <file alias="presets/gas-giant.json">presets/gas-giant.json</file>
         <file alias="presets/gemini.json">presets/gemini.json</file>
         <file alias="presets/geode.json">presets/geode.json</file>
+        <file alias="presets/gilt.json">presets/gilt.json</file>
         <file alias="presets/glowstring.json">presets/glowstring.json</file>
         <file alias="presets/gourd.json">presets/gourd.json</file>
         <file alias="presets/green-flash.json">presets/green-flash.json</file>
@@ -81,6 +82,7 @@
         <file alias="presets/marbling.json">presets/marbling.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
         <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
+        <file alias="presets/mise-en-abyme.json">presets/mise-en-abyme.json</file>
         <file alias="presets/misprint.json">presets/misprint.json</file>
         <file alias="presets/mitosis.json">presets/mitosis.json</file>
         <file alias="presets/moire.json">presets/moire.json</file>
@@ -116,6 +118,7 @@
         <file alias="presets/radar.json">presets/radar.json</file>
         <file alias="presets/rain.json">presets/rain.json</file>
         <file alias="presets/reach.json">presets/reach.json</file>
+        <file alias="presets/reagent.json">presets/reagent.json</file>
         <file alias="presets/red-shift.json">presets/red-shift.json</file>
         <file alias="presets/relief.json">presets/relief.json</file>
         <file alias="presets/ribbon.json">presets/ribbon.json</file>

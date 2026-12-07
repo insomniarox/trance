@@ -1,0 +1,32 @@
+{
+  "name": "Reagent",
+  "author": "Trance",
+  "description": "A ring of sound dropped into a dish of reagent. When the mids swell, every edge it leaves sharpens into fibres and worms that feed on themselves and curl along their own light; when they fall back, the growth thins out and only the ring is left.",
+  "palette": "phase",
+  "init": "ph = rand(6)",
+  "feedback": {
+    "decay": 0.985,
+    "zoom": "1.001 + 0.002*min(bass_att, 2)",
+    "blur": 0.5,
+    "sharpen": "0.05 + 0.06*min(mid_att, 2)",
+    "lightFlow": "0.006*sin(time*0.05 + ph)",
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": "0.45 + 0.12*sin(time*0.23)",
+      "scale": 0.5,
+      "smooth": 0.6,
+      "thickness": 2.5,
+      "color": "palette(t + time*0.04)",
+      "alpha": "0.5 + 0.5*beat",
+      "angle": "time*0.2"
+    }
+  ],
+  "post": {
+    "bloom": 0.3,
+    "vignette": 0.3
+  }
+}
