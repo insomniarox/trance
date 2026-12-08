@@ -243,7 +243,10 @@ which `time*bass_att` would. Use it as an angle, a phase, or a position. A
 variable that is read before it is ever assigned starts at 0. Each frame the
 feedback formulas are worked out first, then `frame` runs, then everything
 else, so `frame` may overwrite a feedback setting (`zoom = 1.05`) and a
-variable made in `frame` is ready for every layer.
+variable made in `frame` is ready for every layer. It overwrites one whether
+you meant it or not: a variable called `sy`, `cx` or `decay` *is* that
+setting, so a sun's height kept in `sy` squashes the trail. Give your own
+variables names the feedback table doesn't use.
 
 **`pixel`** makes the motion different in different places. It runs on the
 graphics card for every pixel, with `rad` the distance from the middle and
@@ -261,6 +264,11 @@ is a *whirlpool*: rings at different distances turn different ways.
 
 **`shade`** recolors the finished picture, pixel by pixel: `lum` is how
 bright the pixel is, and `r` `g` `b` are yours to change.
+It sees only the colors, not what drew them: the black a `solid` wireframe
+or mesh fills itself with is the same black as empty sky. A sky painted in
+`shade` by adding light where the picture is dark therefore shows through
+solid forms; keep them below that sky, or draw the sky as a layer before
+them, which they then hide.
 
 ```json
 "shade": "r = r*(1 + 0.3*sin(rad*8 - time))"
