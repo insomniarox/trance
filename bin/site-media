@@ -4,9 +4,9 @@
 #
 #   tiles/<slug>.png    every built-in preset at 1280x720, twelve seconds in,
 #                       in its own colors
-#   clips/<slug>.webm   eight seconds of seven presets at 1280x720 and 30 fps,
+#   clips/<slug>.webm   eight seconds of fifteen presets at 1280x720 and 30 fps,
 #   clips/<slug>.mp4    no sound, the colors drifting as they do in the window
-#   stills/<slug>.png   the same seven at 2560x1440
+#   stills/<slug>.png   the same fifteen at 2560x1440
 #
 # They react to the track given, or else to the built-in test loop. Needs a
 # built trance (bin/build), ffmpeg, jq and git.
@@ -55,15 +55,24 @@ for tool in ffmpeg jq git; do
 done
 [ -x "$TRANCE" ] || { echo "Build trance first: bin/build" >&2; exit 1; }
 
-# Plain ones, ones listening to the six narrow ranges, and three of the
-# newest, Blueprint among them on the wireframe.
-CLIPS="Synth Road
-Nebula
+# The most scenic: landscapes, MilkDrop's lit and shining pictures, and
+# scenes in turn, the order the site's reel plays them in (scripts/media.mjs
+# in trance-site lists them too).
+CLIPS="Main Stage
+Patina
 Jellyfish
+Interstate
+Enamel
 Corona
-Blueprint
-Glowstring
-Doppler"
+Green Flash
+Cloisonne
+Gas Giant
+Lacework
+Magnetosphere
+Darkroom
+Event Horizon
+Venation
+Synth Road"
 # Kept under about 3 MB for eight seconds.
 RATE=2600k
 

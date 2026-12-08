@@ -76,11 +76,12 @@ glass=false
 titleStyle=off
 EOF
 # A few favorites and a list of one's own, for the browser to show its stars
-# and lists.
+# and lists. The list scrolls to Wisteria, near the end, so some of each sit
+# just above it.
 cat >"$CONFIG/trance/lists.json" <<'EOF'
 { "lists": [
-  { "name": "Favorites", "presets": ["Aurora", "Borehole", "Corona", "Heath", "Jellyfish", "Lodestone", "Nebula", "Spillway"] },
-  { "name": "Late night", "presets": ["Borehole", "Ink Well", "Louche", "Nebula", "Undertow"] }
+  { "name": "Favorites", "presets": ["Aurora", "Corona", "Jellyfish", "Lodestone", "Nebula", "Venation", "Whitecaps", "Windmap"] },
+  { "name": "Late night", "presets": ["Borehole", "Louche", "Nebula", "Vortex", "Whitecaps"] }
 ] }
 EOF
 XDG_CONFIG_HOME="$CONFIG" "$TRANCE" open Wisteria >/dev/null 2>&1 &
