@@ -83,8 +83,8 @@ const QHash<QString, Entry> &entries() {
                                  "white."}},
         {"post.hue", {"Hue", "Turns every color round the color wheel, in radians. 3.14 is the opposite color."}},
         {"post.invert", {"Invert", "Mixes in the negative of the picture. 1 is fully inverted."}},
-        {"post.mirror", {"Mirror", "Reflects the finished picture: x makes the left match the right, y the top match "
-                                   "the bottom, quad both."}},
+        {"post.mirror", {"Mirror", "Reflects the finished picture: x copies the left half onto the right, y the "
+                                   "bottom half onto the top, quad the bottom-left quarter into all four."}},
         {"post.kaleido", {"Kaleidoscope", "Folds the picture into this many mirrored wedges around the middle. 0 is off."}},
         {"post.kaleidoAngle", {"Kaleidoscope angle", "Turns the wedges, in radians."}},
         {"post.echoAlpha", {"Echo", "Lays a second copy of the picture over the first. This is how strong the copy is."}},

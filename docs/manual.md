@@ -262,13 +262,21 @@ is a *current*: each height slides sideways by its own amount.
 ```
 is a *whirlpool*: rings at different distances turn different ways.
 
+The pixel code also runs on the processor wherever something rides the
+flow: once for every `vectors` stroke and once for every particle with
+`flow` above 0, every frame. A long pixel code under thousands of riding
+sparks costs real time; when such a preset is slow, look at its vectors and
+its `flow` particles first.
+
 **`shade`** recolors the finished picture, pixel by pixel: `lum` is how
 bright the pixel is, and `r` `g` `b` are yours to change.
 It sees only the colors, not what drew them: the black a `solid` wireframe
 or mesh fills itself with is the same black as empty sky. A sky painted in
 `shade` by adding light where the picture is dark therefore shows through
 solid forms; keep them below that sky, or draw the sky as a layer before
-them, which they then hide.
+them, which they then hide. A smooth band of color, such as the stripes
+across a setting sun, is also best painted here over a plain disc: drawn as
+rows of lines it steps at the edges and flickers as the rows change.
 
 ```json
 "shade": "r = r*(1 + 0.3*sin(rad*8 - time))"
@@ -364,6 +372,13 @@ trails clean; with a warp or a slow zoom, more (0.1) grows them into fine
 stripes and loops, the look of MilkDrop's sharpening warp shaders. It works
 on brightness, so colors keep their hue. Watch `clipped` in `trance render
 --json`: past about 0.2 ridges press against the top.
+There is also a point past which fine detail feeds itself and never fades,
+as in a reaction–diffusion pattern: at a `decay` of 0.985 and a `blur` of
+0.5 it lies between about 0.04 and 0.08, lower with a longer decay. Beyond
+it the screen fills with worms that outlive the music. Give the growth a way
+out, an `edge` of `black` with a zoom that carries it off, or tie the
+amount to the sound so quiet passages drop below the point (Reagent and
+Venation use `mid_att`).
 
 *Light flow* moves the picture along the contours of its own light, fastest
 where light gives way to dark, so the rims of bright shapes curl into veins
@@ -499,7 +514,7 @@ The spectrum as bars, bass to treble. `"type": "bars"`.
 |---|---|---|---|---|
 | Layout | `layout` | `bottom` | | `bottom`, `top`, `center` or `radial` |
 | Bars | `count` | 48 | 4 to 128 | How many |
-| X, Y | `x` `y` | 0 | | Moves the row, or the middle of the circle |
+| X, Y | `x` `y` | 0 | | Moves the row, or the middle of the circle. `y` counts from the bars' own edge: `bottom` bars stand on −1 + `y`, `top` bars hang from 1 + `y`, and `center` bars grow both ways from `y` itself |
 | Width | `width` | 0.9 | 0.1 to 1 | How much of the screen's width the row takes |
 | Height | `height` | 0.8 | 0 to 2 | How tall a full bar is |
 | Gap | `gap` | 0.25 | 0 to 0.9 | The space between bars, as a share of each bar's slot |
@@ -582,6 +597,12 @@ without any help from the feedback, so it works with a low decay and a still
 picture. Rows and speed together set how many seconds are on screen (rows
 divided by speed). In its color, `v` is the height and `i` the distance, so
 `palette(0.3 + 0.5*v)` colors the peaks differently from the plain.
+
+The horizon is where the land would vanish, not where it ends. The farthest
+row stops short of it, at `horizon + (y - horizon)/(1 + depth)`, and has
+faded out by then: with the defaults the land ends at about 0, a quarter
+below the horizon. To meet a sky painted at a given height, set the horizon
+higher or the depth larger.
 
 ### Wireframe
 
@@ -920,7 +941,10 @@ The theme's colors are `accent`, `foreground`, `background`, `selection`,
 
 A palette is a strip of colors that blends from each to the next and then
 round to the first again. `palette(0)` is its start, `palette(0.5)` halfway along, and
-because it is a loop the number can keep growing.
+because it is a loop the number can keep growing. The loop also means that
+`palette(1)` is `palette(0)` again: on a palette that runs from dark to
+bright, 1 is the darkest color, not the brightest. The last of n stops sits
+at (n − 1)/n, so 0.857 is the brightest of seven.
 
 That loop is why nearly every color in a built-in preset is a
 `palette(...)`:
@@ -981,7 +1005,7 @@ or smear. They are applied in the order of this table.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
-| Mirror | `mirror` | `none` | | Reflects the picture: `x`, `y` or `quad` |
+| Mirror | `mirror` | `none` | | Reflects the picture: `x` copies the left half onto the right, `y` the bottom half onto the top, `quad` the bottom-left quarter into all four, so draw on the side that is kept |
 | Kaleidoscope | `kaleido` | 0 | 0 to 16 | Folds it into this many mirrored wedges |
 | Kaleidoscope angle | `kaleidoAngle` | 0 | | Turns the wedges |
 | Color fringe | `chroma` | 0 | 0 to 3 | Pulls red and blue apart toward the edges |
@@ -1150,6 +1174,8 @@ one layer for each of the six ranges.
 | The trail is a row of separate copies | The picture moves further each frame than the layer is thick | Add `blur`, slow the motion, or thicken the layer |
 | A fade or size along a layer does nothing | It uses `t`, `i` or `v` in a setting other than the color, where they are 0 (`check` warns) | Use `a` in the `point` code instead ([section 8](#8-layers)) |
 | `Unknown variable` | A name is read that nothing ever assigns | Assign it in `init` or `frame`, or fix the spelling |
+| A layer turns one color, or `check` says `'band' is a function` | In `point` and shape code `r` `g` `b` `a` (and `r2` `g2` `b2` `a2`) are the color, so a variable of your own called `r` paints with it; function names can't be assigned at all | Give the variable another name |
+| The trail is squashed, stretched or slides away | A `frame` variable has the name of a feedback setting (`sy`, `cx`, `dx`, `rot` …) and so sets it | Give the variable another name |
 
 `trance check` names the setting each problem is in, for example
 `feedback.zoom: Unknown variable 'basss'`, and unknown settings are
