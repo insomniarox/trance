@@ -616,7 +616,7 @@ ApplicationWindow {
                   : qsTr("Delete %1? This can't be undone.").arg(deleteDialog.name)
         }
         buttons: [
-            TextButton { text: qsTr("Delete"); primary: true; onClicked: { deleteDialog.close(); Editor.deletePreset(deleteDialog.name) } },
+            TextButton { text: qsTr("Delete"); primary: true; danger: true; onClicked: { deleteDialog.close(); Editor.deletePreset(deleteDialog.name) } },
             TextButton { text: qsTr("Cancel"); onClicked: deleteDialog.close() }
         ]
     }

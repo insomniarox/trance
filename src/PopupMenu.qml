@@ -5,7 +5,8 @@ import QtQuick.Controls.Material
 
 // A short menu where the pointer is, looking like the pickers' lists: each
 // entry says what it does, with a tick where one is on, and a line between
-// groups. Entries are { text, ticked, run } or { line: true }.
+// groups. Entries are { text, ticked, danger, run } or { line: true }; one
+// that can't be undone is `danger`, on red as its dialog's button is.
 Popup {
     id: menu
     property var entries: []
@@ -53,11 +54,13 @@ Popup {
                     visible: !entry.modelData.line
                     anchors.fill: parent
                     radius: Math.min(4, Theme.radius)
-                    color: hover.hovered ? Ui.fieldHover : "transparent"
+                    color: entry.modelData.danger ? (hover.hovered ? Qt.lighter(Ui.dangerFill, 1.15) : Ui.dangerFill)
+                         : hover.hovered ? Ui.fieldHover : "transparent"
                     Label {
                         anchors { left: parent.left; right: tick.left; leftMargin: 10; rightMargin: 6; verticalCenter: parent.verticalCenter }
                         text: entry.modelData.text || ""
                         font.pixelSize: Ui.body
+                        font.weight: entry.modelData.danger ? Font.DemiBold : Font.Normal
                         color: Ui.text
                         elide: Text.ElideRight
                     }

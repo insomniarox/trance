@@ -32,6 +32,8 @@ QtObject {
     readonly property color textDim: "#a8ffffff"
     readonly property color textFaint: "#70ffffff"
     readonly property color danger: "#ff8a8a"
+    // Behind the word on a button that can't be undone; the text stays white.
+    readonly property color dangerFill: "#c62f2f"
     readonly property color warning: "#e0c070"
 
     readonly property int title: 15
