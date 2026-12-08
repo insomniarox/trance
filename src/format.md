@@ -1,7 +1,10 @@
 # Writing a Trance preset
 
 This is the short reference. `trance help manual` (docs/manual.md) explains
-each setting at length and builds a preset step by step.
+each setting at length and builds a preset step by step, and it is the
+source of truth: where the two differ, the manual is right, and how settings
+behave together, and the traps they hold, are written only there. Read its
+section 13, *When it looks wrong*, and the sections of the layers you use.
 
 A preset is one JSON file. Trance's own are built in; yours live in
 `~/.config/trance/presets/` (`%LOCALAPPDATA%\trance\presets` on Windows).
