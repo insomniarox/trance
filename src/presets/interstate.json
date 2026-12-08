@@ -1,7 +1,7 @@
 {
   "name": "Interstate",
   "author": "Trance",
-  "description": "Driving at night toward a city on the horizon, under a striped sun in red and yellow. The towers stand still but for a stir of the mids; the blue road grid rolls in from the skyline with the spectrum on it and streams past you, the kick puts your foot down, and sparks fly off the horizon on the beat.",
+  "description": "Driving at night toward a city under a striped sun. The blue road grid rolls in from the skyline with the spectrum on it, the kick puts your foot down, and sparks fly off the horizon on the beat.",
   "palette": "bauhaus",
   "init": "seed = rand(50)",
   "frame": "drive = 0.31 + 0.19*min(bass_att, 2)\nsunY = 0.3\nsunR = 0.3 + 0.015*min(low_att, 2)",

@@ -1,7 +1,7 @@
 {
   "name": "Dune Sea",
   "author": "Trance",
-  "description": "Dunes of sand in points of light roll toward a violet horizon, the wind drawn over them as strokes, and a ringed planet rises over the desert. Its rings are pushed out by the sound all round them, gusts follow the mids and blow the trails across the sand, and a strong drain ends them at black.",
+  "description": "Dunes of sand in points of light roll toward a violet horizon under a ringed planet. The sound pushes the rings outward, and gusts follow the mids, blowing the wind's strokes across the sand.",
   "palette": "mesa",
   "pixel": "g = step(y, hy)\ndx = -0.004*(0.6 + 0.6*min(mid_att, 1.5))*(1 + 0.6*sin(y*9 + time*0.7))*g\ndy = 0.0006*sin(x*5 - time)*g",
   "feedback": {

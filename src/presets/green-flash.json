@@ -1,7 +1,7 @@
 {
   "name": "Green Flash",
   "author": "Trance",
-  "description": "A sun going down into a sea of the spectrum, between two headlands drawn in wire. The sea is the music, rumble on the left to cymbals on the right, rolling out to the horizon with a path of sunlight down the middle and its glow drawn after it; the headlands barely stir. Mist lifts off the horizon where the sound is loud, and on a hard hit the sun's rim flashes green, the way it does in the last second of a real sunset.",
+  "description": "A sun going down into a sea of the spectrum, between two headlands drawn in wire. The sea rolls out to the horizon, rumble on the left to cymbals on the right, and on a hard hit the sun's rim flashes green, as a real sunset's does.",
   "palette": "jade",
   "frame": "sunY = 0.24\nsunR = 0.3 + 0.015*min(sub_att, 2)",
   "pixel": "zoom = 1 - 0.006*smoothstep(-0.06, -0.4, y)",

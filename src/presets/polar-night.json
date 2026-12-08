@@ -1,7 +1,7 @@
 {
   "name": "Polar Night",
   "author": "Trance",
-  "description": "Curtains of light hang over a dark mountain ridge and rise as they fade. Each curtain is the waveform, its folds drawn bright where the light changes fastest; the bass raises the mountains and a light drain keeps the sky black between the curtains.",
+  "description": "Curtains of light hang over a dark mountain ridge and rise as they fade. Each curtain is the waveform, bright where its folds turn fastest, and the bass raises the mountains under a black sky.",
   "palette": "aurora",
   "frame": "hy = 0.05",
   "pixel": "dy = 0.004*step(hy, y)\ndx = 0.0015*sin(y*4 + time*0.3)*step(hy, y)",
