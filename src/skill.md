@@ -7,18 +7,16 @@ description: Write, check, render and switch presets for Trance, the music visua
 
 Trance is a music visualizer. A preset is a JSON file: feedback settings that
 bend last frame's picture, layers drawn on top (waves, bars, shapes, terrain,
-wireframes, meshes, particles, vectors), and post effects. Any number can be a formula of the
-music (`"1.02 + 0.05*bass_att"`).
+wireframes, meshes, particles, vectors), and post effects. Any number can be
+a formula of the music (`"1.02 + 0.05*bass_att"`).
 
-Read the format before writing a preset: it lists every setting. The
-manual is the source of truth: it explains each setting at length, builds a
-preset step by step, and is the only place that says how settings behave
-together and what traps they hold. Where the two differ, the manual is
-right. Before writing, read its section 13, *When it looks wrong*, and the
-sections of the layers you use:
+Read the manual before writing a preset. It is the source of truth: every
+setting, what it does and why, how settings behave together and the traps
+they hold, and a preset built step by step. Start with section 4
+(*Formulas*), 5 (*Code blocks*), the parts of 8 (*Layers*) for the layer
+types you use, and 13 (*When it looks wrong*):
 
 ```sh
-trance help format
 trance help manual
 ```
 

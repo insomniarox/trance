@@ -955,11 +955,11 @@ private slots:
             const CompiledPreset compiled = presets::compile(QJsonObject{{"name", "P"}, {"palette", name}});
             QVERIFY2(compiled.problems.isEmpty(), qPrintable(name + ": " + compiled.firstError()));
         }
-        QFile format(":/format.md");
-        QVERIFY(format.open(QIODevice::ReadOnly));
-        const QString text = QString::fromUtf8(format.readAll());
+        QFile manual(":/manual.md");
+        QVERIFY(manual.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(manual.readAll());
         for (const QString &name : names)
-            QVERIFY2(text.contains("`" + name + "`"), qPrintable("The format leaves out the palette " + name));
+            QVERIFY2(text.contains("`" + name + "`"), qPrintable("The manual leaves out the palette " + name));
         ThemeColors theme{{"accent", QColor("#123456")}};
         QCOMPARE(presets::resolveColor("accent", theme).name(), QString("#123456"));
         QCOMPARE(presets::resolveColor("red", theme), presets::defaultThemeColors().value("red"));

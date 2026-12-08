@@ -411,9 +411,9 @@ and deleting that copy brings the original back.
 }
 ```
 
-`trance help format` prints the whole format: the variables (`bass`, `mid`,
+`trance help manual` prints the whole of it: the variables (`bass`, `mid`,
 `treb`, `beat`, `time`…), the functions, the eight layer types, per-pixel
-code, and the post effects.
+code, the post effects, and what to do when a preset looks wrong.
 
 ## Command line
 

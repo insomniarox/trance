@@ -232,7 +232,6 @@
         <file alias="visitors/swarm.json">visitors/swarm.json</file>
         <file alias="visitors/sweep.json">visitors/sweep.json</file>
         <file alias="visitors/weaver.json">visitors/weaver.json</file>
-        <file alias="format.md">format.md</file>
         <file alias="manual.md">../docs/manual.md</file>
         <file alias="skill.md">skill.md</file>
         <!-- Samples hardly compress, so they are kept as they are. -->

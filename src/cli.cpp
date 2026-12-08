@@ -760,8 +760,8 @@ int skill(const QStringList &arguments) {
 
 int help(const QStringList &arguments) {
     const QString topic = arguments.value(2);
-    if (topic == "format" || topic == "manual") {
-        QFile guide(topic == "manual" ? ":/manual.md" : ":/format.md");
+    if (topic == "manual") {
+        QFile guide(":/manual.md");
         if (!guide.open(QIODevice::ReadOnly))
             return 1;
         fputs(guide.readAll().constData(), stdout);
@@ -821,7 +821,6 @@ QString cliSummary() {
            "  check <preset>...             Report every problem in a preset\n"
            "  render <preset>               Render a preset to a PNG, or every frame of it\n"
            "  info                          What this Trance needs and supports, for scripts\n"
-           "  help format                   The preset format, in brief\n"
            "  help manual                   How to make an effect: every setting and why\n"
            "  skill [install]               Print the skill for coding agents, or install it";
 }
