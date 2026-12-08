@@ -1,0 +1,55 @@
+{
+  "name": "Heliograph",
+  "author": "Trance",
+  "description": "A golden sphere of the last few seconds of the music turns inside a crown of radial bars, flashing like a signal mirror in the sun. On the beat the picture solarizes, so for a moment the brightest gold goes dark and the dimmest glows.",
+  "palette": "gold",
+  "frame": "flash = flash + (beat - flash)*min(1, dt*6)",
+  "feedback": {
+    "decay": 0.75,
+    "zoom": 1.008,
+    "rot": 0,
+    "blur": 0.25,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 96,
+      "radius": 0.45,
+      "height": 0.3,
+      "symmetric": true,
+      "peaks": true,
+      "fade": 0.5,
+      "color": "palette(0.45 + 0.4*v)",
+      "alpha": 0.85,
+      "blend": "add",
+      "angle": "time*0.05"
+    },
+    {
+      "type": "wireframe",
+      "form": "sphere",
+      "bins": 48,
+      "rows": 40,
+      "speed": 16,
+      "radius": 0.8,
+      "height": 0.25,
+      "distance": 3,
+      "size": 0.5,
+      "yaw": "time*0.2",
+      "pitch": 0.35,
+      "style": "lines",
+      "thickness": 1.3,
+      "fog": 0.6,
+      "color": "palette(0.4 + 0.5*min(v, 1))",
+      "alpha": 0.9,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "solarize": "0.7*flash",
+    "bloom": 0.8,
+    "bloomThreshold": 0.5,
+    "vignette": 0.4
+  }
+}

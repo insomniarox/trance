@@ -1,0 +1,50 @@
+{
+  "name": "Lodestar",
+  "author": "Trance",
+  "description": "A solid icosahedron turns in a whirlpool of its own light. The flow around it is drawn as a field of strokes, so you see the current it stirs; the bass tightens the whirl and the light flows along its own contours into curling veins.",
+  "palette": "ultraviolet",
+  "pixel": "rot = (0.012 + 0.01*min(bass_att, 1.5))*(1 - smoothstep(0.2, 1.2, rad))\nzoom = 0.996",
+  "feedback": {
+    "decay": 0.95,
+    "blur": 0.25,
+    "lightFlow": 0.005,
+    "drain": 0.002,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "vectors",
+      "cols": 40,
+      "rows": 22,
+      "length": 5,
+      "thickness": 1.2,
+      "color": "palette(0.35 + 0.4*min(v*20, 1))",
+      "alpha": 0.25
+    },
+    {
+      "type": "mesh",
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "shape": "icosahedron",
+      "radius": 0.5,
+      "height": "0.1 + 0.08*min(mid_att, 1.5)",
+      "yaw": "time*0.3",
+      "pitch": "0.4 + 0.2*sin(time*0.2)",
+      "size": 0.6,
+      "thickness": 2.4,
+      "fog": 0.3,
+      "color": "palette(0.55 + 0.4*v)",
+      "alpha": 1,
+      "solid": true,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "bloom": 0.8,
+    "bloomThreshold": 0.45,
+    "vignette": 0.4
+  }
+}

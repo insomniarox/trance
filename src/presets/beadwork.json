@@ -1,0 +1,55 @@
+{
+  "name": "Beadwork",
+  "author": "Trance",
+  "description": "The waveform as a silk thread with a sphere of beads strung on it, the beads pushed out by the sound. The trail is sharpened a little every frame, so the thread and the beads leave crisp copies that fan out into lace before they fade.",
+  "palette": "sakura",
+  "feedback": {
+    "decay": 0.96,
+    "zoom": 0.985,
+    "rot": 0.006,
+    "blur": 0.35,
+    "sharpen": 0.04,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "line",
+      "source": "mix",
+      "scale": "0.25 + 0.1*min(mid_att, 1.5)",
+      "smooth": 0.6,
+      "thickness": 2.5,
+      "color": "palette(0.45 + 0.3*t)",
+      "alpha": 1,
+      "blend": "add"
+    },
+    {
+      "type": "mesh",
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "shape": "sphere",
+      "detail": 2,
+      "radius": 0.5,
+      "height": "0.1 + 0.1*min(treb_att, 1.5)",
+      "yaw": "time*0.2",
+      "pitch": 0.3,
+      "x": "0.9*sin(time*0.23)",
+      "y": "0.15*sin(time*0.37)",
+      "size": 0.3,
+      "style": "dots",
+      "thickness": 3.5,
+      "fog": 0.5,
+      "color": "palette(0.6 + 0.25*v)",
+      "alpha": 1,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.35
+  }
+}

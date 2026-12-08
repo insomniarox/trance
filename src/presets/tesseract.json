@@ -1,0 +1,71 @@
+{
+  "name": "Tesseract",
+  "author": "Trance",
+  "description": "A cube inside a cube, turning against each other, the inner pushed out by the bass and the outer by the treble, while a waveform circles them both. Where the light changes fastest it is drawn as fine dark lines, like the shading in a technical drawing.",
+  "palette": "hologram",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 0.997,
+    "rot": 0.003,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "circle",
+      "source": "mix",
+      "radius": 0.62,
+      "scale": 0.12,
+      "smooth": 0.4,
+      "thickness": 2,
+      "color": "palette(t + time*0.05)",
+      "alpha": 0.6,
+      "blend": "add"
+    },
+    {
+      "type": "mesh",
+      "map": "around",
+      "low": 3000,
+      "high": 12000,
+      "tilt": 12,
+      "fade": 0.3,
+      "shape": "cube",
+      "radius": 0.55,
+      "height": "0.05 + 0.08*min(treb_att, 1.5)",
+      "yaw": "-time*0.2",
+      "pitch": "0.4 + 0.2*sin(time*0.1)",
+      "size": 0.6,
+      "thickness": 2.4,
+      "fog": 0.5,
+      "color": "palette(0.2 + 0.3*v)",
+      "alpha": 1,
+      "blend": "max"
+    },
+    {
+      "type": "mesh",
+      "map": "around",
+      "low": 40,
+      "high": 300,
+      "tilt": 12,
+      "fade": 0.3,
+      "shape": "cube",
+      "radius": 0.28,
+      "height": "0.06 + 0.1*min(bass_att, 1.5)",
+      "yaw": "time*0.35",
+      "pitch": "0.6 - 0.2*sin(time*0.13)",
+      "size": 0.6,
+      "thickness": 3.2,
+      "fog": 0.3,
+      "color": "palette(0.6 + 0.3*v)",
+      "alpha": 1,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "edges": -0.3,
+    "bloom": 0.9,
+    "bloomThreshold": 0.5,
+    "vignette": 0.35
+  }
+}

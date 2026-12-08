@@ -1,0 +1,44 @@
+{
+  "name": "Weathervane",
+  "author": "Trance",
+  "description": "A row of bars stands in a wind that the music blows across the screen, and the wind itself is drawn as strokes. The bass gusts the air sideways and up, the bars' light streams off on it, and the steepest places are drawn as dark ink, like a weather map.",
+  "palette": "autumn",
+  "pixel": "dx = -(0.004 + 0.006*min(bass_att, 1.5))*(0.6 + 0.4*sin(y*5 + time*0.5))\ndy = 0.002 + 0.002*sin(x*3 - time*0.7)",
+  "feedback": {
+    "decay": 0.94,
+    "blur": 0.3,
+    "drain": 0.002,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "bottom",
+      "count": 40,
+      "y": 0.15,
+      "width": 0.9,
+      "height": 0.5,
+      "gap": 0.35,
+      "peaks": false,
+      "fade": 0.3,
+      "color": "palette(0.1 + 0.5*t)",
+      "alpha": 0.9,
+      "blend": "over"
+    },
+    {
+      "type": "vectors",
+      "cols": 36,
+      "rows": 20,
+      "length": 6,
+      "thickness": 1.4,
+      "color": "palette(0.55 + 0.3*i)",
+      "alpha": 0.3
+    }
+  ],
+  "post": {
+    "edges": -0.55,
+    "bloom": 0.4,
+    "bloomThreshold": 0.6,
+    "vignette": 0.35
+  }
+}

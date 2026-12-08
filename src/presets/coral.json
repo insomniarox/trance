@@ -1,0 +1,50 @@
+{
+  "name": "Coral",
+  "author": "Trance",
+  "description": "A reef grows up from the waveform on the seabed. Sparks rise off it on a slow current and their trails are sharpened every frame, so they branch into coral that curls along its own light; the bass feeds the growth, and the current carries the old reef up and away.",
+  "palette": "reef",
+  "feedback": {
+    "decay": 0.985,
+    "blur": 0.5,
+    "sharpen": "0.05 + 0.06*min(bass_att, 1.5)",
+    "lightFlow": 0.005,
+    "edge": "black",
+    "drain": 0.004
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "line",
+      "source": "mix",
+      "y": -0.88,
+      "width": 1,
+      "scale": "0.06 + 0.06*min(mid_att, 1.5)",
+      "smooth": 0.5,
+      "thickness": 3,
+      "color": "palette(t + time*0.03)",
+      "alpha": 0.7,
+      "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 600,
+      "rate": "60 + 400*beat",
+      "speed": 0.05,
+      "angle": 1.5708,
+      "spread": 1.2,
+      "flow": 1,
+      "life": 1.0,
+      "size": 3.5,
+      "color": "palette(i)",
+      "alpha": 0.6,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": 0.5,
+    "bloomThreshold": 0.55,
+    "vignette": 0.35
+  },
+  "pixel": "dy = 0.003 + 0.0012*min(bass_att, 1.5)\ndx = 0.0012*sin(y*6 + time*0.3)"
+}

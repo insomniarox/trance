@@ -1,0 +1,47 @@
+{
+  "name": "Flashbulb",
+  "author": "Trance",
+  "description": "Bursts of confetti thrown from the middle on every beat, caught by flashbulbs: the picture solarizes on the beat, so for an instant the brightest pieces go dark and the faint ones glow, like an overexposed party photograph.",
+  "palette": "carnival",
+  "frame": "flash = flash + (beat - flash)*min(1, dt*10)",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 1.01,
+    "blur": 0.15,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "circle",
+      "source": "mix",
+      "radius": "0.15 + 0.05*min(bass_att, 1.5)",
+      "scale": 0.2,
+      "smooth": 0.5,
+      "thickness": 3,
+      "color": "palette(t + time*0.1)",
+      "alpha": 0.8,
+      "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 2000,
+      "rate": "30 + 1500*beat",
+      "speed": 0.9,
+      "drag": 1.2,
+      "gravity": -0.3,
+      "life": 2.5,
+      "size": 5,
+      "color": "palette(i)",
+      "alpha": 0.9,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "solarize": "0.85*flash",
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.35
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "Wind Tunnel",
+  "author": "Trance",
+  "description": "Flying down a tunnel whose walls are the last few seconds of the music, with the air drawn as strokes streaming past. The bass speeds you up and a strong drain keeps the walls clean, so only the newest rings glow.",
+  "palette": "cobalt",
+  "feedback": {
+    "decay": 0.97,
+    "zoom": "1.012 + 0.012*min(bass_att, 1.5)",
+    "drain": 0.006,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "tube",
+      "bins": 48,
+      "rows": 40,
+      "speed": "count*(0.6 + 0.6*min(bass_att, 1.5))",
+      "radius": 0.6,
+      "depth": 3,
+      "height": 0.25,
+      "distance": 0.6,
+      "yaw": 0,
+      "pitch": 0,
+      "roll": "time*0.15",
+      "style": "lines",
+      "thickness": 1.8,
+      "fog": 0.6,
+      "color": "palette(0.45 + 0.45*min(v, 1))",
+      "alpha": 1,
+      "blend": "max"
+    },
+    {
+      "type": "vectors",
+      "cols": 32,
+      "rows": 18,
+      "length": 5,
+      "thickness": 1.2,
+      "color": "palette(0.75 + 0.1*i)",
+      "alpha": "0.2 + 0.15*min(bass_att, 1.5)"
+    }
+  ],
+  "post": {
+    "bloom": 0.7,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45,
+    "chroma": 0.2
+  }
+}

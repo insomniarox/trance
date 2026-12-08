@@ -378,7 +378,10 @@ as in a reaction–diffusion pattern: at a `decay` of 0.985 and a `blur` of
 it the screen fills with worms that outlive the music. Give the growth a way
 out, an `edge` of `black` with a zoom that carries it off, or tie the
 amount to the sound so quiet passages drop below the point (Reagent and
-Venation use `mid_att`).
+Venation use `mid_att`). Lone small spots, such as the dots particles
+leave, are the first to feed themselves: they turn into points of pure red
+or blue that drift on long after the sparks have died. A little `drain`
+(0.004) ends them without thinning the larger growth much; Coral does this.
 
 *Light flow* moves the picture along the contours of its own light, fastest
 where light gives way to dark, so the rims of bright shapes curl into veins
@@ -559,7 +562,8 @@ fact gives three quite different things:
   draw a light.
 - Both opacities 0 and an outline: a **ring** or an empty polygon.
 - The same with `"sides": 4`, `"radius": 1.38` and `"stretch": 1`: a
-  **frame** on the screen's edge. With a zoom just under 1 each frame is
+  **frame** on the screen's edge (no `angle`: its corners already point at
+  the screen's; turned by 0.785 it becomes a diamond). With a zoom just under 1 each frame is
   pulled in after the last, MilkDrop's border tunnel. 64 sides and a radius
   of 0.95 give an oval mat instead.
 

@@ -1,0 +1,57 @@
+{
+  "name": "Pollinator",
+  "author": "Trance",
+  "description": "A seed head of points that the music pushes out from within, shedding pollen from its corners on the beat. The pollen drifts off on slow currents, and every speck is drawn with a glowing rim where the light changes fastest.",
+  "palette": "absinthe",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 1.003,
+    "blur": 0.3,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "shape": "sphere",
+      "detail": 3,
+      "radius": 0.5,
+      "height": "0.15 + 0.12*min(mid_att, 1.5)",
+      "yaw": "time*0.15",
+      "pitch": 0.4,
+      "size": 0.5,
+      "style": "dots",
+      "thickness": 2.6,
+      "fog": 0.5,
+      "color": "palette(0.55 + 0.35*v)",
+      "alpha": 0.9,
+      "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 1500,
+      "rate": "40 + 900*beat",
+      "speed": 0.15,
+      "drag": 0.8,
+      "field": 0.6,
+      "fieldScale": 2,
+      "fieldSpeed": 0.2,
+      "life": 3,
+      "size": 3,
+      "color": "palette(0.7 + 0.15*i)",
+      "alpha": 0.8,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "edges": 0.5,
+    "bloom": 0.5,
+    "bloomThreshold": 0.55,
+    "vignette": 0.4
+  }
+}

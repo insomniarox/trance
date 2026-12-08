@@ -1,0 +1,56 @@
+{
+  "name": "Reactor",
+  "author": "Trance",
+  "description": "A torus core pushed out by the sound all round it, ringed by the spectrum as radial bars. The picture is lit as a surface, so the core's glow stands up like machined metal, and on the beat the whole thing solarizes for an instant like a flash from inside.",
+  "palette": "cyber",
+  "frame": "flash = flash + (beat - flash)*min(1, dt*8)",
+  "feedback": {
+    "decay": 0.86,
+    "zoom": 1.006,
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 72,
+      "radius": 0.42,
+      "height": 0.35,
+      "symmetric": true,
+      "peaks": false,
+      "fade": 0.4,
+      "color": "palette(0.45 + 0.4*v)",
+      "alpha": 0.8,
+      "blend": "add"
+    },
+    {
+      "type": "mesh",
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "shape": "torus",
+      "detail": 2,
+      "radius": 0.55,
+      "height": "0.06 + 0.08*min(bass_att, 1.5)",
+      "yaw": "time*0.25",
+      "pitch": "1.1 + 0.25*sin(time*0.15)",
+      "roll": "time*0.1",
+      "size": 0.55,
+      "thickness": 1.6,
+      "fog": 0.4,
+      "color": "palette(0.55 + 0.3*v)",
+      "alpha": 0.9,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "relief": 0.5,
+    "solarize": "0.6*flash",
+    "bloom": 0.7,
+    "bloomThreshold": 0.5,
+    "vignette": 0.4
+  }
+}
