@@ -1,0 +1,68 @@
+{
+  "name": "Eclipse",
+  "author": "Trance",
+  "description": "A black sun with a burning rim hangs over a valley of moving ridges, in two colors only. On the beat the picture solarizes, so the darkest and brightest flip toward the middle and the ridges and the corona swap places for an instant.",
+  "palette": "duotone",
+  "frame": "hy = 0.08\nflash = flash + (beat - flash)*min(1, dt*7)",
+  "feedback": {
+    "decay": 0.82,
+    "zoom": 1.002,
+    "blur": 0.25,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 64,
+      "y": 0.42,
+      "radius": "0.27 + 0.02*min(bass_att, 1.5)",
+      "color": "palette(0.5)",
+      "alpha": 0.9,
+      "color2": "palette(0.5)",
+      "alpha2": 0.9,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "y": 0.42,
+      "radius": 0.25,
+      "color": "#000000",
+      "alpha": 1,
+      "color2": "#000000",
+      "alpha2": 1,
+      "blend": "over"
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "style": "lines",
+      "bins": 64,
+      "rows": 36,
+      "speed": "count*(0.5 + 0.8*min(bass_att, 1.5))",
+      "height": 1,
+      "fade": 0.4,
+      "low": 30,
+      "high": 8000,
+      "tilt": 12,
+      "pitch": 0,
+      "yaw": 0,
+      "distance": 2,
+      "size": 2,
+      "y": "hy + 0.174",
+      "fog": 0.5,
+      "thickness": 1.6,
+      "color": "palette(0.15 + 0.4*min(v, 1) + 0.2*i)",
+      "alpha": 0.9,
+      "blend": "max",
+      "point": "u = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 1.8*v*smoothstep(0.02, 0.25, abs(u))"
+    }
+  ],
+  "post": {
+    "solarize": "0.8*flash",
+    "bloom": 0.7,
+    "bloomThreshold": 0.45,
+    "vignette": 0.4,
+    "grain": 0.04
+  }
+}

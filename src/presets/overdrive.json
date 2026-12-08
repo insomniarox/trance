@@ -1,0 +1,76 @@
+{
+  "name": "Overdrive",
+  "author": "Trance",
+  "description": "Flat out over a chrome grid toward a sun cut as a twenty-sided jewel, which turns slowly and swells with the sound. The grid rushes under you with the bass, sparks stream past from the edges of the screen, and the light from the top left makes the whole scene shine like chrome.",
+  "palette": "chrome",
+  "frame": "hy = 0.05",
+  "shade": "k = smoothstep(1, hy, y)^3*step(hy, y)\nr = r + (0.02 + 0.45*k)*(1 - lum)\ng = g + (0.03 + 0.55*k)*(1 - lum)\nb = b + (0.12 + 0.6*k)*(1 - lum)",
+  "feedback": {
+    "decay": 0.75,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "icosahedron",
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "radius": 0.5,
+      "height": "0.1 + 0.1*min(mid_att, 1.5)",
+      "yaw": "time*0.2",
+      "pitch": 0.3,
+      "y": 0.36,
+      "size": 0.55,
+      "thickness": 2.4,
+      "fog": 0.3,
+      "color": "palette(0.75 + 0.13*v)",
+      "alpha": 1,
+      "solid": true,
+      "blend": "over"
+    },
+    {
+      "type": "terrain",
+      "rows": 40,
+      "cols": 72,
+      "width": 7,
+      "y": -1,
+      "horizon": 0.25,
+      "depth": 5,
+      "style": "lines",
+      "speed": "14 + 20*min(bass_att, 1.5)",
+      "height": "0.06 + 0.1*min(bass_att, 1.5)",
+      "thickness": 1.6,
+      "color": "palette(0.6 + 0.28*i)",
+      "alpha": 1,
+      "blend": "max"
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "x": 0,
+      "y": 0.05,
+      "count": 500,
+      "rate": "60 + 500*beat",
+      "speed": 0.6,
+      "drag": -1.5,
+      "life": 1.5,
+      "size": 2,
+      "streak": 0.05,
+      "color": "palette(0.3 + 0.15*i)",
+      "alpha": 0.7,
+      "blend": "add",
+      "area": 0.05,
+      "spread": 6.2832
+    }
+  ],
+  "post": {
+    "relief": 0.5,
+    "bloom": 0.7,
+    "bloomThreshold": 0.5,
+    "chroma": 0.2,
+    "vignette": 0.4
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Lava Field",
+  "author": "Trance",
+  "description": "A field of lava rolling toward you, its ridges glowing. The heat above it is sharpened every frame, so the glow grows into veins of molten rock that crawl along their own light; the bass feeds them and a quiet passage lets them cool to black.",
+  "palette": "magma",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 1.003,
+    "dy": 0.0012,
+    "blur": 0.3,
+    "sharpen": "0.02 + 0.04*min(bass_att, 1.5)",
+    "lightFlow": -0.004,
+    "drain": 0.002,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "terrain",
+      "style": "lines",
+      "rows": 40,
+      "cols": 72,
+      "speed": "3 + 5*min(bass_att, 1.5)",
+      "height": "0.35 + 0.15*min(bass_att, 1.5)",
+      "width": 7,
+      "y": -1,
+      "horizon": 0.25,
+      "depth": 4,
+      "thickness": 1.6,
+      "color": "palette(0.35 + 0.55*min(v, 1) - 0.15*i)",
+      "alpha": 0.9,
+      "blend": "max"
+    },
+    {
+      "type": "wave",
+      "shape": "line",
+      "source": "mix",
+      "y": 0.1,
+      "width": 1,
+      "scale": "0.12 + 0.08*min(mid_att, 1.5)",
+      "smooth": 0.6,
+      "thickness": 2,
+      "color": "palette(0.8)",
+      "alpha": 0.5,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": 0.7,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45
+  }
+}

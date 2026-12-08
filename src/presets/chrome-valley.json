@@ -1,0 +1,48 @@
+{
+  "name": "Chrome Valley",
+  "author": "Trance",
+  "description": "A valley of polished chrome under a striped sun. The spectrum rolls toward you as hills whose ridges catch the light from the top left, so the whole grid shines like the lettering on an old cassette sleeve; the bass lifts the hills and the sun swells on the kick.",
+  "palette": "chrome",
+  "frame": "hy = 0.05\nsr = 0.3 + 0.025*min(bass_att, 1.5)\nsunY = hy + 0.25",
+  "shade": "k = smoothstep(1, hy, y)^3*step(hy, y)\nd = sunY - y\ninside = step(length(x, d), sr + 0.01)\ncut = inside*(step(y, hy) + step(0, d)*step(fract(d*22), 0.1 + 2.6*d))\nq = 1 - min(cut, 1)\nr = r*q + (0.03 + 0.5*k)*(1 - lum*q)\ng = g*q + (0.05 + 0.6*k)*(1 - lum*q)\nb = b*q + (0.16 + 0.6*k)*(1 - lum*q)",
+  "feedback": {
+    "decay": 0.72,
+    "blur": 0.1,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 64,
+      "y": "sunY",
+      "radius": "sr",
+      "color": "palette(0.89)",
+      "alpha": 1,
+      "color2": "palette(0.74)",
+      "alpha2": 1,
+      "blend": "over"
+    },
+    {
+      "type": "terrain",
+      "style": "mesh",
+      "rows": 40,
+      "cols": 72,
+      "speed": "12 + 10*min(bass_att, 1.5)",
+      "height": "0.4 + 0.2*min(bass_att, 1.5)",
+      "width": 7,
+      "y": -0.95,
+      "horizon": 0.25,
+      "depth": 5,
+      "thickness": 1.8,
+      "color": "palette(0.58 + 0.3*i + 0.12*min(v, 1))",
+      "alpha": 1,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "relief": 0.7,
+    "bloom": 0.6,
+    "bloomThreshold": 0.6,
+    "vignette": 0.4
+  }
+}

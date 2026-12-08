@@ -283,8 +283,8 @@ A color is text, one of:
 `retro`, `carnival`, `phase`, `crimson`, `sulfur`, `cobalt`, `bauhaus`,
 `citrus`, `opal`, `cividis`, `noir`, `storm`, `spectral`, `reef`, `hologram`,
 `blacklight`, `sakura`, `autumn`, `riso`, `turbo`, `contour`,
-`inkwell`, `agate`, `lacquer`, `washi`, `biolume`, `vesper`, `peacock`,
-`mesa`, `topo`, `duotone`, `orchid`, `ultraviolet`, `wisteria`, `graphite`,
+`inkwell`, `agate`, `lacquer`, `chrome`, `washi`, `biolume`, `vesper`,
+`peacock`, `mesa`, `topo`, `duotone`, `orchid`, `ultraviolet`, `wisteria`, `graphite`,
 `absinthe`, `mono`) or a list of colors: `["#000000", "accent", "#ffffff"]`.
 `theme` and `accent` are built from the desktop theme. Presets that color
 everything with `palette(...)` look right under any palette the user picks

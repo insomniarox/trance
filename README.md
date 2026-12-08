@@ -18,7 +18,7 @@ Every preset can be changed while it runs. See them move on
 
 ![Sixteen presets built on the wireframe layer](docs/gallery-wireframes.jpg)
 
-- **175 presets** built in, changing on the beat. A change is not a cut: for
+- **188 presets** built in, changing on the beat. A change is not a cut: for
   a few seconds both presets run on the one picture, and the wave of one
   reshapes itself into the wave of the next. Search them, filter them by
   color or by what they are made of, gather them into lists of your own,
@@ -30,7 +30,7 @@ Every preset can be changed while it runs. See them move on
   of lines, laid flat like a sea, rolled into a tube, spread into a ring or
   wrapped round a ball, folding from one form into another while a camera
   turns round it, or shaped by its own code into hills and a road running
-  to the horizon. Thirty-eight presets are built on it. Beside it, a mesh:
+  to the horizon. Forty-one presets are built on it. Beside it, a mesh:
   a cube, an octahedron, an icosahedron, a ball or a ring whose corners
   the sound pushes out as it plays, solid or see-through, shedding sparks
   from its corners.
@@ -53,7 +53,7 @@ Every preset can be changed while it runs. See them move on
   slider and an explanation, and any number can instead be a formula of the
   music, such as `1.02 + 0.05*bass_att`. Nothing is written until you save.
 - **Your colors.** `T` recolors every preset with your desktop theme's
-  colors on [Omarchy](https://omarchy.org), or with one of 66 palettes.
+  colors on [Omarchy](https://omarchy.org), or with one of 67 palettes.
 - **Glass.** `G` makes black see-through, so your desktop shows behind the
   picture. On Windows it pauses in full screen, where Windows bypasses the
   desktop compositor that does the see-through part.

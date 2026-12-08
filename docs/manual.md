@@ -906,7 +906,7 @@ The theme's colors are `accent`, `foreground`, `background`, `selection`,
 | `opal` | Pale all the way round, for a glow that changes color but never darkens; its ends meet too |
 | `hologram` | Light and bright all the way round, like the foil of a hologram turning; its ends meet too |
 | `turbo` | A rainbow from the plotting world, dark blue up through cyan, green and yellow and down through orange to dark red: dark at both ends and brightest in the middle |
-| `contour` `inkwell` `topo` `agate` `lacquer` | Dark and light in turn, bright at the end: under Colorize a fading trail passes through every band, so the screen is drawn in contours, the way G-Force colors its pictures. `lacquer`, in magenta, silver and teal, shines like a lacquered surface with Relief |
+| `contour` `inkwell` `topo` `agate` `lacquer` `chrome` | Dark and light in turn, bright at the end: under Colorize a fading trail passes through every band, so the screen is drawn in contours, the way G-Force colors its pictures. `lacquer`, in magenta, silver and teal, shines like a lacquered surface with Relief; `chrome`, a night sky down to a white horizon over a plum, magenta and orange ground, is the eighties' chrome |
 | `mono` | Black to white |
 | `duotone` | Night violet to coral, the same two-color way |
 

@@ -1,0 +1,63 @@
+{
+  "name": "Tidal Flats",
+  "author": "Trance",
+  "description": "Wet sand at low tide under a small moon, the spectrum rippling across it in light. The picture is lit as a surface from above, so the ripples shine like water standing in them, and the waterline at the horizon trembles with the music.",
+  "palette": "biolume",
+  "frame": "hy = 0.05",
+  "shade": "k = smoothstep(1, hy, y)^3*step(hy, y)\nr = r + (0.0 + 0.05*k)*(1 - lum)\ng = g + (0.02 + 0.25*k)*(1 - lum)\nb = b + (0.05 + 0.3*k)*(1 - lum)",
+  "feedback": {
+    "decay": 0.85,
+    "blur": 0.35,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 48,
+      "x": 0.9,
+      "y": 0.62,
+      "radius": 0.07,
+      "color": "palette(0.85)",
+      "alpha": 0.95,
+      "color2": "palette(0.7)",
+      "alpha2": 0.6,
+      "blend": "add"
+    },
+    {
+      "type": "terrain",
+      "rows": 40,
+      "cols": 72,
+      "width": 7,
+      "y": -1,
+      "horizon": 0.25,
+      "depth": 5,
+      "style": "mesh",
+      "speed": "3 + 4*min(bass_att, 1.5)",
+      "height": "0.1 + 0.08*min(bass_att, 1.5)",
+      "thickness": 1.6,
+      "color": "palette(0.3 + 0.35*min(v, 1) + 0.15*i)",
+      "alpha": 0.9,
+      "blend": "max"
+    },
+    {
+      "type": "wave",
+      "shape": "line",
+      "source": "mix",
+      "y": "hy + 0.005",
+      "width": 1,
+      "scale": "0.03 + 0.03*min(mid_att, 1.5)",
+      "smooth": 0.5,
+      "thickness": 2,
+      "color": "palette(0.75)",
+      "alpha": 0.8,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "relief": 0.55,
+    "reliefAngle": 1.5708,
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.4
+  }
+}

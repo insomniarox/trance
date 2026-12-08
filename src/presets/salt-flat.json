@@ -1,0 +1,61 @@
+{
+  "name": "Salt Flat",
+  "author": "Trance",
+  "description": "A white salt flat at night, lit low from the side, under a ball of points that the music pushes out from within. The flat is lit as a surface, so every grain of the spectrum on it throws a highlight, and the steepest places are drawn as fine dark lines.",
+  "palette": "graphite",
+  "frame": "hy = 0.05",
+  "shade": "k = smoothstep(1, hy, y)^3*step(hy, y)\nr = r + (0.02 + 0.25*k)*(1 - lum)\ng = g + (0.02 + 0.25*k)*(1 - lum)\nb = b + (0.025 + 0.27*k)*(1 - lum)",
+  "feedback": {
+    "decay": 0.8,
+    "blur": 0.3,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "mesh",
+      "shape": "sphere",
+      "detail": 3,
+      "map": "around",
+      "low": 60,
+      "high": 10000,
+      "tilt": 10,
+      "fade": 0.3,
+      "radius": 0.5,
+      "height": "0.12 + 0.08*min(mid_att, 1.5)",
+      "yaw": "time*0.1",
+      "pitch": 0.3,
+      "y": 0.45,
+      "size": 0.38,
+      "style": "dots",
+      "thickness": 2.2,
+      "fog": 0.6,
+      "color": "palette(0.55 + 0.3*v)",
+      "alpha": 0.9,
+      "blend": "add"
+    },
+    {
+      "type": "terrain",
+      "rows": 48,
+      "cols": 96,
+      "width": 7,
+      "y": -1,
+      "horizon": 0.25,
+      "depth": 5,
+      "style": "dots",
+      "speed": "2 + 3*min(bass_att, 1.5)",
+      "height": "0.1 + 0.08*min(bass_att, 1.5)",
+      "thickness": 3,
+      "color": "palette(0.6 + 0.3*min(v, 1) - 0.15*i)",
+      "alpha": 1,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "relief": 0.6,
+    "reliefAngle": 0.3,
+    "edges": -0.35,
+    "bloom": 0.6,
+    "bloomThreshold": 0.6,
+    "vignette": 0.45
+  }
+}

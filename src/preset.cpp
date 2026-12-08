@@ -286,6 +286,12 @@ const QHash<QString, QStringList> &palettes() {
         // relief it shines like one.
         {"lacquer", {"#05030a", "#3a1030", "#d23c8c", "#f2eaf6", "#0d2a2e", "#3fb8b0", "#2a0d22", "#ff7ac0",
                      "#fff4fa"}},
+        // And chrome, the eighties' sky over a mirror: night up through blue
+        // to a white horizon, then dark plum below it rising through magenta
+        // and pink to orange. Under relief it shines like chrome lettering;
+        // on a landscape, palette(0..0.5) is the sky and (0.5..1) the ground.
+        {"chrome", {"#04020f", "#14205e", "#3f7fd8", "#bfe6ff", "#ffffff", "#2a0b30", "#a3206e", "#ff4f8b",
+                    "#ffb347"}},
         // Three more from black: washi paper over indigo ink with a
         // vermilion seal where it is brightest; the deep sea up to the cyan
         // and green of things that glow in it; and candlelight, from the
@@ -1030,7 +1036,7 @@ QStringList paletteNames() {
             "abyss",   "tropic", "twilight", "nova", "jade",    "retro",  "carnival", "phase",
             "crimson", "sulfur", "cobalt", "bauhaus", "citrus", "opal", "cividis", "noir", "storm",
             "spectral", "reef", "hologram", "blacklight", "sakura", "autumn", "riso", "turbo",
-            "contour", "inkwell", "agate", "lacquer", "washi", "biolume", "vesper", "peacock", "mesa",
+            "contour", "inkwell", "agate", "lacquer", "chrome", "washi", "biolume", "vesper", "peacock", "mesa",
             "topo", "duotone", "orchid", "ultraviolet", "wisteria", "graphite", "absinthe", "mono"};
 }
 

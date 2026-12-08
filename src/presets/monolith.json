@@ -1,0 +1,67 @@
+{
+  "name": "Monolith",
+  "author": "Trance",
+  "description": "A black slab hangs over a plain of moving hills, its edges lit by the music. The light it gives off flows around it along its own contours, so a loud passage melts its glow into curling smoke, and the bass rolls the hills beneath it faster.",
+  "palette": "nova",
+  "feedback": {
+    "decay": 0.95,
+    "zoom": 1.002,
+    "blur": 0.2,
+    "lightFlow": "0.004 + 0.004*min(mid_att, 1.5)",
+    "drain": 0.003,
+    "edge": "black"
+  },
+  "background": {
+    "style": "stars",
+    "intensity": 0.35,
+    "tint": 0.1,
+    "spread": 0.2,
+    "speed": 0.1
+  },
+  "layers": [
+    {
+      "type": "terrain",
+      "style": "lines",
+      "rows": 40,
+      "cols": 72,
+      "speed": "2 + 6*min(bass_att, 1.5)",
+      "height": "0.16 + 0.1*min(bass_att, 1.5)",
+      "width": 7,
+      "y": -1,
+      "horizon": 0.2,
+      "depth": 4,
+      "thickness": 1.4,
+      "color": "palette(0.2 + 0.35*i + 0.4*min(v, 1))",
+      "alpha": 1,
+      "blend": "max"
+    },
+    {
+      "type": "mesh",
+      "shape": "cube",
+      "map": "height",
+      "low": 60,
+      "high": 8000,
+      "tilt": 10,
+      "fade": 0.3,
+      "radius": 0.5,
+      "height": 0.04,
+      "yaw": "0.4 + time*0.05",
+      "pitch": 0.12,
+      "y": "0.15 + 0.03*sin(time*0.4)",
+      "size": 0.55,
+      "thickness": "1.5 + 2*min(treb_att, 1.5)",
+      "fog": 0.2,
+      "color": "palette(0.75 + 0.2*v)",
+      "alpha": 1,
+      "solid": true,
+      "blend": "over",
+      "point": "x = x*0.42\nz = z*0.12\ny = y*1.9"
+    }
+  ],
+  "post": {
+    "bloom": 1.0,
+    "bloomThreshold": 0.45,
+    "vignette": 0.45,
+    "grain": 0.03
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Dune Sea",
+  "author": "Trance",
+  "description": "Dunes of sand in points of light, rolling toward a violet horizon, and the wind drawn over them as strokes. Gusts follow the mids and blow the trails across the sand, which keep their color until they drain away to black.",
+  "palette": "mesa",
+  "pixel": "g = step(y, hy)\ndx = -0.004*(0.6 + 0.6*min(mid_att, 1.5))*(1 + 0.6*sin(y*9 + time*0.7))*g\ndy = 0.0006*sin(x*5 - time)*g",
+  "feedback": {
+    "decay": 0.9,
+    "drain": 0.004,
+    "blur": 0.15,
+    "edge": "wrap"
+  },
+  "layers": [
+    {
+      "type": "terrain",
+      "style": "dots",
+      "rows": 48,
+      "cols": 96,
+      "speed": "3 + 3*min(bass_att, 1.5)",
+      "height": "0.3 + 0.12*min(bass_att, 1.5)",
+      "width": 7,
+      "y": -1.05,
+      "horizon": 0.3,
+      "depth": 4,
+      "thickness": 2.6,
+      "color": "palette(0.1 + 0.25*i + 0.3*min(v, 1))",
+      "alpha": 1,
+      "blend": "add"
+    },
+    {
+      "type": "vectors",
+      "cols": 32,
+      "rows": 18,
+      "length": 4,
+      "thickness": 1.2,
+      "color": "palette(0.4 + 0.3*v)",
+      "alpha": "0.08 + 0.1*min(mid_att, 1.5)"
+    }
+  ],
+  "post": {
+    "bloom": 0.5,
+    "bloomThreshold": 0.55,
+    "vignette": 0.4,
+    "grain": 0.04
+  },
+  "frame": "hy = 0.08",
+  "shade": "k = smoothstep(1, hy, y)^2*step(hy, y)\nr = r + (0.08 + 0.4*k)*(1 - lum)\ng = g + (0.04 + 0.2*k)*(1 - lum)\nb = b + (0.12 + 0.2*k)*(1 - lum)"
+}

@@ -1,0 +1,61 @@
+{
+  "name": "Afterglow",
+  "author": "Trance",
+  "description": "Ridges of the spectrum roll in from both sides of a valley that runs to a city on the horizon, its towers the bars, lit against the last of the sun and mirrored in the river below. On the beat the whole picture solarizes for a moment, the middle tones flaring brightest, like an overexposed photograph of a night out.",
+  "palette": "dusk",
+  "frame": "flash = flash + (beat - flash)*min(1, dt*8)\nhy = 0.1",
+  "feedback": {
+    "decay": 0,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "center",
+      "y": "hy",
+      "count": 40,
+      "height": 0.3,
+      "width": 0.34,
+      "gap": 0.35,
+      "symmetric": true,
+      "peaks": false,
+      "fade": 0.7,
+      "color": "palette(0.72 + 0.2*t)",
+      "alpha": 0.85,
+      "blend": "over",
+      "x": 0
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "style": "lines",
+      "bins": 64,
+      "rows": 36,
+      "speed": "count*(0.5 + 0.7*min(bass_att, 1.5))",
+      "low": 30,
+      "high": 8000,
+      "tilt": 12,
+      "smooth": 0.5,
+      "fade": 0.3,
+      "thickness": 1.6,
+      "blend": "add",
+      "alpha": 0.9,
+      "color": "palette(0.55 + 0.3*min(v, 1) + 0.15*i)",
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 2,
+      "size": 2,
+      "y": "hy + 0.174",
+      "fog": 0.5,
+      "point": "u = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 2.4*v*smoothstep(0.03, 0.16, abs(u))",
+      "height": 1
+    }
+  ],
+  "post": {
+    "solarize": "0.75*flash",
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.4
+  },
+  "shade": "k = smoothstep(1, hy, y)^2*step(hy, y) + 0.25*step(y, hy)*smoothstep(-0.6, hy, y)\nr = r + (0.05 + 0.55*k)*(1 - lum)\ng = g + (0.02 + 0.22*k)*(1 - lum)\nb = b + (0.1 + 0.18*k)*(1 - lum)"
+}

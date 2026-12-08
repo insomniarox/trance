@@ -690,6 +690,20 @@
             ]
         },
         {
+            "name": "chrome",
+            "stops": [
+                "#04020f",
+                "#14205e",
+                "#3f7fd8",
+                "#bfe6ff",
+                "#ffffff",
+                "#2a0b30",
+                "#a3206e",
+                "#ff4f8b",
+                "#ffb347"
+            ]
+        },
+        {
             "name": "washi",
             "stops": [
                 "#05070f",

@@ -1,0 +1,69 @@
+{
+  "name": "Overpass",
+  "author": "Trance",
+  "description": "A night road of solid ridges runs toward a chrome horizon, and rings fly overhead one after another, swelling as they pass. Each ring is pushed out by the sound all round it, and the light from the top left runs along the road like the shine on a polished car.",
+  "palette": "chrome",
+  "frame": "gate = fract(time*0.18)\nhy = 0.1",
+  "feedback": {
+    "decay": 0.6,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "style": "mesh",
+      "solid": true,
+      "bins": 64,
+      "rows": 36,
+      "speed": "count*(0.8 + 1.0*min(bass_att, 1.5))",
+      "low": 30,
+      "high": 8000,
+      "tilt": 12,
+      "smooth": 0.5,
+      "fade": 0.25,
+      "thickness": 1.6,
+      "blend": "over",
+      "alpha": 1,
+      "color": "palette(0.58 + 0.3*i + 0.1*min(v, 1))",
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 2,
+      "size": 2,
+      "y": "hy + 0.174",
+      "fog": 0.4,
+      "point": "u = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 1.6*v*smoothstep(0.12, 0.6, abs(u))",
+      "height": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "torus",
+      "detail": 2,
+      "map": "around",
+      "low": 60,
+      "high": 8000,
+      "tilt": 12,
+      "fade": 0.3,
+      "radius": 0.6,
+      "height": "0.06 + 0.06*min(mid_att, 1.5)",
+      "yaw": 0,
+      "pitch": 1.5708,
+      "roll": "time*0.2",
+      "y": "hy + 0.05 + 0.2*gate^3",
+      "size": "0.1 + 4*gate^3",
+      "thickness": "1.5 + 3*gate",
+      "fog": 0.4,
+      "color": "palette(0.3 + 0.15*v)",
+      "alpha": "min(1, 3*gate)*(1 - smoothstep(0.8, 1, gate))",
+      "blend": "add",
+      "solid": false
+    }
+  ],
+  "post": {
+    "relief": 0.6,
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.4
+  },
+  "shade": "k = smoothstep(1, hy, y)^3*step(hy, y)\nr = r + (0.03 + 0.5*k)*(1 - lum)\ng = g + (0.05 + 0.6*k)*(1 - lum)\nb = b + (0.16 + 0.6*k)*(1 - lum)"
+}

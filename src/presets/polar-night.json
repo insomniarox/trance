@@ -1,0 +1,73 @@
+{
+  "name": "Polar Night",
+  "author": "Trance",
+  "description": "Curtains of light hang over a dark mountain ridge and rise as they fade. Each curtain is the waveform, its folds drawn bright where the light changes fastest; the bass raises the mountains and a light drain keeps the sky black between the curtains.",
+  "palette": "aurora",
+  "frame": "hy = 0.05",
+  "pixel": "dy = 0.004*step(hy, y)\ndx = 0.0015*sin(y*4 + time*0.3)*step(hy, y)",
+  "feedback": {
+    "decay": 0.97,
+    "drain": 0.005,
+    "blur": 0.4,
+    "edge": "black"
+  },
+  "background": {
+    "style": "stars",
+    "intensity": 0.3,
+    "tint": 0.4,
+    "spread": 0.2,
+    "speed": 0.1
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "line",
+      "source": "left",
+      "y": 0.45,
+      "width": 1,
+      "scale": "0.2 + 0.1*min(mid_att, 1.5)",
+      "smooth": 0.8,
+      "thickness": 6,
+      "color": "palette(0.28 + 0.15*t)",
+      "alpha": 0.35,
+      "blend": "add",
+      "point": "y = y + 0.12*sin(t*5 + time*0.4)"
+    },
+    {
+      "type": "wave",
+      "shape": "line",
+      "source": "right",
+      "y": 0.6,
+      "width": 1,
+      "scale": "0.2 + 0.1*min(treb_att, 1.5)",
+      "smooth": 0.8,
+      "thickness": 5,
+      "color": "palette(0.38 + 0.12*t)",
+      "alpha": 0.3,
+      "blend": "add",
+      "point": "y = y + 0.1*sin(t*4 - time*0.3 + 1)"
+    },
+    {
+      "type": "terrain",
+      "rows": 40,
+      "cols": 72,
+      "width": 7,
+      "y": -1,
+      "horizon": 0.25,
+      "depth": 5,
+      "style": "lines",
+      "speed": "1 + 2*min(bass_att, 1.5)",
+      "height": "0.4 + 0.2*min(bass_att, 1.5)",
+      "thickness": 1.6,
+      "color": "palette(0.05 + 0.15*min(v, 1))",
+      "alpha": 1,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "edges": 0.45,
+    "bloom": 0.6,
+    "bloomThreshold": 0.45,
+    "vignette": 0.4
+  }
+}
