@@ -85,12 +85,12 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
   ease or decay one by a power of it (`peak = max(peak*pow(0.9, 60*dt),
   beat)`), or the preset runs four times as fast at 240 Hz; `render --fps
   240` shows it.
-- For MilkDrop's picture frames, give a `shape` `"sides": 4`, `"radius":
+- For picture frames, give a `shape` `"sides": 4`, `"radius":
   1.38`, `"stretch": 1`, `"alpha": 0` and an outline, last among the layers,
   with a `zoom` just under 1: the outline is pulled in, frame inside frame.
   `sharpen` and `lightFlow` work on the trail itself: `trance show Lacework`
   and `trance show Marbling`; `trance show Proscenium` has the frames.
-- For MilkDrop's full, shining pictures, fill the screen and light it: a
+- For full, shining pictures, fill the screen and light it: a
   `decay` of 0.99 or 1 with `"drain": 0.004` so trails still end at black,
   a warp or light flow for soft gradients, and `"relief": 0.8` in `post`,
   which lights the picture as a surface (metal, lacquer, wet glass).
