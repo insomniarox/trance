@@ -1,0 +1,585 @@
+// The theme and the whole window.
+#include "tests.h"
+
+
+// What the window reads of the track playing, without a media player to
+// ask: the real one needs D-Bus on Linux, which the tests don't link.
+// A player that says one track, for the window test, as QML's NowPlaying.
+class Playing : public NowPlaying {
+public:
+    Playing() { take("A Track", "Someone"); }
+};
+
+// The window's QML module, which is in a static library (see CMakeLists.txt).
+Q_IMPORT_QML_PLUGIN(TrancePlugin)
+
+// The whole window, made as main() makes it, on a folder of its own: the
+// objects QML is handed, the engine and Main.qml. ok() is false where there
+// is no OpenGL to draw with.
+struct TestWindow {
+    QTemporaryDir dir;
+    std::unique_ptr<Theme> theme;
+    std::unique_ptr<App> app;
+    Playing playing;
+    QOffscreenSurface buildSurface;
+    QStringList said;
+    std::unique_ptr<QQmlApplicationEngine> engine;
+    QQuickWindow *window = nullptr;
+
+    // Whether there is OpenGL to draw with at all; with it, a window that
+    // still isn't there failed to load, which is a failure, not a skip.
+    bool hasOpenGL = false;
+    bool ok() const { return window; }
+    void open()
+    {
+        QOpenGLContext probe;
+        if (!probe.create())
+            return;
+        hasOpenGL = true;
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        format.setAlphaBufferSize(8);
+        QSurfaceFormat::setDefaultFormat(format);
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+        QQuickStyle::setStyle("Material");
+
+        theme = std::make_unique<Theme>(dir.path(), nullptr, dir.path());
+        app = std::make_unique<App>(dir.path(), false);
+        app->setTheme(theme.get());
+        VisualizerItem::setShow(&app->show());
+        AudioInput::setShared(&app->audio());
+        Settings::setShared(&app->settings());
+        Catalog::setShared(&app->catalog());
+        App::setShared(app.get());
+        Show::setShared(&app->show());
+        Editor::setShared(&app->editor());
+        Theme::setShared(theme.get());
+        NowPlaying::setShared(&playing);
+        buildSurface.setFormat(format);
+        buildSurface.create();
+        VisualizerItem::setBuildSurface(&buildSurface);
+
+        engine = std::make_unique<QQmlApplicationEngine>();
+        engine->setOutputWarningsToStandardError(false);
+        QObject::connect(engine.get(), &QQmlEngine::warnings, [this](const QList<QQmlError> &warnings) {
+            for (const QQmlError &warning : warnings)
+                said << warning.toString();
+        });
+        engine->loadFromModule("Trance", "Main");
+        if (!engine->rootObjects().isEmpty())
+            window = qobject_cast<QQuickWindow *>(engine->rootObjects().first());
+    }
+    // A QML expression in the window's scope, where win and the rest of
+    // Main.qml's ids are known.
+    QVariant evaluate(const QString &script, QString *error = nullptr)
+    {
+        QQmlExpression expression(qmlContext(window), window, script);
+        const QVariant value = expression.evaluate();
+        if (error)
+            *error = expression.hasError() ? expression.error().toString() : QString();
+        return value;
+    }
+    ~TestWindow()
+    {
+        // The window goes before what it was handed.
+        engine.reset();
+        VisualizerItem::setShow(nullptr);
+    }
+};
+
+void TranceTests::initTestCase()
+{
+    // The presets and the rest of resources.qrc are in a static library,
+    // which the linker leaves out unless something asks for them.
+    Q_INIT_RESOURCE(resources);
+    // Whatever a test makes without a folder of its own writes under
+    // ~/.qttest, never into the real ~/.config/trance.
+    QStandardPaths::setTestModeEnabled(true);
+}
+
+// Colors drifting on their own always go somewhere new, never to mono,
+// and stay in a family of colors when given one.
+void TranceTests::colorsDriftSomewhereElse()
+{
+    for (int i = 0; i < 200; ++i) {
+        const QString next = presets::driftPalette("ocean");
+        QVERIFY(next != "ocean" && next != "mono");
+        QVERIFY(next.isEmpty() || presets::paletteNames().contains(next));
+        const QString blue = presets::driftPalette("ocean", "blue");
+        QVERIFY(blue != "ocean");
+        QVERIFY(blue.isEmpty() || presets::colorFamily(presets::paletteStops(blue)) == "blue");
+    }
+}
+
+void TranceTests::themeFallsBack()
+{
+    QTemporaryDir dir;
+    Theme theme(dir.path());
+    QCOMPARE(theme.accent(), QString("#FFD60A"));
+    QCOMPARE(theme.accentForeground(), QString("black"));
+    QVERIFY(theme.colors().isEmpty());
+}
+
+void TranceTests::themeReadsEveryColor()
+{
+    QTemporaryDir dir;
+    QDir(dir.path()).mkpath("theme");
+    write(dir.path() + "/theme/colors.toml", "mode = \"dark\"\naccent = \"#112233\"\nbright_red = '#FF7A93'\n");
+
+    Theme theme(dir.path());
+    QCOMPARE(theme.accent(), QString("#112233"));
+    QCOMPARE(theme.accentForeground(), QString("white"));
+    QCOMPARE(theme.colors().value("bright_red").name(), QString("#ff7a93"));
+    QCOMPARE(theme.colors().size(), 2);
+}
+
+void TranceTests::themeFollowsHyprlandRounding()
+{
+#ifdef Q_OS_UNIX
+    // A stand-in Hyprland: one socket answers questions and hangs up,
+    // the other announces what happens.
+    QTemporaryDir dir;
+    QByteArray answer = R"({"option": "decoration:rounding", "int": 0, "set": true })";
+    int asked = 0, closed = 0, late = 0;
+    bool answering = true;
+    QLocalServer requests, events;
+    QVERIFY(requests.listen(dir.filePath(".socket.sock")));
+    QVERIFY(events.listen(dir.filePath(".socket2.sock")));
+    connect(&requests, &QLocalServer::newConnection, &requests, [&] {
+        QLocalSocket *client = requests.nextPendingConnection();
+        connect(client, &QLocalSocket::disconnected, client, [&] { ++closed; });
+        // Hyprland waits for the question the moment it takes the
+        // connection, and the whole desktop with it. So does this, on
+        // the thread Trance's own window code runs on: a question that
+        // needs that thread to be sent can't arrive, and is late.
+        if (!client->bytesAvailable() && !client->waitForReadyRead(1000)) {
+            ++late;
+            return;
+        }
+        QCOMPARE(client->readAll(), QByteArray("j/getoption decoration:rounding"));
+        ++asked;
+        if (!answering)
+            return;
+        client->write(answer);
+        client->disconnectFromServer();
+    });
+
+    Theme theme(dir.path(), nullptr, dir.path());
+    QSignalSpy changed(&theme, &Theme::changed);
+    QTRY_COMPARE(asked, 1);
+    QCOMPARE(theme.radius(), 0);
+
+    // It asks again only when Hyprland says its config was reloaded.
+    answer.replace("\"int\": 0", "\"int\": 6");
+    QTRY_VERIFY(events.hasPendingConnections());
+    QLocalSocket *listener = events.nextPendingConnection();
+    listener->write("activewindow>>kitty,zsh\n");
+    QTest::qWait(100);
+    QCOMPARE(asked, 1);
+    listener->write("configreloaded>>\n");
+    QTRY_COMPARE(theme.radius(), 6);
+    QCOMPARE(asked, 2);
+    QCOMPARE(changed.count(), 1);
+
+    // A change made at runtime sends no event, so it is also asked when
+    // the window becomes active.
+    answer.replace("\"int\": 6", "\"int\": 8");
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive);
+    QTest::qWait(100);
+    QCOMPARE(asked, 2);
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationActive);
+    QTRY_COMPARE(theme.radius(), 8);
+    QCOMPARE(asked, 3);
+    QTRY_COMPARE(closed, 3);
+
+    // A dropped event connection is made again, and the rounding asked
+    // for once more, since a reload may have gone unheard meanwhile.
+    answer.replace("\"int\": 8", "\"int\": 12");
+    delete listener;
+    QTRY_COMPARE(theme.radius(), 12);
+    QCOMPARE(asked, 4);
+    QTRY_COMPARE(closed, 4);
+
+    // A question Hyprland takes but never answers is given up on.
+    answering = false;
+    QTRY_VERIFY(events.hasPendingConnections());
+    events.nextPendingConnection()->write("configreloaded>>\n");
+    QTRY_COMPARE(asked, 5);
+    QCOMPARE(closed, 4);
+    QTRY_COMPARE(closed, 5);
+    QCOMPARE(theme.radius(), 12);
+    QCOMPARE(late, 0);
+#else
+    QSKIP("Hyprland is not on this system");
+#endif
+}
+
+// Every QML file builds, and the window opens every panel and overlay
+// without a word from QML. Panels load only when opened, so starting
+// the window alone says nothing about them; and a property newer than
+// the Qt Trance asks for fails here, on the oldest Qt CI builds with.
+void TranceTests::windowLoadsEveryPanel()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    QQuickWindow *window = test.window;
+    App &app = *test.app;
+    Catalog &catalog = app.catalog();
+    QStringList &said = test.said;
+    QQmlApplicationEngine &engine = *test.engine;
+
+    const QStringList files = QDir(":/qt/qml/Trance").entryList({"*.qml"}, QDir::Files);
+    QVERIFY(files.contains("Main.qml") && files.contains("PresetBrowser.qml"));
+    for (const QString &file : files) {
+        QQmlComponent component(&engine, QUrl("qrc:/qt/qml/Trance/" + file));
+        QVERIFY2(!component.isError(), qPrintable(component.errorString()));
+    }
+
+    QCOMPARE(engine.rootObjects().size(), 1);
+    // QML's singletons are the objects made here, not new ones of its own,
+    // which would read the real settings and listen to the music.
+    for (const auto &[name, object] : std::initializer_list<std::pair<const char *, QObject *>>{
+             {"App", &app}, {"Show", &app.show()}, {"Settings", &app.settings()}, {"Catalog", &catalog}, {"Editor", &app.editor()},
+             {"Theme", test.theme.get()},
+             {"NowPlaying", &test.playing}, {"Audio", &app.audio()}}) {
+        QQmlExpression expression(qmlContext(window), window, name);
+        QCOMPARE(qvariant_cast<QObject *>(expression.evaluate()), object);
+    }
+    const auto run = [&](const QString &script) {
+        QQmlExpression expression(qmlContext(window), window, script);
+        expression.evaluate();
+        QVERIFY2(!expression.hasError(), qPrintable(script + ": " + expression.error().toString()));
+        QTest::qWait(150);
+    };
+    QTest::qWait(300);
+    catalog.newList("Late night", "Aurora");
+    // A preset of the user's and a copy of a built-in, for Custom and
+    // the mark on their rows.
+    QVERIFY(app.editor().newPreset("Glow") && app.editor().save());
+    QVERIFY(app.show().select("Aurora") && app.editor().save());
+    // The mark on a row of the user's opens that preset in the editor;
+    // on the one showing, with what was changed in it kept.
+    const auto read = [&](const QString &script) {
+        QQmlExpression expression(qmlContext(window), window, script);
+        return expression.evaluate();
+    };
+    run("browser.edit('Glow', false)");
+    QCOMPARE(app.editor().name(), QString("Glow"));
+    QCOMPARE(read("win.sidePanel").toString(), QString("editor"));
+    run("win.sidePanel = ''");
+    app.editor().setParam("feedback.decay", 0.5);
+    run("browser.edit('Glow', true)");
+    QCOMPARE(read("win.sidePanel").toString(), QString("editor"));
+    QCOMPARE(read("discardDialog.visible").toBool(), false);
+    QVERIFY(app.editor().dirty());
+    app.editor().undo();
+    run("win.sidePanel = ''");
+    for (const char *script : {"win.toggleBrowser()", "Catalog.toggleFeature('custom')", "Catalog.filterList = 'Late night'",
+                               "win.toggleBrowser()",
+                               "win.toggleSide('editor')", "win.editorTab = 1", "win.editorTab = 2",
+                               "win.editorTab = 3", "win.toggleSide('settings')", "win.toggleSide('settings')",
+                               "win.toggleHelp()", "win.toggleHelp()", "win.toggleAbout()", "win.toggleAbout()",
+                               "Settings.debug = true",
+                               "win.confirm('Delete list', 'Sure?', 'Delete', function () {})",
+                               "win.askName('New list', '', function (name) {})"})
+        run(script);
+
+    // Esc closes only what is on top, and no shortcut reaches past a
+    // question that is up.
+    const auto value = [&](const QString &script) {
+        QQmlExpression expression(qmlContext(window), window, script);
+        return expression.evaluate();
+    };
+    run("nameDialog.close(); confirmDialog.close(); win.sidePanel = 'settings'");
+    if (QTest::qWaitForWindowActive(window)) {
+        run("win.confirm('Delete list', 'Sure?', 'Delete', function () {})");
+        QTest::keyClick(window, Qt::Key_E);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTest::qWait(300);
+        QCOMPARE(value("confirmDialog.visible").toBool(), false);
+        QCOMPARE(value("win.sidePanel").toString(), QString("settings"));
+        run("win.askName('New list', '', function (name) {})");
+        QTest::keyClick(window, '?');
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTest::qWait(300);
+        QCOMPARE(value("nameDialog.visible").toBool(), false);
+        QCOMPARE(value("win.helpVisible").toBool(), false);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTest::qWait(150);
+        QCOMPARE(value("win.sidePanel").toString(), QString());
+
+        // The Konami code on the picture shows the secret preset, and a
+        // wrong key on the way starts it over.
+        for (const Qt::Key key : {Qt::Key_Up, Qt::Key_Up, Qt::Key_Down, Qt::Key_Left})
+            QTest::keyClick(window, key);
+        for (const Qt::Key key : {Qt::Key_Up, Qt::Key_Up, Qt::Key_Up, Qt::Key_Down, Qt::Key_Down, Qt::Key_Left,
+                                  Qt::Key_Right, Qt::Key_Left, Qt::Key_Right, Qt::Key_B, Qt::Key_A})
+            QTest::keyClick(window, key);
+        QTest::qWait(150);
+        QCOMPARE(value("Editor.name").toString(), QString("Night Drive"));
+        QCOMPARE(value("win.aboutVisible").toBool(), false);
+    } else {
+        qWarning("The window never had the keyboard here, so its keys were not tried");
+    }
+
+    // The editor's rows follow the preset: each holds the Editor's field,
+    // which is what makes it look again after an edit or an undo.
+    run("win.sidePanel = 'editor'; win.editorTab = 0");
+    QQuickItem *decay = nullptr;
+    QStringList paths;
+    const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+        const QString path = item->property("path").toString();
+        if (!path.isEmpty())
+            paths << path;
+        if (path == "feedback.decay")
+            decay = item;
+        for (QQuickItem *child : item->childItems())
+            look(child);
+    };
+    QTRY_VERIFY2((paths.clear(), look(window->contentItem()), decay != nullptr), qPrintable(paths.join(", ")));
+    const double before = decay->property("current").toDouble();
+    const double edited = before > 0.5 ? 0.5 : 0.9;
+    QVERIFY(!decay->property("edited").toBool());
+    app.editor().setParam("feedback.decay", edited);
+    QTRY_COMPARE(decay->property("current").toDouble(), edited);
+    QTRY_VERIFY(decay->property("edited").toBool());
+    app.editor().undo();
+    QTRY_COMPARE(decay->property("current").toDouble(), before);
+    QTRY_VERIFY(!decay->property("edited").toBool());
+
+    // A time to change preset that isn't one of the steps shows as
+    // Custom, its seconds in a box beside it; a step hides the box.
+    run("win.sidePanel = 'settings'; Settings.cycleSeconds = 45");
+    QPointer<QQuickItem> seconds;
+    const std::function<void(QQuickItem *)> findSeconds = [&](QQuickItem *item) {
+        if (item->property("placeholder").toString() == "seconds")
+            seconds = item;
+        for (QQuickItem *child : item->childItems())
+            findSeconds(child);
+    };
+    QTRY_VERIFY((findSeconds(window->contentItem()), seconds));
+    QTRY_VERIFY(seconds->isVisible());
+    QCOMPARE(seconds->property("text").toString(), QString("45"));
+    // Typed in and Enter pressed, the time is the one typed.
+    if (QTest::qWaitForWindowActive(window)) {
+        QPointer<QQuickItem> input;
+        for (QQuickItem *child : seconds->childItems())
+            if (QByteArray(child->metaObject()->className()) == "QQuickTextInput")
+                input = child;
+        QVERIFY(input);
+        input->forceActiveFocus();
+        QTRY_VERIFY(input->hasActiveFocus());
+        input->setProperty("text", "");
+        QTest::keyClick(window, Qt::Key_7);
+        QTRY_COMPARE(input->property("text").toString(), QString("7"));
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(app.settings().cycleSeconds(), 7);
+        QTRY_VERIFY(!input->hasActiveFocus());
+        // Tab leaves the box too, with what was typed applied.
+        input->forceActiveFocus();
+        QTRY_VERIFY(input->hasActiveFocus());
+        input->setProperty("text", "");
+        for (const Qt::Key key : {Qt::Key_1, Qt::Key_2})
+            QTest::keyClick(window, key);
+        QTest::keyClick(window, Qt::Key_Tab);
+        QTRY_COMPARE(app.settings().cycleSeconds(), 12);
+        QTRY_VERIFY(!input->hasActiveFocus());
+    }
+    run("Settings.cycleSeconds = 30");
+    QTRY_VERIFY(!seconds->isVisible());
+    run("win.sidePanel = ''");
+
+    // Opened, the list scrolls to the preset on screen, here far down it.
+    run("Catalog.clearFilter(); win.browserVisible = false");
+    QVERIFY(app.show().select("Wisteria"));
+    run("win.toggleBrowser()");
+    auto *presetList = window->findChild<QQuickItem *>("presetList");
+    QVERIFY(presetList);
+    int wisteria = 0;
+    while (catalog.presets()->nameAt(wisteria) != "Wisteria") {
+        QVERIFY(wisteria < 1000);
+        ++wisteria;
+    }
+    const double rowTop = wisteria * presetList->property("rowHeight").toDouble();
+    QTRY_VERIFY(presetList->property("contentY").toDouble() <= rowTop &&
+                rowTop + presetList->property("rowHeight").toDouble() <=
+                    presetList->property("contentY").toDouble() + presetList->height());
+    // Up, it follows the preset on screen to a row out of sight...
+    const auto shows = [&](const QString &name) {
+        int row = 0;
+        while (catalog.presets()->nameAt(row) != name && row < 1000)
+            ++row;
+        const double top = row * presetList->property("rowHeight").toDouble();
+        const double y = presetList->property("contentY").toDouble();
+        return y <= top && top + presetList->property("rowHeight").toDouble() <= y + presetList->height();
+    };
+    QVERIFY(app.show().select("Aurora"));
+    QTRY_VERIFY(shows("Aurora"));
+    // ...but not once it has been scrolled away from that row.
+    presetList->setProperty("contentY", rowTop);
+    QVERIFY(!shows("Aurora"));
+    QVERIFY(app.show().select("Borehole"));
+    QTest::qWait(50);
+    QCOMPARE(presetList->property("contentY").toDouble(), rowTop);
+    // A filter starts the list at the top. Cleared, the list is back at
+    // the preset on screen, far down it, as when opened, and follows the
+    // next change from there.
+    QVERIFY(app.show().select("Wisteria"));
+    run("Catalog.filterColor = Catalog.colorFamilies[0].name");
+    QTRY_COMPARE(presetList->property("contentY").toDouble(), 0.0);
+    run("Catalog.clearFilter()");
+    QTRY_VERIFY(shows("Wisteria"));
+    QVERIFY(app.show().select("Aurora"));
+    QTRY_VERIFY(shows("Aurora"));
+    // A mash-up is lit on the row of its first part, naming the second,
+    // and followed there like any other preset.
+    presetList->setProperty("contentY", 0);
+    QVERIFY(app.show().select("Aurora"));
+    QVERIFY(app.show().mashup());
+    const QStringList parts = app.show().mashupParts();
+    QCOMPARE(parts.size(), 4);
+    QCOMPARE(app.editor().name(), parts[0] + " × " + parts[1]);
+    QTRY_COMPARE(read("browser.shownName").toString(), parts[0]);
+    QTRY_VERIFY(shows(parts[0]));
+    // Any other preset is lit on its own row. (A preset of yours with a
+    // × in its name is no mash-up: mashupsHoldTogether saves one.)
+    QVERIFY(app.show().select("Borehole"));
+    QVERIFY(app.show().mashupParts().isEmpty());
+    QTRY_COMPARE(read("browser.shownName").toString(), QString("Borehole"));
+    // Deleting one of your own, from its row's menu, asks about that one,
+    // whichever is showing.
+    run("win.askDelete('Glow', false)");
+    QCOMPARE(read("deleteDialog.name").toString(), QString("Glow"));
+    run("deleteDialog.close(); win.toggleBrowser()");
+    // A popup gives focus back when its closing ends, so wait for that.
+    QTRY_VERIFY(!read("deleteDialog.visible").toBool());
+
+    // The browser's search picks out its rows, and Enter shows the one
+    // at the top: the one place a row is read by its number.
+    if (QTest::qWaitForWindowActive(window)) {
+        run("Catalog.clearFilter(); win.sidePanel = ''; win.searchPresets()");
+        for (const char letter : {'t', 'i', 'd', 'e'})
+            QTest::keyClick(window, letter);
+        QTRY_COMPARE(catalog.search(), QString("tide"));
+        const QString top = catalog.presets()->nameAt(0);
+        QVERIFY2(top.contains("tide", Qt::CaseInsensitive), qPrintable(top));
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(app.editor().name(), top);
+
+        // The editor's code box for frame code, and the text box in it.
+        run("win.sidePanel = 'editor'; win.editorTab = 0");
+        QPointer<QQuickItem> box;
+        const std::function<void(QQuickItem *, bool)> find = [&](QQuickItem *item, bool inFrame) {
+            inFrame = inFrame || item->property("path").toString() == "frame";
+            if (inFrame && QByteArray(item->metaObject()->className()) == "QQuickTextEdit")
+                box = item;
+            for (QQuickItem *child : item->childItems())
+                find(child, inFrame);
+        };
+        QTRY_VERIFY((find(window->contentItem(), false), box));
+        const QString was = box->property("text").toString();
+        const QString shown = app.editor().name();
+        // Esc in it puts back what was there, and applies nothing (Q3).
+        box->forceActiveFocus();
+        QTRY_VERIFY(box && box->hasActiveFocus());
+        box->setProperty("text", "x = 1");
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_COMPARE(box->property("text").toString(), was);
+        QTest::qWait(600);
+        QVERIFY(!app.editor().dirty());
+        // Typed and not yet applied, it counts before another preset
+        // comes, rather than landing in that one (Q1): it is applied,
+        // and the window asks what to do with the change.
+        box->forceActiveFocus();
+        QTRY_VERIFY(box && box->hasActiveFocus());
+        box->setProperty("text", "x = 2");
+        run("win.guarded(function () { Show.next() })");
+        QCOMPARE(app.editor().name(), shown);
+        QVERIFY(app.editor().dirty());
+        QVERIFY(value("discardDialog.visible").toBool());
+        run("discardDialog.close(); Editor.revert()");
+        QVERIFY(!app.editor().dirty());
+    }
+    QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
+}
+
+// Not a check but a tool, run when asked: TRANCE_BENCH=N stars a preset
+// N times with the browser open, and says how much longer a frame takes
+// for it, everything the window does for the change included (the
+// bindings, the browser's rows, drawing it).
+void TranceTests::browserStarCost()
+{
+    const int count = qEnvironmentVariableIntValue("TRANCE_BENCH");
+    if (count <= 0)
+        QSKIP("A tool: set TRANCE_BENCH to how many stars to time");
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    test.evaluate("win.toggleBrowser()");
+    QTest::qWait(1000);
+    test.window->grabWindow();
+    QList<double> plain, starred;
+    QElapsedTimer timer;
+    for (int i = 0; i < count; ++i) {
+        timer.start();
+        test.window->grabWindow();
+        plain << timer.nsecsElapsed() / 1e6;
+        timer.start();
+        test.app->catalog().toggleFavorite("Aurora");
+        test.window->grabWindow();
+        starred << timer.nsecsElapsed() / 1e6;
+        QTest::qWait(20);
+    }
+    std::sort(plain.begin(), plain.end());
+    std::sort(starred.begin(), starred.end());
+    qInfo("A frame: median %.2f ms, worst %.2f. With a star: median %.2f ms, worst %.2f", plain[count / 2],
+          plain.last(), starred[count / 2], starred.last());
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
+// Not a check but a tool, run when asked: TRANCE_BENCH=N moves a slider
+// N times with the editor open, and says how much longer a frame takes
+// for each tick, all the window does for it included: the rows asking
+// again, the recompile, drawing the frame.
+void TranceTests::editorTickCost()
+{
+    const int count = qEnvironmentVariableIntValue("TRANCE_BENCH");
+    if (count <= 0)
+        QSKIP("A tool: set TRANCE_BENCH to how many slider ticks to time");
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    // Aurora, unless another is named: TRANCE_BENCH_PRESET=Prism has nine layers.
+    const QString preset = qEnvironmentVariable("TRANCE_BENCH_PRESET", "Aurora");
+    QVERIFY(test.app->show().select(preset));
+    test.evaluate("win.sidePanel = 'editor'; win.editorTab = 0");
+    QTest::qWait(1000);
+    test.window->grabWindow();
+    QList<double> plain, ticked;
+    QElapsedTimer timer;
+    for (int i = 0; i < count; ++i) {
+        timer.start();
+        test.window->grabWindow();
+        plain << timer.nsecsElapsed() / 1e6;
+        timer.start();
+        test.app->editor().setParam("feedback.zoom", 1.0 + 0.001 * (i % 50));
+        test.window->grabWindow();
+        ticked << timer.nsecsElapsed() / 1e6;
+        QTest::qWait(20);
+    }
+    std::sort(plain.begin(), plain.end());
+    std::sort(ticked.begin(), ticked.end());
+    qInfo("%s: a frame: median %.2f ms, worst %.2f. With a tick: median %.2f ms, worst %.2f", qPrintable(preset),
+          plain[count / 2], plain.last(), ticked[count / 2], ticked.last());
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
+QTEST_MAIN(TranceTests)

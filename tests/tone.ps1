@@ -1,6 +1,6 @@
 # Plays a tone that comes and goes, four seconds of each, until it is stopped:
 # something for Trance to hear, and to hear stop, where the tests are run with
-# a sound card. See captureHearsWhatPlays in trance_tests.cpp.
+# a sound card. See captureHearsWhatPlays in tests/music.cpp.
 $rate = 48000
 $frames = $rate * 4
 $wave = New-Object System.IO.MemoryStream

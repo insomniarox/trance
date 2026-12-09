@@ -1,0 +1,693 @@
+// What the engine draws: every preset, wireframes, meshes, solid, check.
+#include "tests.h"
+
+void TranceTests::engineDrawsEveryPreset()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const Library library(QDir::tempPath() + "/trance-tests-no-such-folder");
+    Analyzer analyzer;
+    std::vector<float> chunk(1600 * 2);
+    qint64 position = 0;
+    QOpenGLFramebufferObject target(320, 200);
+    Engine engine;
+    engine.setTheme(presets::defaultThemeColors());
+    // A second and a half of each at 30 fps, which the engine allows
+    // for: at 60 the Windows runner's software GL took four minutes for
+    // 132 presets, close to Qt Test's five.
+    for (const auto &info : library.presets()) {
+        engine.setPreset(presets::compile(library.load(library.indexOf(info.name))), 0.5);
+        for (int frame = 0; frame < 45; ++frame) {
+            synthesize(chunk.data(), 1600, position, 48000);
+            position += 1600;
+            analyzer.push(chunk.data(), 1600);
+            engine.render(analyzer.analyze(1.0 / 30), 1.0 / 30, target.handle(), 320, 200);
+        }
+        QVERIFY2(engine.error().isEmpty(), qPrintable(info.name + ": " + engine.error()));
+        // Every preset puts something on the screen within a second and a half.
+        const QImage image = target.toImage();
+        int lit = 0;
+        for (int y = 0; y < image.height(); y += 2)
+            for (int x = 0; x < image.width(); x += 2)
+                lit += qGray(image.pixel(x, y)) > 24;
+        QVERIFY2(lit > 40, qPrintable(info.name + " is black"));
+    }
+}
+
+// max keeps the brighter of the layer and what is under it, so a layer
+// drawn over and over on a picture that never fades stays its own
+// color, where add burns it to white. A dark color shows only on
+// darker ground.
+void TranceTests::maxBlendNeverGrowsPastTheLayer()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto middle = [](const char *blend, const char *second) {
+        const CompiledPreset preset = presets::compile(fixture(QString(
+            "{ 'feedback': { 'decay': 1 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#808080', 'alpha': 0.5, 'blend': '%1' },"
+            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '%2', 'alpha': 1, 'blend': '%1' } ] }")
+            .arg(blend, second).toUtf8().constData()));
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 60; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        return qGray(target.toImage().pixel(32, 32));
+    };
+    // Half of mid grey, as alpha weighs it, and the darker second layer
+    // shows nowhere.
+    QVERIFY2(std::abs(middle("max", "#202020") - 64) <= 4, qPrintable(QString::number(middle("max", "#202020"))));
+    QVERIFY(middle("add", "#202020") >= 250);
+    // Over covers: the second layer is what is left.
+    QVERIFY(std::abs(middle("over", "#202020") - 32) <= 4);
+    // A brighter color under max takes over.
+    QVERIFY(std::abs(middle("max", "#c0c0c0") - 192) <= 6);
+
+    // Opacity past 1 is 1, on every card: it neither brightens a color
+    // nor takes away what is under it.
+    const CompiledPreset strong = presets::compile(fixture(
+        "{ 'feedback': { 'decay': 1 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+        "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#404040', 'alpha': '3', 'blend': 'add' } ] }"));
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    engine.setPreset(strong, 0);
+    engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QVERIFY2(std::abs(qGray(target.toImage().pixel(32, 32)) - 64) <= 4,
+             qPrintable(QString::number(qGray(target.toImage().pixel(32, 32)))));
+}
+
+// A line's width held by check is held where it is drawn too, so a
+// formula that swings past the hold draws no wider than the hold.
+void TranceTests::engineHoldsLineWidths()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // How many pixels down the middle a layer lights.
+    const auto lit = [](const QString &layer) {
+        const CompiledPreset preset = presets::compile(fixture(
+            ("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ " + layer + " ] }")
+                .toUtf8().constData()));
+        QOpenGLFramebufferObject target(256, 256);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 256, 256);
+        const QImage image = target.toImage();
+        int count = 0;
+        for (int y = 0; y < image.height(); ++y)
+            count += qGray(image.pixel(128, y)) > 64;
+        return count;
+    };
+    const auto wave = [&](const char *thickness) {
+        return lit(QString("{ 'type': 'wave', 'color': '#ffffff', 'thickness': %1 }").arg(thickness));
+    };
+    QVERIFY2(wave("40") < wave("80"), qPrintable(QString("%1 %2").arg(wave("40")).arg(wave("80"))));
+    QCOMPARE(wave("'500 + 0*time'"), wave("80"));
+    const auto border = [&](const char *width) {
+        return lit(QString("{ 'type': 'shape', 'alpha': 0, 'radius': 0.5, 'border': '#ffffff', "
+                           "'borderAlpha': 1, 'borderWidth': %1 }").arg(width));
+    };
+    QVERIFY(border("20") < border("40"));
+    QCOMPARE(border("'500 + 0*time'"), border("40"));
+}
+
+// A solid wireframe paints black under its lines, so what is behind it
+// (here a white layer drawn first) is hidden, in every style.
+void TranceTests::solidWireframeHidesWhatIsBehindIt()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // The sheet seen from above, flat, filling the middle of the screen.
+    const auto middle = [](const QString &style, bool solid) {
+        const CompiledPreset preset = presets::compile(fixture(QString(
+            "{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'alpha': 1, 'blend': 'over' },"
+            "{ 'type': 'wireframe', 'style': '%1', 'solid': %2, 'blend': 'over', 'pitch': 1.5708, 'height': 0,"
+            "  'bins': 8, 'rows': 4, 'thickness': 0.5, 'width': 1, 'depth': 1, 'size': 1, 'fog': 0,"
+            "  'color': '#ff0000' } ] }")
+            .arg(style, solid ? "true" : "false").toUtf8().constData()));
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 4; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        // Blue, which neither the lines nor the black have.
+        const QImage image = target.toImage();
+        int blue = 0;
+        for (int y = 48; y < 80; ++y)
+            for (int x = 48; x < 80; ++x)
+                blue += qBlue(image.pixel(x, y));
+        return blue / 1024;
+    };
+    for (const QString style : {"mesh", "lines", "strands", "dots"}) {
+        const int clear = middle(style, false), solid = middle(style, true);
+        QVERIFY2(clear > 150 && solid < 10, qPrintable(QString("%1: %2 without solid, %3 with").arg(style).arg(clear).arg(solid)));
+    }
+}
+
+// Every mesh shape closes on itself: each edge lies between two faces,
+// and corners less edges plus faces is 2 for the solids, 0 for the torus.
+void TranceTests::meshShapesAreClosed()
+{
+    for (const QString &shape : mesh::shapeNames())
+        for (int detail = 1; detail <= 3; ++detail) {
+            const mesh::Geometry g = mesh::build(shape, detail);
+            const int edges = int(g.edges.size() / 2);
+            QVERIFY2(g.count() - edges + g.faces() == (shape == "torus" ? 0 : 2),
+                     qPrintable(QString("%1 at %2: %3 corners, %4 edges, %5 faces")
+                                    .arg(shape).arg(detail).arg(g.count()).arg(edges).arg(g.faces())));
+            for (int e = 0; e < edges; ++e)
+                QVERIFY(g.faceOf[size_t(e * 2)] >= 0 && g.faceOf[size_t(e * 2 + 1)] >= 0);
+            for (int k = 0; k < g.count(); ++k)
+                QVERIFY(g.height[size_t(k)] >= 0 && g.height[size_t(k)] <= 1 && g.around[size_t(k)] >= 0 &&
+                        g.around[size_t(k)] <= 1);
+        }
+    QCOMPARE(mesh::build("cube", 1).count(), 8);
+    QCOMPARE(mesh::build("cube", 1).faces(), 6);
+    QCOMPARE(mesh::build("octahedron", 1).faces(), 8);
+    QCOMPARE(mesh::build("icosahedron", 1).faces(), 20);
+    QCOMPARE(mesh::build("sphere", 3).count(), 642);
+    // An unknown name is the cube, and detail is held to 1 to 3.
+    QCOMPARE(mesh::build("blob", 9).count(), 8);
+    QCOMPARE(mesh::build("torus", 9).count(), mesh::build("torus", 3).count());
+}
+
+// A solid cube seen face on hides the white behind it; see-through, the
+// white shows between its edges.
+void TranceTests::solidMeshHidesWhatIsBehindIt()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto middle = [](const QString &style, bool solid) {
+        const CompiledPreset preset = presets::compile(fixture(QString(
+            "{ 'name': 'Mesh', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'alpha': 1, 'blend': 'over' },"
+            "{ 'type': 'mesh', 'shape': 'cube', 'style': '%1', 'solid': %2, 'blend': 'over', 'pitch': 0,"
+            "  'yaw': 0, 'height': 0, 'radius': 1, 'thickness': 0.5, 'fog': 0, 'color': '#ff0000' } ] }")
+            .arg(style, solid ? "true" : "false").toUtf8().constData()));
+        if (!preset.ok())
+            return -1;
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 4; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        // Blue, which neither the edges nor the black have.
+        const QImage image = target.toImage();
+        int blue = 0;
+        for (int y = 52; y < 76; ++y)
+            for (int x = 52; x < 76; ++x)
+                blue += qBlue(image.pixel(x, y));
+        return blue / 576;
+    };
+    for (const QString style : {"edges", "dots"}) {
+        const int clear = middle(style, false), solid = middle(style, true);
+        QVERIFY2(clear > 150 && solid < 10, qPrintable(QString("%1: %2 without solid, %3 with").arg(style).arg(clear).arg(solid)));
+    }
+}
+
+// A mesh is pushed out where it reads the sound: seen from the side,
+// with bass at the bottom, a low tone stretches it down and a high one up.
+void TranceTests::meshFollowsItsPitch()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const CompiledPreset preset = presets::compile(fixture(
+        "{ 'name': 'Mesh', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+        "{ 'type': 'mesh', 'shape': 'sphere', 'map': 'height', 'pitch': 0, 'radius': 0.3, 'height': 0.5,"
+        "  'fade': 3, 'thickness': 2, 'fog': 0, 'color': '#ff0000', 'blend': 'over' } ] }"));
+    QVERIFY(preset.ok());
+    // How far the mesh reaches above and below the middle, in rows.
+    const auto reach = [&](double hz) {
+        Analyzer analyzer;
+        const AudioFrame frame = play(analyzer, 1.0, [hz](float *out, int frames, qint64 start) {
+            for (int i = 0; i < frames; ++i)
+                out[i * 2] = out[i * 2 + 1] = float(0.5 * std::sin(2 * M_PI * hz * double(start + i) / 48000.0));
+        });
+        QOpenGLFramebufferObject target(256, 256);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int k = 0; k < 30; ++k)
+            engine.render(frame, 1.0 / 60, target.handle(), 256, 256);
+        const QImage image = target.toImage();
+        int top = 256, bottom = -1;
+        for (int y = 0; y < 256; ++y)
+            for (int x = 0; x < 256; ++x)
+                if (qRed(image.pixel(x, y)) > 60) {
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+        return std::pair<int, int>{128 - top, bottom - 128};
+    };
+    const auto [lowUp, lowDown] = reach(80);
+    const auto [highUp, highDown] = reach(4000);
+    QVERIFY2(lowDown > lowUp + 8 && highUp > highDown + 8,
+             qPrintable(QString("80 Hz reaches %1 up, %2 down; 4 kHz %3 up, %4 down")
+                            .arg(lowUp).arg(lowDown).arg(highUp).arg(highDown)));
+}
+
+// time and frame count from when the preset started, not from when
+// Trance did, and an edit of the same preset carries them on.
+void TranceTests::clocksStartWithThePreset()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // A white square that shows while the formula holds.
+    const auto preset = [](const char *shows, quint64 document) {
+        CompiledPreset compiled = presets::compile(fixture(QString(
+            "{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'alpha': '%1', 'blend': 'over' } ] }")
+            .arg(shows).toUtf8().constData()));
+        compiled.document = document;
+        return compiled;
+    };
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    const auto shown = [&](int frames) {
+        for (int frame = 0; frame < frames; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        return qGray(target.toImage().pixel(32, 32)) > 128;
+    };
+    const char *early = "time < 1 && frame < 60";
+    engine.setPreset(preset(early, 1), 0);
+    QVERIFY(shown(1));
+    QVERIFY(!shown(119));
+    // Another preset starts at 0, two seconds into Trance.
+    engine.setPreset(preset(early, 2), 0);
+    QVERIFY(shown(1));
+    QVERIFY(!shown(119));
+    // The same one edited carries on from two seconds.
+    engine.setPreset(preset("time > 1.5 && frame > 90", 2), 0);
+    QVERIFY(shown(1));
+}
+
+// Solid paints black, which only blend over does: check says so, and
+// turning it on in the editor sets blend over in the same step.
+void TranceTests::solidNeedsBlendOver()
+{
+    const auto blendWarnings = [](const char *layer) {
+        QStringList paths;
+        for (const auto &problem : presets::compile(fixture(
+                 QString("{ 'name': 'Solid', 'layers': [ %1 ] }").arg(layer).toUtf8().constData())).problems)
+            paths << problem.path + (problem.error ? " error" : "");
+        return paths;
+    };
+    QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': true }"), QStringList{"layers.0.blend"});
+    QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': true, 'blend': 'max' }"), QStringList{"layers.0.blend"});
+    QCOMPARE(blendWarnings("{ 'type': 'wireframe', 'solid': 'above(bass, 1)' }"), QStringList{"layers.0.blend"});
+    QVERIFY(blendWarnings("{ 'type': 'wireframe', 'solid': true, 'blend': 'over' }").isEmpty());
+    QVERIFY(blendWarnings("{ 'type': 'wireframe', 'solid': false }").isEmpty());
+    QCOMPARE(blendWarnings("{ 'type': 'mesh', 'solid': true }"), QStringList{"layers.0.blend"});
+    QVERIFY(blendWarnings("{ 'type': 'mesh', 'solid': true, 'blend': 'over' }").isEmpty());
+
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    QVERIFY(app.show().select("Whitecaps"));
+    int index = -1;
+    for (int k = 0; k < app.editor().layers().size() && index < 0; ++k)
+        if (app.editor().layers()[k].toMap().value("type") == "wireframe")
+            index = k;
+    QVERIFY(index >= 0);
+    const QString layer = QString("layers.%1.").arg(index);
+    QCOMPARE(app.editor().param(layer + "blend").toString(), QString("add"));
+    app.editor().setParam(layer + "solid", true);
+    QCOMPARE(app.editor().param(layer + "blend").toString(), QString("over"));
+    QVERIFY(app.editor().problems().isEmpty());
+    // One step: undo takes back both.
+    app.editor().undo();
+    QCOMPARE(app.editor().param(layer + "solid").toBool(), false);
+    QCOMPARE(app.editor().param(layer + "blend").toString(), QString("add"));
+    // Turning it off leaves the blend alone, and blend away from over warns.
+    app.editor().setParam(layer + "solid", true);
+    app.editor().setParam(layer + "solid", false);
+    QCOMPARE(app.editor().param(layer + "blend").toString(), QString("over"));
+    app.editor().setParam(layer + "solid", true);
+    app.editor().setParam(layer + "blend", "add");
+    QCOMPARE(app.editor().problemAt(layer + "blend"), QString("Solid hides what is behind it only with blend over"));
+}
+
+// Three mistakes that ran without a word: a line that starts with an
+// operator, meant to go on from the one before, is a statement of its
+// own whose value is dropped; a name the pixel code sets is 0 in the
+// shade code, which runs in another shader; and a section of the wrong
+// kind was read as empty.
+void TranceTests::checkWarnsOfCodeThatDoesNothing()
+{
+    const auto said = [](const char *text) {
+        QStringList paths;
+        for (const auto &problem : presets::compile(fixture(text)).problems)
+            paths << problem.path + (problem.error ? " error" : "");
+        return paths;
+    };
+    QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5', '  + 0.01*bass' ] }"), QStringList{"frame"});
+    QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5 +', '  0.01*bass' ] }"), QStringList());
+    QCOMPARE(said("{ 'name': 'Wrap', 'pixel': 'rot = 0.03*sin(rad*6)\\n - 0.01' }"), QStringList{"pixel"});
+    // A formula's value is its last statement: only those before it drop theirs.
+    QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'a = 0.01; 1 + a' } }"), QStringList());
+    QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'bass; 1' } }"), QStringList{"feedback.zoom"});
+
+    QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"), QStringList{"shade"});
+    QCOMPARE(said("{ 'name': 'Glow', 'frame': 'glow = 0', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"),
+             QStringList());
+    // The engine's names and each shader's own are not the preset's.
+    QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'zoom = 1.01; rad = rad*0.5', 'shade': 'r = r*zoom*rad' }"),
+             QStringList());
+
+    QCOMPARE(said("{ 'name': 'Kinds', 'feedback': [ { 'zoom': 1.5 } ], 'post': 'bloom', 'frame': { 'a': 1 },"
+                  "  'init': 42, 'pixel': [ 'zoom = 1', 3 ] }"),
+             (QStringList{"feedback error", "post error", "init error", "frame error", "pixel error"}));
+
+    // Particles born at the wave or the bars need one drawn before them.
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'emit': 'wave' }, { 'type': 'wave' } ] }"),
+             QStringList{"layers.0.emit"});
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wave' }, { 'type': 'particles', 'emit': 'bars' } ] }"),
+             QStringList{"layers.1.emit"});
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wireframe' }, { 'type': 'particles', 'emit': 'wave' },"
+                  "  { 'type': 'bars' }, { 'type': 'particles', 'emit': 'screen' } ] }"),
+             QStringList());
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'mesh' }, { 'type': 'particles', 'emit': 'wave' } ] }"),
+             QStringList());
+}
+
+// Where the engine holds a setting to a range, a number past it draws
+// as the end it passed, so check says so; a formula may swing past.
+// The editor's ranges are not such limits: a built-in may go past them.
+void TranceTests::checkWarnsWhereTheEngineHoldsAValue()
+{
+    const CompiledPreset held = presets::compile(fixture(
+        "{ 'name': 'Held', 'feedback': { 'decay': 1.2, 'zoom': 0, 'rot': 5 },"
+        "  'layers': [ { 'type': 'wave', 'samples': 9999 }, { 'type': 'particles', 'y': 1.2, 'size': 61 },"
+        "              { 'type': 'terrain', 'speed': -18 }, { 'type': 'wireframe', 'speed': -1 },"
+        "              { 'type': 'shape', 'borderWidth': 40 }, { 'type': 'vectors', 'thickness': 25 } ] }"));
+    QVERIFY(held.ok());
+    QStringList paths;
+    for (const auto &problem : held.problems) {
+        QVERIFY(!problem.error);
+        paths << problem.path;
+    }
+    // A speed that went back would bring rows from behind the camera.
+    // A line's width and a dot's size past twice the editor's top would
+    // have no ceiling on what they cost.
+    QCOMPARE(paths, (QStringList{"feedback.decay", "feedback.zoom", "layers.0.samples", "layers.1.size",
+                                 "layers.2.speed", "layers.3.speed", "layers.5.thickness"}));
+    QCOMPARE(held.problems.first().message, QString("Held to 0 to 1, so 1.2 draws as 1"));
+    QVERIFY(presets::compile(fixture("{ 'name': 'Swing', 'feedback': { 'decay': '0.9 + 0.2*beat' } }"))
+                .problems.isEmpty());
+
+    // The built-ins keep to what the engine draws.
+    const Library library(QDir::tempPath() + "/trance-tests-no-such-folder");
+    for (const auto &info : library.presets()) {
+        const CompiledPreset preset = presets::compile(library.load(library.indexOf(info.name)));
+        for (const auto &problem : preset.problems)
+            QVERIFY2(!problem.message.startsWith("Held"), qPrintable(info.name + ": " + problem.path));
+    }
+    for (const QJsonObject &visitor : Library::visitors())
+        for (const auto &problem : presets::compile(visitor).problems)
+            QVERIFY2(!problem.message.startsWith("Held"), qPrintable(problem.path));
+}
+
+// The overlay's live line: the settings as worked out for the last
+// frame, formulas included.
+void TranceTests::engineReportsTheSettingsInEffect()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    engine.setPreset(presets::compile(fixture("{ 'name': 'Live', 'frame': 'zoom = 1.05',"
+                                              " 'feedback': { 'decay': '0.5 + 0.25', 'rot': 0.01 },"
+                                              " 'post': { 'bloom': 1.5 } }")),
+                     0);
+    engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    const QVariantMap live = engine.liveSettings();
+    QCOMPARE(live.value("decay").toDouble(), 0.75);
+    QCOMPARE(live.value("zoom").toDouble(), 1.05);
+    QCOMPARE(live.value("rot").toDouble(), 0.01);
+    QCOMPARE(live.value("bloom").toDouble(), 1.5);
+    QCOMPARE(live.value("pixelCode").toBool(), false);
+}
+
+// A count far past its top, typed or worked out by a formula, draws as
+// the most there can be, never as the fewest.
+void TranceTests::countsFarPastTheTopDrawTheMost()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 64);
+    const auto vertices = [&](const QString &instances, const QString &count) {
+        Engine engine;
+        const QString preset = QString("{ 'name': 'Many', 'layers': [ { 'type': 'shape', 'sides': 8, "
+                                       "'instances': %1, 'radius': 0.01 }, { 'type': 'bars', 'count': %2 } ] }")
+                                   .arg(instances, count);
+        engine.setPreset(presets::compile(fixture(qPrintable(preset))), 0);
+        // What a frame drew is known by the next.
+        for (int frame = 0; frame < 2; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        return engine.vertexCount();
+    };
+    const int most = vertices("512", "128");
+    QVERIFY(most > 0);
+    QCOMPARE(vertices("1e10", "1e10"), most);
+    QCOMPARE(vertices("'512 + 1e12*(1 + bass)'", "'-1e12*bass + 1e12'"), most);
+    QVERIFY(vertices("-1e10", "-1e10") < most / 100);
+}
+
+// The picture fades by the second and the layers are drawn every frame,
+// so a layer lays down the same light a second at any frame rate: at
+// 120 Hz each frame adds and covers less, and the picture settles where
+// it does at 60.
+void TranceTests::layersLayDownTheSameLightAtAnyFrameRate()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    const auto middle = [](const char *blend, const char *color, double alpha, int fps) {
+        const CompiledPreset preset = presets::compile(fixture(QString(
+            "{ 'name': 'Rate', 'feedback': { 'decay': 0.9 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '%1', 'alpha': %2, 'blend': '%3' } ] }")
+            .arg(color).arg(alpha).arg(blend).toUtf8().constData()));
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 3 * fps; ++frame)
+            engine.render(AudioFrame(), 1.0 / fps, target.handle(), 64, 64);
+        return qGray(target.toImage().pixel(32, 32));
+    };
+    // Added light settles at color/(1 - decay): 0.063/0.1, about 160.
+    const int add60 = middle("add", "#101010", 1, 60), add120 = middle("add", "#101010", 1, 120);
+    QVERIFY2(std::abs(add60 - 160) <= 8 && std::abs(add120 - add60) <= 6,
+             qPrintable(QString("%1 at 60, %2 at 120").arg(add60).arg(add120)));
+    // White covering a fifth a frame settles at 0.2/(1 - 0.9*0.8), about 0.71.
+    const int over60 = middle("over", "#ffffff", 0.2, 60), over120 = middle("over", "#ffffff", 0.2, 120);
+    QVERIFY2(std::abs(over60 - 182) <= 8 && std::abs(over120 - over60) <= 8,
+             qPrintable(QString("%1 at 60, %2 at 120").arg(over60).arg(over120)));
+}
+
+// Light that piles up keeps its hue: held by its brightest channel, an
+// orange added over and over on a picture that never fades stays
+// orange at full strength. Held channel by channel it turned white.
+void TranceTests::lightThatPilesUpKeepsItsHue()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    const CompiledPreset preset = presets::compile(fixture(
+        "{ 'name': 'Hue', 'feedback': { 'decay': 1 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+        "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#c06030', 'blend': 'add' } ] }"));
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    engine.setPreset(preset, 0);
+    for (int frame = 0; frame < 60; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    const QColor seen = target.toImage().pixelColor(32, 32);
+    // Red at the top, green and blue in the same proportion as drawn
+    // (0x60/0xc0 and 0x30/0xc0 of it), through the soft shoulder.
+    QVERIFY2(seen.red() >= 240 && std::abs(seen.green() - seen.red() / 2) <= 12 &&
+                 std::abs(seen.blue() - seen.red() / 4) <= 12,
+             qPrintable(seen.name()));
+}
+
+// Before blend, a layer said additive, true or false. Such a preset
+// still opens, and edits as if it said blend.
+void TranceTests::additiveBecomesBlend()
+{
+    const QJsonObject old = fixture("{ 'name': 'Old', 'layers': [ { 'type': 'wave', 'additive': false },"
+                                    "{ 'type': 'bars', 'additive': true },"
+                                    "{ 'type': 'shape', 'additive': true, 'blend': 'max' } ] }");
+    const QJsonArray layers = presets::upgrade(old).value("layers").toArray();
+    QCOMPARE(layers[0].toObject().value("blend").toString(), QString("over"));
+    QCOMPARE(layers[1].toObject().value("blend").toString(), QString("add"));
+    QCOMPARE(layers[2].toObject().value("blend").toString(), QString("max"));
+    for (const auto &layer : layers)
+        QVERIFY(!layer.toObject().contains("additive"));
+    // Compiling does the same, without a word.
+    QVERIFY(presets::compile(old).problems.isEmpty());
+    // blend takes no formula, so additive by formula is pointed at it.
+    const CompiledPreset formula = presets::compile(
+        fixture("{ 'name': 'Old', 'layers': [ { 'type': 'wave', 'additive': 'above(beat, 0.5)' } ] }"));
+    QVERIFY(formula.ok());
+    QCOMPARE(formula.problems.size(), qsizetype(1));
+    QCOMPARE(formula.problems.first().path, QString("layers.0.additive"));
+    // None of the built-in presets or visitors says additive any more.
+    const QStringList folders{":/presets", ":/visitors"};
+    for (const QString &folder : folders)
+        for (const QString &file : QDir(folder).entryList({"*.json"})) {
+            QFile in(folder + "/" + file);
+            QVERIFY(in.open(QIODevice::ReadOnly));
+            QVERIFY2(!in.readAll().contains("\"additive\""), qPrintable(file));
+        }
+}
+
+void TranceTests::engineRunsThePresetsOwnCode()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    engine.setPreset(presets::compile(fixture(
+        "{ 'name': 'Counter', 'init': 'count_frames = 100', 'frame': 'count_frames = count_frames "
+        "+ 1', 'layers': [ { 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ff0000', "
+        "'color2': '#ff0000', 'alpha2': 1 } ], 'post': { 'bloom': 0, 'vignette': 0 }, 'shade': 'g "
+        "= r; r = 0' } ")), 0);
+    for (int frame = 0; frame < 5; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    QCOMPARE(engine.variable("count_frames"), 105.0);
+    // A red square covers the screen, and the shade code turns it green.
+    const QColor middle = target.toImage().pixelColor(32, 32);
+    QVERIFY2(middle.green() > 200 && middle.red() < 30, qPrintable(middle.name()));
+
+    // A preset that can't be compiled leaves the last one running.
+    CompiledPreset broken = presets::compile(QJsonObject{{"name", "Broken"}});
+    broken.warpShader = "this is not GLSL";
+    engine.setPreset(broken, 0);
+    engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QVERIFY(!engine.error().isEmpty());
+    QCOMPARE(engine.variable("count_frames"), 106.0);
+}

@@ -206,7 +206,11 @@ option(BUILD_TESTING "Build the tests" ON)
 if(BUILD_TESTING)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    add_executable(trance_tests tests/trance_tests.cpp ${TRANCE_TSAN_SHIM})
+    # One binary, its test bodies split by subject so that a change to one
+    # compiles only that file; tests.h declares them all.
+    add_executable(trance_tests tests/tests.h tests/presets.cpp tests/music.cpp tests/filters.cpp
+        tests/drawing.cpp tests/rates.cpp tests/mashups.cpp tests/show.cpp tests/commands.cpp
+        tests/window.cpp ${TRANCE_TSAN_SHIM})
     target_link_libraries(trance_tests PRIVATE trance_core trance_coreplugin Qt6::Test)
     # Where the README is, so the counts it gives can be checked, and the
     # version, which the Arch package has to give too.

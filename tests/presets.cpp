@@ -1,0 +1,671 @@
+// Formulas, presets and the library.
+#include "tests.h"
+
+void TranceTests::formulasFollowTheUsualRules()
+{
+    QCOMPARE(evaluate("1 + 2 * 3"), 7.0);
+    QCOMPARE(evaluate("(1 + 2) * 3"), 9.0);
+    QCOMPARE(evaluate("-2 ^ 2"), -4.0);
+    QCOMPARE(evaluate("2 ^ 3 ^ 2"), 512.0);
+    QCOMPARE(evaluate("7 % 4"), 3.0);
+    QCOMPARE(evaluate("3 > 2 ? 10 : 20"), 10.0);
+    QCOMPARE(evaluate("1 < 2 && 2 < 1"), 0.0);
+    QCOMPARE(evaluate("!0 + !5"), 1.0);
+    QCOMPARE(evaluate("max(1, min(9, 4))"), 4.0);
+    QCOMPARE(evaluate("if(above(3, 2), 5, 6)"), 5.0);
+    QCOMPARE(evaluate("clamp(12, 0, 1) + mix(10, 20, 0.5)"), 16.0);
+    QCOMPARE(evaluate("1e2 + .5"), 100.5);
+    QVERIFY(std::abs(evaluate("sin(pi / 2) + cos(0)") - 2.0) < 1e-9);
+}
+
+void TranceTests::formulasNeverProduceInfinity()
+{
+    QCOMPARE(evaluate("1 / 0"), 0.0);
+    QCOMPARE(evaluate("5 % 0"), 0.0);
+    QCOMPARE(evaluate("sqrt(-4)"), 2.0);
+    QVERIFY(std::isfinite(evaluate("log(0) + exp(1000)")));
+}
+
+void TranceTests::statementsAssignAndCarryOver()
+{
+    expr::Vars vars;
+    expr::Program program;
+    QString error;
+    QVERIFY2(program.parse("a = 2; b = a * 3\n// a comment\nb += 1\nc = (a +\n  b)", vars, &error), qPrintable(error));
+    program.run(vars.values);
+    QCOMPARE(vars.get("b"), 7.0);
+    QCOMPARE(vars.get("c"), 9.0);
+    // The table keeps its values between runs, which is what lets a
+    // preset count beats or ease toward a target.
+    program.run(vars.values);
+    QCOMPARE(vars.get("c"), 9.0);
+    QVERIFY(vars.undefined().isEmpty());
+    QVERIFY(program.assigns(vars.find("b")));
+    expr::Program reader;
+    QVERIFY(reader.parse("d = a + b", vars, nullptr));
+    QVERIFY(reader.assigns(vars.find("d")));
+    QVERIFY(!reader.assigns(vars.find("a")));
+}
+
+void TranceTests::formulaMistakesAreExplained()
+{
+    QCOMPARE(parseError("1 +"), QString("Unfinished expression"));
+    QCOMPARE(parseError("sine(2)"), QString("Unknown function 'sine'"));
+    QCOMPARE(parseError("lerp(1, 2, 0.5)"), QString("Unknown function 'lerp'; mix(a, b, t) does the same"));
+    QCOMPARE(parseError("min(1)"), QString("min() takes 2 argument(s), not 1"));
+    QCOMPARE(parseError("(1 + 2"), QString("Missing ')'"));
+    QCOMPARE(parseError("2 $ 3"), QString("Unexpected '$'"));
+    QCOMPARE(parseError("sin = 3"), QString("'sin' is a function and can't be assigned"));
+    // Names become names in the shaders, which take only plain letters,
+    // so any other is turned away here and the mistake is shown at its
+    // field rather than as the driver's message about a shader.
+    QCOMPARE(parseError("café = 1"), QString("Names are written with a to z, 0 to 9 and _, not 'é'"));
+    const CompiledPreset accented = presets::compile(fixture("{ 'name': 'Accent', 'pixel': 'zoom = 1; café = 2' }"));
+    QVERIFY(!accented.ok());
+    QCOMPARE(accented.problems.first().path, QString("pixel"));
+    // However far a formula goes, it is turned away before it can run
+    // the parser out of stack, which once took a few hundred brackets.
+    const auto repeat = [](const QString &text, int times) {
+        QString out;
+        for (int i = 0; i < times; ++i)
+            out += text;
+        return out;
+    };
+    QCOMPARE(parseError(repeat("(", 20000) + "1" + repeat(")", 20000)), QString("Expression is nested too deeply"));
+    QCOMPARE(parseError(repeat("-", 20000) + "1"), QString("Expression is nested too deeply"));
+    QCOMPARE(parseError(repeat("2^", 20000) + "1"), QString("Expression is nested too deeply"));
+    QCOMPARE(parseError("x = 1" + repeat(" + 1", 200000)),
+             QString("Expression is too long: at most 256 operations one after another"));
+    // A chain of a ? b : c ? d : ... too, which the parser follows by
+    // calling itself (E1): on a 1 MB stack, as Windows gives its main
+    // thread, so a limit that only Linux's 8 MB would survive fails here.
+    QString chained;
+    std::unique_ptr<QThread> onWindowsStack(QThread::create([&] {
+        chained = parseError(repeat("1 ? 1 : ", 100000) + "1");
+    }));
+    onWindowsStack->setStackSize(1 << 20);
+    onWindowsStack->start();
+    QVERIFY(onWindowsStack->wait(30000));
+    QCOMPARE(chained, QString("Expression is too long: at most 256 operations one after another"));
+    // However many statements a block holds, what it does each time it
+    // runs is held too: a shorter one would have no ceiling on its cost.
+    QCOMPARE(parseError(repeat("x = 1\n", 2048)), QString());
+    QCOMPARE(parseError(repeat("x = 1\n", 2049)),
+             QString("Too much in one block: at most 2048 numbers, names and operations"));
+    QCOMPARE(parseError(repeat("x = (1 + 1) + (1 + 1)\n", 300)),
+             QString("Too much in one block: at most 2048 numbers, names and operations"));
+    // What the parser took before still parses; how far a chain may go
+    // after that is the program's stack, as it was.
+    QCOMPARE(parseError(repeat("1 ? 1 : ", 20) + "1"), QString());
+    QCOMPARE(parseError(repeat("(", 60) + "1" + repeat(")", 60)), QString());
+    expr::Vars vars;
+    expr::Program chain;
+    QVERIFY(chain.parse("x = 1" + repeat(" + 1", 255), vars, nullptr));
+    std::vector<double> values(size_t(vars.size()));
+    QCOMPARE(chain.run(values), 256.0);
+    expr::Program program;
+    QVERIFY(program.parse("x = speeed * 2", vars, nullptr));
+    QCOMPARE(vars.undefined(), QStringList{"speeed"});
+}
+
+void TranceTests::formulasBecomeShaderCode()
+{
+    expr::Vars vars;
+    vars.declare("bass");
+    vars.declare("zoom", 1);
+    expr::Program program;
+    QVERIFY(program.parse("zoom = zoom + 0.1 * sin(rad * 10) * bass; glow = zoom / 2", vars, nullptr));
+    expr::GlslScope scope;
+    scope.predeclare("rad");
+    const QString code = program.glsl(scope, vars);
+    // The first assignment reads the frame's zoom and makes a local of it...
+    QVERIFY2(code.contains(QString("float l_zoom = (V[%1]+").arg(vars.find("zoom"))), qPrintable(code));
+    QVERIFY2(code.contains("sin((l_rad*10.0))"), qPrintable(code));
+    // ...which later statements, and the shader around them, then use.
+    QVERIFY2(code.contains("float l_glow = f_div(l_zoom,2.0);"), qPrintable(code));
+    QCOMPARE(scope.ref("zoom", vars), QString("l_zoom"));
+    QCOMPARE(scope.ref("bass", vars), QString("V[%1]").arg(vars.find("bass")));
+}
+
+void TranceTests::everyBuiltinPresetIsClean()
+{
+    const Library library(QDir::tempPath() + "/trance-tests-no-such-folder");
+    QVERIFY(library.presets().size() >= 25);
+    for (const auto &info : library.presets()) {
+        QString error;
+        const QJsonObject json = library.load(library.indexOf(info.name), &error);
+        QVERIFY2(!json.isEmpty(), qPrintable(info.path + ": " + error));
+        const CompiledPreset compiled = presets::compile(json);
+        for (const auto &problem : compiled.problems)
+            QFAIL(qPrintable(info.name + ": " + problem.path + ": " + problem.message));
+        QVERIFY2(!json.value("description").toString().isEmpty(), qPrintable(info.name));
+        QCOMPARE(Library::slug(info.name) + ".json", QFileInfo(info.path).fileName());
+    }
+}
+
+// resources.qrc names each preset by hand: one left out there would be
+// missing from Trance, and every count would still agree with itself.
+void TranceTests::everyPresetFileIsBuiltIn()
+{
+    for (const QString &folder : {QString("presets"), QString("visitors"), QString("secret")}) {
+        const QStringList files =
+            QDir(TRANCE_ROOT "/src/" + folder).entryList({"*.json"}, QDir::Files, QDir::Name);
+        const QStringList built = QDir(":/" + folder).entryList({"*.json"}, QDir::Files, QDir::Name);
+        QVERIFY2(!files.isEmpty(), qPrintable(folder));
+        QCOMPARE(built, files);
+    }
+}
+
+// The README's counts follow the presets and palettes as they are, and
+// it asks for what Trance needs, as CMakeLists.txt does.
+void TranceTests::readmeIsCurrent()
+{
+    QFile file(TRANCE_ROOT "/README.md");
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString readme = QString::fromUtf8(file.readAll()).simplified();
+    for (const QString &needs : {QString("Qt %1 or newer").arg(requirements::qt),
+                                 QString("OpenGL %1").arg(requirements::opengl),
+                                 QString("Windows %1 or later").arg(requirements::windows)})
+        QVERIFY2(readme.contains(needs), qPrintable("The README should say " + needs));
+    QFile cmake(TRANCE_ROOT "/CMakeLists.txt");
+    QVERIFY(cmake.open(QIODevice::ReadOnly));
+    const QString lists = QString::fromUtf8(cmake.readAll());
+    for (const QString &asks : {QString("REQUIRES %1)").arg(requirements::qt),
+                                QString("VERSION_LESS %1.0)").arg(requirements::qt)})
+        QVERIFY2(lists.contains(asks), qPrintable("CMakeLists.txt should say " + asks));
+    const Library library(QDir::tempPath() + "/trance-tests-no-such-folder");
+    const qsizetype presetCount = library.presets().size();
+    QVERIFY2(readme.contains(QString("**%1 presets**").arg(presetCount)),
+             qPrintable(QString("The README should say %1 presets").arg(presetCount)));
+    // theme and accent are the desktop theme's, which the README names apart.
+    const qsizetype paletteCount = presets::paletteNames().size() - 2;
+    QVERIFY2(readme.contains(QString("one of %1 palettes").arg(paletteCount)),
+             qPrintable(QString("The README should say %1 palettes").arg(paletteCount)));
+    int wireframes = 0;
+    for (const auto &info : library.presets())
+        for (const Block &layer : presets::compile(library.load(library.indexOf(info.name))).layers)
+            if (layer.type == "wireframe") {
+                ++wireframes;
+                break;
+            }
+    static const QStringList words{"", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                                   "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+                                   "Seventeen", "Eighteen", "Nineteen", "Twenty", "Twenty-one", "Twenty-two",
+                                   "Twenty-three", "Twenty-four", "Twenty-five", "Twenty-six", "Twenty-seven",
+                                   "Twenty-eight", "Twenty-nine", "Thirty", "Thirty-one", "Thirty-two",
+                                   "Thirty-three", "Thirty-four", "Thirty-five", "Thirty-six", "Thirty-seven",
+                                   "Thirty-eight", "Thirty-nine", "Forty", "Forty-one", "Forty-two",
+                                   "Forty-three", "Forty-four", "Forty-five", "Forty-six", "Forty-seven",
+                                   "Forty-eight", "Forty-nine", "Fifty"};
+    const QString said = wireframes < words.size() ? words[wireframes] : QString::number(wireframes);
+    QVERIFY2(readme.contains(said + " presets are built on it"),
+             qPrintable(QString("The README should say %1 presets are built on the wireframe").arg(said)));
+}
+
+// docs/info.json is what `trance info --json` prints, for the website to
+// read at any ref. Compared as JSON, so line ends Git changes don't count.
+void TranceTests::infoFileIsCurrent()
+{
+    QFile file(TRANCE_ROOT "/docs/info.json");
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY2(QJsonDocument::fromJson(file.readAll()).object() == info(),
+             "docs/info.json is out of date: build/trance info --json > docs/info.json");
+}
+
+// The Arch package says the version CMakeLists.txt does. release.yml
+// checks it too, but only once a tag is pushed, after both runs passed.
+void TranceTests::packageVersionIsCurrent()
+{
+    QFile file(TRANCE_ROOT "/pkgbuild/PKGBUILD");
+    QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QRegularExpressionMatch found =
+        QRegularExpression("^pkgver=(.*)$", QRegularExpression::MultilineOption).match(file.readAll());
+    QVERIFY(found.hasMatch());
+    QCOMPARE(found.captured(1).trimmed(), QString(TRANCE_VERSION));
+}
+
+// Every setting has a name and an explanation for the editor, and the
+// manual covers every one of them by the name it has in the file.
+void TranceTests::everySettingIsExplained()
+{
+    QFile file(":/manual.md");
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString manual = QString::fromUtf8(file.readAll());
+    QStringList sections{"feedback", "post", "background"};
+    sections << presets::layerTypes();
+    for (const auto &section : sections) {
+        for (const Field &field : presets::fields(section)) {
+            const QString key = QString::fromLatin1(field.key);
+            const FieldDoc doc = presets::fieldDoc(section, key);
+            QVERIFY2(doc.label != key && !doc.help.isEmpty(), qPrintable(section + "." + key + " has no name"));
+            QVERIFY2(manual.contains("`" + key + "`"), qPrintable("The manual leaves out " + section + "." + key));
+            QVERIFY2(manual.contains(doc.label), qPrintable("The manual doesn't use the name " + doc.label));
+        }
+    }
+    for (const auto &type : presets::layerTypes())
+        QVERIFY(!presets::fieldDoc("type", type).help.isEmpty());
+    for (const auto &name : presets::variableNames())
+        QVERIFY2(manual.contains("`" + name + "`") || name.endsWith("_att"), qPrintable("The manual leaves out " + name));
+}
+
+void TranceTests::presetProblemsPointAtTheField()
+{
+    const QJsonObject json = fixture(
+        "{ 'name': 'Broken', 'palette': 'nope', 'glitter': 3, 'feedback': { 'zoom': '1 + basss', "
+        "'edge': 'soft', 'rot': 'rad' }, 'layers': [ { 'type': 'wave', 'color': 'chartreuse', "
+        "'thicknes': 2 }, { 'type': 'laser' } ], 'post': { 'bloom': 'min(1)' } } ");
+    const CompiledPreset compiled = presets::compile(json);
+    QVERIFY(!compiled.ok());
+    QHash<QString, Problem> byPath;
+    for (const auto &problem : compiled.problems)
+        byPath.insert(problem.path, problem);
+    QCOMPARE(byPath.value("feedback.zoom").message, QString("Unknown variable 'basss'"));
+    // rad only exists per pixel; a per-frame setting can't read it.
+    QCOMPARE(byPath.value("feedback.rot").message, QString("Unknown variable 'rad'"));
+    QVERIFY(byPath.value("feedback.edge").message.startsWith("'soft' is not one of"));
+    QVERIFY(byPath.value("layers.0.color").message.startsWith("Unknown color 'chartreuse'"));
+    QVERIFY(byPath.value("layers.1.type").message.startsWith("'laser' is not a layer type"));
+    QVERIFY(byPath.value("palette").message.startsWith("Unknown palette 'nope'"));
+    QCOMPARE(byPath.value("post.bloom").message, QString("min() takes 2 argument(s), not 1"));
+    // Misspelled settings are warnings: the preset would still run.
+    QCOMPARE(byPath.value("layers.0.thicknes").error, false);
+    QCOMPARE(byPath.value("glitter").error, false);
+    // So is a palette that isn't there (perhaps since dropped): the
+    // preset runs in the theme's colors.
+    QCOMPARE(byPath.value("palette").error, false);
+    QVERIFY(presets::compile(fixture("{ 'name': 'Gone', 'palette': 'lichen', 'layers': [ { 'type': 'wave' } ] }"))
+                .ok());
+}
+
+// Outside a shape's copies, t, i and v reach only the color and the
+// point code; anywhere else in a layer they are 0, so check says so.
+void TranceTests::pointNamesInLayerSettingsAreWarned()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Points', 'layers': [ { 'type': 'terrain', 'alpha': '1 - 0.7*i', "
+        "'color': 'palette(t + i)' }, { 'type': 'particles', 'size': 'v*2' }, "
+        "{ 'type': 'shape', 'instances': 4, 'radius': '0.1*t' } ] }"));
+    QVERIFY(compiled.ok());
+    QHash<QString, Problem> byPath;
+    for (const auto &problem : compiled.problems)
+        byPath.insert(problem.path, problem);
+    QVERIFY(byPath.value("layers.0.alpha").message.startsWith("'i' is always 0 here"));
+    QCOMPARE(byPath.value("layers.0.alpha").error, false);
+    QVERIFY(byPath.value("layers.1.size").message.startsWith("'v' is always 0 here"));
+    QVERIFY(!byPath.contains("layers.0.color"));
+    QVERIFY(!byPath.contains("layers.2.radius"));
+}
+
+void TranceTests::presetCodeReachesTheShaders()
+{
+    const QJsonObject json = fixture(
+        "{ 'name': 'Shaded', 'frame': 'swing = sin(time)', 'pixel': 'zoom = zoom + swing * rad', "
+        "'shade': 'r = r * (1 - rad); glow = lum * swing', 'feedback': { 'edge': 'black' }, "
+        "'post': { 'mirror': 'x', 'echoFlip': 'y' } } ");
+    const CompiledPreset compiled = presets::compile(json);
+    QVERIFY2(compiled.ok(), qPrintable(compiled.firstError()));
+    const QString swing = QString("V[%1]").arg(compiled.vars.find("swing"));
+    QVERIFY(compiled.warpShader.contains("float l_zoom = (V["));
+    QVERIFY(compiled.warpShader.contains(swing + "*l_rad"));
+    QVERIFY(compiled.warpShader.contains("float zoom = l_zoom"));
+    QVERIFY(compiled.warpShader.contains("step(0.0, uv.x)"));
+    QVERIFY(compiled.compositeShader.contains("l_r = (l_r*(1.0-l_rad));"));
+    QVERIFY(compiled.compositeShader.contains("p.x = -abs(p.x);"));
+    QVERIFY(compiled.compositeShader.contains("e.y = -e.y;"));
+    QVERIFY(!compiled.warpShader.contains('%') && !compiled.compositeShader.contains('%'));
+}
+
+void TranceTests::paletteTakesNamesListsAndThemeColors()
+{
+    auto palette = [](const QJsonValue &value) {
+        return presets::compile(QJsonObject{{"name", "P"}, {"palette", value}}).palette;
+    };
+    QCOMPARE(palette("fire"), presets::paletteStops("fire"));
+    QCOMPARE(palette("#ff0000, accent"), (QStringList{"#ff0000", "accent"}));
+    QCOMPARE(palette(QJsonArray{"#000000", "#ffffff", "red"}), (QStringList{"#000000", "#ffffff", "red"}));
+    QCOMPARE(palette(QJsonValue::Undefined), presets::paletteStops("theme"));
+    // Every name the docs and the T key offer is there, each named once,
+    // and compiles without a problem.
+    const QStringList names = presets::paletteNames();
+    QCOMPARE(QSet<QString>(names.begin(), names.end()).size(), names.size());
+    for (const QString &name : names) {
+        QVERIFY2(presets::paletteStops(name).size() >= 2, qPrintable(name));
+        const CompiledPreset compiled = presets::compile(QJsonObject{{"name", "P"}, {"palette", name}});
+        QVERIFY2(compiled.problems.isEmpty(), qPrintable(name + ": " + compiled.firstError()));
+    }
+    QFile manual(":/manual.md");
+    QVERIFY(manual.open(QIODevice::ReadOnly));
+    const QString text = QString::fromUtf8(manual.readAll());
+    for (const QString &name : names)
+        QVERIFY2(text.contains("`" + name + "`"), qPrintable("The manual leaves out the palette " + name));
+    ThemeColors theme{{"accent", QColor("#123456")}};
+    QCOMPARE(presets::resolveColor("accent", theme).name(), QString("#123456"));
+    QCOMPARE(presets::resolveColor("red", theme), presets::defaultThemeColors().value("red"));
+    QCOMPARE(presets::resolveColor("#abcdef", theme).name(), QString("#abcdef"));
+}
+
+void TranceTests::librarySavesBesideTheBuiltins()
+{
+    QTemporaryDir dir;
+    Library library(dir.path() + "/presets");
+    const int builtins = library.presets().size();
+    QString error;
+    const QString path = library.save(presets::blank("My First"), &error);
+    QCOMPARE(path, dir.path() + "/presets/my-first.json");
+    QCOMPARE(library.presets().size(), builtins + 1);
+    QVERIFY(!library.presets()[library.indexOf("my first")].builtin);
+
+    // A changed built-in is saved as the user's copy and stands in for it.
+    QJsonObject tunnel = library.find("Neon Tunnel", &error);
+    tunnel["author"] = "Me";
+    QVERIFY(!library.save(tunnel, &error).isEmpty());
+    QCOMPARE(library.presets().size(), builtins + 1);
+    const PresetInfo mine = library.presets()[library.indexOf("Neon Tunnel")];
+    QVERIFY(!mine.builtin && mine.shadowsBuiltin);
+    QCOMPARE(mine.author, QString("Me"));
+
+    // Deleting it brings the built-in back; built-ins themselves stay.
+    QVERIFY(library.remove("Neon Tunnel", &error));
+    QVERIFY(library.presets()[library.indexOf("Neon Tunnel")].builtin);
+    QVERIFY(!library.remove("Neon Tunnel", &error));
+    QCOMPARE(error, QString("Built-in presets can't be deleted"));
+}
+
+// Names that come down to the same file name each get a file of their
+// own; saving the second never writes over the first.
+void TranceTests::librarySavesLookalikeNamesApart()
+{
+    QTemporaryDir dir;
+    Library library(dir.path());
+    QString error;
+    const QString first = library.save(fixture("{ 'name': 'Night!', 'layers': [] }"), &error);
+    const QString second = library.save(fixture("{ 'name': 'Night?', 'layers': [] }"), &error);
+    QVERIFY2(!first.isEmpty() && !second.isEmpty(), qPrintable(error));
+    QVERIFY(first != second);
+    QVERIFY(library.indexOf("Night!") >= 0 && library.indexOf("Night?") >= 0);
+    // Saving one of them again goes back to its own file.
+    QCOMPARE(library.save(fixture("{ 'name': 'Night?', 'layers': [], 'palette': 'fire' }"), &error), second);
+    QCOMPARE(library.find("Night!", &error).value("palette").toString(), QString());
+}
+
+void TranceTests::libraryExplainsABrokenFile()
+{
+    QTemporaryDir dir;
+    write(dir.path() + "/bad.json", "{\n  \"name\": \"Bad\",\n  oops\n}");
+    QString error;
+    QVERIFY(Library::readFile(dir.path() + "/bad.json", &error).isEmpty());
+    QVERIFY2(error.endsWith("(line 3)"), qPrintable(error));
+    QCOMPARE(Library::slug("  Ça va? Très BIEN!  "), QString("ça-va-très-bien"));
+}
+
+// A file that doesn't parse sits in the list, but the changes step past
+// it: otherwise Next, which goes on from the preset showing, would land
+// on it every time.
+void TranceTests::rotationStepsPastABrokenFile()
+{
+    QTemporaryDir dir;
+    QDir().mkpath(dir.path() + "/presets");
+    write(dir.path() + "/presets/aurorb.json", "{ not json");
+    App app(dir.path(), false);
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(app.show().select("Aurora"));
+    app.show().next();
+    QVERIFY(app.editor().name() != "Aurora");
+    QVERIFY(app.editor().name() != "aurorb");
+    app.show().previous();
+    QCOMPARE(app.editor().name(), QString("Aurora"));
+    QCOMPARE(notices.count(), 0);
+}
+
+// A file that goes, or breaks, while Trance runs (B9, audit 2): the
+// change that reaches it says so once and steps past it, rather than
+// trying it again at every tick.
+void TranceTests::rotationStepsPastAFileThatChangedWhileRunning()
+{
+    QTemporaryDir dir;
+    QDir().mkpath(dir.path() + "/presets");
+    QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+    preset["name"] = "Aurorb";
+    const QString path = dir.path() + "/presets/aurorb.json";
+    write(path, QJsonDocument(preset).toJson());
+    App app(dir.path(), false);
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(app.show().select("Aurora"));
+    QVERIFY(QFile::remove(path));
+    app.show().next();
+    QCOMPARE(notices.count(), 1);
+    QVERIFY(notices.last().first().toString().startsWith("Could not open Aurorb"));
+    QCOMPARE(app.library().indexOf("Aurorb"), -1);
+    app.show().next();
+    QVERIFY(app.editor().name() != "Aurora" && app.editor().name() != "Aurorb");
+    QCOMPARE(notices.count(), 1);
+
+    // Broken now, it is listed as broken, and the changes leave it out.
+    write(path, QJsonDocument(preset).toJson());
+    QVERIFY(app.show().select("Aurorb"));
+    write(path, "{ broken");
+    QVERIFY(app.show().select("Aurora"));
+    app.show().next();
+    QVERIFY(app.library().presets()[app.library().indexOf("aurorb")].broken);
+    app.show().previous();
+    app.show().next();
+    QVERIFY(app.editor().name() != "aurorb");
+}
+
+// Timed, a change that lands on a file gone since the folder was read
+// says so once, and never again at every tick: that once trapped the
+// rotation, telling the same error twenty times a second.
+void TranceTests::timedChangeNeverSpinsOnAFailingFile()
+{
+    QTemporaryDir dir;
+    QDir().mkpath(dir.path() + "/presets");
+    QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+    preset["name"] = "Aurorb";
+    const QString path = dir.path() + "/presets/aurorb.json";
+    write(path, QJsonDocument(preset).toJson());
+    App app(dir.path(), false);
+    Catalog &catalog = app.catalog();
+    QVERIFY(catalog.newList("Pair", "Aurora"));
+    QVERIFY(catalog.toggleInList("Pair", "Aurorb"));
+    catalog.setFilterList("Pair");
+    catalog.setKeepToFilter(true);
+    app.settings().setShuffle(false);
+    QVERIFY(app.show().select("Aurora"));
+    QSignalSpy notices(&app, &App::notice);
+    app.settings().setCycleSeconds(1);
+    QVERIFY(QFile::remove(path));
+    QTRY_VERIFY_WITH_TIMEOUT(notices.count() >= 1, 5000);
+    QTest::qWait(1500);
+    QCOMPARE(notices.count(), 1);
+    QCOMPARE(app.editor().name(), QString("Aurora"));
+}
+
+// One that reads but doesn't compile (B11): opened by hand it opens,
+// and says why the picture stayed; a timed change steps past it at
+// once, and the changes leave it out until the folder is read again.
+void TranceTests::presetThatDoesNotCompileIsToldAndLeftOut()
+{
+    QTemporaryDir dir;
+    QDir().mkpath(dir.path() + "/presets");
+    QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+    preset["name"] = "Aurorb";
+    QJsonObject feedback = preset.value("feedback").toObject();
+    feedback["zoom"] = "1 + basss";
+    preset["feedback"] = feedback;
+    write(dir.path() + "/presets/aurorb.json", QJsonDocument(preset).toJson());
+    App app(dir.path(), false);
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(app.show().select("Aurora"));
+    const quint64 aurora = app.show().compiled().document;
+    QVERIFY(!app.show().select("Aurorb"));
+    QCOMPARE(app.editor().name(), QString("Aurorb"));
+    QCOMPARE(app.show().compiled().document, aurora);
+    QVERIFY(notices.last().first().toString().contains("basss"));
+    QVERIFY(!app.catalog().rotation().pool().contains(app.library().indexOf("Aurorb")));
+
+    // Timed, from the one before it, the change goes on past it.
+    app.catalog().reload();
+    QVERIFY(app.catalog().rotation().pool().contains(app.library().indexOf("Aurorb")));
+    app.settings().setShuffle(false);
+    QVERIFY(app.show().select("Aurora"));
+    app.settings().setCycleSeconds(1);
+    QTRY_VERIFY_WITH_TIMEOUT(app.editor().name() != "Aurora", 5000);
+    QVERIFY(app.editor().name() != "Aurorb");
+    QVERIFY(app.show().compiled().document != aurora);
+}
+
+// Only a preset from the library is yours (B10, audit 2): a file from
+// elsewhere, a mash-up or the secret preset named like one of yours is
+// not that preset, so Save meets "There is already a preset called",
+// and Delete, H and K never reach your file through it. Saved under a
+// name that is free, it is yours from then on.
+void TranceTests::onlyALibraryPresetIsYours()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(editor.newPreset("Mine"));
+    QVERIFY(editor.save());
+    QVERIFY(editor.yours());
+    const QString mine = dir.path() + "/presets/mine.json";
+    const QByteArray saved = [&] {
+        QFile f(mine);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }();
+    QVERIFY(!saved.isEmpty());
+
+    // A file from elsewhere, named Mine.
+    QJsonObject other = Library::readFile(":/presets/aurora.json", nullptr);
+    other["name"] = "Mine";
+    const QString elsewhere = dir.path() + "/elsewhere.json";
+    write(elsewhere, QJsonDocument(other).toJson());
+    QVERIFY(app.show().open(elsewhere));
+    QCOMPARE(editor.name(), QString("Mine"));
+    QVERIFY(!editor.yours());
+    QVERIFY(!editor.inLibrary());
+    editor.setParam("feedback.decay", 0.5);
+    QVERIFY(!editor.save());
+    QVERIFY(notices.last().first().toString().contains("There is already a preset called Mine"));
+    QVERIFY(!app.show().toggleFavorite());
+    QVERIFY(notices.last().first().toString().startsWith("Save Mine first"));
+    QFile file(mine);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), saved);
+    file.close();
+
+    // A mash-up named like yours is opened the same way: not from the
+    // library.
+    editor.open(other, "Mine", true, false, false);
+    QVERIFY(!editor.yours());
+    QVERIFY(!editor.save());
+
+    // The secret preset, after a preset of yours took its name.
+    QVERIFY(editor.newPreset("Night Drive"));
+    QVERIFY(editor.save());
+    app.show().showSecret();
+    QCOMPARE(editor.name(), QString("Night Drive"));
+    QVERIFY(!editor.yours());
+    QVERIFY(!app.show().toggleFavorite());
+    QVERIFY(QFile::exists(dir.path() + "/presets/night-drive.json"));
+
+    // Deleting your Mine from the browser while another document of
+    // that name shows deletes the file, and leaves what shows alone.
+    QVERIFY(app.show().open(elsewhere));
+    QVERIFY(editor.deletePreset("Mine"));
+    QVERIFY(!QFile::exists(mine));
+    QCOMPARE(editor.name(), QString("Mine"));
+
+    // Saved where the name is free now, it is in the library, and yours.
+    QVERIFY(editor.save());
+    QVERIFY(editor.yours());
+    QVERIFY(editor.inLibrary());
+    QVERIFY(QFile::exists(mine));
+}
+
+// A new preset thrown away goes back to the one shown before it, not
+// to the first of the library (Q2).
+void TranceTests::discardedNewPresetGoesBack()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    QVERIFY(app.show().select("Borehole"));
+    QVERIFY(app.editor().newPreset("Unsaved"));
+    app.editor().revert();
+    QVERIFY(app.editor().dirty());
+    app.show().showLast();
+    QCOMPARE(app.editor().name(), QString("Borehole"));
+}
+
+// A save says nothing of a new name when the name stayed, and isn't
+// another preset, so the editor keeps its layer cards open (A9).
+void TranceTests::saveIsNotAnotherPreset()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QVERIFY(editor.newPreset("Mine"));
+    QVERIFY(editor.save());
+    QSignalSpy names(&editor, &Editor::nameChanged), yours(&editor, &Editor::yoursChanged),
+        documents(&editor, &Editor::documentChanged);
+    editor.setParam("feedback.decay", 0.5);
+    documents.clear();
+    QVERIFY(editor.save());
+    QCOMPARE(names.count(), 0);
+    QVERIFY(yours.count() >= 1);
+    QCOMPARE(documents.count(), 0);
+}
+
+// A preset added since the folder was read is found when asked for by
+// name, as `trance new X` and then `trance preset X` do.
+void TranceTests::presetAddedWhileRunningIsFoundByName()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    QDir().mkpath(dir.path() + "/presets");
+    QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+    preset["name"] = "Fresh";
+    write(dir.path() + "/presets/fresh.json", QJsonDocument(preset).toJson());
+    QVERIFY(app.show().select("Fresh"));
+    QCOMPARE(app.editor().name(), QString("Fresh"));
+    QVERIFY(!app.show().select("No Such Preset"));
+}
+
+// Two of the user's files with one name: the second is listed under its
+// file name, and saving or deleting either reaches its own file.
+void TranceTests::duplicateNamesKeepTheirOwnFiles()
+{
+    QTemporaryDir dir;
+    QDir().mkpath(dir.path() + "/presets");
+    QJsonObject preset = Library::readFile(":/presets/aurora.json", nullptr);
+    preset["name"] = "Twin";
+    const QByteArray text = QJsonDocument(preset).toJson();
+    const QString one = dir.path() + "/presets/one.json", two = dir.path() + "/presets/two.json";
+    write(one, text);
+    write(two, text);
+    App app(dir.path(), false);
+    const auto entry = [&](const QString &name) {
+        const PresetModel &rows = *app.catalog().presets();
+        for (int row = 0; row < rows.rowCount(); ++row)
+            if (rows.nameAt(row) == name)
+                return rows.data(rows.index(row), PresetModel::Duplicate);
+        return QVariant();
+    };
+    QVERIFY(entry("Twin").isValid());
+    QVERIFY(!entry("Twin").toBool());
+    QVERIFY(entry("two").toBool());
+
+    QVERIFY(app.show().select("two"));
+    QCOMPARE(app.editor().json().value("name").toString(), QString("two"));
+    QVERIFY(!app.editor().dirty());
+    app.editor().setParam("feedback.decay", 0.9);
+    QVERIFY(app.editor().save());
+    QCOMPARE(Library::readFile(one, nullptr).value("name").toString(), QString("Twin"));
+    QCOMPARE(Library::readFile(two, nullptr).value("name").toString(), QString("two"));
+    QVERIFY(!entry("two").toBool());
+
+    QVERIFY(app.editor().deletePreset("two"));
+    QVERIFY(!QFile::exists(two));
+    QVERIFY(QFile::exists(one));
+    QVERIFY(entry("Twin").isValid());
+}
