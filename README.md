@@ -42,7 +42,7 @@ Every preset can be changed while it runs. See them move on
   the picture takes to fade but never grows past the layer's own color, and
   light that piles up keeps its hue instead of turning white.
   With it, presets such as Spillway and Ink Well fill the whole screen with
-  color the way G-Force does. Light that covers or adds is as bright at 120
+  color. Light that covers or adds is as bright at 120
   or 144 Hz as at 60, and motion keeps the same speed; a moving layer that
   keeps the brighter light leaves denser trails at a higher rate, as more
   frames stamp it.
@@ -515,5 +515,5 @@ is, the Omarchy plugin asks for an update of its own that isn't there yet.
 MIT: see [LICENSE](LICENSE).
 
 Trance owes its love of feedback, flow and spectrum landscapes to MilkDrop
-and to SoundSpectrum's G-Force and WhiteCap. No code or presets were copied
+and to SoundSpectrum's visualizers. No code or presets were copied
 from any of them.
