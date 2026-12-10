@@ -6,7 +6,7 @@
 namespace {
 constexpr double Pi = 3.14159265358979323846;
 
-// The ranges MilkDrop made standard: what drives a kick, a voice, a hi-hat.
+// The usual ranges: what drives a kick, a voice, a hi-hat.
 constexpr double BandEdges[4] = {20, 250, 4000, 16000};
 constexpr double SpectrumLow = 30, SpectrumHigh = 16000;
 

@@ -369,9 +369,9 @@ frame as a separate copy; a little blur melts them together.
 grows a little every frame and what is darker than its surroundings sinks,
 so lines stay crisp however long they last. A little (0.03) only keeps
 trails clean; with a warp or a slow zoom, more (0.1) grows them into fine
-stripes and loops, the look of MilkDrop's sharpening warp shaders. It works
-on brightness, so colors keep their hue. Watch `clipped` in `trance render
---json`: past about 0.2 ridges press against the top.
+stripes and loops. It works on brightness, so colors keep their hue. Watch
+`clipped` in `trance render --json`: past about 0.2 ridges press against
+the top.
 There is also a point past which fine detail feeds itself and never fades,
 as in a reaction–diffusion pattern: at a `decay` of 0.985 and a `blur` of
 0.5 it lies between about 0.04 and 0.08, lower with a longer decay. Beyond
@@ -395,7 +395,7 @@ so bright parts lose a lot and dim parts almost nothing, and a decay near
 1 leaves a haze that takes a long time to go; drain takes the same amount
 from every pixel, so the dim ends of trails reach black while the bright
 parts hardly notice. Raise it (0.003 to 0.006) with a decay of 0.99 or 1
-and the picture can fill the screen, MilkDrop's way, without turning grey.
+and the picture can fill the screen without turning grey.
 
 *Hue drift* makes age visible: the newest light is the color it was drawn
 in and older light has turned further round the color wheel.
@@ -434,9 +434,9 @@ to it. `over` covers what is under it, which
 is how to draw something solid, or something black that hides the middle.
 `max` keeps whichever is brighter, the layer or what is under it, so it
 glows where it is drawn but never grows past its own color, however long
-the decay and however often it crosses itself: G-Force's way, where a line
-overwrites the picture instead of adding to it. Dense layers that flatten
-out as `add` keep their detail as `max`; a dark color drawn with it shows only
+the decay and however often it crosses itself: a line overwrites the
+picture instead of adding to it. Dense layers that flatten out as `add`
+keep their detail as `max`; a dark color drawn with it shows only
 on darker ground. Waves, terrain, wireframes, meshes, vectors and particles are
 `add` unless you say otherwise, bars and shapes `over`. Older presets that
 say `"additive": true` or `false` mean `add` and `over`.
@@ -564,7 +564,7 @@ fact gives three quite different things:
 - The same with `"sides": 4`, `"radius": 1.38` and `"stretch": 1`: a
   **frame** on the screen's edge (no `angle`: its corners already point at
   the screen's; turned by 0.785 it becomes a diamond). With a zoom just under 1 each frame is
-  pulled in after the last, MilkDrop's border tunnel. 64 sides and a radius
+  pulled in after the last, a tunnel of borders. 64 sides and a radius
   of 0.95 give an oval mat instead.
 
 *Copies* turn one shape into a crowd. Every setting is worked out again for
@@ -610,10 +610,9 @@ higher or the depth larger.
 
 ### Wireframe
 
-The last few seconds of the spectrum as a sheet of lines hung in space, the
-way SoundSpectrum's WhiteCap draws it. Pitch runs across the sheet and time
-along it: every line across is the spectrum as it was at one moment, the
-newest at one end. `"type": "wireframe"`.
+The last few seconds of the spectrum as a sheet of lines hung in space.
+Pitch runs across the sheet and time along it: every line across is the
+spectrum as it was at one moment, the newest at one end. `"type": "wireframe"`.
 
 It answers three questions, and its settings fall into three groups.
 
@@ -637,7 +636,7 @@ top. On the three that close on themselves the pitch runs up one side and
 back down the other, so that the two edges of the sheet meet without a step;
 a sheet that morphs into one of them is laid out the same way.
 
-*Morph* is what makes it WhiteCap: `"form": "sheet", "form2": "tube",
+*Morph* is what brings it to life: `"form": "sheet", "form2": "tube",
 "morph": "0.5 - 0.5*cos(time*0.2)"` rolls the sheet up and lays it flat
 again, twice a minute. And when none of the four forms is the one you want,
 the *Point code* (`point`) moves every point after the form has placed it.
@@ -721,8 +720,8 @@ This is the part that sets a wireframe apart from every other layer. Bars, a
 terrain and a spectrum wave all read the same measurement, which is built to
 show *everything that is sounding*: its bands are spaced by octave, the way
 the ear hears pitch, and measured in decibels, which lifts quiet sounds up
-beside loud ones. A wireframe takes the measurement WhiteCap takes, which
-shows *what stands out*:
+beside loud ones. A wireframe takes a second measurement, which shows
+*what stands out*:
 
 - The stretch from *Lowest pitch* to *Highest pitch* is cut into *Bins* of
   equal width in Hz, not in octaves. Bass takes up little room and the
@@ -939,7 +938,7 @@ The theme's colors are `accent`, `foreground`, `background`, `selection`,
 | `opal` | Pale all the way round, for a glow that changes color but never darkens; its ends meet too |
 | `hologram` | Light and bright all the way round, like the foil of a hologram turning; its ends meet too |
 | `turbo` | A rainbow from the plotting world, dark blue up through cyan, green and yellow and down through orange to dark red: dark at both ends and brightest in the middle |
-| `contour` `inkwell` `topo` `agate` `lacquer` `chrome` | Dark and light in turn, bright at the end: under Colorize a fading trail passes through every band, so the screen is drawn in contours, the way G-Force colors its pictures. `lacquer`, in magenta, silver and teal, shines like a lacquered surface with Relief; `chrome`, a night sky down to a white horizon over a plum, magenta and orange ground, is the eighties' chrome |
+| `contour` `inkwell` `topo` `agate` `lacquer` `chrome` | Dark and light in turn, bright at the end: under Colorize a fading trail passes through every band, so the screen is drawn in contours. `lacquer`, in magenta, silver and teal, shines like a lacquered surface with Relief; `chrome`, a night sky down to a white horizon over a plum, magenta and orange ground, is the eighties' chrome |
 | `mono` | Black to white |
 | `duotone` | Night violet to coral, the same two-color way |
 
@@ -1051,10 +1050,10 @@ the bright cores its last. Fire, ice and anything that should look like one
 material are made this way. *Palette curve* decides how much of the picture
 is in the dark colors, and a slowly moving *Palette shift* keeps it alive.
 
-*Relief* is the look of MilkDrop's lit composite shaders: the picture's
-brightness is read as the height of a surface and lit from one side, so
-soft trails turn to lacquer, brushed metal or wet glass. The highlights
-take the color under them, so a red stays red where it shines. It reads
+*Relief* gives the picture depth: its brightness is read as the height of
+a surface and lit from one side, so soft trails turn to lacquer, brushed
+metal or wet glass. The highlights take the color under them, so a red
+stays red where it shines. It reads
 best on a full picture with soft gradients (warp, blur, light flow); on a
 few thin lines on black there is little surface to light. A *Light angle*
 that moves (`"time*0.4"`) makes the surface shimmer. A banded palette
@@ -1062,11 +1061,10 @@ under Colorize (`lacquer`, `agate`) gives it bands of shine.
 
 *Edges* draws lines where the light changes fastest. Above 0 they glow in
 their own color, an engraving; below 0 they are drawn dark, the veins and
-cracks of MilkDrop's edge-detecting presets, which show best on a bright
-picture.
+cracks of an edge-detecting shader, which show best on a bright picture.
 
 *Solarize* swings each color toward its opposite where it is brightest.
-Held, it is harsh; as a flash (`"beat"`) it is the classic MilkDrop jolt.
+Held, it is harsh; as a flash (`"beat"`) it is a jolt on the beat.
 
 *Mirror* and *Kaleidoscope* make symmetry out of anything. They only fold
 the finished picture, so the layers and the feedback underneath stay as

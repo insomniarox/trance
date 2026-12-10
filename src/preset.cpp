@@ -118,10 +118,10 @@ const QHash<QString, QList<Field>> &allFields() {
             number("depth", 3, 0.2, 10), held(number("thickness", 1.6, 0.5, 10), 0, 20), color("color", "palette(t)"),
             held(number("alpha", 0.9, 0, 1), 0, 1), blend("add"),
         }},
-        // SoundSpectrum's WhiteCap: the last few seconds of the spectrum as
-        // a sheet of lines hung in space. It reads the spectrum its own way
-        // (bins, low to fade), a form says where in space each point of the
-        // sheet goes, and a camera looks at the result.
+        // The last few seconds of the spectrum as a sheet of lines hung in
+        // space. It reads the spectrum its own way (bins, low to fade), a
+        // form says where in space each point of the sheet goes, and a
+        // camera looks at the result.
         {"wireframe", {
             toggle("enabled", true), choice("form", {"sheet", "tube", "ring", "sphere"}),
             choice("form2", {"sheet", "tube", "ring", "sphere"}), held(number("morph", 0, 0, 1), 0, 1),
@@ -151,8 +151,8 @@ const QHash<QString, QList<Field>> &allFields() {
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
         }},
-        // MilkDrop's motion vectors: a grid of short strokes showing which
-        // way the picture is flowing at each place.
+        // Motion vectors: a grid of short strokes showing which way the
+        // picture is flowing at each place.
         {"vectors", {
             toggle("enabled", true), held(integer("cols", 28, 2, 64), 2, 64), held(integer("rows", 16, 2, 48), 2, 48),
             number("length", 1, 0, 8), held(number("thickness", 1.5, 0.5, 12), 0, 24), color("color", "palette(t + i)"),
@@ -271,9 +271,8 @@ const QHash<QString, QStringList> &palettes() {
                    "#d1e834", "#f3c63a", "#fe9b2d", "#f36315", "#d93806", "#b11901", "#7a0402"}},
         // Two banded ones, dark and light in turn and bright at the end,
         // for colorize: a fading trail passes through every band, so the
-        // whole screen is drawn in contours, as G-Force's ColorMaps do. A
-        // contour map's night blues to gold and cream; ink and paper with
-        // teal between.
+        // whole screen is drawn in contours. A contour map's night blues to
+        // gold and cream; ink and paper with teal between.
         {"contour", {"#03040b", "#16306b", "#8fc9ff", "#0a1633", "#2f7fd0", "#f4fbff", "#1a2a55", "#ffd27a",
                      "#fffaf0"}},
         {"inkwell", {"#010205", "#0b2238", "#5fb3b3", "#071521", "#d9efe8", "#0e2a2f", "#f7f1df"}},
@@ -874,8 +873,8 @@ void main() {
   if (hue != 0.0) c = hueRotate(c, hue);
   c = pow(max(c, vec3(0.0)), vec3(1.0 / max(%gamma%, 0.05)));
   c = mix(c, 1.0 - min(c, vec3(1.0)), clamp(%invert%, 0.0, 1.0));
-  // MilkDrop's solarize, x(1 - x)*4: the middle tones brightest, light and
-  // dark both turned down.
+  // Solarize, x(1 - x)*4: the middle tones brightest, light and dark both
+  // turned down.
   vec3 s = min(c, vec3(1.0));
   c = mix(c, s * (1.0 - s) * 4.0, clamp(%solarize%, 0.0, 1.0));
   float l_x = screen.x, l_y = screen.y;

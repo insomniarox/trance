@@ -129,8 +129,8 @@ void Show::tick() {
         m_sinceSources.restart();
         m_audio.refreshSources();
     }
-    // Colors drifting on their own, the way G-Force cycles its ColorMaps
-    // apart from everything else: the engine fades each new palette in.
+    // Colors drifting on their own, apart from everything else: the engine
+    // fades each new palette in.
     if (m_settings.colorDrift() && m_sinceDrift.elapsed() / 1000.0 > m_driftAfter) {
         m_sinceDrift.restart();
         m_driftAfter = 22 + QRandomGenerator::global()->bounded(20.0);
@@ -258,7 +258,7 @@ bool Show::open(const QString &nameOrPath, QString *error) {
 }
 
 // A change asked for by hand is quick; one that comes round by itself takes
-// its time (G-Force keeps the same two speeds).
+// its time.
 // Next and previous go on from the row the list lights: for a mash-up, its
 // first part's, as it has no place in the list of its own.
 QString Show::listedName() const { return m_mashupParts.isEmpty() ? m_editor.name() : m_mashupParts.first(); }
@@ -313,10 +313,9 @@ void Show::advance(bool automatic) {
 
 bool Show::mashup() { return mashup(quickBlend()); }
 
-// MilkDrop's mash-up, with G-Force's idea that the parts of a picture are
-// separate things: the motion comes from one preset, what is drawn from
-// another, the colors and finish from a third, the background from a
-// fourth. Parts that lean on each other's variables don't always fit, so a
+// A mash-up: the parts of a picture are separate things, so the motion
+// comes from one preset, what is drawn from another, the colors and finish
+// from a third, the background from a fourth. Parts that lean on each other's variables don't always fit, so a
 // draw that doesn't compile is thrown back and another is tried.
 bool Show::mashup(double blend) {
     const auto &all = m_catalog.library().presets();

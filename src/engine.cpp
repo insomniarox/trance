@@ -868,9 +868,9 @@ void Engine::updateScene(Scene &scene, double progress) {
     scene.barSpots.clear();
 }
 
-// Visitors come and go by chance, the way G-Force's particles do: once a
-// second the dice are rolled, with worse odds the more of them are already
-// here, and whoever turns up stays for a while and fades out again.
+// Visitors come and go by chance: once a second the dice are rolled, with
+// worse odds the more of them are already here, and whoever turns up stays
+// for a while and fades out again.
 void Engine::manageVisitors() {
     for (size_t i = 0; i < m_visitors.size();) {
         m_visitors[i]->age += m_dt;
@@ -1067,8 +1067,7 @@ float Engine::advanceChange(double dt) {
     if (m_retired && --m_retiredFrames <= 0)
         destroyScene(m_retired);
 
-    // How far a change of preset has come. It moves steadily at first and
-    // glides into place at the end, which is G-Force's transition curve.
+    // How far a change of preset has come, 1 when none is under way.
     float mix = 1;
     if (m_old) {
         m_blend += m_blendRate * float(dt);
@@ -1955,7 +1954,7 @@ void Engine::drawShape(const Block &layer) {
 }
 
 // The spectrum as a landscape scrolling away to a horizon, newest row in
-// front: SoundSpectrum's WhiteCap is the reference for this one.
+// front.
 void Engine::drawTerrain(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const Slots &m_s = m_on.scene->s;
@@ -2027,9 +2026,8 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
     }
 }
 
-// SoundSpectrum's WhiteCap: the last few seconds of the spectrum as a sheet
-// of lines hung in space. Across the sheet runs pitch, along it runs time,
-// and a form says where in space each point of it goes: laid flat, rolled
+// The last few seconds of the spectrum as a sheet of lines hung in space.
+// Across the sheet runs pitch, along it runs time, and a form says where in space each point of it goes: laid flat, rolled
 // into a tube, spread into a ring or wrapped round a ball. The sheet can be
 // partway between two forms, the layer's own code can move any point, and a
 // camera turns the whole of it. The heights come from Bins, not from the
@@ -2742,7 +2740,7 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 }
 
 // A grid of strokes, each pointing where the picture at its foot is being
-// carried: the flow itself, made visible. MilkDrop calls them motion vectors.
+// carried: the flow itself, made visible, as motion vectors.
 void Engine::drawVectors(const Block &layer) {
     auto &V = m_on.scene->p.vars.values;
     const Slots &m_s = m_on.scene->s;
@@ -2789,8 +2787,7 @@ void Engine::drawVectors(const Block &layer) {
 }
 
 // A soft dark spot in the middle, every frame. A zoom keeps feeding the
-// centre of the picture into itself, and this keeps it from burning white:
-// MilkDrop's darken_center.
+// centre of the picture into itself, and this keeps it from burning white.
 void Engine::darkenCenter() {
     const float centre[4] = {0, 0, 0, 3.f / 32.f}, rim[4] = {0, 0, 0, 0};
     const int sides = 16;

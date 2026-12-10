@@ -55,8 +55,8 @@ for tool in ffmpeg jq git; do
 done
 [ -x "$TRANCE" ] || { echo "Build trance first: bin/build" >&2; exit 1; }
 
-# The most scenic: landscapes, MilkDrop's lit and shining pictures, and
-# scenes in turn, the order the site's reel plays them in (scripts/media.mjs
+# The most scenic: landscapes, lit and shining pictures, and scenes in
+# turn, the order the site's reel plays them in (scripts/media.mjs
 # in trance-site lists them too).
 CLIPS="Main Stage
 Patina

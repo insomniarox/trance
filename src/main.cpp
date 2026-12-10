@@ -1,5 +1,5 @@
-// trance — a music visualizer for Linux and Windows 11: MilkDrop-style
-// feedback and SoundSpectrum-style flow, in the colors of your theme.
+// trance — a music visualizer for Linux and Windows 11: feedback and
+// flow, in the colors of your theme.
 
 #include <QGuiApplication>
 #include <QIcon>

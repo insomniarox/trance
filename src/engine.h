@@ -16,14 +16,13 @@
 // current context and a framebuffer, and it renders one frame into it. The
 // window and the headless `trance render` share it.
 //
-// Each frame, MilkDrop-style: last frame's picture is warped and faded into
-// a new buffer, the layers (waves, bars, shapes, terrain, wireframes,
-// particles) are drawn on top, and that buffer goes to the screen through the post pass.
+// Each frame, last frame's picture is warped and faded into a new buffer,
+// the layers (waves, bars, shapes, terrain, wireframes, particles) are
+// drawn on top, and that buffer goes to the screen through the post pass.
 //
 // A change of preset is not a cut. For its length both presets run on the
 // one picture: the motion and the look hand over place by place, the layers
-// fade across, and a wave reshapes itself into the next preset's wave, the
-// way SoundSpectrum's G-Force morphs between its WaveShapes.
+// fade across, and a wave reshapes itself into the next preset's wave.
 // Somewhere else to have a preset's two shaders built, so that drawing
 // doesn't stop for it. request() hands over the fragment shaders under a
 // number; take() gives back one finished pair at a time, oldest first, and

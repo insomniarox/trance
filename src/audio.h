@@ -113,9 +113,8 @@ private:
     double m_lastBass = 0;
 };
 
-// A second reading of the spectrum, the way SoundSpectrum's WhiteCap takes
-// it, for the wireframe layer. Where AudioFrame::spectrum spaces its bands by
-// octave and measures them in decibels, so that every part of the sound
+// A second reading of the spectrum, for the wireframe layer. Where
+// AudioFrame::spectrum spaces its bands by octave and measures them in decibels, so that every part of the sound
 // shows, this one keeps what stands out: a stretch of the transform is cut
 // into bins of equal width in Hz, each the average of all that falls in it
 // (a bucket collects over its whole mouth), loudness is left as it is rather

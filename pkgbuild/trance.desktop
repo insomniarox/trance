@@ -6,5 +6,5 @@ Exec=trance
 Icon=trance
 Terminal=false
 Categories=AudioVideo;Audio;
-Keywords=visualizer;music;spectrum;milkdrop;
+Keywords=visualizer;music;spectrum;
 StartupWMClass=trance

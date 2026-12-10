@@ -1,7 +1,7 @@
 {
   "name": "Scroll",
   "author": "Trance",
-  "description": "A sheet of spectrum that rolls itself up into a tube and lies flat again, turning all the while, the way WhiteCap folds one figure into the next.",
+  "description": "A sheet of spectrum that rolls itself up into a tube and lies flat again, turning all the while.",
   "palette": "sunset",
   "init": "ph = rand(6)\nrate = 0.14 + rand(0.08)",
   "feedback": {

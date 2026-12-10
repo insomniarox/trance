@@ -1,7 +1,7 @@
 {
   "name": "Deep Current",
   "author": "Trance",
-  "description": "A different current every time: its directions and scales are rolled when it loads, the way G-Force rolls a FlowField's.",
+  "description": "A different current every time: its directions and scales are rolled when it loads.",
   "palette": "vapor",
   "init": "a1 = 2 + rand(5)\na2 = 2 + rand(5)\na3 = rand(6.28)\na4 = 0.003 + rand(0.005)\na5 = rand(6.28)\ndrx = a4*cos(a5)\ndry = a4*sin(a5)",
   "feedback": {
