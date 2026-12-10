@@ -308,6 +308,20 @@ rotation, slide, warp and light flow decide *where* each pixel is copied
 from; then blur, sharpen, hue drift, decay and drain decide *how it looks*
 when it gets there.
 
+The *where* part, the `pixel` code with zoom, zoom curve, stretch,
+rotation, center, slide and warp, is the preset's **flow field**: how the
+picture moves, where each point of it is carried every frame. Trance works
+it out backwards, as where each pixel's light comes from, which is the same
+motion read the other way: with a zoom above 1 each pixel takes its light
+from a little nearer the middle, so the picture streams outward. `edge`
+says what is taken from past the screen. The flow field moves only places;
+the colors are what it carries, which is why a zoom over a black screen
+shows nothing until something is drawn. Particles that ride the flow and
+`vectors` strokes follow the same flow field, worked out at their own
+points. Light flow is the exception: it reads the picture's own light to
+decide where to move it, so it is not part of the flow field, and particles
+and vectors don't follow it.
+
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
 | Decay | `decay` | 0.96 | 0.5 to 1 | How much of the last frame survives. 1 never fades; 0.9 is gone in under a second |
