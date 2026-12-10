@@ -76,6 +76,72 @@ void TranceTests::engineChangesPresetsWithoutACut()
     QCOMPARE(engine.visitorCount(), 0);
 }
 
+// Ink and light keep how far each place has come in the picture's alpha, so
+// nothing drawn onto the picture may change it. Here the picture stays
+// black under layers of every kind drawn black, and each preset's shade
+// paints the screen its own color: red going, blue coming. Light changes a
+// black picture over only late, so halfway through any blue is something
+// drawn that wrote into the alpha.
+void TranceTests::changesThatRememberKeepTheirPlace()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto black = [](const char *name, const char *shade) {
+        QByteArray layers;
+        for (const char *layer :
+             {"'type': 'wave', 'shape': 'circle'", "'type': 'bars'", "'type': 'shape', 'radius': 0.5",
+              "'type': 'shape', 'radius': 0.4, 'textured': true", "'type': 'terrain'",
+              "'type': 'wireframe', 'solid': true", "'type': 'mesh', 'solid': true",
+              "'type': 'particles', 'rate': 600, 'size': 6", "'type': 'vectors', 'thickness': 4"})
+            layers += QByteArray(layers.isEmpty() ? "" : ", ") + "{ " + layer +
+                      ", 'color': '#000000', 'alpha': 1, 'blend': 'over' }";
+        return presets::compile(fixture(QByteArray("{ 'name': '") + name +
+                                        "', 'feedback': { 'decay': 0, 'darkenCenter': true }, 'layers': [ " + layers +
+                                        " ], 'post': { 'bloom': 0, 'vignette': 0 }, 'shade': '" + shade + "' }"));
+    };
+    const CompiledPreset going = black("Going", "r = 1"), coming = black("Coming", "b = 1");
+    QVERIFY2(going.ok(), qPrintable(going.firstError()));
+    QVERIFY2(coming.ok(), qPrintable(coming.firstError()));
+
+    QOpenGLFramebufferObject target(160, 90);
+    Engine engine;
+    engine.setTransitionStyle(int(presets::transitionStyles().indexOf("light")));
+    engine.setPreset(going, 0);
+    for (int frame = 0; frame < 5; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+    engine.setPreset(coming, 2.0);
+    const auto count = [&](bool blue) {
+        const QImage image = target.toImage();
+        int found = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor c = image.pixelColor(x, y);
+                found += blue ? c.blue() > 128 && c.red() < 128 : c.red() > 128 && c.blue() < 128;
+            }
+        return found;
+    };
+    for (int frame = 0; frame < 45; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    QVERIFY(engine.changing());
+    QCOMPARE(count(false), 160 * 90);
+    for (int frame = 0; frame < 90; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+    QVERIFY(!engine.changing());
+    QCOMPARE(count(true), 160 * 90);
+}
+
 // The wireframe layer: every form and style draws, a camera inside the
 // form is no trouble, and its code moves points in three dimensions.
 void TranceTests::engineDrawsWireframes()

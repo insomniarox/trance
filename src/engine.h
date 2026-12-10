@@ -338,10 +338,13 @@ private:
     // The change in progress: 0 to 1, how fast, and its pattern.
     float m_blend = 1, m_blendRate = 0, m_patternSeed = 0;
     int m_pattern = 0, m_transitionStyle = 0, m_lastPattern = 0;
+    // Until the change's first feedback pass: the patterns that remember
+    // must not take up what the picture's alpha held before it.
+    bool m_freshChange = false;
     float m_mix = 1;
     // How a frame's layers make up for its length; see render().
     float m_coverPower = 1, m_addGain = 1;
-    GLint m_primCover = -1, m_primGain = -1;
+    GLint m_primCover = -1, m_primGain = -1, m_primTexAlpha = -1;
     std::vector<WaveShape> m_stash;
     size_t m_stashUsed = 0;
     WaveShape m_wave, m_morph;

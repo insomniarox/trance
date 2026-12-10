@@ -174,6 +174,7 @@ private slots:
     // mashups.cpp
     void engineChangesPresetsWithoutACut();
     void engineDrawsWireframes();
+    void changesThatRememberKeepTheirPlace();
     void presetsTakeBackgroundsAndInteractingLayers();
     void mashupsHoldTogether();
     void mashupsBorrowMotionOnlyFromPresetsThatMove();

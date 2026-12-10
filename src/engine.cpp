@@ -47,6 +47,9 @@ uniform sampler2D u_tex;
 // the share of what it covers, as a power, and how much of its light adds.
 uniform float u_cover;
 uniform float u_gain;
+// 1 for text, which brings its own transparency. The picture's alpha is
+// how far a change of preset has come, not how solid it is.
+uniform float u_texAlpha;
 in vec4 v_color;
 in vec2 v_edge;
 in vec2 v_tex;
@@ -62,10 +65,9 @@ void main() {
   if (u_cover != 1.0) c.a = 1.0 - pow(1.0 - c.a, u_cover);
   c.a *= u_gain;
   if (v_tex.x > -0.5) {
-    // A texture brings its own transparency (the picture has none; text does).
     vec4 t = texture(u_tex, v_tex);
     c.rgb *= t.rgb;
-    c.a *= t.a;
+    c.a *= mix(1.0, t.a, u_texAlpha);
   }
   // Premultiplied, so the brighter-of-two blend, which takes no factors,
   // weighs the color by its alpha too.
@@ -358,6 +360,7 @@ void Engine::initialize() {
     m_prim = build(PrimVertex, PrimFragment, &error);
     m_primCover = glGetUniformLocation(m_prim, "u_cover");
     m_primGain = glGetUniformLocation(m_prim, "u_gain");
+    m_primTexAlpha = glGetUniformLocation(m_prim, "u_texAlpha");
     m_bright = build(ScreenVertex, BrightFragment, &error);
     if (!error.isEmpty())
         m_error = error;
@@ -651,6 +654,7 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
         }
         m_lastPattern = m_pattern;
         m_patternSeed = random();
+        m_freshChange = true;
     } else if (m_scene && m_scene->p.sameDocument(scene->p)) {
         // The same preset with a setting changed, as the editor sends on
         // every keystroke. It carries on: its particles, its terrain, the
@@ -953,6 +957,7 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     if (m_old) {
         warpScene(*m_old, previous, m_other, 1, 0);
         warpScene(*m_scene, previous, current, mix, m_other.texture);
+        m_freshChange = false;
     } else {
         warpScene(*m_scene, previous, current, 1, 0);
     }
@@ -1091,6 +1096,7 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     glUseProgram(m_prim);
     glUniform1f(glGetUniformLocation(m_prim, "u_aspect"), m_aspect);
     glUniform1i(glGetUniformLocation(m_prim, "u_tex"), 0);
+    glUniform1f(m_primTexAlpha, 0.f);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, previous.texture);
     glBindVertexArray(m_primVao);
@@ -1253,6 +1259,7 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glUniform1f(glGetUniformLocation(scene.warp, "u_blend"), blend);
     glUniform1f(glGetUniformLocation(scene.warp, "u_pattern"), float(m_pattern));
     glUniform1f(glGetUniformLocation(scene.warp, "u_patternSeed"), m_patternSeed);
+    glUniform1f(glGetUniformLocation(scene.warp, "u_fresh"), m_freshChange ? 1.f : 0.f);
     uploadVariables(scene.warp, scene);
     glBindVertexArray(m_emptyVao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -1441,7 +1448,9 @@ void Engine::drawText() {
     m_textColor[3] = 0.9f * in * out;
     emitText();
     glBindTexture(GL_TEXTURE_2D, m_textTexture);
+    glUniform1f(m_primTexAlpha, 1.f);
     flush(Blend::Over);
+    glUniform1f(m_primTexAlpha, 0.f);
     glBindTexture(GL_TEXTURE_2D, m_buffers[m_current].texture);
 }
 
@@ -1471,6 +1480,7 @@ void Engine::overlayText(GLuint fbo, int width, int height) {
     glUniform1i(glGetUniformLocation(m_prim, "u_tex"), 0);
     glUniform1f(m_primCover, 1.f);
     glUniform1f(m_primGain, 1.f);
+    glUniform1f(m_primTexAlpha, 1.f);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_textTexture);
     glBindVertexArray(m_primVao);
@@ -1567,7 +1577,9 @@ void Engine::flush(Blend blend) {
     if (!m_used)
         return;
     // The colors come premultiplied by alpha. The picture's own alpha is
-    // left as it is.
+    // left as it is: ink and light keep in it how far a change of preset
+    // has come. Anything else that draws onto the picture must leave it too;
+    // changesThatRememberKeepTheirPlace fails if something doesn't.
     glBlendEquationSeparate(blend == Blend::Max ? GL_MAX : GL_FUNC_ADD, GL_FUNC_ADD);
     glUniform1f(m_primCover, blend == Blend::Over ? m_coverPower : 1.f);
     glUniform1f(m_primGain, blend == Blend::Add ? m_addGain : 1.f);

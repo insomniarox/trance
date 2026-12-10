@@ -574,8 +574,8 @@ uniform float u_patternSeed;
 float f_blendAt(vec2 uv) {
   if (u_blend >= 1.0) return 1.0;
   if (u_blend <= 0.0) return 0.0;
-  if (u_pattern < 0.5) return u_blend;
-  vec2 p = vec2((uv.x * 2.0 - 1.0) * u_aspect, uv.y * 2.0 - 1.0);
+  if (u_pattern < 0.5 || u_pattern > 9.5) return u_blend; // those that remember are f_blendKeep's
+  vec2 p =vec2((uv.x * 2.0 - 1.0) * u_aspect, uv.y * 2.0 - 1.0);
   float reach = length(vec2(u_aspect, 1.0));
   // g, from 0 to 1, is when a place changes over; soft is how much of the
   // change it takes there, so a pattern with edges of its own keeps them.
@@ -632,6 +632,37 @@ float f_blendAt(vec2 uv) {
   }
   float w = clamp((u_blend * (1.0 + soft) - g) / soft, 0.0, 1.0);
   return w * w * (3.0 - 2.0 * w);
+}
+// Ink and light remember how far each place has come. The feedback pass
+// works it out and keeps it in the picture's alpha, which nothing drawn
+// onto the picture changes, and the screen pass reads it back there. u_fresh
+// is 1 on a change's first frame, when what the alpha holds is not this
+// change's.
+uniform float u_fresh;
+bool f_blendKept() { return u_pattern > 9.5 && u_blend > 0.0 && u_blend < 1.0; }
+// kept is how far the place had come: for ink, read where the new preset's
+// motion brings this place's light from, so the change rides that motion;
+// for light, read here, so it stays put. light is how bright the old
+// picture is here. The schedule says how far the place has come at the
+// least, which ends the change on time even where nothing moves, and a
+// place never goes back.
+float f_blendKeep(vec2 uv, float kept, float light) {
+  float g, soft;
+  if (u_pattern < 10.5) {
+    // Ink: a few soft spots set off early and most of the picture waits,
+    // so the new preset's motion has time to carry the spots across it.
+    vec2 p = vec2((uv.x * 2.0 - 1.0) * u_aspect, uv.y * 2.0 - 1.0);
+    vec2 q = p * 1.1 + u_patternSeed * 37.0;
+    float n = f_noise(q) * 0.6 + f_noise(q * 2.3 + 11.0) * 0.4;
+    g = mix(0.05, 0.85, smoothstep(0.3, 0.55, n));
+    soft = 0.3;
+  } else {
+    // Light: the old picture's bright places change first, its dark last.
+    g = 1.0 - smoothstep(0.0, 0.6, light);
+    soft = 0.4;
+  }
+  float w = clamp((u_blend * (1.0 + soft) - g) / soft, 0.0, 1.0);
+  return max(w * w * (3.0 - 2.0 * w), kept * (1.0 - u_fresh));
 }
 )";
 
@@ -749,6 +780,11 @@ void main() {
   c = max(c - clamp(%drain%, 0.0, 0.05) * u_k, vec3(0.0));
   // During a change of preset, u_other is the same frame bent the old way.
   float w = f_blendAt(v_uv);
+  if (f_blendKept()) {
+    vec4 here = texture(u_prev, v_uv);
+    float kept = u_pattern < 10.5 ? texture(u_prev, uv).a : here.a;
+    w = f_blendKeep(v_uv, kept, dot(here.rgb, vec3(0.2126, 0.7152, 0.0722)));
+  }
   if (w < 1.0) c = mix(texture(u_other, v_uv).rgb, c, w);
   // Light that piles up is held by its brightest channel, so it keeps its
   // hue: held channel by channel, a pink that kept adding up reached the
@@ -770,7 +806,8 @@ void main() {
   // whatever is drawn onto it stays not a number too, unless the card
   // happens to drop it on the way. Black lets the picture build up again.
   if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
-  o_color = vec4(c, 1.0);
+  // The alpha is how far the change has come here: 1 when none is under way.
+  o_color = vec4(c, w);
 }
 )";
 
@@ -898,7 +935,7 @@ void main() {
   c += (f_hash(gl_FragCoord.xy + vec2(u_seed * 91.0, u_seed * 47.0)) - 0.5) * %grain%;
   c = clamp(c, 0.0, 1.0);
   // During a change of preset, u_snapshot is this frame as the old one shows it.
-  float w = f_blendAt(v_uv);
+  float w = f_blendKept() ? texture(u_tex, v_uv).a : f_blendAt(v_uv);
   if (w < 1.0) c = mix(texture(u_snapshot, v_uv).rgb, c, w);
   float alpha = 1.0;
   if (u_glass > 0.0) {
@@ -1025,7 +1062,8 @@ QStringList layerTypes() {
 }
 
 QStringList transitionStyles() {
-    return {"mixed", "dissolve", "center", "edges", "sweep", "clouds", "wipe", "blinds", "tiles", "spiral", "shards"};
+    return {"mixed", "dissolve", "center", "edges",  "sweep", "clouds", "wipe",
+            "blinds", "tiles",    "spiral", "shards", "ink",   "light"};
 }
 
 QStringList paletteNames() {
