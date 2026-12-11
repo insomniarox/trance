@@ -296,6 +296,54 @@ void TranceTests::pointNamesInLayerSettingsAreWarned()
     QVERIFY(!byPath.contains("layers.2.radius"));
 }
 
+// What init or frame keeps in a name the engine sets again is lost: a
+// layer writes the point names for every point, and the feedback settings
+// are worked out every frame, after init (ADR 17).
+void TranceTests::namesTheEngineSetsAgainAreWarned()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Lost', 'init': 'cx = 0.3\nspin = 0', 'frame': 'a2 = a2 + dt\nspin = spin + dt\nzoom = 1.01', "
+        "'layers': [ { 'type': 'shape', 'angle': 'a2 + spin' } ] }"));
+    QVERIFY(compiled.ok());
+    QStringList said;
+    for (const auto &problem : compiled.problems) {
+        QCOMPARE(problem.error, false);
+        said << problem.path + ": " + problem.message.section(' ', 0, 0);
+    }
+    said.sort();
+    // spin is the preset's own; zoom set in frame is the way to change a
+    // feedback setting.
+    QCOMPARE(said, QStringList({"frame: 'a2'", "init: 'cx'"}));
+}
+
+// Code shares one set of names with the engine: a name the engine takes
+// later takes over any preset's own variable of that name, silently, in
+// files nobody here can check. So a new one has to be added on purpose.
+void TranceTests::engineNamesAreDeliberate()
+{
+    const CompiledPreset blank = presets::compile(QJsonObject{{"name", "Blank"}});
+    QStringList names;
+    for (int slot = 0; slot < blank.vars.size(); ++slot)
+        if (!blank.vars.name(slot).contains('.'))
+            names << blank.vars.name(slot);
+    names.sort();
+    const QStringList known = {
+        "a", "a2", "air", "air_att", "ang", "angle", "aspect", "b", "b2", "bass", "bass_att", "beat", "beats",
+        "blur", "count", "cx", "cy", "darkenCenter", "decay", "drain", "dt", "dx", "dy", "fps", "frame", "g", "g2",
+        "highmid", "highmid_att", "hueshift", "i", "lightFlow", "low", "low_att", "lowmid", "lowmid_att", "lum",
+        "mid", "mid_att", "n", "pi", "presence", "presence_att", "progress", "r", "r2", "rad", "radius", "rot",
+        "sharpen", "size", "sub", "sub_att", "sx", "sy", "t", "tau", "time", "travel", "treb", "treb_att", "v",
+        "v2", "vol", "vol_att", "warp", "warpScale", "warpSpeed", "x", "y", "z", "zoom", "zoomexp"
+    };
+    for (const QString &name : names)
+        QVERIFY2(known.contains(name),
+                 qPrintable(QString("New engine name '%1'. A preset that already uses it as its own variable "
+                                    "loses it to the engine, with no warning. Pick a name people are unlikely "
+                                    "to use (ADR 17), check that no built-in assigns it, then add it here.")
+                                .arg(name)));
+    QCOMPARE(names, known);
+}
+
 void TranceTests::presetCodeReachesTheShaders()
 {
     const QJsonObject json = fixture(

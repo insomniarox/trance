@@ -100,6 +100,8 @@ private slots:
     void everySettingIsExplained();
     void presetProblemsPointAtTheField();
     void pointNamesInLayerSettingsAreWarned();
+    void namesTheEngineSetsAgainAreWarned();
+    void engineNamesAreDeliberate();
     void presetCodeReachesTheShaders();
     void paletteTakesNamesListsAndThemeColors();
     void librarySavesBesideTheBuiltins();

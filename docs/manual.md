@@ -247,7 +247,12 @@ else, so `frame` may overwrite a feedback setting (`zoom = 1.05`) and a
 variable made in `frame` is ready for every layer. It overwrites one whether
 you meant it or not: a variable called `sy`, `cx` or `decay` *is* that
 setting, so a sun's height kept in `sy` squashes the trail. Give your own
-variables names the feedback table doesn't use.
+variables names the feedback table doesn't use. Two kinds of name don't keep
+what `init` or `frame` puts in them, and `check` says so: the point names
+(`t` `i` `v` `v2` `n` `count` `x` `y` `z` `r` `g` `b` `a` `radius` `angle`
+`size` `r2` `g2` `b2` `a2` `travel`), which every layer sets again for each
+point, and a feedback setting set in `init`, which is worked out again every
+frame.
 
 **`pixel`** makes the motion different in different places. It runs on the
 graphics card for every pixel, with `rad` the distance from the middle and
@@ -1192,6 +1197,7 @@ one layer for each of the six ranges.
 | A fade or size along a layer does nothing | It uses `t`, `i` or `v` in a setting other than the color, where they are 0 (`check` warns) | Use `a` in the `point` code instead ([section 8](#8-layers)) |
 | `Unknown variable` | A name is read that nothing ever assigns | Assign it in `init` or `frame`, or fix the spelling |
 | A layer turns one color, or `check` says `'band' is a function` | In `point` and shape code `r` `g` `b` `a` (and `r2` `g2` `b2` `a2`) are the color, so a variable of your own called `r` paints with it; function names can't be assigned at all | Give the variable another name |
+| Something meant to turn or move stands still, and `check` says `'a2' is set by every layer` | A variable of your own has a point name, which each layer sets again | Give the variable another name |
 | The trail is squashed, stretched or slides away | A `frame` variable has the name of a feedback setting (`sy`, `cx`, `dx`, `rot` …) and so sets it | Give the variable another name |
 
 `trance check` names the setting each problem is in, for example

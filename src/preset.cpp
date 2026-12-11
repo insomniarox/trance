@@ -14,6 +14,11 @@
 
 namespace {
 
+// Names a layer sets for every point, copy or bar before its code runs:
+// they belong to the engine, which writes them many times a frame.
+const char *const PointNames[] = {"t",     "i",      "v",     "v2",   "n",  "count", "x",  "y",  "z",  "r", "g",
+                                  "b",     "a",      "radius", "angle", "size", "r2",  "g2", "b2", "a2", "travel"};
+
 Field number(const char *key, double def, double min, double max) {
     return Field{key, Field::Number, def, min, max, {}, {}};
 }
@@ -532,6 +537,29 @@ public:
         };
         report(pixel, "pixel", shade, "shade");
         report(shade, "shade", pixel, "pixel");
+    }
+
+    // init and frame may set any name, but some the engine sets again
+    // before anything reads them: a layer writes the point names for every
+    // point, and the feedback settings are worked out every frame, after
+    // init. What init or frame keeps there is lost, so it is said (ADR 17).
+    void reportEngineOwned() {
+        const auto lost = [&](const expr::Program &program, const char *block, const QString &name,
+                              const QString &why) {
+            const int slot = p.vars.find(name);
+            if (slot >= 0 && program.assigns(slot))
+                problem(block, QString("'%1' %2, so what %3 puts in it is lost. Give it a name of your own")
+                                   .arg(name, why, block),
+                        false);
+        };
+        for (const char *name : PointNames) {
+            lost(p.init, "init", name, "is set by every layer for each point");
+            lost(p.frame, "frame", name, "is set by every layer for each point");
+        }
+        const QString feedback("feedback");
+        for (const Field &field : presets::fields(feedback))
+            if (field.type != Field::Choice)
+                lost(p.init, "init", QString::fromLatin1(field.key), "is a feedback setting, worked out every frame");
     }
 
     // Code as text, or as a list of lines; anything else is said and read
@@ -1422,8 +1450,7 @@ int declareEngineNames(expr::Vars &vars) {
         vars.declare(name);
     vars.declare("pi", M_PI);
     vars.declare("tau", 2 * M_PI);
-    for (const char *name : {"t", "i", "v", "v2", "n", "count", "x", "y", "z", "r", "g", "b", "a", "radius",
-                             "angle", "size", "r2", "g2", "b2", "a2", "travel"})
+    for (const char *name : PointNames)
         vars.declare(name);
     for (const auto &[section, prefix] : {std::pair{"feedback", ""}, {"post", "post."}, {"background", "bg."}}) {
         const QList<Field> settings = fields(section);
@@ -1634,6 +1661,7 @@ CompiledPreset compile(const QJsonObject &json) {
     if (json.contains("frame"))
         p.frame = compiler.program(compiler.code(json.value("frame"), "frame"), "frame", true);
     compileLayers(compiler, p, json.value("layers"));
+    compiler.reportEngineOwned();
 
     // Everything that runs on the CPU is parsed, so a name still unassigned
     // is a mistake. rad, ang and lum only exist per pixel: they are declared
