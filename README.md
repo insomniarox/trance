@@ -81,9 +81,9 @@ Arch's own repositories:
 
 ```sh
 (cd "$(mktemp -d)" &&
-curl -fLO https://github.com/insomniarox/trance/releases/download/v0.4.8/trance-0.4.8-1-x86_64.pkg.tar.zst &&
-echo '1bcdae95a98bfe43503045eafc6984d95c1d7d2ccd9e58778fc82f973e8ee653  trance-0.4.8-1-x86_64.pkg.tar.zst' | sha256sum --check --strict &&
-sudo pacman -U ./trance-0.4.8-1-x86_64.pkg.tar.zst)
+curl -fLO https://github.com/insomniarox/trance/releases/download/v0.4.9/trance-0.4.9-1-x86_64.pkg.tar.zst &&
+echo '676f0b5b83ee04eeb47915325d7d0ef7c51c26bb746b1b2380b558d14077a8fb  trance-0.4.9-1-x86_64.pkg.tar.zst' | sha256sum --check --strict &&
+sudo pacman -U ./trance-0.4.9-1-x86_64.pkg.tar.zst)
 ```
 
 A package installed from a file isn't updated by `pacman -Syu`; come back
