@@ -215,7 +215,8 @@ Three shapes of formula cover most of what presets do:
 A formula gives one setting a value. A code block is several statements,
 one to a line (or separated by `;`), and it can make **variables of your
 own** that every later formula can read. There are four, each a top-level
-entry in the file.
+entry in the file. A preset may have up to 384 variables of its own, across
+all its code and its layers'; past that, check reports "Too many variables".
 
 | Block | Runs | Reads | May change |
 |---|---|---|---|

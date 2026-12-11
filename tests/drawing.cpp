@@ -49,6 +49,49 @@ void TranceTests::engineDrawsEveryPreset()
 // drawn over and over on a picture that never fades stays its own
 // color, where add burns it to white. A dark color shows only on
 // darker ground.
+// A preset may have 384 variables of its own however many names the engine
+// has: a setting added later takes no room from it. The shaders' table
+// holds both, so a preset at the limit still has to compile and draw.
+void TranceTests::ownVariablesKeepTheirRoom()
+{
+    const auto withOwn = [](int count) {
+        QStringList init;
+        for (int k = 0; k < count; ++k)
+            init << QString("q%1 = %2").arg(k).arg(k);
+        return QJsonObject{{"name", "Own"},
+                           {"init", init.join('\n')},
+                           {"pixel", QString("zoom = zoom + 0.0001*q%1").arg(count - 1)},
+                           {"shade", QString("r = r*(1 - 0.0001*q%1)").arg(count - 1)},
+                           {"layers", QJsonArray{QJsonObject{{"type", "shape"}, {"radius", 0.5}}}}};
+    };
+    const CompiledPreset full = presets::compile(withOwn(presets::OwnVariables));
+    QVERIFY2(full.ok(), qPrintable(full.firstError()));
+    const CompiledPreset over = presets::compile(withOwn(presets::OwnVariables + 1));
+    QVERIFY(!over.ok());
+    QVERIFY(over.firstError().startsWith("Too many variables"));
+    QCOMPARE(presets::OwnVariables, 384);
+
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 36);
+    Engine engine;
+    engine.setTheme(presets::defaultThemeColors());
+    engine.setPreset(full, 0);
+    for (int frame = 0; frame < 3; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 36);
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+}
+
 void TranceTests::maxBlendNeverGrowsPastTheLayer()
 {
     QSurfaceFormat format;

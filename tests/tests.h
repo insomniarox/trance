@@ -132,6 +132,7 @@ private slots:
 
     // drawing.cpp
     void engineDrawsEveryPreset();
+    void ownVariablesKeepTheirRoom();
     void maxBlendNeverGrowsPastTheLayer();
     void engineHoldsLineWidths();
     void solidWireframeHidesWhatIsBehindIt();

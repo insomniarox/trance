@@ -40,7 +40,7 @@ What each one tests, and what it should look like:
     Limit Reach        Extents: geometry off screen and twice its size,
                        textures at 0.2 and 5, a camera inside a sphere,
                        particles at the force limits.
-    Limit Code         The 480-variable limit, spread over every code block.
+    Limit Code         The 384-variable limit, spread over every code block.
                        Compiles, runs, and costs little more than it draws.
     Limit Beyond       Past the ranges the engine holds: 22 warnings, each a
                        setting drawn at the end it passed ("decay 1.2 draws
@@ -50,8 +50,8 @@ What each one tests, and what it should look like:
                        ask for without a warning: 24 layers, one of each kind
                        at its caps and 17 of 512 shapes that each cover the
                        screen (8704 screens of fill a frame, most of its
-                       cost), all 480 variables spent on code chained so no
-                       compiler drops any, pixel code run per flowing
+                       cost), all 384 variables of its own spent on code
+                       chained so no compiler drops any, pixel code run per flowing
                        particle and vectors stroke, and every feedback,
                        background and post setting at its top: line widths
                        and dot sizes at twice the editor's, where the engine
@@ -101,9 +101,13 @@ import argparse
 import copy
 import json
 import os
+import re
 import sys
 
 AUTHOR = "Limit test"
+# How many variables of its own a preset may have: OwnVariables in
+# src/preset.h. The engine's names don't count against it.
+OWN = 384
 
 
 def presets_folder():
@@ -391,20 +395,20 @@ def make():
         ],
     })
 
-    # Code: as many variables as fit under the 480 limit, in every block.
-    # 115 statements each in frame, pixel and shade is the most that fits.
-    n = 115
+    # Code: every variable a preset may have, in every block: n each in
+    # frame, pixel and shade, and the rest in the wave's point code.
+    n = (OWN - 40) // 3
     frame = "\n".join(f"f{k} = f{k}*0.9 + 0.1*sin(time*{1 + k % 7} + {k})*bass_att" for k in range(n))
     pixel = "\n".join(f"p{k} = sin(rad*{k % 9 + 1} + time + f{k})" for k in range(n))
     pixel += "\nrot = 0.002*(" + " + ".join(f"p{k}" for k in range(0, n, n // 16)) + ")"
     shade = "\n".join(f"s{k} = lum*{(k % 5) / 10 + 0.5} + 0.01*f{k}" for k in range(n))
     shade += "\nr = r + 0.02*s0\ng = g + 0.02*s1"
-    points = 40
+    points = OWN - 3*n
     point = "\n".join(f"q{k} = sin(t*{k + 1}*6.28 + time) * v" for k in range(points))
     point += "\nx = (t*2 - 1)*aspect\ny = (" + " + ".join(f"q{k}" for k in range(points)) + f")/{points}*2"
     add({
         "name": "Limit Code",
-        "description": "Code: as many variables as fit under the 480 limit, spread over frame, pixel, shade "
+        "description": f"Code: all {OWN} variables a preset may have, spread over frame, pixel, shade "
                        "and per-point code, with a 512-instance shape running code per copy.",
         "palette": "phosphor",
         "init": "\n".join(f"f{k} = rand({k + 1})" for k in range(n)),
@@ -449,6 +453,12 @@ def make():
     return presets
 
 
+def own_names(*blocks):
+    """How many names the chains below made: each is k, a letter, a number."""
+    return len({line.split(" = ")[0] for block in blocks for line in block
+                if re.fullmatch(r"k[a-z]\d+", line.split(" = ")[0])})
+
+
 def chain(prefix, count, term, start="0"):
     """count statements, each reading the one before it, so a shader compiler
     can drop none of them: prefix0 = term(0, start), prefix1 = term(1, prefix0)..."""
@@ -491,7 +501,10 @@ def killer():
     corner, m = chain("km", 30, lambda k, last: f"sin({last}*1.{k % 9 + 1} + t*{k % 5 + 2} + i*{k % 7 + 3} "
                                                    f"+ v*{k % 3 + 1})")
     corner += [f"z = z + 0.05*{m}", f"b = 0.5 + 0.5*{m}"]
-    frame, f = chain("kf", 10, lambda k, last: f"sin({last} + time*0.{k + 1} + bass_att*{k % 3 + 1})")
+    # Frame code takes what is left, so the preset has every variable it
+    # may: each chain's names are its own, and spin is one more.
+    left = OWN - own_names(pixel, shade, copy, wave, bars, sheet, corner) - 1
+    frame, f = chain("kf", left, lambda k, last: f"sin({last} + time*0.{k + 1} + bass_att*{k % 3 + 1})")
     frame += [f"spin = spin + 0.02*(1 + {f})"]
 
     # What costs most is light laid down over the whole screen, and a shape
@@ -524,7 +537,7 @@ def killer():
     return {
         "name": "Limit Killer",
         "description": "Every cost at once: 24 layers, one of each kind at its caps and 17 more of 512 bordered "
-                       "shapes that each cover the screen, all 480 variables spent on code in every block that "
+                       f"shapes that each cover the screen, all {OWN} variables of its own spent on code in every block that "
                        "runs it, and the feedback, background and every post setting at their tops.",
         "palette": "rainbow",
         "init": "spin = 0",

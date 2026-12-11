@@ -1639,8 +1639,10 @@ CompiledPreset compile(const QJsonObject &json) {
     // is a mistake. rad, ang and lum only exist per pixel: they are declared
     // after this check, so a frame formula that reads them is still caught.
     compiler.reportUndefined();
+    const int beforePerPixel = p.vars.size();
     for (const char *name : {"rad", "ang", "lum"})
         p.vars.declare(name);
+    const int engineNames = firstOwn + p.vars.size() - beforePerPixel;
 
     // Pixel code sees x, y, rad and ang as plain locals; shade code sees
     // those plus the color it may change.
@@ -1660,8 +1662,11 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportUndefined();
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     p.readsLight = readsLight(p, pixel);
-    if (p.vars.size() > 480)
-        compiler.problem("", "Too many variables");
+    // Only the preset's own variables count, so a setting added to the
+    // engine never takes room from a preset that fitted before.
+    if (p.vars.size() - engineNames > OwnVariables)
+        compiler.problem("", QString("Too many variables: %1 of your own, %2 at most")
+                                 .arg(p.vars.size() - engineNames).arg(OwnVariables));
 
     buildShaders(p, pixel, warpScope, shade, shadeScope);
     return p;

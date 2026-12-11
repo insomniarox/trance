@@ -94,6 +94,11 @@ struct FieldDoc {
 
 namespace presets {
 
+// How many variables of its own a preset may have, across all its code.
+// The engine's names (settings, t, x, pi...) don't count, so adding a
+// setting never takes room from a preset.
+constexpr int OwnVariables = 384;
+
 CompiledPreset compile(const QJsonObject &json);
 
 // The name and explanation of a setting. The section is feedback, post,
