@@ -1088,14 +1088,31 @@ QString backgroundCode(const QString &style) {
     return "  return vec3(0.0);";
 }
 
+// A setting as the shader reads it, held to the range check warns about,
+// so the warning and what is drawn come from the one table.
+QString heldRef(const QString &section, const char *key, const QString &ref) {
+    for (const Field &field : presets::fields(section)) {
+        if (qstrcmp(field.key, key) != 0)
+            continue;
+        const auto number = [](double value) { return QString::number(value, 'g', 9) + (value == std::floor(value) ? ".0" : ""); };
+        const bool low = !std::isinf(field.heldLow), high = !std::isinf(field.heldHigh);
+        if (low && high)
+            return QString("clamp(%1, %2, %3)").arg(ref, number(field.heldLow), number(field.heldHigh));
+        if (low)
+            return QString("max(%1, %2)").arg(ref, number(field.heldLow));
+        break;
+    }
+    return ref;
+}
+
 // Fills a template's %name% slots: fixed pieces first, then one per setting.
-QString fill(QString text, const QHash<QString, QString> &pieces, const Block &block, const QString &prefix,
-             const expr::GlslScope &scope, const expr::Vars &vars) {
+QString fill(QString text, const QHash<QString, QString> &pieces, const Block &block, const QString &section,
+             const QString &prefix, const expr::GlslScope &scope, const expr::Vars &vars) {
     for (auto it = pieces.begin(); it != pieces.end(); ++it)
         text.replace("%" + it.key() + "%", it.value());
     for (auto it = block.numbers.begin(); it != block.numbers.end(); ++it)
         text.replace("%" + QString::fromLatin1(it.key()) + "%",
-                     scope.ref(prefix + QString::fromLatin1(it.key()), vars));
+                     heldRef(section, it.key().constData(), scope.ref(prefix + QString::fromLatin1(it.key()), vars)));
     return text;
 }
 
@@ -1616,7 +1633,7 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
     p.warpShader = fill(WarpTemplate, {{"SIZE", size}, {"PRELUDE", expr::glslPrelude()}, {"BLEND", blendFunction()},
                                        {"CODE", warpCode}, {"EDGE", edge}, {"SOFT", soft(0)}, {"FLOW", soft(1)},
                                        {"SHARPEN", soft(2)}},
-                        p.feedback, "", warpScope, p.vars);
+                        p.feedback, "feedback", "", warpScope, p.vars);
 
     const QString mirror = p.post.choice("mirror");
     const QString mirrorCode = mirror == "x" ? "  p.x = -abs(p.x);\n"
@@ -1633,10 +1650,11 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
                                                  {"BLEND", blendFunction()}, {"CODE", shadeCode},
                                                  {"MIRROR", mirrorCode}, {"ECHO", echoCode},
                                                  {"BACKGROUND", backgroundCode(p.background.choice("style"))}},
-                             p.post, "post.", expr::GlslScope(), p.vars);
+                             p.post, "post", "post.", expr::GlslScope(), p.vars);
     for (auto it = p.background.numbers.begin(); it != p.background.numbers.end(); ++it)
-        p.compositeShader.replace("%bg_" + QString::fromLatin1(it.key()) + "%",
-                                  expr::GlslScope().ref("bg." + QString::fromLatin1(it.key()), p.vars));
+        p.compositeShader.replace(
+            "%bg_" + QString::fromLatin1(it.key()) + "%",
+            heldRef("background", it.key().constData(), expr::GlslScope().ref("bg." + QString::fromLatin1(it.key()), p.vars)));
 }
 
 } // namespace

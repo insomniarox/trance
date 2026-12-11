@@ -355,7 +355,7 @@ void TranceTests::presetCodeReachesTheShaders()
     const QString swing = QString("V[%1]").arg(compiled.vars.find("swing"));
     QVERIFY(compiled.warpShader.contains("float l_zoom = (V["));
     QVERIFY(compiled.warpShader.contains(swing + "*l_rad"));
-    QVERIFY(compiled.warpShader.contains("float zoom = l_zoom"));
+    QVERIFY(compiled.warpShader.contains("float zoom = max(l_zoom, 0.01)"));
     QVERIFY(compiled.warpShader.contains("step(0.0, uv.x)"));
     QVERIFY(compiled.compositeShader.contains("l_r = (l_r*(1.0-l_rad));"));
     QVERIFY(compiled.compositeShader.contains("p.x = -abs(p.x);"));

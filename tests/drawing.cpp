@@ -92,6 +92,58 @@ void TranceTests::ownVariablesKeepTheirRoom()
     QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
 }
 
+// check says a setting past what the engine holds "draws as" the end it
+// passed; this holds it to that. Each held feedback, post and background
+// setting, past its end, draws the very picture it draws at the end.
+void TranceTests::heldSettingsDrawAtTheirEnd()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 36);
+    const auto draw = [&](const QString &section, const QString &key, double value) {
+        QJsonObject json{{"name", "Held"},
+                         {"palette", "rainbow"},
+                         {"background", QJsonObject{{"style", "plasma"}}},
+                         {"layers", QJsonArray{QJsonObject{{"type", "shape"}, {"sides", 5}, {"radius", 0.6},
+                                                           {"color", "palette(time*0.3)"}, {"alpha2", 0.5}}}}};
+        QJsonObject part = json.value(section).toObject();
+        part[key] = value;
+        json[section] = part;
+        Engine engine;
+        engine.setTheme(presets::defaultThemeColors());
+        engine.setPreset(presets::compile(json), 0);
+        for (int frame = 0; frame < 4; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 36);
+        return target.toImage();
+    };
+    int checked = 0;
+    for (const QString &section : {QString("feedback"), QString("post"), QString("background")})
+        for (const Field &field : presets::fields(section)) {
+            if (field.type != Field::Number)
+                continue;
+            const QString key = QString::fromLatin1(field.key);
+            for (const double end : {field.heldLow, field.heldHigh}) {
+                if (std::isinf(end))
+                    continue;
+                const double past = end == field.heldLow ? end - 1 : end + 1;
+                QVERIFY2(draw(section, key, past) == draw(section, key, end),
+                         qPrintable(QString("%1.%2 %3 draws unlike %4").arg(section, key).arg(past).arg(end)));
+                ++checked;
+            }
+        }
+    QVERIFY(checked > 20);
+}
+
 void TranceTests::maxBlendNeverGrowsPastTheLayer()
 {
     QSurfaceFormat format;
