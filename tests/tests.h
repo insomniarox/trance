@@ -136,6 +136,7 @@ private slots:
     void engineDrawsEveryPreset();
     void ownVariablesKeepTheirRoom();
     void heldSettingsDrawAtTheirEnd();
+    void texturedShapesShowThePictureAtAnyZoom();
     void maxBlendNeverGrowsPastTheLayer();
     void engineHoldsLineWidths();
     void solidWireframeHidesWhatIsBehindIt();

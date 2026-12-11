@@ -64,7 +64,7 @@ void main() {
   c.a = clamp(c.a, 0.0, 1.0) * clamp((1.0 - e) / w - 0.5, 0.0, 1.0);
   if (u_cover != 1.0) c.a = 1.0 - pow(1.0 - c.a, u_cover);
   c.a *= u_gain;
-  if (v_tex.x > -0.5) {
+  if (v_tex.x > -1e5) { // see Engine::NoTexture
     vec4 t = texture(u_tex, v_tex);
     c.rgb *= t.rgb;
     c.a *= mix(1.0, t.a, u_texAlpha);

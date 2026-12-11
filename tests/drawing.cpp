@@ -144,6 +144,42 @@ void TranceTests::heldSettingsDrawAtTheirEnd()
     QVERIFY(checked > 20);
 }
 
+// A textured shape shows the picture, never its own flat color: at the
+// smallest texZoom its rim's texture coordinates go far below 0, and once
+// part of it drew white there, the mark for "no texture".
+void TranceTests::texturedShapesShowThePictureAtAnyZoom()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(160, 90);
+    Engine engine;
+    engine.setTheme(presets::defaultThemeColors());
+    engine.setPreset(presets::compile(fixture(
+                         "{ 'name': 'Lens', 'background': { 'style': 'plasma' }, 'feedback': { 'decay': 0 }, "
+                         "'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ { 'type': 'shape', 'sides': 64, "
+                         "'radius': 0.9, 'textured': true, 'texZoom': 0.2, 'color': '#ffffff', 'alpha2': 1, "
+                         "'color2': '#ffffff' } ] }")),
+                     0);
+    for (int frame = 0; frame < 6; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+    const QImage image = target.toImage();
+    int white = 0;
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x)
+            white += qGray(image.pixel(x, y)) > 200;
+    QCOMPARE(white, 0);
+}
+
 void TranceTests::maxBlendNeverGrowsPastTheLayer()
 {
     QSurfaceFormat format;

@@ -282,10 +282,13 @@ private:
     void drawVectors(const Block &layer);
     void darkenCenter();
 
+    // The u of a vertex with no texture: far below anything a textured
+    // shape reaches, whose rim goes well under 0 at a small texZoom.
+    static constexpr float NoTexture = -1e6f;
     // Tens of thousands of times a frame, so kept to plain stores, here
     // where every caller can have it inlined. rgba must not point into
     // m_vertices, which may move.
-    void vertex(float x, float y, const float *rgba, float ex, float ey, float u = -1, float v = 0) {
+    void vertex(float x, float y, const float *rgba, float ex, float ey, float u = NoTexture, float v = 0) {
         if (m_used + 10 > m_vertices.size())
             m_vertices.resize(std::max<size_t>(2 * m_vertices.size(), size_t(1) << 16));
         float *const into = m_vertices.data() + m_used;
