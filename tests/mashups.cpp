@@ -142,6 +142,74 @@ void TranceTests::changesThatRememberKeepTheirPlace()
     QCOMPARE(count(true), 160 * 90);
 }
 
+// A textured shape shows last frame's picture, whose alpha during ink and
+// light is how far the change has come, not how solid the picture is. Here
+// both presets cover the whole picture evenly, the coming one with red and
+// then with a textured shape, a copy of the picture before. Done right, the
+// screen stays one even color through an ink change, red taking over from
+// blue everywhere at once. A shape that took the alpha as its own would let
+// more red through where the change has come less far: the patches an ink
+// change would leave on a textured preset (7 levels apart when tried). Light
+// can't show it here, as an even picture changes over everywhere at once.
+void TranceTests::texturedShapesStaySolidDuringInk()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto cover = [](const char *color, bool textured) {
+        return QByteArray("{ 'type': 'shape', 'sides': 64, 'radius': 2, 'stretch': 1, 'color': '") + color +
+               "', 'alpha': 1, 'color2': '" + color + "', 'alpha2': 1, 'blend': 'over', 'textured': " +
+               (textured ? "true" : "false") + " }";
+    };
+    const auto preset = [](const char *name, const QByteArray &layers) {
+        return presets::compile(fixture(QByteArray("{ 'name': '") + name +
+                                        "', 'feedback': { 'decay': 0 }, 'layers': [ " + layers +
+                                        " ], 'post': { 'bloom': 0, 'vignette': 0 } }"));
+    };
+    const CompiledPreset going = preset("Going", cover("#0000ff", false));
+    const CompiledPreset coming = preset("Coming", cover("#ff0000", false) + ", " + cover("#ffffff", true));
+    QVERIFY2(going.ok(), qPrintable(going.firstError()));
+    QVERIFY2(coming.ok(), qPrintable(coming.firstError()));
+
+    QOpenGLFramebufferObject target(160, 90);
+    Engine engine;
+    engine.setTransitionStyle(int(presets::transitionStyles().indexOf("ink")));
+    engine.setPreset(going, 0);
+    for (int frame = 0; frame < 5; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+    engine.setPreset(coming, 2.0);
+    // The widest spread of red across the screen in any frame of the change.
+    int spread = 0, worstFrame = 0;
+    for (int frame = 0; frame < 120; ++frame) {
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+        const QImage image = target.toImage();
+        int least = 255, most = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x) {
+                const int red = image.pixelColor(x, y).red();
+                least = std::min(least, red);
+                most = std::max(most, red);
+            }
+        if (most - least > spread) {
+            spread = most - least;
+            worstFrame = frame;
+        }
+    }
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    QVERIFY2(spread <= 2,
+             qPrintable(QString("red spreads %1 levels across the screen at frame %2").arg(spread).arg(worstFrame)));
+}
+
 // The wireframe layer: every form and style draws, a camera inside the
 // form is no trouble, and its code moves points in three dimensions.
 void TranceTests::engineDrawsWireframes()

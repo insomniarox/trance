@@ -175,6 +175,7 @@ private slots:
     void engineChangesPresetsWithoutACut();
     void engineDrawsWireframes();
     void changesThatRememberKeepTheirPlace();
+    void texturedShapesStaySolidDuringInk();
     void presetsTakeBackgroundsAndInteractingLayers();
     void mashupsHoldTogether();
     void mashupsBorrowMotionOnlyFromPresetsThatMove();
