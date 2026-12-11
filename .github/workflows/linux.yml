@@ -140,7 +140,11 @@ jobs:
       - name: The package runs
         run: |
           pacman -U --noconfirm $(ls pkgbuild/trance-*.pkg.tar.zst | grep -v -- -debug-)
-          trance version --json
+          trance version --json | tee version.json
+          # CMake leaves the wallpaper and screensaver out, quietly, when
+          # layer-shell-qt is missing; the plugin would then say "Needs a
+          # newer Trance". A package without them stops here.
+          grep -q '"wallpaper"' version.json && grep -q '"screensaver"' version.json
           trance check "Neon Tunnel" Whitecaps Hero
           xvfb-run -a trance render Hero -o package-render.png --seconds 2
 

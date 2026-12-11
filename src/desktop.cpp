@@ -244,7 +244,7 @@ void Session::cover(QScreen *screen) {
     layer->setExclusiveZone(-1);
     layer->setScreen(screen);
     if (m_screensaver) {
-        layer->setScope("trance-screensaver");
+        layer->setScope(ScreensaverScope);
         layer->setLayer(Layer::LayerOverlay);
         layer->setKeyboardInteractivity(Layer::KeyboardInteractivityExclusive);
         // Hidden on this window only, so that nothing has to bring it back.
@@ -253,7 +253,7 @@ void Session::cover(QScreen *screen) {
     } else {
         // Over the desktop's own wallpaper, which stays as it is for when
         // this one goes, and gets the clicks.
-        layer->setScope("trance-wallpaper");
+        layer->setScope(WallpaperScope);
         layer->setLayer(Layer::LayerBottom);
         layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
         window->setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput);

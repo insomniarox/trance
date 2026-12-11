@@ -23,6 +23,15 @@ class Show;
 // runs when is left to whoever starts them, such as the Omarchy plugin.
 namespace desktop {
 
+// Names the Omarchy plugin finds Trance's windows by, from outside: every
+// window's app id (Hyprland's class), and the layer-shell scope of each
+// kind. Renamed, the plugin no longer sees Trance running, or draws its
+// wallpaper under Trance's screensaver; nothing here would fail, so
+// commandsDoWhatTheySay pins them.
+inline constexpr char AppId[] = "trance";
+inline constexpr char ScreensaverScope[] = "trance-screensaver";
+inline constexpr char WallpaperScope[] = "trance-wallpaper";
+
 // Copies settings, lists and presets to a folder that is emptied first, with
 // glass set as asked. The demo track, which would play out loud, becomes
 // what else is playing. False if the folder can't be written.

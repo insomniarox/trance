@@ -67,7 +67,7 @@ int main(int argc, char *argv[]) {
     // Matches the window to trance.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. On Windows the icon is in
     // the program itself, and its windows get it unasked.
-    app.setDesktopFileName("trance");
+    app.setDesktopFileName(desktop::AppId);
 #ifndef Q_OS_WIN
     app.setWindowIcon(QIcon::fromTheme("trance"));
 #endif

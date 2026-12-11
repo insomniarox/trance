@@ -521,6 +521,11 @@ void TranceTests::smallThingsHoldUp()
 // included, and what it prints where a script reads that (T9).
 void TranceTests::commandsDoWhatTheySay()
 {
+    // The plugin finds Trance's windows by these names (desktop.h).
+    QCOMPARE(QString(desktop::AppId), QString("trance"));
+    QCOMPARE(QString(desktop::ScreensaverScope), QString("trance-screensaver"));
+    QCOMPARE(QString(desktop::WallpaperScope), QString("trance-wallpaper"));
+
     QTemporaryDir dir;
     const QString broken = dir.filePath("broken.json");
     write(broken, "{ not json");
@@ -595,8 +600,12 @@ void TranceTests::commandsDoWhatTheySay()
     const QJsonObject listed = QJsonDocument::fromJson(printed({"trance", "list", "--json"}, &code)).object();
     QCOMPARE(code, 0);
     QHash<QString, bool> builtin;
-    for (const QJsonValue &preset : listed["presets"].toArray())
+    for (const QJsonValue &preset : listed["presets"].toArray()) {
         builtin.insert(preset["name"].toString(), preset["builtin"].toBool());
+        // The plugin's lists describe each preset by these two.
+        QVERIFY(preset["family"].isString());
+        QVERIFY(preset["features"].isArray());
+    }
     QVERIFY(builtin.value("Aurora"));
     const QJsonArray lists = listed["lists"].toArray();
     QVERIFY(lists.size() >= 2);
