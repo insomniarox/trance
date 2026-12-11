@@ -210,6 +210,58 @@ void TranceTests::texturedShapesStaySolidDuringInk()
              qPrintable(QString("red spreads %1 levels across the screen at frame %2").arg(spread).arg(worstFrame)));
 }
 
+// The shaders tell the patterns apart by names made from the transition
+// list, not by their places in it. Each pattern must draw a picture of its
+// own halfway through a change: one that fell into another's branch, or into
+// the dissolve a pattern with no branch gets, would draw the same as that
+// one. The shades paint the screen red going and blue coming, so the
+// picture is the pattern itself.
+void TranceTests::transitionsDrawTheirOwnPatterns()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto preset = [](const char *name, const char *shade) {
+        return presets::compile(fixture(QByteArray("{ 'name': '") + name +
+                                        "', 'feedback': { 'decay': 0 }, 'layers': [ { 'type': 'shape', 'color': "
+                                        "'#000000' } ], 'post': { 'bloom': 0, 'vignette': 0 }, 'shade': '" +
+                                        shade + "' }"));
+    };
+    const CompiledPreset going = preset("Going", "r = 1"), coming = preset("Coming", "b = 1");
+    QVERIFY2(going.ok(), qPrintable(going.firstError()));
+    QVERIFY2(coming.ok(), qPrintable(coming.firstError()));
+
+    const QStringList styles = presets::transitionStyles().mid(1); // all but "mixed"
+    QList<QImage> pictures;
+    for (const QString &style : styles) {
+        QOpenGLFramebufferObject target(64, 36);
+        Engine engine;
+        engine.setTransitionStyle(int(presets::transitionStyles().indexOf(style)));
+        engine.setPreset(going, 0);
+        for (int frame = 0; frame < 3; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 36);
+        engine.setPreset(coming, 1.0);
+        for (int frame = 0; frame < 30; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 36);
+        QVERIFY2(engine.error().isEmpty(), qPrintable(style + ": " + engine.error()));
+        QCOMPARE(engine.changePattern(), style);
+        pictures << target.toImage();
+        for (qsizetype other = 0; other + 1 < pictures.size(); ++other)
+            QVERIFY2(pictures[other] != pictures.last(),
+                     qPrintable(style + " draws the same as " + styles[other]));
+    }
+}
+
 // The wireframe layer: every form and style draws, a camera inside the
 // form is no trouble, and its code moves points in three dimensions.
 void TranceTests::engineDrawsWireframes()

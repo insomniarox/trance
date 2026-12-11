@@ -562,55 +562,72 @@ private:
     QHash<QString, QString> m_firstUse;
 };
 
+// The patterns a change of preset can take, in the order the engine numbers
+// them; "mixed", which picks one, comes before them in transitionStyles().
+// remembers: the pattern keeps how far each place has come in the
+// picture's alpha (ADR 15), and f_blendKeep has its branch.
+struct Transition {
+    const char *name;
+    bool remembers;
+};
+const Transition Transitions[] = {
+    {"dissolve", false}, {"center", false}, {"edges", false},  {"sweep", false},  {"clouds", false}, {"wipe", false},
+    {"blinds", false},   {"tiles", false},  {"spiral", false}, {"shards", false}, {"ink", true},     {"light", true},
+};
+
 // While one preset hands over to the next, both are drawn every frame and
 // this decides, pixel by pixel, how much of the new one shows. u_blend runs
 // 0 to 1 over the change; the pattern says where the new picture arrives
 // first. The feedback pass and the screen pass ask the same question, so
 // the motion and the look change hands in the same places.
+// Each pattern is named by a T_ constant made from the Transitions list (see
+// blendFunction()), never by its place in it: one with no branch of its own
+// here is a dissolve, which transitionsDrawTheirOwnPatterns catches.
 const char *const BlendFunction = R"(
 uniform float u_blend;
 uniform float u_pattern;
 uniform float u_patternSeed;
+%TRANSITIONS%
 float f_blendAt(vec2 uv) {
   if (u_blend >= 1.0) return 1.0;
   if (u_blend <= 0.0) return 0.0;
-  if (u_pattern < 0.5 || u_pattern > 9.5) return u_blend; // those that remember are f_blendKeep's
+  if (f_is(T_DISSOLVE) || f_remembers()) return u_blend; // those that remember are f_blendKeep's
   vec2 p =vec2((uv.x * 2.0 - 1.0) * u_aspect, uv.y * 2.0 - 1.0);
   float reach = length(vec2(u_aspect, 1.0));
   // g, from 0 to 1, is when a place changes over; soft is how much of the
   // change it takes there, so a pattern with edges of its own keeps them.
   float g, soft = 0.5;
-  if (u_pattern < 1.5) {
+  if (f_is(T_CENTER)) {
     g = length(p) / reach;
-  } else if (u_pattern < 2.5) {
+  } else if (f_is(T_EDGES)) {
     g = 1.0 - length(p) / reach;
-  } else if (u_pattern < 3.5) {
+  } else if (f_is(T_SWEEP)) {
     g = abs(fract(f_atan2(p.y, p.x) / 6.28318530718 + u_patternSeed) * 2.0 - 1.0);
-  } else if (u_pattern < 4.5) {
+  } else if (f_is(T_CLOUDS)) {
     vec2 q = p * 1.3 + u_patternSeed * 37.0;
     g = f_noise(q) * 0.6 + f_noise(q * 2.3 + 11.0) * 0.4;
-  } else if (u_pattern < 5.5) {
+  } else if (f_is(T_WIPE)) {
     float a = u_patternSeed * 6.28318530718;
     g = dot(p, vec2(cos(a), sin(a))) / reach * 0.5 + 0.5;
-  } else if (u_pattern < 6.5) {
+  } else if (f_is(T_BLINDS)) {
     // Blinds: eight slats at a slant, each opening from one side, the
     // first a little before the last.
     float a = u_patternSeed * 6.28318530718;
     float d = dot(p, vec2(cos(a), sin(a))) / reach * 0.5 + 0.5;
     g = fract(d * 8.0) * 0.8 + d * 0.2;
     soft = 0.2;
-  } else if (u_pattern < 7.5) {
+  } else if (f_is(T_TILES)) {
     // Tiles: square ones, turning over in no order.
     vec2 cell = floor(p * 4.0 + u_patternSeed * 13.0);
     g = f_hash(cell + vec2(u_patternSeed * 91.0, u_patternSeed * 37.0));
     soft = 0.15;
-  } else if (u_pattern < 8.5) {
+  } else if (f_is(T_SPIRAL)) {
     // Spiral: two fronts setting off from one arm of a spiral and going
     // round it opposite ways, to meet on the far side.
     float turn = f_atan2(p.y, p.x) / 6.28318530718 + length(p) / reach * 1.5;
     g = abs(fract(turn + u_patternSeed) * 2.0 - 1.0);
     soft = 0.35;
-  } else {
+  } else if (f_is(T_SHARDS)) {
     // Shards: the picture breaks into cells of broken glass, which fall
     // away from the middle outward and in no order among neighbours.
     vec2 q = p * 2.5 + u_patternSeed * 17.0;
@@ -629,6 +646,8 @@ float f_blendAt(vec2 uv) {
     vec2 middle = (best + 0.5 - u_patternSeed * 17.0) / 2.5;
     g = clamp(f_hash(best + 5.1) * 0.65 + length(middle) / reach * 0.35, 0.0, 1.0);
     soft = 0.15;
+  } else {
+    return u_blend;
   }
   float w = clamp((u_blend * (1.0 + soft) - g) / soft, 0.0, 1.0);
   return w * w * (3.0 - 2.0 * w);
@@ -639,7 +658,7 @@ float f_blendAt(vec2 uv) {
 // is 1 on a change's first frame, when what the alpha holds is not this
 // change's.
 uniform float u_fresh;
-bool f_blendKept() { return u_pattern > 9.5 && u_blend > 0.0 && u_blend < 1.0; }
+bool f_blendKept() { return f_remembers() && u_blend > 0.0 && u_blend < 1.0; }
 // kept is how far the place had come: for ink, read where the new preset's
 // motion brings this place's light from, so the change rides that motion;
 // for light, read here, so it stays put. light is how bright the old
@@ -647,8 +666,8 @@ bool f_blendKept() { return u_pattern > 9.5 && u_blend > 0.0 && u_blend < 1.0; }
 // least, which ends the change on time even where nothing moves, and a
 // place never goes back.
 float f_blendKeep(vec2 uv, float kept, float light) {
-  float g, soft;
-  if (u_pattern < 10.5) {
+  float g = 0.0, soft = 0.5;
+  if (f_is(T_INK)) {
     // Ink: a few soft spots set off early and most of the picture waits,
     // so the new preset's motion has time to carry the spots across it.
     vec2 p = vec2((uv.x * 2.0 - 1.0) * u_aspect, uv.y * 2.0 - 1.0);
@@ -656,7 +675,7 @@ float f_blendKeep(vec2 uv, float kept, float light) {
     float n = f_noise(q) * 0.6 + f_noise(q * 2.3 + 11.0) * 0.4;
     g = mix(0.05, 0.85, smoothstep(0.3, 0.55, n));
     soft = 0.3;
-  } else {
+  } else if (f_is(T_LIGHT)) {
     // Light: the old picture's bright places change first, its dark last.
     g = 1.0 - smoothstep(0.0, 0.6, light);
     soft = 0.4;
@@ -665,6 +684,25 @@ float f_blendKeep(vec2 uv, float kept, float light) {
   return max(w * w * (3.0 - 2.0 * w), kept * (1.0 - u_fresh));
 }
 )";
+
+// BlendFunction with a constant for each pattern, its number to the engine,
+// and f_remembers() from the list's remembers flags.
+const QString &blendFunction() {
+    static const QString text = [] {
+        QString constants, remembers;
+        int number = 0;
+        for (const Transition &transition : Transitions) {
+            const QString name = "T_" + QString::fromLatin1(transition.name).toUpper();
+            constants += QString("const float %1 = %2.0;\n").arg(name).arg(number++);
+            if (transition.remembers)
+                remembers += QString(remembers.isEmpty() ? "" : " || ") + "f_is(" + name + ")";
+        }
+        constants += "bool f_is(float pattern) { return abs(u_pattern - pattern) < 0.5; }\n";
+        constants += "bool f_remembers() { return " + (remembers.isEmpty() ? QString("false") : remembers) + "; }";
+        return QString::fromLatin1(BlendFunction).replace("%TRANSITIONS%", constants);
+    }();
+    return text;
+}
 
 // The pieces of the feedback step that read the picture's light, from a
 // soft copy of last frame the engine makes only for a preset that uses them.
@@ -782,7 +820,7 @@ void main() {
   float w = f_blendAt(v_uv);
   if (f_blendKept()) {
     vec4 here = texture(u_prev, v_uv);
-    float kept = u_pattern < 10.5 ? texture(u_prev, uv).a : here.a;
+    float kept = f_is(T_INK) ? texture(u_prev, uv).a : here.a;
     w = f_blendKeep(v_uv, kept, dot(here.rgb, vec3(0.2126, 0.7152, 0.0722)));
   }
   if (w < 1.0) c = mix(texture(u_other, v_uv).rgb, c, w);
@@ -1062,8 +1100,10 @@ QStringList layerTypes() {
 }
 
 QStringList transitionStyles() {
-    return {"mixed", "dissolve", "center", "edges",  "sweep", "clouds", "wipe",
-            "blinds", "tiles",    "spiral", "shards", "ink",   "light"};
+    QStringList styles{"mixed"};
+    for (const Transition &transition : Transitions)
+        styles << transition.name;
+    return styles;
 }
 
 QStringList paletteNames() {
@@ -1525,7 +1565,7 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
                              : QString();
     const QString warpCode = pixel.glsl(warpScope, p.vars);
     const auto soft = [&](int piece) { return p.readsLight ? QString::fromLatin1(SoftPieces[piece]) : QString(); };
-    p.warpShader = fill(WarpTemplate, {{"SIZE", size}, {"PRELUDE", expr::glslPrelude()}, {"BLEND", BlendFunction},
+    p.warpShader = fill(WarpTemplate, {{"SIZE", size}, {"PRELUDE", expr::glslPrelude()}, {"BLEND", blendFunction()},
                                        {"CODE", warpCode}, {"EDGE", edge}, {"SOFT", soft(0)}, {"FLOW", soft(1)},
                                        {"SHARPEN", soft(2)}},
                         p.feedback, "", warpScope, p.vars);
@@ -1542,7 +1582,7 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
     // The post settings live in the variable table under private names, so
     // the shader reads them from V like everything else.
     p.compositeShader = fill(CompositeTemplate, {{"SIZE", size}, {"PRELUDE", expr::glslPrelude()},
-                                                 {"BLEND", BlendFunction}, {"CODE", shadeCode},
+                                                 {"BLEND", blendFunction()}, {"CODE", shadeCode},
                                                  {"MIRROR", mirrorCode}, {"ECHO", echoCode},
                                                  {"BACKGROUND", backgroundCode(p.background.choice("style"))}},
                              p.post, "post.", expr::GlslScope(), p.vars);
