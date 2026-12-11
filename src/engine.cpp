@@ -1260,6 +1260,7 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glUniform1f(glGetUniformLocation(scene.warp, "u_pattern"), float(m_pattern));
     glUniform1f(glGetUniformLocation(scene.warp, "u_patternSeed"), m_patternSeed);
     glUniform1f(glGetUniformLocation(scene.warp, "u_fresh"), m_freshChange ? 1.f : 0.f);
+    glUniform1f(glGetUniformLocation(scene.warp, "u_blendStep"), m_blendRate * float(m_dt));
     uploadVariables(scene.warp, scene);
     glBindVertexArray(m_emptyVao);
     glDrawArrays(GL_TRIANGLES, 0, 3);

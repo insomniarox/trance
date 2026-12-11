@@ -573,6 +573,7 @@ struct Transition {
 const Transition Transitions[] = {
     {"dissolve", false}, {"center", false}, {"edges", false},  {"sweep", false},  {"clouds", false}, {"wipe", false},
     {"blinds", false},   {"tiles", false},  {"spiral", false}, {"shards", false}, {"ink", true},     {"light", true},
+    {"melt", true},
 };
 
 // While one preset hands over to the next, both are drawn every frame and
@@ -652,16 +653,22 @@ float f_blendAt(vec2 uv) {
   float w = clamp((u_blend * (1.0 + soft) - g) / soft, 0.0, 1.0);
   return w * w * (3.0 - 2.0 * w);
 }
-// Ink and light remember how far each place has come. The feedback pass
-// works it out and keeps it in the picture's alpha, which nothing drawn
+// Ink, light and melt remember how far each place has come. The feedback
+// pass works it out and keeps it in the picture's alpha, which nothing drawn
 // onto the picture changes, and the screen pass reads it back there. u_fresh
 // is 1 on a change's first frame, when what the alpha holds is not this
 // change's.
 uniform float u_fresh;
 bool f_blendKept() { return f_remembers() && u_blend > 0.0 && u_blend < 1.0; }
+// Melt's drips: 0 to 1 across the picture, high where a column runs ahead.
+float f_meltDrip(vec2 uv) {
+  float x = uv.x * u_aspect * 7.0 + u_patternSeed * 37.0;
+  return smoothstep(0.35, 0.8, f_noise(vec2(x, u_patternSeed * 11.0)) * 0.7 + f_noise(vec2(x * 2.7, 5.0)) * 0.3);
+}
 // kept is how far the place had come: for ink, read where the new preset's
 // motion brings this place's light from, so the change rides that motion;
-// for light, read here, so it stays put. light is how bright the old
+// for melt, read a little above, so it runs down; for light, read here, so
+// it stays put. light is how bright the old
 // picture is here. The schedule says how far the place has come at the
 // least, which ends the change on time even where nothing moves, and a
 // place never goes back.
@@ -679,6 +686,11 @@ float f_blendKeep(vec2 uv, float kept, float light) {
     // Light: the old picture's bright places change first, its dark last.
     g = 1.0 - smoothstep(0.0, 0.6, light);
     soft = 0.4;
+  } else if (f_is(T_MELT)) {
+    // Melt: the top first and the bottom last, a little earlier under a
+    // drip; what has come runs down from above faster than this.
+    g = clamp(mix(0.05, 0.85, 1.0 - uv.y) - f_meltDrip(uv) * 0.15, 0.0, 1.0);
+    soft = 0.25;
   }
   float w = clamp((u_blend * (1.0 + soft) - g) / soft, 0.0, 1.0);
   return max(w * w * (3.0 - 2.0 * w), kept * (1.0 - u_fresh));
@@ -745,6 +757,8 @@ uniform sampler2D u_other;
 uniform float V[%SIZE%];
 uniform float u_aspect;
 uniform float u_k;
+// How far the change of preset comes this frame, 0 to 1 over the whole.
+uniform float u_blendStep;
 uniform float u_warpTime;
 uniform float u_seed;
 uniform vec2 u_texel;
@@ -820,7 +834,14 @@ void main() {
   float w = f_blendAt(v_uv);
   if (f_blendKept()) {
     vec4 here = texture(u_prev, v_uv);
-    float kept = f_is(T_INK) ? texture(u_prev, uv).a : here.a;
+    float kept = here.a;
+    if (f_is(T_INK)) {
+      kept = texture(u_prev, uv).a;
+    } else if (f_is(T_MELT)) {
+      // Melt runs down 1 to 3 picture heights over the change, faster
+      // under a drip than the schedule's 1.25, so the drips lead.
+      kept = texture(u_prev, v_uv + vec2(0.0, mix(1.0, 3.0, f_meltDrip(v_uv)) * u_blendStep)).a;
+    }
     w = f_blendKeep(v_uv, kept, dot(here.rgb, vec3(0.2126, 0.7152, 0.0722)));
   }
   if (w < 1.0) c = mix(texture(u_other, v_uv).rgb, c, w);
