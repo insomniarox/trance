@@ -344,6 +344,42 @@ void TranceTests::engineNamesAreDeliberate()
     QCOMPARE(names, known);
 }
 
+// A key a mash-up takes from none of its presets is dropped from every
+// mash-up, with nothing failing.
+void TranceTests::mashupsTakeEveryPart()
+{
+    const presets::MashupParts &parts = presets::mashupParts();
+    QStringList taken = QStringList{"name", "author", "description"};
+    for (const QStringList *part : {&parts.motion, &parts.drawn, &parts.look, &parts.back})
+        for (const QString &key : *part) {
+            QVERIFY2(!taken.contains(key), qPrintable(key + " is in two parts"));
+            taken << key;
+        }
+    for (const QString &key : presets::topLevelKeys())
+        QVERIFY2(taken.contains(key), qPrintable(key + " is in no part of a mash-up"));
+    QCOMPARE(taken.size(), presets::topLevelKeys().size());
+}
+
+// The engine reads settings by name, and a name no field has reads 0 with
+// nothing said: a misspelt key would draw as if the setting were unset.
+void TranceTests::engineReadsOnlySettingsThatExist()
+{
+    QSet<QString> keys;
+    for (const QString &section : QStringList{"feedback", "post", "background"} + presets::layerTypes())
+        for (const Field &field : presets::fields(section))
+            keys << QString::fromLatin1(field.key);
+    QFile source(TRANCE_ROOT "/src/engine.cpp");
+    QVERIFY(source.open(QIODevice::ReadOnly));
+    const QString text = QString::fromUtf8(source.readAll());
+    static const QRegularExpression read(R"(\b(?:num|choice|color)\("(\w+)\")");
+    int found = 0;
+    for (auto it = read.globalMatch(text); it.hasNext(); ++found) {
+        const QString key = it.next().captured(1);
+        QVERIFY2(keys.contains(key), qPrintable("engine.cpp reads '" + key + "', which no setting has"));
+    }
+    QVERIFY(found > 50);
+}
+
 void TranceTests::presetCodeReachesTheShaders()
 {
     const QJsonObject json = fixture(

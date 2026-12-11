@@ -137,6 +137,16 @@ QJsonObject upgradeLayer(QJsonObject layer);
 // preset sets them against its own layers (some draw in white for
 // colorize to color), so a mash-up takes them along with the layers.
 const QList<std::pair<QString, QString>> &lightSettings();
+// Every key a preset file may have at its top.
+const QStringList &topLevelKeys();
+// What a mash-up takes from each preset it draws: the motion from one, what
+// is drawn from another, the colors and finish from a third, the
+// background from a fourth. Every top-level key but the name, author and
+// description is in exactly one part, or a mash-up would drop it.
+struct MashupParts {
+    QStringList motion, drawn, look, back;
+};
+const MashupParts &mashupParts();
 QJsonObject blank(const QString &name);
 
 // What the browser sorts presets by. Both come from the preset itself, so

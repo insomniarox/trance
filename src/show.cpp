@@ -350,10 +350,11 @@ bool Show::mashup(double blend) {
                 if (from.contains(key))
                     json[key] = from.value(key);
         };
-        take(motion, {"feedback", "pixel"});
-        take(drawn, {"layers", "init", "frame"});
-        take(look, {"post", "shade", "palette"});
-        take(back, {"background"});
+        const presets::MashupParts &parts = presets::mashupParts();
+        take(motion, parts.motion);
+        take(drawn, parts.drawn);
+        take(look, parts.look);
+        take(back, parts.back);
         // How much light builds up, how bright it comes out and whether it
         // is colored by brightness go with what is drawn: each preset sets
         // these against its own layers. Dense layers made for a quick fade,

@@ -500,21 +500,31 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
     scene->layers.assign(size_t(scene->p.layers.size()), LayerState());
 
     expr::Vars &vars = scene->p.vars;
-    scene->s = Slots{vars.find("time"), vars.find("dt"), vars.find("frame"), vars.find("fps"), vars.find("bass"),
-                     vars.find("mid"), vars.find("treb"), vars.find("vol"), vars.find("bass_att"),
-                     vars.find("mid_att"), vars.find("treb_att"), vars.find("vol_att"), vars.find("beat"),
-                     vars.find("beats"), vars.find("aspect"), vars.find("progress"), vars.find("t"), vars.find("i"),
-                     vars.find("v"), vars.find("v2"), vars.find("n"), vars.find("count"), vars.find("x"),
-                     vars.find("y"), vars.find("r"), vars.find("g"), vars.find("b"), vars.find("a"),
-                     vars.find("radius"), vars.find("angle"), vars.find("size"), vars.find("r2"), vars.find("g2"),
-                     vars.find("b2"), vars.find("a2"), vars.find("warpSpeed"), vars.find("rad"), vars.find("ang"),
-                     vars.find("zoom"), vars.find("zoomexp"), vars.find("rot"), vars.find("warp"),
-                     vars.find("warpScale"), vars.find("cx"), vars.find("cy"), vars.find("dx"), vars.find("dy"),
-                     vars.find("sx"), vars.find("sy"), vars.find("bg.speed"), {}, {}, vars.find("z"),
-                     vars.find("travel")};
+    // Every name the engine writes or reads by slot. Each is declared by
+    // compile(); one missing would be a write outside the table, so it stops
+    // here, on the first preset drawn, rather than corrupting memory.
+    const auto slot = [&vars](const QString &name) {
+        const int found = vars.find(name);
+        if (found < 0)
+            qFatal("Engine: no variable '%s' in the table", qPrintable(name));
+        return found;
+    };
+    scene->s = Slots{.time = slot("time"), .dt = slot("dt"), .frame = slot("frame"), .fps = slot("fps"),
+                     .bass = slot("bass"), .mid = slot("mid"), .treb = slot("treb"), .vol = slot("vol"),
+                     .bassAtt = slot("bass_att"), .midAtt = slot("mid_att"), .trebAtt = slot("treb_att"),
+                     .volAtt = slot("vol_att"), .beat = slot("beat"), .beats = slot("beats"),
+                     .aspect = slot("aspect"), .progress = slot("progress"), .t = slot("t"), .i = slot("i"),
+                     .v = slot("v"), .v2 = slot("v2"), .n = slot("n"), .count = slot("count"), .x = slot("x"),
+                     .y = slot("y"), .r = slot("r"), .g = slot("g"), .b = slot("b"), .a = slot("a"),
+                     .radius = slot("radius"), .angle = slot("angle"), .size = slot("size"), .r2 = slot("r2"),
+                     .g2 = slot("g2"), .b2 = slot("b2"), .a2 = slot("a2"), .warpSpeed = slot("warpSpeed"),
+                     .rad = slot("rad"), .ang = slot("ang"), .zoom = slot("zoom"), .zoomexp = slot("zoomexp"),
+                     .rot = slot("rot"), .warp = slot("warp"), .warpScale = slot("warpScale"), .cx = slot("cx"),
+                     .cy = slot("cy"), .dx = slot("dx"), .dy = slot("dy"), .sx = slot("sx"), .sy = slot("sy"),
+                     .bgSpeed = slot("bg.speed"), .band = {}, .bandAtt = {}, .z = slot("z"), .travel = slot("travel")};
     for (int band = 0; band < AudioFrame::Bands; ++band) {
-        scene->s.band[band] = vars.find(bandInfo(band).name);
-        scene->s.bandAtt[band] = vars.find(QString(bandInfo(band).name) + "_att");
+        scene->s.band[band] = slot(bandInfo(band).name);
+        scene->s.bandAtt[band] = slot(QString(bandInfo(band).name) + "_att");
     }
     scene->pixelReadsAngle = scene->p.pixel.reads(scene->s.ang);
     // The lists below point into these tables, which this scene now owns

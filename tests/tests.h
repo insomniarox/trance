@@ -102,6 +102,8 @@ private slots:
     void pointNamesInLayerSettingsAreWarned();
     void namesTheEngineSetsAgainAreWarned();
     void engineNamesAreDeliberate();
+    void mashupsTakeEveryPart();
+    void engineReadsOnlySettingsThatExist();
     void presetCodeReachesTheShaders();
     void paletteTakesNamesListsAndThemeColors();
     void librarySavesBesideTheBuiltins();

@@ -1094,7 +1094,9 @@ QString heldRef(const QString &section, const char *key, const QString &ref) {
     for (const Field &field : presets::fields(section)) {
         if (qstrcmp(field.key, key) != 0)
             continue;
-        const auto number = [](double value) { return QString::number(value, 'g', 9) + (value == std::floor(value) ? ".0" : ""); };
+        const auto number = [](double value) {
+            return QString::number(value, 'g', 9) + (value == std::floor(value) ? ".0" : "");
+        };
         const bool low = !std::isinf(field.heldLow), high = !std::isinf(field.heldHigh);
         if (low && high)
             return QString("clamp(%1, %2, %3)").arg(ref, number(field.heldLow), number(field.heldHigh));
@@ -1304,6 +1306,18 @@ const QList<std::pair<QString, QString>> &lightSettings() {
     return settings;
 }
 
+const QStringList &topLevelKeys() {
+    static const QStringList keys = {"name",   "author", "description", "palette",    "init",   "frame",
+                                     "pixel",  "shade",  "feedback",    "background", "layers", "post"};
+    return keys;
+}
+
+const MashupParts &mashupParts() {
+    static const MashupParts parts = {{"feedback", "pixel"}, {"layers", "init", "frame"}, {"post", "shade", "palette"},
+                                      {"background"}};
+    return parts;
+}
+
 bool draws(const QJsonObject &json) {
     for (const QJsonValue &layer : json.value("layers").toArray()) {
         const QJsonValue enabled = layer.toObject().value("enabled");
@@ -1479,9 +1493,7 @@ int declareEngineNames(expr::Vars &vars) {
 }
 
 void checkTopLevel(Compiler &compiler, const QJsonObject &json, const QString &name) {
-    static const QStringList topLevel = {"name", "author", "description", "palette", "init", "frame", "pixel",
-                                         "shade", "feedback", "background", "layers",
-                                         "post"};
+    const QStringList &topLevel = topLevelKeys();
     for (auto it = json.begin(); it != json.end(); ++it)
         if (!topLevel.contains(it.key()))
             compiler.problem(it.key(), QString("Unknown setting '%1'").arg(it.key()), false);
@@ -1651,10 +1663,11 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
                                                  {"MIRROR", mirrorCode}, {"ECHO", echoCode},
                                                  {"BACKGROUND", backgroundCode(p.background.choice("style"))}},
                              p.post, "post", "post.", expr::GlslScope(), p.vars);
-    for (auto it = p.background.numbers.begin(); it != p.background.numbers.end(); ++it)
-        p.compositeShader.replace(
-            "%bg_" + QString::fromLatin1(it.key()) + "%",
-            heldRef("background", it.key().constData(), expr::GlslScope().ref("bg." + QString::fromLatin1(it.key()), p.vars)));
+    for (auto it = p.background.numbers.begin(); it != p.background.numbers.end(); ++it) {
+        const QString key = QString::fromLatin1(it.key());
+        p.compositeShader.replace("%bg_" + key + "%",
+                                  heldRef("background", it.key().constData(), expr::GlslScope().ref("bg." + key, p.vars)));
+    }
 }
 
 } // namespace
