@@ -43,42 +43,69 @@ Field choice(const char *key, const QStringList &options) {
 }
 Field color(const char *key, const char *def) { return Field{key, Field::Color, 0, 0, 0, def, {}}; }
 Field code(const char *key) { return Field{key, Field::Code, 0, 0, 0, {}, {}}; }
+// Settings the editor shows under one heading.
+QList<Field> grouped(const char *group, QList<Field> fields) {
+    for (Field &field : fields)
+        field.group = group;
+    return fields;
+}
 
 const QHash<QString, QList<Field>> &allFields() {
     static const QHash<QString, QList<Field>> sections = {
         // How last frame's picture is bent before this frame is drawn on it.
         // Values are per frame at 60 fps; the engine scales them to the real
         // frame time, so a preset looks the same at 60 and 144 Hz.
-        {"feedback", {
-            held(number("decay", 0.96, 0.5, 1), 0, 1), held(number("drain", 0.0012, 0, 0.01), 0, 0.05),
-            held(number("zoom", 1, 0.8, 1.2), 0.01),
-            held(number("zoomexp", 1, 0.25, 4), 0.01),
-            number("rot", 0, -0.2, 0.2), number("warp", 0, 0, 5), held(number("warpScale", 1, 0.1, 5), 0.01),
-            number("warpSpeed", 1, 0, 5), number("cx", 0, -1, 1), number("cy", 0, -1, 1),
-            number("dx", 0, -0.05, 0.05), number("dy", 0, -0.05, 0.05), held(number("sx", 1, 0.8, 1.2), 0.01),
-            held(number("sy", 1, 0.8, 1.2), 0.01), held(number("blur", 0, 0, 1), 0, 1),
-            number("hueshift", 0, -0.2, 0.2),
-            // Read from a soft copy of the picture, which is made only for a
-            // preset that uses them (readsLight).
-            held(number("sharpen", 0, 0, 0.2), 0, 0.5), number("lightFlow", 0, -0.01, 0.01),
-            choice("edge", {"wrap", "mirror", "clamp", "black"}), toggle("darkenCenter", false),
-        }},
-        // What happens between the feedback buffer and the screen.
-        {"post", {
-            held(number("colorize", 0, 0, 1), 0, 1), number("colorShift", 0, -1, 1),
-            held(number("colorCurve", 1, 0.2, 4), 0.05),
-            held(number("bloom", 0.5, 0, 3), 0), number("bloomThreshold", 0.55, 0, 1.2),
-            held(number("relief", 0, 0, 1), 0, 1), number("reliefAngle", 2.36, -3.1416, 3.1416),
-            held(number("edges", 0, -1, 1), -1, 1),
-            number("brightness", 1, 0, 3), number("contrast", 1, 0, 2), number("saturation", 1, 0, 2),
-            held(number("gamma", 1, 0.3, 3), 0.05), number("hue", 0, -3.1416, 3.1416),
-            held(number("invert", 0, 0, 1), 0, 1), held(number("solarize", 0, 0, 1), 0, 1),
-            choice("mirror", {"none", "x", "y", "quad"}), integer("kaleido", 0, 0, 16),
-            number("kaleidoAngle", 0, -3.1416, 3.1416), held(number("echoAlpha", 0, 0, 1), 0, 1),
-            held(number("echoZoom", 1, 0.25, 4), 0.05), choice("echoFlip", {"none", "x", "y", "xy"}),
-            number("chroma", 0, 0, 3), held(number("vignette", 0.3, 0, 1.5), 0, 2), held(number("grain", 0, 0, 0.5), 0, 1),
-            held(number("scanlines", 0, 0, 1), 0, 1),
-        }},
+        //
+        // Feedback and post come in groups, the editor's headings, listed in
+        // the order the engine applies them; sectionsRunInOrder (tests) holds
+        // them to it, and EditorPanel.qml names them. Within a group the
+        // order is free: what presets change most comes first, and a setting
+        // that only tunes another follows it.
+        {"feedback",
+         // Where each pixel's light is taken from.
+         grouped("flow", {
+             held(number("zoom", 1, 0.8, 1.2), 0.01), held(number("zoomexp", 1, 0.25, 4), 0.01),
+             number("rot", 0, -0.2, 0.2), number("cx", 0, -1, 1), number("cy", 0, -1, 1),
+             number("dx", 0, -0.05, 0.05), number("dy", 0, -0.05, 0.05),
+             number("warp", 0, 0, 5), held(number("warpScale", 1, 0.1, 5), 0.01), number("warpSpeed", 1, 0, 5),
+             held(number("sx", 1, 0.8, 1.2), 0.01), held(number("sy", 1, 0.8, 1.2), 0.01),
+             // Read from a soft copy of the picture, which is made only for a
+             // preset that uses it or sharpen (readsLight).
+             number("lightFlow", 0, -0.01, 0.01),
+             choice("edge", {"wrap", "mirror", "clamp", "black"}),
+         }) +
+         // How that light looks when it gets there.
+         grouped("trail", {
+             held(number("decay", 0.96, 0.5, 1), 0, 1), held(number("blur", 0, 0, 1), 0, 1),
+             held(number("drain", 0.0012, 0, 0.01), 0, 0.05),
+             held(number("sharpen", 0, 0, 0.2), 0, 0.5), // from the soft copy too
+             number("hueshift", 0, -0.2, 0.2), toggle("darkenCenter", false),
+         })},
+        // What happens between the feedback buffer and the screen. The shade
+        // code and the background come between color and screen.
+        {"post",
+         grouped("fold", {
+             integer("kaleido", 0, 0, 16), number("kaleidoAngle", 0, -3.1416, 3.1416),
+             choice("mirror", {"none", "x", "y", "quad"}), number("chroma", 0, 0, 3),
+             held(number("echoAlpha", 0, 0, 1), 0, 1), held(number("echoZoom", 1, 0.25, 4), 0.05),
+             choice("echoFlip", {"none", "x", "y", "xy"}),
+         }) +
+         grouped("light", {
+             held(number("bloom", 0.5, 0, 3), 0), number("bloomThreshold", 0.55, 0, 1.2),
+             held(number("relief", 0, 0, 1), 0, 1), number("reliefAngle", 2.36, -3.1416, 3.1416),
+             held(number("edges", 0, -1, 1), -1, 1),
+         }) +
+         grouped("color", {
+             held(number("colorize", 0, 0, 1), 0, 1), number("colorShift", 0, -1, 1),
+             held(number("colorCurve", 1, 0.2, 4), 0.05),
+             number("saturation", 1, 0, 2), number("contrast", 1, 0, 2), number("brightness", 1, 0, 3),
+             held(number("gamma", 1, 0.3, 3), 0.05), number("hue", 0, -3.1416, 3.1416),
+             held(number("solarize", 0, 0, 1), 0, 1), held(number("invert", 0, 0, 1), 0, 1),
+         }) +
+         grouped("screen", {
+             held(number("vignette", 0.3, 0, 1.5), 0, 2), held(number("grain", 0, 0, 0.5), 0, 1),
+             held(number("scanlines", 0, 0, 1), 0, 1),
+         })},
         // What shows where the picture is dark. It is drawn fresh every
         // frame behind the feedback picture, so it never smears.
         {"background", {
@@ -1442,10 +1469,13 @@ QVariantMap schema() {
             for (const Field &field : fields(section)) {
                 const QString key = QString::fromLatin1(field.key);
                 const FieldDoc doc = fieldDoc(section, key);
-                list << QVariantMap{{"key", key}, {"type", types[field.type]},
-                                    {"def", field.def}, {"min", field.min}, {"max", field.max},
-                                    {"text", field.text}, {"options", field.options},
-                                    {"label", doc.label}, {"help", doc.help}};
+                QVariantMap entry{{"key", key}, {"type", types[field.type]},
+                                  {"def", field.def}, {"min", field.min}, {"max", field.max},
+                                  {"text", field.text}, {"options", field.options},
+                                  {"label", doc.label}, {"help", doc.help}};
+                if (!field.group.isEmpty())
+                    entry.insert("group", QString::fromLatin1(field.group));
+                list << entry;
             }
             return list;
         };
@@ -1671,6 +1701,14 @@ void buildShaders(CompiledPreset &p, const expr::Program &pixel, expr::GlslScope
 }
 
 } // namespace
+
+QString shaderTemplate(const QString &which) {
+    if (which == "composite")
+        return QString::fromLatin1(CompositeTemplate);
+    return QString::fromLatin1(WarpTemplate)
+        .replace("%FLOW%", QString::fromLatin1(SoftPieces[1]))
+        .replace("%SHARPEN%", QString::fromLatin1(SoftPieces[2]));
+}
 
 CompiledPreset compile(const QJsonObject &json) {
     CompiledPreset p;

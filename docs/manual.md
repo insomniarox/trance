@@ -38,8 +38,8 @@ things, in this order:
    and it is where all the motion comes from.
 3. **It draws the layers on top**, in the order they are listed: waves,
    bars, shapes, a terrain, a wireframe, a mesh, particles, vectors.
-4. **It finishes the picture** on its way to the screen: glow, color
-   changes, mirrors, and a background wherever the picture is dark.
+4. **It finishes the picture** on its way to the screen: mirrors, glow,
+   color changes, and a background wherever the picture is dark.
 
 Step 2 is the idea everything else rests on. Because each frame starts from
 the one before, anything a layer draws is still there next frame, moved a
@@ -54,7 +54,7 @@ So a preset has three parts that do different jobs:
 | Part | In the file | Its job |
 |---|---|---|
 | Motion | `feedback`, and the `pixel` code | What happens to light already on screen |
-| Layers | `layers` | Where new light is put each frame |
+| Layers | `layers`, and the `init` and `frame` code | Where new light is put each frame, and the numbers of your own it is worked out from |
 | Look | `palette`, `background`, `post`, and the `shade` code | The colors, and the finish |
 
 A preset is at its best when the three work on each other: a wave gives
@@ -225,6 +225,10 @@ all its code and its layers'; past that, check reports "Too many variables".
 | `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang` | `zoom` `rot` `dx` `dy` `sx` `sy` `cx` `cy` `warp` `decay`, and `x` `y` |
 | `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum` | `r` `g` `b` |
 
+In the editor, `init` and `frame` are at the top of the **Layers** tab, as
+the layers read most of what they make; `pixel` is at the end of Flow on the
+**Motion** tab, and `shade` is on the **Look** tab, before Background.
+
 **`init`** gives variables their starting values. Roll them with `rand()`
 and the preset is a little different every time it comes round:
 
@@ -309,10 +313,12 @@ what happens to the last frame before the new one is drawn on it. Motion
 values are per frame at 60 frames a second; Trance adjusts them at other
 rates, so a preset moves the same on any screen.
 
-They are applied in this order: the `pixel` code, then zoom, stretch,
-rotation, slide, warp and light flow decide *where* each pixel is copied
-from; then blur, sharpen, hue drift, decay and drain decide *how it looks*
-when it gets there.
+The editor shows them under two headings, in the order they are applied.
+Under **Flow**, the `pixel` code, then zoom, stretch, rotation, slide, warp
+and light flow decide *where* each pixel is copied from; under **Trail**,
+blur, sharpen, hue drift, decay and drain decide *how it looks* when it gets
+there. Inside a heading the settings presets change most come first, and
+the `pixel` box sits at the end of Flow, although it runs first.
 
 The *where* part, the `pixel` code with zoom, zoom curve, stretch,
 rotation, center, slide and warp, is the preset's **flow field**: how the
@@ -330,22 +336,24 @@ and vectors don't follow it.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
-| Decay | `decay` | 0.96 | 0.5 to 1 | How much of the last frame survives. 1 never fades; 0.9 is gone in under a second |
-| Drain | `drain` | 0.0012 | 0 to 0.01 | The same small amount of light taken from every pixel every frame, so trails end at black |
+| **Flow** | | | | |
 | Zoom | `zoom` | 1 | 0.8 to 1.2 | Above 1 grows the last frame, so everything streams outward. Below 1 shrinks it, so everything falls into the middle |
 | Zoom curve | `zoomexp` | 1 | 0.25 to 4 | Above 1 zooms the edges more than the middle; below 1 the middle more than the edges |
 | Rotation | `rot` | 0 | -0.2 to 0.2 | Turns the last frame, in radians per frame |
+| Center X, Center Y | `cx` `cy` | 0 | -1 to 1 | The point zoom and rotation work around |
+| Slide X, Slide Y | `dx` `dy` | 0 | -0.05 to 0.05 | Slides the last frame: positive X drifts right, positive Y drifts up |
 | Warp | `warp` | 0 | 0 to 5 | A slow liquid wobble over the whole picture |
 | Warp size | `warpScale` | 1 | 0.1 to 5 | How broad the wobble's swells are |
 | Warp speed | `warpSpeed` | 1 | 0 to 5 | How fast the wobble moves |
-| Center X, Center Y | `cx` `cy` | 0 | -1 to 1 | The point zoom and rotation work around |
-| Slide X, Slide Y | `dx` `dy` | 0 | -0.05 to 0.05 | Slides the last frame: positive X drifts right, positive Y drifts up |
 | Stretch X, Stretch Y | `sx` `sy` | 1 | 0.8 to 1.2 | Stretches the last frame wider or taller (above 1) or squeezes it (below 1) |
-| Blur | `blur` | 0 | 0 to 1 | Softens the last frame, so trails turn to smoke |
-| Hue drift | `hueshift` | 0 | -0.2 to 0.2 | Turns the trail's colors a little every frame |
-| Sharpen | `sharpen` | 0 | 0 to 0.2 | Brings out lines and edges in the trail every frame |
 | Light flow | `lightFlow` | 0 | -0.01 to 0.01 | Stirs the trail along the contours of its own light |
 | Edge | `edge` | `wrap` | | What lies past the screen: `wrap`, `mirror`, `clamp` or `black` |
+| **Trail** | | | | |
+| Decay | `decay` | 0.96 | 0.5 to 1 | How much of the last frame survives. 1 never fades; 0.9 is gone in under a second |
+| Blur | `blur` | 0 | 0 to 1 | Softens the last frame, so trails turn to smoke |
+| Drain | `drain` | 0.0012 | 0 to 0.01 | The same small amount of light taken from every pixel every frame, so trails end at black |
+| Sharpen | `sharpen` | 0 | 0 to 0.2 | Brings out lines and edges in the trail every frame |
+| Hue drift | `hueshift` | 0 | -0.2 to 0.2 | Turns the trail's colors a little every frame |
 | Darken center | `darkenCenter` | off | | A soft dark spot in the middle every frame |
 
 **The logic of each.**
@@ -1024,38 +1032,47 @@ the subject, and let the lowest sounds breathe through it:
 
 `"post": { … }`, on the **Look** tab. These work on the finished picture on
 its way to the screen and never touch the feedback, so they cannot build up
-or smear. They are applied in the order of this table.
+or smear. The editor shows them under four headings, in the order they are
+applied, with the `shade` code and the background between Color and Screen.
+Inside a heading the settings presets change most come first; where the
+order inside one matters, Mirror comes before Kaleidoscope, Relief and Edges
+before the bloom is added, and Colorize before the rest of Color.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
-| Mirror | `mirror` | `none` | | Reflects the picture: `x` copies the left half onto the right, `y` the bottom half onto the top, `quad` the bottom-left quarter into all four, so draw on the side that is kept |
+| **Fold and copy** | | | | |
 | Kaleidoscope | `kaleido` | 0 | 0 to 16 | Folds it into this many mirrored wedges |
 | Kaleidoscope angle | `kaleidoAngle` | 0 | | Turns the wedges |
+| Mirror | `mirror` | `none` | | Reflects the picture: `x` copies the left half onto the right, `y` the bottom half onto the top, `quad` the bottom-left quarter into all four, so draw on the side that is kept |
 | Color fringe | `chroma` | 0 | 0 to 3 | Pulls red and blue apart toward the edges |
 | Echo | `echoAlpha` | 0 | 0 to 1 | A second copy of the picture over the first |
 | Echo zoom | `echoZoom` | 1 | 0.25 to 4 | The size of that copy |
 | Echo flip | `echoFlip` | `none` | | Flips the copy: `x`, `y` or `xy` |
+| **Light** | | | | |
+| Bloom | `bloom` | 0.5 | 0 to 3 | Glow around the bright parts |
+| Bloom threshold | `bloomThreshold` | 0.55 | 0 to 1.2 | How bright something must be to glow |
 | Relief | `relief` | 0 | 0 to 1 | Lights the picture as a surface: embossed, metallic, wet |
 | Light angle | `reliefAngle` | 2.36 | | Where that light comes from; 2.36 is the top left |
 | Edges | `edges` | 0 | -1 to 1 | Lines where the light changes fastest: glowing above 0, dark below |
-| Bloom | `bloom` | 0.5 | 0 to 3 | Glow around the bright parts |
-| Bloom threshold | `bloomThreshold` | 0.55 | 0 to 1.2 | How bright something must be to glow |
+| **Color** | | | | |
 | Colorize | `colorize` | 0 | 0 to 1 | Replaces colors with the palette, by brightness |
 | Palette shift | `colorShift` | 0 | -1 to 1 | Slides that coloring along the palette |
 | Palette curve | `colorCurve` | 1 | 0.2 to 4 | Bends it toward the dark or the bright colors |
+| Saturation | `saturation` | 1 | 0 to 2 | 0 is black and white |
 | Contrast | `contrast` | 1 | 0 to 2 | Pushes darks and lights apart or together |
 | Brightness | `brightness` | 1 | 0 to 3 | Multiplies the whole picture |
-| Saturation | `saturation` | 1 | 0 to 2 | 0 is black and white |
-| Hue | `hue` | 0 | | Turns every color, in radians |
 | Gamma | `gamma` | 1 | 0.3 to 3 | Lifts or sinks the middle tones |
-| Invert | `invert` | 0 | 0 to 1 | Mixes in the negative |
+| Hue | `hue` | 0 | | Turns every color, in radians |
 | Solarize | `solarize` | 0 | 0 to 1 | Middle tones brightest, light and dark turned down |
+| Invert | `invert` | 0 | 0 to 1 | Mixes in the negative |
+| **Screen** | | | | |
 | Vignette | `vignette` | 0.3 | 0 to 1.5 | Darkens the corners |
-| Scanlines | `scanlines` | 0 | 0 to 1 | Dark horizontal lines |
 | Grain | `grain` | 0 | 0 to 0.5 | Film grain |
+| Scanlines | `scanlines` | 0 | 0 to 1 | Dark horizontal lines |
 
-The `shade` code runs after Solarize, and the background is added after
-that, so neither colorize nor `shade` changes the background.
+The `shade` code runs after everything under Color, and the background is
+added after that, so neither colorize nor `shade` changes the background.
+Screen comes last and lies over both.
 
 **The logic of the ones that matter most.**
 

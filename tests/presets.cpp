@@ -248,6 +248,95 @@ void TranceTests::everySettingIsExplained()
         QVERIFY2(manual.contains("`" + name + "`") || name.endsWith("_att"), qPrintable("The manual leaves out " + name));
 }
 
+// The editor shows the feedback and post settings under headings and says
+// they run top to bottom: they must, in the shaders that run them. Inside a
+// heading the order is free.
+void TranceTests::sectionsRunInOrder()
+{
+    // Where a setting takes effect, when that isn't its own %name%.
+    const QHash<QString, QString> at{
+        {"edge", "vec3 c = texture(u_prev, uv)"}, // wrap, mirror and clamp act as the picture is read
+        {"warpSpeed", "= u_warpTime"},             // the warp's clock
+        {"darkenCenter", ""},                      // a pass of its own, after the feedback step
+        {"mirror", "%MIRROR%"},
+        {"echoFlip", "%ECHO%"},
+        {"bloomThreshold", "%bloom%"}, // the glow is made before and added there
+    };
+    const auto group = [&](const QString &section, const QByteArray &name) {
+        QStringList anchors;
+        for (const Field &field : presets::fields(section))
+            if (field.group == name) {
+                const QString key = QString::fromLatin1(field.key);
+                anchors << at.value(key, "%" + key + "%");
+            }
+        return anchors;
+    };
+    // The headings as EditorPanel.qml lays them out, with the code blocks and
+    // the background where it puts them.
+    const QList<std::pair<QString, QList<QStringList>>> stages{
+        {presets::shaderTemplate("warp"), {group("feedback", "flow") << "%CODE%", group("feedback", "trail")}},
+        {presets::shaderTemplate("composite"),
+         {group("post", "fold"), group("post", "light"), group("post", "color"), {"%CODE%"}, {"%bg_intensity%"},
+          group("post", "screen")}},
+    };
+    for (const auto &[text, sections] : stages) {
+        int previous = -1;
+        QString previousAnchor;
+        for (const QStringList &anchors : sections) {
+            QVERIFY(!anchors.isEmpty());
+            int first = int(text.size()), last = -1;
+            QString firstAnchor, lastAnchor;
+            for (const QString &anchor : anchors) {
+                const int here = anchor.isEmpty() ? int(text.size()) : int(text.indexOf(anchor));
+                QVERIFY2(here >= 0, qPrintable(anchor + " is not in the shader"));
+                if (here < first)
+                    first = here, firstAnchor = anchor;
+                if (here > last)
+                    last = here, lastAnchor = anchor;
+            }
+            QVERIFY2(first > previous, qPrintable(firstAnchor + " runs before " + previousAnchor +
+                                                  ", which is under the heading above it"));
+            previous = last;
+            previousAnchor = lastAnchor;
+        }
+    }
+    // Every setting is under one of those headings, so none is left out.
+    const QList<std::pair<QString, QList<QByteArray>>> headings{{"feedback", {"flow", "trail"}},
+                                                                {"post", {"fold", "light", "color", "screen"}}};
+    for (const auto &[section, names] : headings)
+        for (const Field &field : presets::fields(section))
+            QVERIFY2(names.contains(field.group), qPrintable(section + "." + field.key + " has no heading"));
+}
+
+// The manual's tables of feedback and post settings list them as the editor
+// does, so a reader finds them in the same place in both.
+void TranceTests::manualListsSettingsInTheEditorsOrder()
+{
+    QFile file(":/manual.md");
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString manual = QString::fromUtf8(file.readAll());
+    const QRegularExpression name("`(\\w+)`");
+    const QList<std::tuple<QString, QString, QString>> tables{{"feedback", "\n## 7.", "\n## 8."},
+                                                              {"post", "\n## 11.", "\n## 12."}};
+    for (const auto &[section, from, to] : tables) {
+        const int start = int(manual.indexOf(from)), end = int(manual.indexOf(to));
+        QVERIFY(start >= 0 && end > start);
+        QStringList keys;
+        for (const Field &field : presets::fields(section))
+            keys << QString::fromLatin1(field.key);
+        QStringList listed;
+        for (const QString &line : manual.mid(start, end - start).split('\n')) {
+            const QStringList cells = line.split('|');
+            if (!line.startsWith("| ") || cells.size() < 3)
+                continue;
+            for (const auto &match : name.globalMatch(cells[2]))
+                if (keys.contains(match.captured(1)))
+                    listed << match.captured(1);
+        }
+        QCOMPARE(listed, keys);
+    }
+}
+
 void TranceTests::presetProblemsPointAtTheField()
 {
     const QJsonObject json = fixture(

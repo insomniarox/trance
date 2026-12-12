@@ -596,9 +596,9 @@ void TranceTests::checkWarnsWhereTheEngineHoldsAValue()
     // A speed that went back would bring rows from behind the camera.
     // A line's width and a dot's size past twice the editor's top would
     // have no ceiling on what they cost.
-    QCOMPARE(paths, (QStringList{"feedback.decay", "feedback.zoom", "layers.0.samples", "layers.1.size",
+    QCOMPARE(paths, (QStringList{"feedback.zoom", "feedback.decay", "layers.0.samples", "layers.1.size",
                                  "layers.2.speed", "layers.3.speed", "layers.5.thickness"}));
-    QCOMPARE(held.problems.first().message, QString("Held to 0 to 1, so 1.2 draws as 1"));
+    QCOMPARE(held.problems.at(paths.indexOf("feedback.decay")).message, QString("Held to 0 to 1, so 1.2 draws as 1"));
     QVERIFY(presets::compile(fixture("{ 'name': 'Swing', 'feedback': { 'decay': '0.9 + 0.2*beat' } }"))
                 .problems.isEmpty());
 

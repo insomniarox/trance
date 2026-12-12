@@ -926,27 +926,8 @@
         ],
         "feedback": [
             {
-                "def": 0.96,
-                "key": "decay",
-                "max": 1,
-                "min": 0.5,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0.0012,
-                "key": "drain",
-                "max": 0.01,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
                 "def": 1,
+                "group": "flow",
                 "key": "zoom",
                 "max": 1.2,
                 "min": 0.8,
@@ -957,6 +938,7 @@
             },
             {
                 "def": 1,
+                "group": "flow",
                 "key": "zoomexp",
                 "max": 4,
                 "min": 0.25,
@@ -967,6 +949,7 @@
             },
             {
                 "def": 0,
+                "group": "flow",
                 "key": "rot",
                 "max": 0.2,
                 "min": -0.2,
@@ -977,36 +960,7 @@
             },
             {
                 "def": 0,
-                "key": "warp",
-                "max": 5,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "warpScale",
-                "max": 5,
-                "min": 0.1,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "warpSpeed",
-                "max": 5,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
+                "group": "flow",
                 "key": "cx",
                 "max": 1,
                 "min": -1,
@@ -1017,6 +971,7 @@
             },
             {
                 "def": 0,
+                "group": "flow",
                 "key": "cy",
                 "max": 1,
                 "min": -1,
@@ -1027,6 +982,7 @@
             },
             {
                 "def": 0,
+                "group": "flow",
                 "key": "dx",
                 "max": 0.05,
                 "min": -0.05,
@@ -1037,6 +993,7 @@
             },
             {
                 "def": 0,
+                "group": "flow",
                 "key": "dy",
                 "max": 0.05,
                 "min": -0.05,
@@ -1046,7 +1003,41 @@
                 "type": "number"
             },
             {
+                "def": 0,
+                "group": "flow",
+                "key": "warp",
+                "max": 5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
                 "def": 1,
+                "group": "flow",
+                "key": "warpScale",
+                "max": 5,
+                "min": 0.1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "flow",
+                "key": "warpSpeed",
+                "max": 5,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "flow",
                 "key": "sx",
                 "max": 1.2,
                 "min": 0.8,
@@ -1057,6 +1048,7 @@
             },
             {
                 "def": 1,
+                "group": "flow",
                 "key": "sy",
                 "max": 1.2,
                 "min": 0.8,
@@ -1067,36 +1059,7 @@
             },
             {
                 "def": 0,
-                "key": "blur",
-                "max": 1,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "key": "hueshift",
-                "max": 0.2,
-                "min": -0.2,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "key": "sharpen",
-                "max": 0.2,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
+                "group": "flow",
                 "key": "lightFlow",
                 "max": 0.01,
                 "min": -0.01,
@@ -1107,6 +1070,7 @@
             },
             {
                 "def": 0,
+                "group": "flow",
                 "key": "edge",
                 "max": 0,
                 "min": 0,
@@ -1120,7 +1084,63 @@
                 "type": "choice"
             },
             {
+                "def": 0.96,
+                "group": "trail",
+                "key": "decay",
+                "max": 1,
+                "min": 0.5,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
                 "def": 0,
+                "group": "trail",
+                "key": "blur",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0.0012,
+                "group": "trail",
+                "key": "drain",
+                "max": 0.01,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "trail",
+                "key": "sharpen",
+                "max": 0.2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "trail",
+                "key": "hueshift",
+                "max": 0.2,
+                "min": -0.2,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "trail",
                 "key": "darkenCenter",
                 "max": 1,
                 "min": 0,
@@ -2871,67 +2891,19 @@
         "post": [
             {
                 "def": 0,
-                "key": "colorize",
-                "max": 1,
+                "group": "fold",
+                "key": "kaleido",
+                "max": 16,
                 "min": 0,
                 "options": [
                 ],
                 "text": "",
-                "type": "number"
+                "type": "integer"
             },
             {
                 "def": 0,
-                "key": "colorShift",
-                "max": 1,
-                "min": -1,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "colorCurve",
-                "max": 4,
-                "min": 0.2,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0.5,
-                "key": "bloom",
-                "max": 3,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0.55,
-                "key": "bloomThreshold",
-                "max": 1.2,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "key": "relief",
-                "max": 1,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 2.36,
-                "key": "reliefAngle",
+                "group": "fold",
+                "key": "kaleidoAngle",
                 "max": 3.1416,
                 "min": -3.1416,
                 "options": [
@@ -2941,86 +2913,7 @@
             },
             {
                 "def": 0,
-                "key": "edges",
-                "max": 1,
-                "min": -1,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "brightness",
-                "max": 3,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "contrast",
-                "max": 2,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "saturation",
-                "max": 2,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 1,
-                "key": "gamma",
-                "max": 3,
-                "min": 0.3,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "key": "hue",
-                "max": 3.1416,
-                "min": -3.1416,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "key": "invert",
-                "max": 1,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "key": "solarize",
-                "max": 1,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
+                "group": "fold",
                 "key": "mirror",
                 "max": 0,
                 "min": 0,
@@ -3035,19 +2928,10 @@
             },
             {
                 "def": 0,
-                "key": "kaleido",
-                "max": 16,
+                "group": "fold",
+                "key": "chroma",
+                "max": 3,
                 "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "integer"
-            },
-            {
-                "def": 0,
-                "key": "kaleidoAngle",
-                "max": 3.1416,
-                "min": -3.1416,
                 "options": [
                 ],
                 "text": "",
@@ -3055,6 +2939,7 @@
             },
             {
                 "def": 0,
+                "group": "fold",
                 "key": "echoAlpha",
                 "max": 1,
                 "min": 0,
@@ -3065,6 +2950,7 @@
             },
             {
                 "def": 1,
+                "group": "fold",
                 "key": "echoZoom",
                 "max": 4,
                 "min": 0.25,
@@ -3075,6 +2961,7 @@
             },
             {
                 "def": 0,
+                "group": "fold",
                 "key": "echoFlip",
                 "max": 0,
                 "min": 0,
@@ -3088,8 +2975,9 @@
                 "type": "choice"
             },
             {
-                "def": 0,
-                "key": "chroma",
+                "def": 0.5,
+                "group": "light",
+                "key": "bloom",
                 "max": 3,
                 "min": 0,
                 "options": [
@@ -3098,7 +2986,162 @@
                 "type": "number"
             },
             {
+                "def": 0.55,
+                "group": "light",
+                "key": "bloomThreshold",
+                "max": 1.2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "light",
+                "key": "relief",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 2.36,
+                "group": "light",
+                "key": "reliefAngle",
+                "max": 3.1416,
+                "min": -3.1416,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "light",
+                "key": "edges",
+                "max": 1,
+                "min": -1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "color",
+                "key": "colorize",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "color",
+                "key": "colorShift",
+                "max": 1,
+                "min": -1,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "color",
+                "key": "colorCurve",
+                "max": 4,
+                "min": 0.2,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "color",
+                "key": "saturation",
+                "max": 2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "color",
+                "key": "contrast",
+                "max": 2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "color",
+                "key": "brightness",
+                "max": 3,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 1,
+                "group": "color",
+                "key": "gamma",
+                "max": 3,
+                "min": 0.3,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "color",
+                "key": "hue",
+                "max": 3.1416,
+                "min": -3.1416,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "color",
+                "key": "solarize",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "color",
+                "key": "invert",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
                 "def": 0.3,
+                "group": "screen",
                 "key": "vignette",
                 "max": 1.5,
                 "min": 0,
@@ -3109,6 +3152,7 @@
             },
             {
                 "def": 0,
+                "group": "screen",
                 "key": "grain",
                 "max": 0.5,
                 "min": 0,
@@ -3119,6 +3163,7 @@
             },
             {
                 "def": 0,
+                "group": "screen",
                 "key": "scanlines",
                 "max": 1,
                 "min": 0,

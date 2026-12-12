@@ -37,6 +37,8 @@ struct Field {
     // draws as the nearest end, so check warns about it.
     double heldLow = -std::numeric_limits<double>::infinity();
     double heldHigh = std::numeric_limits<double>::infinity();
+    // The heading the editor shows it under, for feedback and post.
+    QByteArray group = {};
 };
 
 struct ColorSpec {
@@ -100,6 +102,11 @@ namespace presets {
 constexpr int OwnVariables = 384;
 
 CompiledPreset compile(const QJsonObject &json);
+
+// The feedback step's shader ("warp") or the screen's ("composite") with its
+// pieces in place and every setting still a %name%, so the order the engine
+// applies them in can be read off. For the tests.
+QString shaderTemplate(const QString &which);
 
 // The name and explanation of a setting. The section is feedback, post,
 // background or a kind of layer; "code" has the four code blocks and "type"

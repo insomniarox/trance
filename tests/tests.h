@@ -98,6 +98,8 @@ private slots:
     void infoFileIsCurrent();
     void packageVersionIsCurrent();
     void everySettingIsExplained();
+    void sectionsRunInOrder();
+    void manualListsSettingsInTheEditorsOrder();
     void presetProblemsPointAtTheField();
     void pointNamesInLayerSettingsAreWarned();
     void namesTheEngineSetsAgainAreWarned();

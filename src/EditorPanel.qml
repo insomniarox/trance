@@ -26,8 +26,14 @@ SidePanel {
     // the Editor's fields for whole sections, which say when that changes.
     readonly property var tabEdited: {
         const any = function (paths) { return paths.some(function (path) { return Editor.field(path).edited }) }
-        return [any(["feedback", "pixel", "frame", "init"]), any(["layers"]),
+        return [any(["feedback", "pixel"]), any(["init", "frame", "layers"]),
                 any(["palette", "background", "post", "shade"]), false]
+    }
+    // The settings of one heading, in the schema's order. The headings and
+    // the order they come in are the engine's (sectionsRunInOrder checks
+    // them); the pages below lay them out.
+    function group(fields, name) {
+        return fields.filter(function (field) { return field.group === name })
     }
     // Which tab shows. The window keeps it, so it is asked to change it.
     property int tab: 0
@@ -188,11 +194,13 @@ SidePanel {
 
             // How last frame's picture is bent before this one is drawn on it.
             Page {
-                SectionTitle { text: qsTr("Feedback") }
-                Note { text: qsTr("Each frame, the last one is zoomed, turned and faded, then drawn over. Type a formula in any box to make it follow the music. Rest the pointer on a name to see what it does; a name with a bar beside it has been changed since the save.") }
-                Item { Layout.preferredHeight: 2 }
+                Note {
+                    Layout.topMargin: 14
+                    text: qsTr("Each frame, the last one is carried along the flow and its trail fades, then the layers are drawn over it. The headings run top to bottom. Type a formula in any box to make it follow the music. Rest the pointer on a name to see what it does; a name with a bar beside it has been changed since the save.")
+                }
+                SectionTitle { text: qsTr("Flow") }
                 Repeater {
-                    model: panel.schema.feedback
+                    model: panel.group(panel.schema.feedback, "flow")
                     ParamRow {
                         required property var modelData
                         Layout.fillWidth: true
@@ -200,13 +208,35 @@ SidePanel {
                         field: modelData
                     }
                 }
-                SectionTitle { text: qsTr("Code") }
                 CodeField {
                     Layout.fillWidth: true
                     path: "pixel"
                     label: "pixel"
                     help: panel.schema.code.pixel.help
                     hint: qsTr("per pixel: x, y, rad, ang; change zoom, rot, dx…")
+                }
+                SectionTitle { text: qsTr("Trail") }
+                Repeater {
+                    model: panel.group(panel.schema.feedback, "trail")
+                    ParamRow {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        path: "feedback." + modelData.key
+                        field: modelData
+                    }
+                }
+            }
+
+            // What is drawn on top each frame.
+            Page {
+                SectionTitle { text: qsTr("Variables") }
+                Note { text: qsTr("Worked out before any layer is drawn. Every formula on every tab can read what they make.") }
+                CodeField {
+                    Layout.fillWidth: true
+                    path: "init"
+                    label: "init"
+                    help: panel.schema.code.init.help
+                    hint: qsTr("once, when the preset starts")
                 }
                 CodeField {
                     Layout.fillWidth: true
@@ -215,21 +245,6 @@ SidePanel {
                     help: panel.schema.code.frame.help
                     hint: qsTr("once a frame; make your own variables")
                 }
-                CodeField {
-                    Layout.fillWidth: true
-                    path: "init"
-                    label: "init"
-                    help: panel.schema.code.init.help
-                    hint: qsTr("once, when the preset starts")
-                }
-                SectionTitle { text: qsTr("Reference") }
-                Note { text: qsTr("Variables") + ": " + panel.schema.variables.join("  ") }
-                Note { text: qsTr("Functions") + ": " + panel.schema.functions.join("  ") }
-                Note { text: qsTr("Colors") + ": #rrggbb  palette(t)  hsv(h, s, v)  rgb(r, g, b)  " + panel.schema.themeColors.slice(0, 13).join("  ") }
-            }
-
-            // What is drawn on top each frame.
-            Page {
                 SectionTitle { text: qsTr("Add a layer") }
                 Flow {
                     Layout.fillWidth: true
@@ -271,6 +286,10 @@ SidePanel {
                         }
                     }
                 }
+                SectionTitle { text: qsTr("Reference") }
+                Note { text: qsTr("Variables") + ": " + panel.schema.variables.join("  ") }
+                Note { text: qsTr("Functions") + ": " + panel.schema.functions.join("  ") }
+                Note { text: qsTr("Colors") + ": #rrggbb  palette(t)  hsv(h, s, v)  rgb(r, g, b)  " + panel.schema.themeColors.slice(0, 13).join("  ") }
             }
 
             // Colors, and what happens on the way to the screen.
@@ -319,22 +338,33 @@ SidePanel {
                 }
                 Note { text: qsTr("A name from the list, or your own colors separated by commas. Theme names such as accent follow your desktop.") }
 
-                SectionTitle { text: qsTr("Background") }
-                Note { text: qsTr("Shows where the picture is dark. It is drawn fresh every frame, so it never smears.") }
-                Item { Layout.preferredHeight: 2 }
+                Note {
+                    Layout.topMargin: 10
+                    text: qsTr("The palette colors every part. The headings below run top to bottom, on the way to the screen.")
+                }
+                SectionTitle { text: qsTr("Fold and copy") }
                 Repeater {
-                    model: panel.schema.background
+                    model: panel.group(panel.schema.post, "fold")
                     ParamRow {
                         required property var modelData
                         Layout.fillWidth: true
-                        path: "background." + modelData.key
+                        path: "post." + modelData.key
                         field: modelData
                     }
                 }
-
-                SectionTitle { text: qsTr("Finish") }
+                SectionTitle { text: qsTr("Light") }
                 Repeater {
-                    model: panel.schema.post
+                    model: panel.group(panel.schema.post, "light")
+                    ParamRow {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        path: "post." + modelData.key
+                        field: modelData
+                    }
+                }
+                SectionTitle { text: qsTr("Color") }
+                Repeater {
+                    model: panel.group(panel.schema.post, "color")
                     ParamRow {
                         required property var modelData
                         Layout.fillWidth: true
@@ -349,6 +379,28 @@ SidePanel {
                     label: "shade"
                     help: panel.schema.code.shade.help
                     hint: qsTr("per pixel: change r, g, b; read x, y, rad, ang, lum")
+                }
+                SectionTitle { text: qsTr("Background") }
+                Note { text: qsTr("Shows where the picture is dark. It is drawn fresh every frame, so it never smears.") }
+                Item { Layout.preferredHeight: 2 }
+                Repeater {
+                    model: panel.schema.background
+                    ParamRow {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        path: "background." + modelData.key
+                        field: modelData
+                    }
+                }
+                SectionTitle { text: qsTr("Screen") }
+                Repeater {
+                    model: panel.group(panel.schema.post, "screen")
+                    ParamRow {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        path: "post." + modelData.key
+                        field: modelData
+                    }
                 }
             }
 
