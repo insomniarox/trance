@@ -222,8 +222,8 @@ all its code and its layers'; past that, check reports "Too many variables".
 |---|---|---|---|
 | `init` | Once, when the preset starts | | Your own variables |
 | `frame` | Every frame, before anything is drawn | Everything in sections 3 and 4 | Your own variables, and any feedback setting |
-| `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang` | `zoom` `rot` `dx` `dy` `sx` `sy` `cx` `cy` `warp` `decay`, and `x` `y` |
-| `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum` | `r` `g` `b` |
+| `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang`, and everything else as `frame` leaves it | `zoom` `rot` `dx` `dy` `sx` `sy` `cx` `cy` `warp` `decay`, and `x` `y` |
+| `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum`, and everything else as `frame` leaves it | `r` `g` `b` |
 
 In the editor, `init` and `frame` are at the top of the **Layers** tab, as
 the layers read most of what they make; `pixel` is at the end of Flow on the
