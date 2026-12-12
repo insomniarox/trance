@@ -34,7 +34,7 @@
       "samples": 512,
       "thickness": 4,
       "blend": "max",
-      "color": "palette(0.4 + 0.3*min(s*3, 1))",
+      "color": "palette(0.4 + 0.3*min(pow(abs(sin(t*pi*18)), sh)*3, 1))",
       "alpha": 1,
       "point": "a = t*tau + spin\ns = pow(abs(sin(t*pi*18)), sh)\nrr = 0.36 + h*s*(0.6 + 0.4*noise(t*40, time))\nx = rr*cos(a)\ny = rr*sin(a)"
     },
