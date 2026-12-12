@@ -574,69 +574,82 @@ public:
     // also sets is the preset's own, and point code may carry it from point
     // to point on purpose.
     void reportPointScratch(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
-        const auto kept = [&](int slot) {
-            if (p.init.assigns(slot) || p.frame.assigns(slot))
-                return true;
-            for (const Block *block : {&p.feedback, &p.post, &p.background})
-                for (const auto &number : block->numbers)
-                    if (number.assigns(slot))
-                        return true;
-            for (const Block &layer : p.layers)
-                for (const auto &number : layer.numbers)
-                    if (number.assigns(slot))
-                        return true;
-            return false;
-        };
         for (int slot = firstOwn; slot < p.vars.size(); ++slot) {
-            QString maker;
-            for (int i = 0; i < p.layers.size() && maker.isEmpty(); ++i)
-                for (auto it = p.layers[i].code.cbegin(); it != p.layers[i].code.cend(); ++it)
-                    if (it.value().assigns(slot)) {
-                        maker = QString("layers.%1.%2").arg(i).arg(QString::fromLatin1(it.key()));
-                        break;
-                    }
-            if (maker.isEmpty() || kept(slot))
+            const QString maker = pointCodeSetting(slot);
+            if (maker.isEmpty() || setOutsidePointCode(slot))
                 continue;
             const QString name = p.vars.name(slot);
-            const auto elsewhere = [&](const QString &path) {
+            for (const QString &path : readersOf(slot, pixel, shade))
                 problem(path, QString("'%1' is made point by point in %2, so here it holds what some other point "
                                       "left. Work it out here, or in frame if every point shares it")
                                   .arg(name, maker),
                         false);
-            };
-            if (p.init.reads(slot))
-                elsewhere("init");
-            if (p.frame.reads(slot))
-                elsewhere("frame");
-            if (pixel.readsBeforeSetting(slot))
-                elsewhere("pixel");
-            if (shade.readsBeforeSetting(slot))
-                elsewhere("shade");
-            const auto numbers = [&](const Block &block, const QString &path) {
-                for (auto it = block.numbers.cbegin(); it != block.numbers.cend(); ++it)
-                    if (it.value().reads(slot))
-                        elsewhere(path + "." + QString::fromLatin1(it.key()));
-            };
-            numbers(p.feedback, "feedback");
-            numbers(p.post, "post");
-            numbers(p.background, "background");
-            for (int i = 0; i < p.layers.size(); ++i) {
-                const Block &layer = p.layers[i];
-                const QString path = QString("layers.%1").arg(i);
-                numbers(layer, path);
-                for (auto it = layer.colors.cbegin(); it != layer.colors.cend(); ++it)
-                    if (it.value().a.reads(slot) || it.value().b.reads(slot) || it.value().c.reads(slot))
-                        elsewhere(path + "." + QString::fromLatin1(it.key()));
-                for (auto it = layer.code.cbegin(); it != layer.code.cend(); ++it)
-                    if (it.value().readsBeforeSetting(slot))
-                        problem(path + "." + QString::fromLatin1(it.key()),
-                                QString("'%1' is read before this code sets it, so it holds what the point before "
-                                        "left. Set it first, or give it a value in frame to carry it from point to "
-                                        "point")
-                                    .arg(name),
-                                false);
-            }
+            for (const QString &path : readBeforeSetting(slot))
+                problem(path, QString("'%1' is read before this code sets it, so it holds what the point before "
+                                      "left. Set it first, or give it a value in frame to carry it from point to "
+                                      "point")
+                                  .arg(name),
+                        false);
         }
+    }
+    // The first layer code that sets the name, as its path, or "" if none.
+    QString pointCodeSetting(int slot) const {
+        for (int i = 0; i < p.layers.size(); ++i)
+            for (auto it = p.layers[i].code.cbegin(); it != p.layers[i].code.cend(); ++it)
+                if (it.value().assigns(slot))
+                    return QString("layers.%1.%2").arg(i).arg(QString::fromLatin1(it.key()));
+        return {};
+    }
+    // Whether init, frame or a formula sets the name, which makes it the
+    // preset's own.
+    bool setOutsidePointCode(int slot) const {
+        if (p.init.assigns(slot) || p.frame.assigns(slot))
+            return true;
+        QList<const Block *> blocks{&p.feedback, &p.post, &p.background};
+        for (const Block &layer : p.layers)
+            blocks << &layer;
+        for (const Block *block : blocks)
+            for (const auto &number : block->numbers)
+                if (number.assigns(slot))
+                    return true;
+        return false;
+    }
+    // Everything besides layer code that reads the name as the preset's
+    // table holds it. The pixel and shade code read it only until they set
+    // it themselves.
+    QStringList readersOf(int slot, const expr::Program &pixel, const expr::Program &shade) const {
+        QStringList paths;
+        const QList<std::pair<const expr::Program *, QString>> code{
+            {&p.init, "init"}, {&p.frame, "frame"}};
+        for (const auto &[program, path] : code)
+            if (program->reads(slot))
+                paths << path;
+        if (pixel.readsBeforeSetting(slot))
+            paths << "pixel";
+        if (shade.readsBeforeSetting(slot))
+            paths << "shade";
+        QList<std::pair<const Block *, QString>> blocks{{&p.feedback, "feedback"}, {&p.post, "post"},
+                                                        {&p.background, "background"}};
+        for (int i = 0; i < p.layers.size(); ++i)
+            blocks.append({&p.layers[i], QString("layers.%1").arg(i)});
+        for (const auto &[block, path] : blocks) {
+            for (auto it = block->numbers.cbegin(); it != block->numbers.cend(); ++it)
+                if (it.value().reads(slot))
+                    paths << path + "." + QString::fromLatin1(it.key());
+            for (auto it = block->colors.cbegin(); it != block->colors.cend(); ++it)
+                if (it.value().a.reads(slot) || it.value().b.reads(slot) || it.value().c.reads(slot))
+                    paths << path + "." + QString::fromLatin1(it.key());
+        }
+        return paths;
+    }
+    // Layer code that reads the name before it sets it.
+    QStringList readBeforeSetting(int slot) const {
+        QStringList paths;
+        for (int i = 0; i < p.layers.size(); ++i)
+            for (auto it = p.layers[i].code.cbegin(); it != p.layers[i].code.cend(); ++it)
+                if (it.value().readsBeforeSetting(slot))
+                    paths << QString("layers.%1.%2").arg(i).arg(QString::fromLatin1(it.key()));
+        return paths;
     }
 
     // init and frame may set any name, but some the engine sets again
