@@ -202,7 +202,7 @@ PowerShell or the Command Prompt: `trance.exe next`, `trance.exe sources`,
   Media Player report there. Players that don't, such as VLC, show no
   title.
 - **Colors.** There is no desktop theme to follow, so "theme" is the
-  built-in set; the 66 palettes are the same everywhere.
+  built-in set; the 67 palettes are the same everywhere.
 - **Key bindings.** `trance.exe next` and the others work from any tool
   that runs a command on a key, such as PowerToys' Keyboard Manager or
   AutoHotkey.
