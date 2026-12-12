@@ -213,7 +213,7 @@ SidePanel {
                     path: "pixel"
                     label: "pixel"
                     help: panel.schema.code.pixel.help
-                    hint: qsTr("per pixel: x, y, rad, ang; change zoom, rot, dx…")
+                    hint: qsTr("per pixel: x, y, rad, ang and your variables; change zoom, rot, dx…")
                 }
                 SectionTitle { text: qsTr("Trail") }
                 Repeater {
@@ -243,7 +243,7 @@ SidePanel {
                     path: "frame"
                     label: "frame"
                     help: panel.schema.code.frame.help
-                    hint: qsTr("once a frame; make your own variables")
+                    hint: qsTr("once a frame; your variables, kept and read everywhere")
                 }
                 SectionTitle { text: qsTr("Add a layer") }
                 Flow {
@@ -378,7 +378,7 @@ SidePanel {
                     path: "shade"
                     label: "shade"
                     help: panel.schema.code.shade.help
-                    hint: qsTr("per pixel: change r, g, b; read x, y, rad, ang, lum")
+                    hint: qsTr("per pixel: change r, g, b; read x, y, rad, ang, lum and your variables")
                 }
                 SectionTitle { text: qsTr("Background") }
                 Note { text: qsTr("Shows where the picture is dark. It is drawn fresh every frame, so it never smears.") }

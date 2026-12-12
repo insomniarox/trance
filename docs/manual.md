@@ -225,6 +225,20 @@ all its code and its layers'; past that, check reports "Too many variables".
 | `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang`, and everything else as `frame` leaves it | `zoom` `rot` `dx` `dy` `sx` `sy` `cx` `cy` `warp` `decay`, and `x` `y` |
 | `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum`, and everything else as `frame` leaves it | `r` `g` `b` |
 
+**Where a variable lives.** A name that `init` or `frame` gives a value is
+the preset's own: it keeps its value from frame to frame, and every formula
+and every code block can read it, the `pixel` and `shade` code and each
+layer's point code included. A name that only per-pixel or per-point code
+makes (`pixel`, `shade`, or a layer's point, bar or copy code) is scratch: it
+holds a value for that one pixel or point while the code runs, and nothing
+else should read it. Nothing else sees a name the `pixel` or `shade` code
+makes. A layer's code works on the preset's own names, so elsewhere a name
+it makes holds whatever some other point left there; the layer's own color
+is worked out before its code, so even the color sees the point before.
+`check` warns when something else reads one. To carry a value from point to point on purpose,
+such as a running total along a wave, give it a value in `frame` first:
+`sum = 0` there, and `sum = sum + v` in the point code.
+
 In the editor, `init` and `frame` are at the top of the **Layers** tab, as
 the layers read most of what they make; `pixel` is at the end of Flow on the
 **Motion** tab, and `shade` is on the **Look** tab, before Background.
@@ -482,7 +496,8 @@ spark. Those are what make one layer a rainbow rather than one color:
 | `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | `count`: how many corners it has | | |
 | `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | | |
 
-Only the color and the `point` code are worked out point by point. Every
+Only the color and the `point` code are worked out point by point, the
+color first, so it can't read a name the point code makes. Every
 other setting, `alpha` included, is worked out once a frame for the whole
 layer, before its first point, so there `t`, `i` and `v` are always 0: a
 terrain with `"alpha": "1 - 0.7*i"` is simply drawn at full strength, and

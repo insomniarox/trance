@@ -654,6 +654,25 @@ bool Program::assigns(int slot) const {
     return false;
 }
 
+bool Program::nodeReads(int node, int slot) const {
+    if (node < 0)
+        return false;
+    const Node &n = m_nodes[size_t(node)];
+    if (n.kind == Node::Variable)
+        return n.op == slot;
+    return nodeReads(n.a, slot) || nodeReads(n.b, slot) || nodeReads(n.c, slot);
+}
+
+bool Program::readsBeforeSetting(int slot) const {
+    for (const Statement &statement : m_statements) {
+        if (nodeReads(statement.root, slot))
+            return true;
+        if (statement.target == slot)
+            return false;
+    }
+    return false;
+}
+
 bool Program::discards(bool lastIsWanted) const {
     const size_t counted = lastIsWanted && !m_statements.empty() ? m_statements.size() - 1 : m_statements.size();
     for (size_t i = 0; i < counted; ++i)

@@ -56,6 +56,9 @@ public:
     bool reads(int slot) const;
     // Whether any statement assigns to it.
     bool assigns(int slot) const;
+    // Whether a statement reads it before any statement has assigned it:
+    // what it reads there is whatever the last run left.
+    bool readsBeforeSetting(int slot) const;
     // Whether a statement works out a value only to drop it: one that
     // assigns nothing, but for the last when its value is what is wanted.
     bool discards(bool lastIsWanted) const;
@@ -84,6 +87,7 @@ private:
         int32_t arg;
         double number;
     };
+    bool nodeReads(int node, int slot) const;
     bool compile(QString *error);
     int generate(int node, int depth, int *maxDepth);
     QString glslNode(int node, const GlslScope &scope, const Vars &vars, int *randCalls) const;

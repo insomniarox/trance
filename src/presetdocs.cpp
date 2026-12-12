@@ -134,9 +134,10 @@ const QHash<QString, Entry> &entries() {
                                    "four."}},
         {"wave.color", {"Color", "A color, worked out for every point: t runs 0 to 1 along the line and v is the "
                                  "sound there, so palette(t) spreads the palette along it."}},
-        {"wave.point", {"Point code", "Runs for every point. Reads t (0 to 1 along the line), i (the point's number), "
-                                      "v (the sound there) and v2 (the other channel), and may change x, y, r, g, b "
-                                      "and a."}},
+        {"wave.point", {"Point code", "Runs for every point. Reads t (0 to 1 along the line), i (the point's "
+                                      "number), v (the sound there) and v2 (the other channel), and may change x, y, "
+                                      "r, g, b and a. Your own variables from init and frame can be read; a name it "
+                                      "makes is for this point only."}},
 
         // ----------------------------------------------------------- bars
         {"bars.layout", {"Layout", "Where the bars stand: bottom, top (hanging down), center (growing both ways from "
@@ -152,7 +153,8 @@ const QHash<QString, Entry> &entries() {
         {"bars.color", {"Color", "A color, worked out for every bar: t runs 0 to 1 across them and v is the bar's "
                                  "height."}},
         {"bars.point", {"Bar code", "Runs for every bar. Reads t (0 to 1 across), i (the bar's number) and v (its "
-                                    "height, 0 to 1), and may change v, r, g, b and a."}},
+                                    "height, 0 to 1), and may change v, r, g, b and a. Your own variables from init "
+                                    "and frame can be read; a name it makes is for this bar only."}},
 
         // ---------------------------------------------------------- shape
         {"shape.sides", {"Sides", "3 is a triangle, 4 a square; from about 32 it reads as a circle."}},
@@ -174,8 +176,10 @@ const QHash<QString, Entry> &entries() {
                                                 "makes it a window onto the feedback."}},
         {"shape.texZoom", {"Picture zoom", "How far into the picture that window looks. Above 1 is closer."}},
         {"shape.texAngle", {"Picture angle", "Turns the picture inside the shape."}},
-        {"shape.code", {"Copy code", "Runs for every copy after its settings are worked out. May change x, y, radius, "
-                                     "angle, the center's r g b a and the rim's r2 g2 b2 a2."}},
+        {"shape.code", {"Copy code", "Runs for every copy after its settings are worked out. May change x, y, "
+                                     "radius, angle, the center's r g b a and the rim's r2 g2 b2 a2. Your own "
+                                     "variables from init and frame can be read; a name it makes is for this copy "
+                                     "only."}},
 
         // -------------------------------------------------------- terrain
         {"terrain.style", {"Style", "mesh (lines both ways), lines (rows only) or dots."}},
@@ -236,9 +240,10 @@ const QHash<QString, Entry> &entries() {
                                       "height there, and travel is where the sample lies on the ground."}},
         {"wireframe.point", {"Point code", "Runs for every point, after the form has placed it. Reads t, i, v and "
                                            "travel, and may change x, y and z (right, up and away, before the "
-                                           "camera) and r, g, b and a. travel is how far along the ground the "
-                                           "sample lies, in lengths of the sheet: it stays the same while the "
-                                           "sample moves back, so hills drawn from it move with the rows."}},
+                                           "camera) and r, g, b and a. travel is how far along the ground the sample "
+                                           "lies, in lengths of the sheet: it stays the same while the sample moves "
+                                           "back, so hills drawn from it move with the rows. Your own variables from "
+                                           "init and frame can be read; a name it makes is for this point only."}},
 
         // ----------------------------------------------------------- mesh
         {"mesh.shape", {"Shape", "What is drawn: cube, octahedron, icosahedron (twenty triangles), sphere (a ball "
@@ -275,7 +280,8 @@ const QHash<QString, Entry> &entries() {
                                  "the sound it reads."}},
         {"mesh.point", {"Point code", "Runs for every corner, after the sound has pushed it out. Reads t, i, v and "
                                       "count (its corners), and may change x, y and z (right, up and away, before "
-                                      "the camera) and r, g, b and a."}},
+                                      "the camera) and r, g, b and a. Your own variables from init and frame can be "
+                                      "read; a name it makes is for this corner only."}},
 
         // -------------------------------------------------------- vectors
         {"vectors.cols", {"Columns", "How many strokes across the screen."}},
@@ -319,14 +325,18 @@ const QHash<QString, Entry> &entries() {
 
         // ------------------------------------------------- the four blocks
         {"code.init", {"init", "Runs once, when the preset starts. Give your own variables their starting values here; "
-                               "roll them with rand() and the preset is a little different every time."}},
-        {"code.frame", {"frame", "Runs every frame, before anything is drawn. Work out your own variables here; it may "
-                                 "also set feedback settings such as zoom."}},
+                               "every formula and code block can read them. Roll them with rand() and the preset "
+                               "is a little different every time."}},
+        {"code.frame", {"frame", "Runs every frame, before anything is drawn. Work out your own variables here: they "
+                                 "keep their value from frame to frame, and every formula and code block can read "
+                                 "them. It may also set feedback settings such as zoom."}},
         {"code.pixel", {"pixel", "Runs for every pixel of the feedback step. Reads x, y, rad (distance from the middle) "
                                  "and ang (angle), and may change zoom, rot, dx, dy, sx, sy, cx, cy, warp and decay "
-                                 "there, so the flow is different in different places."}},
+                                 "there, so the flow is different in different places. Your own variables from init "
+                                 "and frame can be read; a name it makes is for this pixel only."}},
         {"code.shade", {"shade", "Runs for every pixel on the way to the screen. Reads x, y, rad, ang and lum "
-                                 "(brightness), and may change r, g and b."}},
+                                 "(brightness), and may change r, g and b. Your own variables from init and frame "
+                                 "can be read; a name it makes is for this pixel only."}},
 
         // --------------------------------------------------- kinds of layer
         {"type.wave", {"Wave", "The sound as a line: across the screen, round a ring, or wherever point code puts it."}},

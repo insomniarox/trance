@@ -103,6 +103,7 @@ private slots:
     void presetProblemsPointAtTheField();
     void pointNamesInLayerSettingsAreWarned();
     void namesTheEngineSetsAgainAreWarned();
+    void pointCodeNamesStayWithThePoint();
     void engineNamesAreDeliberate();
     void mashupsTakeEveryPart();
     void engineReadsOnlySettingsThatExist();

@@ -405,6 +405,28 @@ void TranceTests::namesTheEngineSetsAgainAreWarned()
     QCOMPARE(said, QStringList({"frame: 'a2'", "init: 'cx'"}));
 }
 
+// A name only a layer's per-point code makes is scratch for that point:
+// anything else that reads it gets what some other point left, so check
+// says so. One frame also sets is the preset's own and may be carried from
+// point to point; a name set before it is read is the code's own scratch.
+void TranceTests::pointCodeNamesStayWithThePoint()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Scratch', 'frame': 'acc = 0', 'shade': 'r = r + 0.1*lift',"
+        "  'pixel': 'lift = 0.5\ndx = 0.01*lift',"
+        "  'layers': [ { 'type': 'wave', 'color': 'palette(s)', 'point': 's = t\nlift = v*0.2\ny = y + lift\nacc = acc + v' },"
+        "              { 'type': 'shape', 'radius': '0.1 + lift', 'code': 'rr = rr + 1\nangle = rr' },"
+        "              { 'type': 'wave', 'point': 's = 1 - t\nx = x + 0.1*s' } ] }"));
+    QVERIFY2(compiled.ok(), qPrintable(compiled.firstError()));
+    QStringList said;
+    for (const auto &problem : compiled.problems) {
+        QCOMPARE(problem.error, false);
+        said << problem.path + ": " + problem.message.section(' ', 0, 0);
+    }
+    said.sort();
+    QCOMPARE(said, QStringList({"layers.0.color: 's'", "layers.1.code: 'rr'", "layers.1.radius: 'lift'", "shade: 'lift'"}));
+}
+
 // Code shares one set of names with the engine: a name the engine takes
 // later takes over any preset's own variable of that name, silently, in
 // files nobody here can check. So a new one has to be added on purpose.

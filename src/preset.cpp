@@ -566,6 +566,79 @@ public:
         report(shade, "shade", pixel, "pixel");
     }
 
+    // A name that only a layer's per-point code makes (point, bar or copy
+    // code) is scratch for that point. The code runs on the preset's own
+    // table, so whatever else reads the name gets what some other point left
+    // there: the last one of that frame, or for the layer's own color, which
+    // is worked out before its code, the point before. A name init or frame
+    // also sets is the preset's own, and point code may carry it from point
+    // to point on purpose.
+    void reportPointScratch(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
+        const auto kept = [&](int slot) {
+            if (p.init.assigns(slot) || p.frame.assigns(slot))
+                return true;
+            for (const Block *block : {&p.feedback, &p.post, &p.background})
+                for (const auto &number : block->numbers)
+                    if (number.assigns(slot))
+                        return true;
+            for (const Block &layer : p.layers)
+                for (const auto &number : layer.numbers)
+                    if (number.assigns(slot))
+                        return true;
+            return false;
+        };
+        for (int slot = firstOwn; slot < p.vars.size(); ++slot) {
+            QString maker;
+            for (int i = 0; i < p.layers.size() && maker.isEmpty(); ++i)
+                for (auto it = p.layers[i].code.cbegin(); it != p.layers[i].code.cend(); ++it)
+                    if (it.value().assigns(slot)) {
+                        maker = QString("layers.%1.%2").arg(i).arg(QString::fromLatin1(it.key()));
+                        break;
+                    }
+            if (maker.isEmpty() || kept(slot))
+                continue;
+            const QString name = p.vars.name(slot);
+            const auto elsewhere = [&](const QString &path) {
+                problem(path, QString("'%1' is made point by point in %2, so here it holds what some other point "
+                                      "left. Work it out here, or in frame if every point shares it")
+                                  .arg(name, maker),
+                        false);
+            };
+            if (p.init.reads(slot))
+                elsewhere("init");
+            if (p.frame.reads(slot))
+                elsewhere("frame");
+            if (pixel.readsBeforeSetting(slot))
+                elsewhere("pixel");
+            if (shade.readsBeforeSetting(slot))
+                elsewhere("shade");
+            const auto numbers = [&](const Block &block, const QString &path) {
+                for (auto it = block.numbers.cbegin(); it != block.numbers.cend(); ++it)
+                    if (it.value().reads(slot))
+                        elsewhere(path + "." + QString::fromLatin1(it.key()));
+            };
+            numbers(p.feedback, "feedback");
+            numbers(p.post, "post");
+            numbers(p.background, "background");
+            for (int i = 0; i < p.layers.size(); ++i) {
+                const Block &layer = p.layers[i];
+                const QString path = QString("layers.%1").arg(i);
+                numbers(layer, path);
+                for (auto it = layer.colors.cbegin(); it != layer.colors.cend(); ++it)
+                    if (it.value().a.reads(slot) || it.value().b.reads(slot) || it.value().c.reads(slot))
+                        elsewhere(path + "." + QString::fromLatin1(it.key()));
+                for (auto it = layer.code.cbegin(); it != layer.code.cend(); ++it)
+                    if (it.value().readsBeforeSetting(slot))
+                        problem(path + "." + QString::fromLatin1(it.key()),
+                                QString("'%1' is read before this code sets it, so it holds what the point before "
+                                        "left. Set it first, or give it a value in frame to carry it from point to "
+                                        "point")
+                                    .arg(name),
+                                false);
+            }
+        }
+    }
+
     // init and frame may set any name, but some the engine sets again
     // before anything reads them: a layer writes the point names for every
     // point, and the feedback settings are worked out every frame, after
@@ -1758,6 +1831,7 @@ CompiledPreset compile(const QJsonObject &json) {
                                     : expr::Program();
     compiler.reportUndefined();
     compiler.reportShaderOnly(pixel, shade, firstOwn);
+    compiler.reportPointScratch(pixel, shade, firstOwn);
     p.readsLight = readsLight(p, pixel);
     // Only the preset's own variables count, so a setting added to the
     // engine never takes room from a preset that fitted before.
