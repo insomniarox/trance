@@ -39,14 +39,29 @@ SidePanel {
     property int tab: 0
     signal tabPicked(int index)
 
-    component SectionTitle: Label {
+    // A heading, with a hairline above it that sets it off from the section
+    // before; the first thing on a page needs none.
+    component SectionTitle: ColumnLayout {
+        id: heading
+        property alias text: headingLabel.text
         Layout.fillWidth: true
-        Layout.topMargin: 14
-        font.pixelSize: Ui.tiny
-        font.weight: Font.DemiBold
-        font.capitalization: Font.AllUppercase
-        font.letterSpacing: 0.8
-        color: Ui.textDim
+        Layout.topMargin: 18
+        spacing: 8
+        Rectangle {
+            visible: heading.parent !== null && heading.parent.children[0] !== heading
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Ui.line
+        }
+        Label {
+            id: headingLabel
+            Layout.fillWidth: true
+            font.pixelSize: Ui.tiny
+            font.weight: Font.DemiBold
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 0.8
+            color: Ui.textDim
+        }
     }
     component Note: Label {
         Layout.fillWidth: true
@@ -213,7 +228,7 @@ SidePanel {
                     path: "pixel"
                     label: "pixel"
                     help: panel.schema.code.pixel.help
-                    hint: qsTr("per pixel: x, y, rad, ang and your variables; change zoom, rot, dx…")
+                    hint: qsTr("per pixel: x, y, rad, ang, your variables; change zoom, rot…")
                 }
                 SectionTitle { text: qsTr("Trail") }
                 Repeater {
@@ -378,7 +393,7 @@ SidePanel {
                     path: "shade"
                     label: "shade"
                     help: panel.schema.code.shade.help
-                    hint: qsTr("per pixel: change r, g, b; read x, y, rad, ang, lum and your variables")
+                    hint: qsTr("per pixel: change r, g, b; read x, y, lum, your variables")
                 }
                 SectionTitle { text: qsTr("Background") }
                 Note { text: qsTr("Shows where the picture is dark. It is drawn fresh every frame, so it never smears.") }
