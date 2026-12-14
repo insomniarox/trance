@@ -1,0 +1,41 @@
+{
+  "name": "Tumblers",
+  "author": "Trance",
+  "description": "Three rings of discs turn like the wheels of a lock, one ring on each beat. Only the turning discs catch a bright rim, as if the move struck light off them; at rest every disc is flat again.",
+  "palette": "dusk",
+  "feedback": {
+    "decay": 0.5,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 48,
+      "instances": 18,
+      "radius": 0.075,
+      "color": "palette(0.35 + 0.22*floor(n/6))",
+      "color2": "palette(0.35 + 0.22*floor(n/6))",
+      "alpha": 0.5,
+      "alpha2": 0.5,
+      "blend": "over",
+      "code": "ring = floor(n/6)\ngroup = mod(beats + ring, 3)\nturned = floor((beats + ring)/3) - equal(group, 0)*smoothstep(0.1, 1, beat)\nturn = (mod(n, 6) + 0.5*turned)*1.0472*if(mod(ring, 2), -1, 1)\nreach = 0.3 + 0.27*ring\nx = reach*cos(turn)\ny = reach*sin(turn)"
+    },
+    {
+      "type": "shape",
+      "sides": 48,
+      "radius": 0.12,
+      "color": "palette(0.45)",
+      "color2": "palette(0.45)",
+      "alpha": 0.5,
+      "alpha2": 0.5,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "edges": 1,
+    "edgesMotion": 1,
+    "bloom": 1.2,
+    "bloomThreshold": 0.65,
+    "vignette": 0.3
+  }
+}

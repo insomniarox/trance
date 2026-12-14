@@ -1,0 +1,46 @@
+{
+  "name": "Chromatic",
+  "author": "Trance",
+  "description": "Fifteen white squares hang still in the dark. On each beat a third of them turn a quarter, and only the turning edges split into red and blue, like light caught by a cheap lens; at rest every line is sharp and white again.",
+  "palette": "graphite",
+  "feedback": {
+    "decay": 0.6,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 4,
+      "instances": 15,
+      "radius": 0.17,
+      "color": "black",
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "white",
+      "borderAlpha": 0.9,
+      "borderWidth": 3,
+      "blend": "add",
+      "code": "x = (mod(n, 5)/2 - 1)*1.3\ny = (floor(n/5) - 1)*0.62\ngroup = mod(beats + mod(n, 3), 3)\nturned = floor((beats + mod(n, 3))/3)\nangle = 0.785 + 1.5708*(turned - equal(group, 0)*smoothstep(0.15, 1, beat))*if(mod(n, 2), 1, -1)"
+    },
+    {
+      "type": "shape",
+      "sides": 4,
+      "radius": 1.38,
+      "stretch": 1,
+      "color": "black",
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "palette(0.7)",
+      "borderAlpha": 0.6,
+      "borderWidth": 2,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "chroma": 3,
+    "chromaMotion": 1,
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.15
+  }
+}

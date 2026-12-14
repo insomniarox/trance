@@ -13,6 +13,7 @@
         <file alias="presets/cathedral.json">presets/cathedral.json</file>
         <file alias="presets/chladni.json">presets/chladni.json</file>
         <file alias="presets/chorus.json">presets/chorus.json</file>
+        <file alias="presets/chromatic.json">presets/chromatic.json</file>
         <file alias="presets/chrome-valley.json">presets/chrome-valley.json</file>
         <file alias="presets/cicada.json">presets/cicada.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
@@ -183,6 +184,7 @@
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
+        <file alias="presets/tumblers.json">presets/tumblers.json</file>
         <file alias="presets/twister.json">presets/twister.json</file>
         <file alias="presets/undertow.json">presets/undertow.json</file>
         <file alias="presets/unfurl.json">presets/unfurl.json</file>
