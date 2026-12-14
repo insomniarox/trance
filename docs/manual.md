@@ -1068,8 +1068,9 @@ before the bloom is added, and Colorize before the rest of Color.
 | Bloom threshold | `bloomThreshold` | 0.55 | 0 to 1.2 | How bright something must be to glow |
 | Relief | `relief` | 0 | 0 to 1 | Lights the picture as a surface: embossed, metallic, wet |
 | Light angle | `reliefAngle` | 2.36 | | Where that light comes from; 2.36 is the top left |
+| Relief on motion | `reliefMotion` | 0 | 0 to 1 | Keeps the relief to where light arrived since the last frame; 1 shows it only there |
 | Edges | `edges` | 0 | -1 to 1 | Lines where the light changes fastest: glowing above 0, dark below |
-| Motion mask | `motionMask` | 0 | 0 to 1 | Keeps relief, edges and solarize to where new light arrived since the last frame; 1 shows them only there |
+| Edges on motion | `edgesMotion` | 0 | 0 to 1 | The same for the edges |
 | **Color** | | | | |
 | Colorize | `colorize` | 0 | 0 to 1 | Replaces colors with the palette, by brightness |
 | Palette shift | `colorShift` | 0 | -1 to 1 | Slides that coloring along the palette |
@@ -1080,6 +1081,7 @@ before the bloom is added, and Colorize before the rest of Color.
 | Gamma | `gamma` | 1 | 0.3 to 3 | Lifts or sinks the middle tones |
 | Hue | `hue` | 0 | | Turns every color, in radians |
 | Solarize | `solarize` | 0 | 0 to 1 | Middle tones brightest, light and dark turned down |
+| Solarize on motion | `solarizeMotion` | 0 | 0 to 1 | The same for the solarize |
 | Invert | `invert` | 0 | 0 to 1 | Mixes in the negative |
 | **Screen** | | | | |
 | Vignette | `vignette` | 0.3 | 0 to 1.5 | Darkens the corners |
@@ -1090,11 +1092,12 @@ The `shade` code runs after everything under Color, and the background is
 added after that, so neither colorize nor `shade` changes the background.
 Screen comes last and lies over both.
 
-The motion mask compares the picture with the last frame's, so it needs a
-still background to mean anything: under a strong flow (a constant zoom or
-rotation) light arrives everywhere every frame, and the looks show
-everywhere. A change of preset brings new light everywhere too, so the
-looks flare during one.
+The three "on motion" settings compare the picture with the last frame's.
+Only arriving light counts, so moving shapes and what layers draw new keep
+the look, and fading trails don't. They need a still background to mean
+anything: under a strong flow (a constant zoom or rotation) light arrives
+everywhere every frame, and the looks show everywhere. A change of preset
+brings new light everywhere too, so the looks flare during one.
 
 **The logic of the ones that matter most.**
 

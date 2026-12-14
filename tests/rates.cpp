@@ -709,10 +709,10 @@ void TranceTests::postLooksStayOutOfTheTrail()
     QVERIFY2(left <= 1.0 / 255, qPrintable(QString("the trail differs by %1 after the looks went off").arg(left)));
 }
 
-// The motion mask keeps relief and edges to where light arrived since the
-// last frame: on a disc that stands still they vanish, on one that moves
-// they stay.
-void TranceTests::motionMaskFollowsTheMovement()
+// The "on motion" settings keep relief, edges and solarize to where light
+// arrived since the last frame: on a disc that stands still they vanish, on
+// one that moves they stay, and each look follows only its own setting.
+void TranceTests::looksOnMotionFollowTheMovement()
 {
     QSurfaceFormat format;
     format.setVersion(3, 3);
@@ -750,11 +750,18 @@ void TranceTests::motionMaskFollowsTheMovement()
             }
         return most;
     };
-    const QString looks = ", 'relief': 1, 'edges': 1, 'motionMask': 1";
-    const double still = apart(drawn("0", looks), drawn("0", ""));
-    QVERIFY2(still <= 1.0 / 255, qPrintable(QString("the looks showed on a still disc, by %1").arg(still)));
-    const double moving = apart(drawn("0.5*sin(time*3)", looks), drawn("0.5*sin(time*3)", ""));
-    QVERIFY2(moving > 0.1, qPrintable(QString("the looks showed on a moving disc by only %1").arg(moving)));
+    const QString still = "0", moving = "0.5*sin(time*3)";
+    const QString all = ", 'relief': 1, 'reliefMotion': 1, 'edges': 1, 'edgesMotion': 1, 'solarize': 1, "
+                        "'solarizeMotion': 1";
+    double by = apart(drawn(still, all), drawn(still, ""));
+    QVERIFY2(by <= 1.0 / 255, qPrintable(QString("the looks showed on a still disc, by %1").arg(by)));
+    by = apart(drawn(moving, all), drawn(moving, ""));
+    QVERIFY2(by > 0.1, qPrintable(QString("the looks showed on a moving disc by only %1").arg(by)));
+    // Solarize alone measures the arrival itself, later than relief would.
+    by = apart(drawn(still, ", 'solarize': 1, 'solarizeMotion': 1"), drawn(still, ""));
+    QVERIFY2(by <= 1.0 / 255, qPrintable(QString("solarize showed on a still disc, by %1").arg(by)));
+    by = apart(drawn(still, ", 'relief': 1, 'reliefMotion': 1, 'solarize': 1"), drawn(still, ""));
+    QVERIFY2(by > 0.1, qPrintable(QString("solarize followed relief's setting: only %1 apart").arg(by)));
 }
 
 // Relief's highlights and edges' lines take the color under them: a red

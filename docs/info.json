@@ -3021,6 +3021,17 @@
             {
                 "def": 0,
                 "group": "light",
+                "key": "reliefMotion",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "light",
                 "key": "edges",
                 "max": 1,
                 "min": -1,
@@ -3032,7 +3043,7 @@
             {
                 "def": 0,
                 "group": "light",
-                "key": "motionMask",
+                "key": "edgesMotion",
                 "max": 1,
                 "min": 0,
                 "options": [
@@ -3132,6 +3143,17 @@
                 "def": 0,
                 "group": "color",
                 "key": "solarize",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "color",
+                "key": "solarizeMotion",
                 "max": 1,
                 "min": 0,
                 "options": [
