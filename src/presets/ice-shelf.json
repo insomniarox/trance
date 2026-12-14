@@ -1,7 +1,7 @@
 {
   "name": "Ice Shelf",
   "author": "Trance",
-  "description": "A shelf of ice drifting toward you under falling snow. Its surface is drawn dark where the light changes fastest, so every ridge the bass raises is outlined in cracks of ink, and the snow leaves faint lines as it falls.",
+  "description": "A shelf of ice drifting toward you under falling snow. Its surface is drawn dark where the light changes fastest as it moves, so every ridge the bass raises is outlined in cracks of ink that close again as the ice settles, and the snow leaves faint lines as it falls.",
   "palette": "arctic",
   "feedback": {
     "decay": 0.8,
@@ -54,6 +54,7 @@
   ],
   "post": {
     "edges": -0.65,
+    "edgesMotion": 1,
     "bloom": 0.4,
     "bloomThreshold": 0.6,
     "vignette": 0.35
