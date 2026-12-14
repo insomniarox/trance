@@ -1049,10 +1049,12 @@ vec3 pick(vec2 uv) { return texture(u_tex, fold(uv)).rgb; }
 // per 60th of a second, so it reads the same at any rate. Two frames give a
 // thin edge that moves on each frame, so only looks that live on edges
 // (the fringe, edges) follow it; area looks would need it to remember.
+// Full at 0.02 above the floor: hard bright lines are full at any top, and
+// soft, smeared light gets the look stronger and steadier than at 0.06.
 float arrival(vec2 uv) {
   vec3 d = pick(uv) - texture(u_last, fold(uv)).rgb;
   float arrived = max(max(d.r, max(d.g, d.b)) - 2.0 / 255.0, 0.0) / max(u_k, 0.1);
-  return smoothstep(0.0, 0.06, arrived);
+  return smoothstep(0.0, 0.02, arrived);
 }
 void main() {
   vec2 screen = vec2((v_uv.x * 2.0 - 1.0) * u_aspect, v_uv.y * 2.0 - 1.0);
