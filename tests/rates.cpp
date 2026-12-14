@@ -709,9 +709,9 @@ void TranceTests::postLooksStayOutOfTheTrail()
     QVERIFY2(left <= 1.0 / 255, qPrintable(QString("the trail differs by %1 after the looks went off").arg(left)));
 }
 
-// The "on motion" settings keep relief, edges and solarize to where light
-// arrived since the last frame: on a disc that stands still they vanish, on
-// one that moves they stay, and each look follows only its own setting.
+// The "on motion" settings keep the color fringe and the edges to where
+// light arrived since the last frame: on a disc that stands still they
+// vanish, on one that moves they stay, and each follows only its own setting.
 void TranceTests::looksOnMotionFollowTheMovement()
 {
     QSurfaceFormat format;
@@ -730,7 +730,7 @@ void TranceTests::looksOnMotionFollowTheMovement()
     auto drawn = [&](const QString &x, const QString &post) {
         const CompiledPreset disc = presets::compile(fixture(qPrintable(
             QString("{ 'name': 'Disc', 'feedback': { 'decay': 0.5 }, 'layers': [ { 'type': 'shape', "
-                    "'sides': 32, 'radius': 0.25, 'x': '%1', 'color': '#ff8040', 'color2': '#000000', "
+                    "'sides': 32, 'radius': 0.25, 'x': '%1', 'color': '#ff8040', 'color2': '#ff8040', "
                     "'alpha': 1, 'alpha2': 1 } ], 'post': { 'bloom': 0, 'vignette': 0%2 } }")
                 .arg(x, post))));
         QOpenGLFramebufferObject target(160, 90);
@@ -750,18 +750,24 @@ void TranceTests::looksOnMotionFollowTheMovement()
             }
         return most;
     };
-    const QString still = "0", moving = "0.5*sin(time*3)";
-    const QString all = ", 'relief': 1, 'reliefMotion': 1, 'edges': 1, 'edgesMotion': 1, 'solarize': 1, "
-                        "'solarizeMotion': 1";
-    double by = apart(drawn(still, all), drawn(still, ""));
-    QVERIFY2(by <= 1.0 / 255, qPrintable(QString("the looks showed on a still disc, by %1").arg(by)));
-    by = apart(drawn(moving, all), drawn(moving, ""));
-    QVERIFY2(by > 0.1, qPrintable(QString("the looks showed on a moving disc by only %1").arg(by)));
-    // Solarize alone measures the arrival itself, later than relief would.
-    by = apart(drawn(still, ", 'solarize': 1, 'solarizeMotion': 1"), drawn(still, ""));
-    QVERIFY2(by <= 1.0 / 255, qPrintable(QString("solarize showed on a still disc, by %1").arg(by)));
-    by = apart(drawn(still, ", 'relief': 1, 'reliefMotion': 1, 'solarize': 1"), drawn(still, ""));
-    QVERIFY2(by > 0.1, qPrintable(QString("solarize followed relief's setting: only %1 apart").arg(by)));
+    // Off the middle, as the fringe grows toward the screen's edges; the
+    // moving one is going fast when the picture is taken.
+    const QString still = "0.8", moving = "0.6 + 0.3*sin(time*5 + 2)";
+    // A solid disc, so its rim is steep enough for the edges.
+    QVERIFY2(apart(drawn(still, ", 'chroma': 3"), drawn(still, "")) > 0.1, "the fringe didn't show at all");
+    QVERIFY2(apart(drawn(still, ", 'edges': 1"), drawn(still, "")) > 0.1, "the edges didn't show at all");
+    const QString fringe = ", 'chroma': 3, 'chromaMotion': 1", edges = ", 'edges': 1, 'edgesMotion': 1";
+    double by = apart(drawn(still, fringe), drawn(still, ""));
+    QVERIFY2(by <= 1.0 / 255, qPrintable(QString("the fringe showed on a still disc, by %1").arg(by)));
+    by = apart(drawn(moving, fringe), drawn(moving, ""));
+    QVERIFY2(by > 0.1, qPrintable(QString("the fringe showed on a moving disc by only %1").arg(by)));
+    // Edges alone measure the arrival themselves, later than the fringe would.
+    by = apart(drawn(still, edges), drawn(still, ""));
+    QVERIFY2(by <= 1.0 / 255, qPrintable(QString("the edges showed on a still disc, by %1").arg(by)));
+    by = apart(drawn(moving, edges), drawn(moving, ""));
+    QVERIFY2(by > 0.1, qPrintable(QString("the edges showed on a moving disc by only %1").arg(by)));
+    by = apart(drawn(still, fringe + ", 'edges': 1"), drawn(still, ""));
+    QVERIFY2(by > 0.1, qPrintable(QString("the edges followed the fringe's setting: only %1 apart").arg(by)));
 }
 
 // Relief's highlights and edges' lines take the color under them: a red

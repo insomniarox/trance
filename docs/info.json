@@ -2940,6 +2940,17 @@
             {
                 "def": 0,
                 "group": "fold",
+                "key": "chromaMotion",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "fold",
                 "key": "echoAlpha",
                 "max": 1,
                 "min": 0,
@@ -3013,17 +3024,6 @@
                 "key": "reliefAngle",
                 "max": 3.1416,
                 "min": -3.1416,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "group": "light",
-                "key": "reliefMotion",
-                "max": 1,
-                "min": 0,
                 "options": [
                 ],
                 "text": "",
@@ -3143,17 +3143,6 @@
                 "def": 0,
                 "group": "color",
                 "key": "solarize",
-                "max": 1,
-                "min": 0,
-                "options": [
-                ],
-                "text": "",
-                "type": "number"
-            },
-            {
-                "def": 0,
-                "group": "color",
-                "key": "solarizeMotion",
                 "max": 1,
                 "min": 0,
                 "options": [

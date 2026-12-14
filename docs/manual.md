@@ -1060,6 +1060,7 @@ before the bloom is added, and Colorize before the rest of Color.
 | Kaleidoscope angle | `kaleidoAngle` | 0 | | Turns the wedges |
 | Mirror | `mirror` | `none` | | Reflects the picture: `x` copies the left half onto the right, `y` the bottom half onto the top, `quad` the bottom-left quarter into all four, so draw on the side that is kept |
 | Color fringe | `chroma` | 0 | 0 to 3 | Pulls red and blue apart toward the edges |
+| Fringe on motion | `chromaMotion` | 0 | 0 to 1 | Keeps the fringe to where light arrived since the last frame; 1 shows it only there |
 | Echo | `echoAlpha` | 0 | 0 to 1 | A second copy of the picture over the first |
 | Echo zoom | `echoZoom` | 1 | 0.25 to 4 | The size of that copy |
 | Echo flip | `echoFlip` | `none` | | Flips the copy: `x`, `y` or `xy` |
@@ -1068,9 +1069,8 @@ before the bloom is added, and Colorize before the rest of Color.
 | Bloom threshold | `bloomThreshold` | 0.55 | 0 to 1.2 | How bright something must be to glow |
 | Relief | `relief` | 0 | 0 to 1 | Lights the picture as a surface: embossed, metallic, wet |
 | Light angle | `reliefAngle` | 2.36 | | Where that light comes from; 2.36 is the top left |
-| Relief on motion | `reliefMotion` | 0 | 0 to 1 | Keeps the relief to where light arrived since the last frame; 1 shows it only there |
 | Edges | `edges` | 0 | -1 to 1 | Lines where the light changes fastest: glowing above 0, dark below |
-| Edges on motion | `edgesMotion` | 0 | 0 to 1 | The same for the edges |
+| Edges on motion | `edgesMotion` | 0 | 0 to 1 | Keeps the edges to where light arrived since the last frame; 1 shows them only there |
 | **Color** | | | | |
 | Colorize | `colorize` | 0 | 0 to 1 | Replaces colors with the palette, by brightness |
 | Palette shift | `colorShift` | 0 | -1 to 1 | Slides that coloring along the palette |
@@ -1081,7 +1081,6 @@ before the bloom is added, and Colorize before the rest of Color.
 | Gamma | `gamma` | 1 | 0.3 to 3 | Lifts or sinks the middle tones |
 | Hue | `hue` | 0 | | Turns every color, in radians |
 | Solarize | `solarize` | 0 | 0 to 1 | Middle tones brightest, light and dark turned down |
-| Solarize on motion | `solarizeMotion` | 0 | 0 to 1 | The same for the solarize |
 | Invert | `invert` | 0 | 0 to 1 | Mixes in the negative |
 | **Screen** | | | | |
 | Vignette | `vignette` | 0.3 | 0 to 1.5 | Darkens the corners |
@@ -1092,12 +1091,15 @@ The `shade` code runs after everything under Color, and the background is
 added after that, so neither colorize nor `shade` changes the background.
 Screen comes last and lies over both.
 
-The three "on motion" settings compare the picture with the last frame's.
-Only arriving light counts, so moving shapes and what layers draw new keep
-the look, and fading trails don't. They need a still background to mean
-anything: under a strong flow (a constant zoom or rotation) light arrives
-everywhere every frame, and the looks show everywhere. A change of preset
-brings new light everywhere too, so the looks flare during one.
+The two "on motion" settings compare the picture with the last frame's.
+Only arriving light counts, so the leading edges of moving shapes and what
+layers draw new keep the look, and fading trails don't. Two frames make a
+thin edge that moves on each frame, which suits the fringe and the edges;
+that is why relief, solarize and the rest have no such setting. They need a
+still background to mean anything: under a strong flow (a constant zoom or
+rotation) light arrives everywhere every frame, and the looks show
+everywhere. A change of preset brings new light everywhere too, so the
+looks flare during one.
 
 **The logic of the ones that matter most.**
 

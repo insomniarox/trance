@@ -87,13 +87,13 @@ const QHash<QString, QList<Field>> &allFields() {
          grouped("fold", {
              integer("kaleido", 0, 0, 16), number("kaleidoAngle", 0, -3.1416, 3.1416),
              choice("mirror", {"none", "x", "y", "quad"}), number("chroma", 0, 0, 3),
+             held(number("chromaMotion", 0, 0, 1), 0, 1),
              held(number("echoAlpha", 0, 0, 1), 0, 1), held(number("echoZoom", 1, 0.25, 4), 0.05),
              choice("echoFlip", {"none", "x", "y", "xy"}),
          }) +
          grouped("light", {
              held(number("bloom", 0.5, 0, 3), 0), number("bloomThreshold", 0.55, 0, 1.2),
              held(number("relief", 0, 0, 1), 0, 1), number("reliefAngle", 2.36, -3.1416, 3.1416),
-             held(number("reliefMotion", 0, 0, 1), 0, 1),
              held(number("edges", 0, -1, 1), -1, 1), held(number("edgesMotion", 0, 0, 1), 0, 1),
          }) +
          grouped("color", {
@@ -101,8 +101,7 @@ const QHash<QString, QList<Field>> &allFields() {
              held(number("colorCurve", 1, 0.2, 4), 0.05),
              number("saturation", 1, 0, 2), number("contrast", 1, 0, 2), number("brightness", 1, 0, 3),
              held(number("gamma", 1, 0.3, 3), 0.05), number("hue", 0, -3.1416, 3.1416),
-             held(number("solarize", 0, 0, 1), 0, 1), held(number("solarizeMotion", 0, 0, 1), 0, 1),
-             held(number("invert", 0, 0, 1), 0, 1),
+             held(number("solarize", 0, 0, 1), 0, 1), held(number("invert", 0, 0, 1), 0, 1),
          }) +
          grouped("screen", {
              held(number("vignette", 0.3, 0, 1.5), 0, 2), held(number("grain", 0, 0, 0.5), 0, 1),
@@ -1047,7 +1046,9 @@ vec3 pick(vec2 uv) { return texture(u_tex, fold(uv)).rgb; }
 // that follow motion. Only arriving light counts: with decay every trail
 // dims each frame, and fading would mark them all. The warp's random
 // rounding moves every pixel by a step, hence the 2/255 floor; the rest is
-// per 60th of a second, so it reads the same at any rate.
+// per 60th of a second, so it reads the same at any rate. Two frames give a
+// thin edge that moves on each frame, so only looks that live on edges
+// (the fringe, edges) follow it; area looks would need it to remember.
 float arrival(vec2 uv) {
   vec3 d = pick(uv) - texture(u_last, fold(uv)).rgb;
   float arrived = max(max(d.r, max(d.g, d.b)) - 2.0 / 255.0, 0.0) / max(u_k, 0.1);
@@ -1066,7 +1067,14 @@ void main() {
   }
   vec2 uv = vec2(p.x / u_aspect, p.y) * 0.5 + 0.5;
   vec3 c;
-  float chroma = %chroma%;
+  // Each look that follows motion fades, by its own amount, where no light
+  // arrived. The arrival is measured once, by the first look that asks.
+  float moved = -1.0;
+  float chroma = %chroma%, chromaMotion = clamp(%chromaMotion%, 0.0, 1.0);
+  if (chroma > 0.0 && chromaMotion > 0.0) {
+    moved = arrival(uv);
+    chroma *= mix(1.0, moved, chromaMotion);
+  }
   if (chroma > 0.0) {
     vec2 d = (uv - 0.5) * chroma * 0.012;
     c = vec3(pick(uv + d).r, pick(uv).g, pick(uv - d).b);
@@ -1079,17 +1087,14 @@ void main() {
 %ECHO%
     c = mix(c, pick(e + 0.5), echoAlpha);
   }
-  // Each look that follows motion fades, by its own amount, where no light
-  // arrived. The arrival is measured once, by the first look that asks.
-  float moved = -1.0;
-  float reliefMotion = clamp(%reliefMotion%, 0.0, 1.0), edgesMotion = clamp(%edgesMotion%, 0.0, 1.0);
-  if (reliefMotion > 0.0 || edgesMotion > 0.0) moved = arrival(uv);
+  float edgesMotion = clamp(%edgesMotion%, 0.0, 1.0);
+  if (edgesMotion > 0.0 && moved < 0.0) moved = arrival(uv);
   // Relief and edges read the picture's light as a surface: its slope,
   // measured in pixels of a 1080-line picture so it looks the same at any
   // size. Relief lights the surface from reliefAngle, and its highlights
   // take the color under them, never white unless that is white. Edges
   // light the steep places (above 0) or draw them dark (below 0).
-  float relief = clamp(%relief%, 0.0, 1.0) * mix(1.0, moved, reliefMotion);
+  float relief = clamp(%relief%, 0.0, 1.0);
   float edges = clamp(%edges%, -1.0, 1.0) * mix(1.0, moved, edgesMotion);
   if (relief > 0.0 || edges != 0.0) {
     // Two pixels either side: one picked up the grain of the trail, four
@@ -1133,9 +1138,7 @@ void main() {
   // Solarize, x(1 - x)*4: the middle tones brightest, light and dark both
   // turned down.
   vec3 s = min(c, vec3(1.0));
-  float solarizeMotion = clamp(%solarizeMotion%, 0.0, 1.0);
-  if (solarizeMotion > 0.0 && moved < 0.0) moved = arrival(uv);
-  c = mix(c, s * (1.0 - s) * 4.0, clamp(%solarize%, 0.0, 1.0) * mix(1.0, moved, solarizeMotion));
+  c = mix(c, s * (1.0 - s) * 4.0, clamp(%solarize%, 0.0, 1.0));
   float l_x = screen.x, l_y = screen.y;
   float l_rad = length(screen);
   float l_ang = f_atan2(screen.y, screen.x);
