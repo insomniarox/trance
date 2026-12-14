@@ -94,6 +94,8 @@ const QHash<QString, QList<Field>> &allFields() {
              held(number("bloom", 0.5, 0, 3), 0), number("bloomThreshold", 0.55, 0, 1.2),
              held(number("relief", 0, 0, 1), 0, 1), number("reliefAngle", 2.36, -3.1416, 3.1416),
              held(number("edges", 0, -1, 1), -1, 1),
+             // Tunes relief, edges and solarize, so it follows them.
+             held(number("motionMask", 0, 0, 1), 0, 1),
          }) +
          grouped("color", {
              held(number("colorize", 0, 0, 1), 0, 1), number("colorShift", 0, -1, 1),
@@ -1016,8 +1018,10 @@ uniform sampler2D u_tex;
 uniform sampler2D u_bloom;
 uniform sampler2D u_palette;
 uniform sampler2D u_snapshot;
+uniform sampler2D u_last;
 uniform float V[%SIZE%];
 uniform float u_aspect;
+uniform float u_k;
 uniform float u_seed;
 uniform float u_glass;
 uniform float u_glassFloor;
@@ -1065,12 +1069,23 @@ void main() {
 %ECHO%
     c = mix(c, pick(e + 0.5), echoAlpha);
   }
+  // The motion mask keeps relief, edges and solarize to where light
+  // arrived since the last frame. Only arriving light counts: with decay
+  // every trail dims each frame, and fading would mark them all. The warp's
+  // random rounding moves every pixel by a step, hence the 2/255 floor;
+  // the rest is per 60th of a second, so it reads the same at any rate.
+  float moved = 1.0, motionMask = clamp(%motionMask%, 0.0, 1.0);
+  if (motionMask > 0.0) {
+    vec3 d = pick(uv) - texture(u_last, fold(uv)).rgb;
+    float arrived = max(max(d.r, max(d.g, d.b)) - 2.0 / 255.0, 0.0) / max(u_k, 0.1);
+    moved = mix(1.0, smoothstep(0.0, 0.06, arrived), motionMask);
+  }
   // Relief and edges read the picture's light as a surface: its slope,
   // measured in pixels of a 1080-line picture so it looks the same at any
   // size. Relief lights the surface from reliefAngle, and its highlights
   // take the color under them, never white unless that is white. Edges
   // light the steep places (above 0) or draw them dark (below 0).
-  float relief = clamp(%relief%, 0.0, 1.0), edges = clamp(%edges%, -1.0, 1.0);
+  float relief = clamp(%relief%, 0.0, 1.0) * moved, edges = clamp(%edges%, -1.0, 1.0) * moved;
   if (relief > 0.0 || edges != 0.0) {
     // Two pixels either side: one picked up the grain of the trail, four
     // rounded the light off; the slope is the light's change per pixel.
@@ -1113,7 +1128,7 @@ void main() {
   // Solarize, x(1 - x)*4: the middle tones brightest, light and dark both
   // turned down.
   vec3 s = min(c, vec3(1.0));
-  c = mix(c, s * (1.0 - s) * 4.0, clamp(%solarize%, 0.0, 1.0));
+  c = mix(c, s * (1.0 - s) * 4.0, clamp(%solarize%, 0.0, 1.0) * moved);
   float l_x = screen.x, l_y = screen.y;
   float l_rad = length(screen);
   float l_ang = f_atan2(screen.y, screen.x);

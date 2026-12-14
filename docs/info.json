@@ -3031,6 +3031,17 @@
             },
             {
                 "def": 0,
+                "group": "light",
+                "key": "motionMask",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
                 "group": "color",
                 "key": "colorize",
                 "max": 1,

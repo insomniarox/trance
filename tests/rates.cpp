@@ -709,6 +709,54 @@ void TranceTests::postLooksStayOutOfTheTrail()
     QVERIFY2(left <= 1.0 / 255, qPrintable(QString("the trail differs by %1 after the looks went off").arg(left)));
 }
 
+// The motion mask keeps relief and edges to where light arrived since the
+// last frame: on a disc that stands still they vanish, on one that moves
+// they stay.
+void TranceTests::motionMaskFollowsTheMovement()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    auto drawn = [&](const QString &x, const QString &post) {
+        const CompiledPreset disc = presets::compile(fixture(qPrintable(
+            QString("{ 'name': 'Disc', 'feedback': { 'decay': 0.5 }, 'layers': [ { 'type': 'shape', "
+                    "'sides': 32, 'radius': 0.25, 'x': '%1', 'color': '#ff8040', 'color2': '#000000', "
+                    "'alpha': 1, 'alpha2': 1 } ], 'post': { 'bloom': 0, 'vignette': 0%2 } }")
+                .arg(x, post))));
+        QOpenGLFramebufferObject target(160, 90);
+        Engine engine;
+        engine.setPreset(disc, 0);
+        for (int frame = 0; frame < 60; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+        return target.toImage();
+    };
+    auto apart = [](const QImage &a, const QImage &b) {
+        double most = 0;
+        for (int row = 0; row < a.height(); ++row)
+            for (int col = 0; col < a.width(); ++col) {
+                const QColor x = a.pixelColor(col, row), y = b.pixelColor(col, row);
+                most = std::max<double>({most, std::abs(x.redF() - y.redF()), std::abs(x.greenF() - y.greenF()),
+                                 std::abs(x.blueF() - y.blueF())});
+            }
+        return most;
+    };
+    const QString looks = ", 'relief': 1, 'edges': 1, 'motionMask': 1";
+    const double still = apart(drawn("0", looks), drawn("0", ""));
+    QVERIFY2(still <= 1.0 / 255, qPrintable(QString("the looks showed on a still disc, by %1").arg(still)));
+    const double moving = apart(drawn("0.5*sin(time*3)", looks), drawn("0.5*sin(time*3)", ""));
+    QVERIFY2(moving > 0.1, qPrintable(QString("the looks showed on a moving disc by only %1").arg(moving)));
+}
+
 // Relief's highlights and edges' lines take the color under them: a red
 // glow lit and outlined stays red, with no white shine.
 void TranceTests::reliefKeepsTheHue()

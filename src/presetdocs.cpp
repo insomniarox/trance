@@ -63,6 +63,9 @@ const QHash<QString, Entry> &entries() {
                                              "the right. A formula such as time*0.5 moves the light round."}},
         {"post.edges", {"Edges", "Lines where the picture's light changes fastest. Above 0 they glow in the color under "
                                  "them; below 0 they are drawn dark, like veins or ink. 0 is off."}},
+        {"post.motionMask", {"Motion mask", "Keeps relief, edges and solarize to the places where light arrived since "
+                                            "the last frame: moving shapes and what layers draw new. Fading trails "
+                                            "don't count. 1 shows the looks only there; 0 is off."}},
         {"post.solarize", {"Solarize", "The middle tones brightest and both the light and the dark turned down, each "
                                        "color on its own, so colors swing to their opposites. Best as a flash on the "
                                        "beat."}},

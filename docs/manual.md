@@ -1069,6 +1069,7 @@ before the bloom is added, and Colorize before the rest of Color.
 | Relief | `relief` | 0 | 0 to 1 | Lights the picture as a surface: embossed, metallic, wet |
 | Light angle | `reliefAngle` | 2.36 | | Where that light comes from; 2.36 is the top left |
 | Edges | `edges` | 0 | -1 to 1 | Lines where the light changes fastest: glowing above 0, dark below |
+| Motion mask | `motionMask` | 0 | 0 to 1 | Keeps relief, edges and solarize to where new light arrived since the last frame; 1 shows them only there |
 | **Color** | | | | |
 | Colorize | `colorize` | 0 | 0 to 1 | Replaces colors with the palette, by brightness |
 | Palette shift | `colorShift` | 0 | -1 to 1 | Slides that coloring along the palette |
@@ -1088,6 +1089,12 @@ before the bloom is added, and Colorize before the rest of Color.
 The `shade` code runs after everything under Color, and the background is
 added after that, so neither colorize nor `shade` changes the background.
 Screen comes last and lies over both.
+
+The motion mask compares the picture with the last frame's, so it needs a
+still background to mean anything: under a strong flow (a constant zoom or
+rotation) light arrives everywhere every frame, and the looks show
+everywhere. A change of preset brings new light everywhere too, so the
+looks flare during one.
 
 **The logic of the ones that matter most.**
 

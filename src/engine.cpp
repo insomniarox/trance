@@ -1283,17 +1283,19 @@ void Engine::compositeScene(Scene &scene, GLuint fbo, int width, int height, flo
     glDisable(GL_BLEND);
     glUseProgram(scene.composite);
     // The old preset's frame is only bound while it is needed; a sampler
-    // must not be left pointing at the buffer being drawn to.
-    const GLuint textures[4] = {m_buffers[m_current].texture, m_bloom[m_bloomTop].texture, scene.paletteTexture,
-                                snapshot ? snapshot : scene.paletteTexture};
-    const char *const names[4] = {"u_tex", "u_bloom", "u_palette", "u_snapshot"};
-    for (int i = 0; i < 4; ++i) {
+    // must not be left pointing at the buffer being drawn to. The other
+    // picture buffer still holds last frame, for the motion mask.
+    const GLuint textures[5] = {m_buffers[m_current].texture, m_bloom[m_bloomTop].texture, scene.paletteTexture,
+                                snapshot ? snapshot : scene.paletteTexture, m_buffers[1 - m_current].texture};
+    const char *const names[5] = {"u_tex", "u_bloom", "u_palette", "u_snapshot", "u_last"};
+    for (int i = 0; i < 5; ++i) {
         glActiveTexture(GL_TEXTURE0 + i);
         glBindTexture(GL_TEXTURE_2D, textures[i]);
         glUniform1i(glGetUniformLocation(scene.composite, names[i]), i);
     }
     glActiveTexture(GL_TEXTURE0);
     glUniform1f(glGetUniformLocation(scene.composite, "u_aspect"), m_aspect);
+    glUniform1f(glGetUniformLocation(scene.composite, "u_k"), float(m_dt * 60.0));
     glUniform1f(glGetUniformLocation(scene.composite, "u_seed"), random());
     glUniform1f(glGetUniformLocation(scene.composite, "u_blend"), blend);
     glUniform1f(glGetUniformLocation(scene.composite, "u_pattern"), float(m_pattern));

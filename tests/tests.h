@@ -175,6 +175,7 @@ private slots:
     void sharpenIsTheSameAtAnyRate();
     void lightFlowRunsAlongTheLight();
     void postLooksStayOutOfTheTrail();
+    void motionMaskFollowsTheMovement();
     void reliefKeepsTheHue();
     void fadeIsTheSameAtAnyRate();
     void bloomReachesTheSameShareOfTheScreenAtAnySize();
