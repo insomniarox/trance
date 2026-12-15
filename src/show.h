@@ -139,6 +139,7 @@ private:
     void documentChanged(Editor::Kind kind);
     void advance(bool automatic);
     bool mashup(double blend);
+    // The note under Blend time in the settings, and the README, say 1.2 s.
     double quickBlend() const { return qMin(m_settings.blendSeconds(), 1.2); }
     QString listedName() const;
     void tick();

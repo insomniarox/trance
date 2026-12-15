@@ -293,6 +293,10 @@ mash-ups, and with **Colors drift** on, the colors stay in the chosen
 family. Picking a preset from the list still shows any preset. The
 filters are remembered between runs; **Clear** lets everything back in.
 
+**Blend time** (Settings) is how long a change that comes by itself takes. One
+you make yourself, with a key or from the list, takes 1.2 seconds at most, so
+browsing stays quick.
+
 Nothing is written over the picture unless you ask for it. Preset names on
 a change are off by default (Settings > On screen), and `D` brings up a
 debug overlay, small and see-through over the picture, in four groups:
