@@ -233,7 +233,7 @@ SidePanel {
                 }
                 Setting {
                     label: qsTr("Blend time")
-                    note: qsTr("Changes you make yourself take 1.2 s at most.")
+                    note: qsTr("Manual skipping is 1.2 s at most.")
                     ValueSlider {
                         Layout.preferredWidth: 154
                         from: 0; to: 12
