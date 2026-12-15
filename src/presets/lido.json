@@ -1,0 +1,83 @@
+{
+  "name": "Lido",
+  "author": "Trance",
+  "description": "The floor of a swimming pool, seen from the high board. The tiles never move: it is the water that bends them, struck by every beat and by the floats on the lane ropes as they ride the spectrum.",
+  "palette": "lagoon",
+  "frame": "hit = above(beats, seen); seen = beats\nbx = if(hit, (rand(2) - 1)*aspect*0.8, bx)\nby = if(hit, rand(1.6) - 0.8, by)",
+  "feedback": {
+    "decay": 0.5,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 4,
+      "instances": 171,
+      "code": "x = (mod(n, 19) - 9)*0.225\ny = (floor(n/19) - 4)*0.225",
+      "radius": 0.151,
+      "color": "palette(0.5 + 0.12*noise(mod(n, 19)*5.3, floor(n/19)*3.7) - 0.3*equal(mod(mod(n, 19), 5), 4))",
+      "alpha": 1,
+      "color2": "palette(0.44 + 0.12*noise(mod(n, 19)*5.3, floor(n/19)*3.7) - 0.3*equal(mod(mod(n, 19), 5), 4))",
+      "alpha2": 1,
+      "blend": "over"
+    },
+    {
+      "type": "shape",
+      "sides": 40,
+      "x": "bx",
+      "y": "by",
+      "radius": "0.08 + 0.4*(1 - beat)",
+      "color": "white",
+      "alpha": "0.7*beat*beat",
+      "color2": "white",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "bars",
+      "layout": "center",
+      "count": 44,
+      "width": 1,
+      "height": 0.16,
+      "y": 0.338,
+      "gap": 0.35,
+      "peaks": false,
+      "color": "#ff5a3c",
+      "alpha": 1,
+      "fade": 0
+    },
+    {
+      "type": "bars",
+      "layout": "center",
+      "count": 44,
+      "width": 1,
+      "height": 0.16,
+      "y": -0.338,
+      "gap": 0.35,
+      "peaks": false,
+      "color": "#ffe9c8",
+      "alpha": 1,
+      "fade": 0
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "x": "bx",
+      "y": "by",
+      "area": 0.1,
+      "count": 300,
+      "rate": "700*above(beat, 0.7)",
+      "speed": 0.5,
+      "drag": 3,
+      "life": 0.9,
+      "size": 3,
+      "color": "white",
+      "alpha": 0.7
+    }
+  ],
+  "post": {
+    "rippleBend": 0.8,
+    "bloom": 0.4,
+    "vignette": 0.35
+  }
+}

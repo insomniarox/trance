@@ -1,0 +1,58 @@
+{
+  "name": "Newsreel",
+  "author": "Trance",
+  "description": "Only this moment is in color. Tiles, bars and a ring ring the middle in carnival colors, and as each picture flies outward it turns to silver, so the edge of the screen is a few seconds ago in black and white.",
+  "palette": "carnival",
+  "frame": "spin = spin + dt*(0.15 + 0.35*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.988,
+    "drain": 0.002,
+    "zoom": "1.018 + 0.016*min(bass_att, 2)",
+    "rot": "0.006*sin(time*0.13)",
+    "blur": 0.08,
+    "colorFade": 0.1,
+    "edge": "black",
+    "darkenCenter": true
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 48,
+      "radius": 0.2,
+      "height": 0.16,
+      "gap": 0.35,
+      "angle": "-spin*0.5",
+      "symmetric": true,
+      "peaks": false,
+      "color": "palette(t*0.8 + time*0.03)",
+      "alpha": 0.95
+    },
+    {
+      "type": "shape",
+      "sides": 4,
+      "instances": 10,
+      "code": "th = n*tau/count + spin\nd = 0.34 + 0.05*v\nx = d*cos(th)\ny = d*sin(th)\nangle = th",
+      "radius": "0.045 + 0.06*v",
+      "color": "palette(0.1 + 0.8*t + time*0.02)",
+      "alpha": 1,
+      "color2": "palette(0.25 + 0.8*t + time*0.02)",
+      "alpha2": 1,
+      "blend": "over"
+    },
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": 0.17,
+      "scale": 0.08,
+      "thickness": "3 + 3*beat",
+      "color": "palette(0.5 + t + time*0.05)",
+      "alpha": 1
+    }
+  ],
+  "post": {
+    "relief": 0.55,
+    "bloom": 0.5,
+    "vignette": 0.35
+  }
+}

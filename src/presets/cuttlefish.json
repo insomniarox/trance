@@ -1,0 +1,84 @@
+{
+  "name": "Cuttlefish",
+  "author": "Trance",
+  "description": "It circles in the dark and talks with its skin: the spectrum runs down its back in bands of color, and its fin beats with the mids. On the beat it lets go a cloud of ink, which curls away grey behind it.",
+  "palette": "tropic",
+  "init": "sw = rand(6)",
+  "frame": "sw = sw + dt*(0.28 + 0.22*min(vol_att, 2))\nfin = fin + dt*(5 + 6*min(mid_att, 2))\nhx = 1.02*cos(sw)\nhy = 0.5*sin(sw) + 0.12*sin(sw*2 + 1)",
+  "feedback": {
+    "decay": 0.98,
+    "drain": 0.0035,
+    "zoom": 1.002,
+    "blur": 0.25,
+    "rippleFlow": 0.014,
+    "colorFade": 0.1,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.15,
+    "tint": 0.5,
+    "spread": 0.2,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 160,
+      "thickness": 4,
+      "color": "palette(0.3 + 2*t)",
+      "alpha": 0.9,
+      "point": "sd = if(below(t, 0.5), 1, -1)\nu = abs(t*2 - 1)\nfs = sw - u*0.76\nvx = -1.02*sin(fs); vy = 0.5*cos(fs) + 0.24*cos(fs*2 + 1)\nl = length(vx, vy)\nw = sin(pi*pow(1 - u, 0.6))*(0.19 + 0.035*sin(u*26 + fin))\nx = 1.02*cos(fs) + sd*w*vy/l\ny = 0.5*sin(fs) + 0.12*sin(fs*2 + 1) - sd*w*vx/l"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 1200,
+      "rate": "20 + 1500*beat",
+      "speed": 0.1,
+      "drag": 1.5,
+      "flow": 1,
+      "field": 0.3,
+      "life": 2.5,
+      "size": 6,
+      "color": "palette(0.5 + 0.2*i)",
+      "alpha": 0.35
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 160,
+      "thickness": 3,
+      "color": "palette(0.6 + t)",
+      "alpha": 0.9,
+      "point": "k = floor(t*7.99); u = fract(t*7.99)\nu = if(equal(mod(k, 2), 0), u, 1 - u)\nfs = sw + 0.02 + u*0.3\nvx = -1.02*sin(sw); vy = 0.5*cos(sw) + 0.24*cos(sw*2 + 1)\nl = length(vx, vy)\nw = (k - 3.5)*0.012*(1 + 1.6*u) + 0.02*u*sin(time*3 + k*1.4 + u*4)\nx = 1.02*cos(fs) + w*vy/l\ny = 0.5*sin(fs) + 0.12*sin(fs*2 + 1) - w*vx/l"
+    },
+    {
+      "type": "shape",
+      "sides": 28,
+      "instances": 40,
+      "code": "fs = sw - (1 - t)*0.74\nx = 1.02*cos(fs)\ny = 0.5*sin(fs) + 0.12*sin(fs*2 + 1)\nradius = 0.02 + 0.13*sin(pi*(0.04 + 0.82*pow(t, 0.9)))",
+      "color": "palette(0.5*v + t*1.6 - time*0.25)",
+      "alpha": 1,
+      "color2": "palette(0.5*v + t*1.6 - time*0.25 + 0.1)",
+      "alpha2": 0.9,
+      "blend": "over"
+    },
+    {
+      "type": "shape",
+      "sides": 20,
+      "instances": 4,
+      "code": "sd = if(below(n, 2), 1, -1); pup = mod(n, 2)\nfs = sw - 0.05\nvx = -1.02*sin(fs); vy = 0.5*cos(fs) + 0.24*cos(fs*2 + 1)\nl = length(vx, vy)\nx = 1.02*cos(fs) + sd*0.07*vy/l\ny = 0.5*sin(fs) + 0.12*sin(fs*2 + 1) - sd*0.07*vx/l\nradius = if(pup, 0.015, 0.03)\nr = 1 - pup; g = r; b = r\nr2 = r; g2 = r; b2 = r",
+      "color": "white",
+      "alpha": 1,
+      "color2": "white",
+      "alpha2": 1,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "vignette": 0.55
+  }
+}

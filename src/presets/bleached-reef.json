@@ -1,0 +1,69 @@
+{
+  "name": "Bleached Reef",
+  "author": "Trance",
+  "description": "A sea fan grows from the floor of a bay. Only its tips are alive and in color, each listening to its own pitch; the stems they leave behind them turn to white bone. The swell bends all of it.",
+  "palette": "reef",
+  "feedback": {
+    "decay": 0.991,
+    "drain": 0.0016,
+    "zoom": "0.9935 - 0.0015*min(bass_att, 2)",
+    "cy": -1.05,
+    "blur": 0.05,
+    "sharpen": 0.02,
+    "colorFade": 0.045,
+    "edge": "black"
+  },
+  "pixel": "rot = 0.004*sin(ang*7 + rad*6 + time*0.1)",
+  "background": {
+    "style": "gradient",
+    "intensity": 0.22,
+    "tint": 0.55,
+    "spread": 0.15,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 20,
+      "instances": 52,
+      "code": "th = 0.35 + (pi - 0.7)*(n + 0.5)/count + 0.02*sin(time*0.6 + n*1.7)\nd = 1.45 + 0.3*noise(n*3.7, time*0.12) + 0.12*min(v, 1.2)\nx = d*cos(th)*1.1\ny = -1.05 + d*sin(th)\nradius = 0.012 + 0.028*v + 0.03*equal(mod(n, 9), 4)*min(low_att, 2)",
+      "radius": 0.03,
+      "color": "palette(t*0.9 + time*0.01)",
+      "alpha": 1,
+      "color2": "palette(t*0.9 + 0.1 + time*0.01)",
+      "alpha2": 0.9,
+      "blend": "over"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 96,
+      "source": "spectrum",
+      "thickness": "2.5 + 2*beat",
+      "color": "palette(0.15 + t*0.7)",
+      "alpha": 0.9,
+      "dots": true,
+      "point": "th = 0.35 + (pi - 0.7)*t\nd = 1.1 + 0.35*v + 0.05*sin(t*40 + time)\nx = d*cos(th)*1.1\ny = -1.05 + d*sin(th)"
+    },
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 250,
+      "rate": "15 + 120*max(0, air_att - 1)",
+      "speed": 0.02,
+      "gravity": -0.02,
+      "field": 0.3,
+      "life": 5,
+      "size": 1.6,
+      "color": "palette(0.6)",
+      "alpha": 0.35
+    }
+  ],
+  "post": {
+    "rippleBend": 0.9,
+    "relief": 0.5,
+    "bloom": 0.6,
+    "brightness": 1.25,
+    "vignette": 0.45
+  }
+}

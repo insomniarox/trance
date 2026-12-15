@@ -1,0 +1,94 @@
+{
+  "name": "Koi",
+  "author": "Trance",
+  "description": "Five koi circle in a dark pond, each swimming with its own part of the music. The pattern on the pond's floor bends as they pass and as drops land on the beat, and the red they leave behind them fades to white before it goes.",
+  "palette": "washi",
+  "init": "ph = rand(6)",
+  "frame": "s0 = s0 + dt*(0.2 + 0.2*min(sub_att, 2))\ns1 = s1 + dt*(0.2 + 0.2*min(low_att, 2))\ns2 = s2 + dt*(0.2 + 0.2*min(lowmid_att, 2))\ns3 = s3 + dt*(0.2 + 0.2*min(highmid_att, 2))\ns4 = s4 + dt*(0.2 + 0.2*min(presence_att, 2))\nhit = above(beats, seen); seen = beats\nbx = if(hit, (rand(2) - 1)*aspect*0.7, bx)\nby = if(hit, rand(1.4) - 0.7, by)",
+  "feedback": {
+    "decay": 0.984,
+    "drain": 0.002,
+    "blur": 0.3,
+    "colorFade": 0.08,
+    "warp": 0.25,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.3,
+    "tint": 0.12,
+    "spread": 0.15,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 200,
+      "rate": "15 + 200*beat",
+      "speed": 0.02,
+      "field": 0.3,
+      "life": 4,
+      "size": 2,
+      "color": "palette(0.5)",
+      "alpha": 0.4
+    },
+    {
+      "type": "shape",
+      "sides": 32,
+      "instances": 105,
+      "code": "x = (mod(n, 15) - 7)*0.3\ny = (floor(n/15) - 3)*0.3",
+      "radius": 0.212,
+      "color": "black",
+      "alpha": 0,
+      "color2": "black",
+      "alpha2": 0,
+      "border": "palette(0.24)",
+      "borderAlpha": 1,
+      "borderWidth": 5,
+      "blend": "max"
+    },
+    {
+      "type": "shape",
+      "sides": 32,
+      "x": "bx",
+      "y": "by",
+      "radius": "0.05 + 0.3*(1 - beat)",
+      "color": "palette(0.45)",
+      "alpha": "0.4*beat*beat",
+      "color2": "palette(0.45)",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 24,
+      "instances": 110,
+      "code": "f = floor(n/22); k = (n - f*22)/21\nsp = if(below(f, 1), s0, if(below(f, 2), s1, if(below(f, 3), s2, if(below(f, 4), s3, s4))))\nway = if(equal(mod(f, 2), 0), 1, -1)\nex = 0.55 + 0.17*f; ey = 0.3 + 0.1*f\nwg = (sp/(0.5 + 0.25*f) - (1 - k)*0.4/ex)\nwx = ex*cos(wg + f*1.9 + ph); wy = way*ey*sin(wg + f*1.9 + ph) + 0.02*(1 - k)*sin(sp*14 - (1 - k)*4)\nx = wx + 0.35*sin(f*2.2); y = wy + 0.2*cos(f*3.1)\nradius = 0.008 + (0.062 + 0.006*f)*sin(pi*(0.03 + 0.83*pow(k, 1.25)))",
+      "color": "palette(0.714 + 0.143*step(0.35 + 0.07*floor(n/22), noise(mod(n, 22)*0.33, floor(n/22)*7 + 3)))",
+      "alpha": 1,
+      "color2": "palette(0.69 + 0.16*step(0.35 + 0.07*floor(n/22), noise(mod(n, 22)*0.33, floor(n/22)*7 + 3)))",
+      "alpha2": 0.9,
+      "blend": "over"
+    },
+    {
+      "type": "shape",
+      "sides": 40,
+      "instances": 6,
+      "code": "x = aspect*(1 - 0.3*noise(n*9.1, 2))*if(equal(mod(n, 2), 0), 1, -1)\ny = -0.85 + 1.7*n/5\nradius = 0.16 + 0.14*noise(n*4.7, 8)",
+      "color": "palette(0.16)",
+      "alpha": 1,
+      "color2": "palette(0.27)",
+      "alpha2": 1,
+      "border": "palette(0.42)",
+      "borderAlpha": 0.8,
+      "borderWidth": 2,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "rippleBend": 0.8,
+    "bloom": 0.35,
+    "vignette": 0.5
+  }
+}

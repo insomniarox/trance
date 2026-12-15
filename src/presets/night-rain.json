@@ -1,0 +1,70 @@
+{
+  "name": "Night Rain",
+  "author": "Trance",
+  "description": "A street of neon after midnight. The signs are the spectrum, their light runs down the wet road, and every drop that lands there punches a hole in the reflection and leaves it swirling.",
+  "palette": "vapor",
+  "feedback": {
+    "decay": 0.97,
+    "drain": 0.0012,
+    "blur": 0.25,
+    "rippleFlow": 0.009,
+    "edge": "black"
+  },
+  "pixel": "wet = below(y, 0.05)\ndy = -0.014*wet\ndecay = 0.55 + 0.43*wet",
+  "background": {
+    "style": "gradient",
+    "intensity": 0.12,
+    "tint": 0,
+    "spread": 0.2,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "bottom",
+      "y": 1.05,
+      "count": 26,
+      "width": 1,
+      "height": 0.8,
+      "gap": 0.3,
+      "fade": 0.1,
+      "symmetric": true,
+      "peaks": false,
+      "color": "palette(t*1.5 + 0.1*sin(time*0.2))",
+      "alpha": 1
+    },
+    {
+      "type": "shape",
+      "sides": 24,
+      "instances": 16,
+      "code": "cyc = time*(0.8 + 0.5*fract(n*0.618)) + n*0.37\ng0 = floor(cyc); g1 = cyc - g0\nx = (noise(n*7.3, g0*5.1)*3 - 1.5)*aspect\ny = -0.1 - 0.85*noise(n*3.1 + 40, g0*9.7)\nradius = 0.02 + 0.11*g1\nalpha = 0.9*(1 - g1)",
+      "color": "black",
+      "color2": "black",
+      "alpha2": 0.3,
+      "border": "palette(0.75)",
+      "borderAlpha": "0.35*(1 - fract(time*(0.8 + 0.5*fract(n*0.618)) + n*0.37))",
+      "borderWidth": 1.5,
+      "blend": "over"
+    },
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 600,
+      "rate": "200 + 250*min(air_att, 2)",
+      "speed": 2.4,
+      "angle": -1.65,
+      "spread": 0.03,
+      "drag": 0,
+      "life": 0.5,
+      "size": 1.3,
+      "streak": 0.05,
+      "color": "palette(0.7)",
+      "alpha": 0.35
+    }
+  ],
+  "post": {
+    "rippleBend": 0.3,
+    "bloom": 0.9,
+    "vignette": 0.45
+  }
+}
