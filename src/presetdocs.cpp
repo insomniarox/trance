@@ -56,10 +56,15 @@ const QHash<QString, Entry> &entries() {
         {"feedback.lightFlow", {"Light flow", "Stirs the trail along the contours of its own light, fastest where the "
                                               "light changes most, so bright shapes curl and marble at their edges. "
                                               "Negative turns the other way. Particles and vectors don't follow it."}},
+        {"feedback.rippleFlow", {"Ripple flow", "What the layers draw makes waves, and the trail is carried along them, "
+                                                "so it curls and eddies round whatever moves or flares. Negative turns "
+                                                "the other way. 0.006 is a good start."}},
         {"feedback.darkenCenter", {"Darken center", "Paints a soft dark spot in the middle every frame. A zoom keeps "
                                                     "feeding the middle into itself, and this stops it burning out."}},
 
         // ----------------------------------------------------------- post
+        {"post.rippleBend", {"Ripple bend", "What the layers draw makes waves, and the picture is seen through them, as "
+                                            "through water. Best on broad shapes: it breaks up thin lines."}},
         {"post.relief", {"Relief", "Lights the picture as if its brightness were the height of a surface, so trails "
                                    "look embossed, metallic or wet. Highlights take the color under them. 0 is off."}},
         {"post.reliefAngle", {"Light angle", "Where the relief's light comes from, as an angle: 2.36 is the top left, 0 "

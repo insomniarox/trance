@@ -70,8 +70,9 @@ const QHash<QString, QList<Field>> &allFields() {
              number("warp", 0, 0, 5), held(number("warpScale", 1, 0.1, 5), 0.01), number("warpSpeed", 1, 0, 5),
              held(number("sx", 1, 0.8, 1.2), 0.01), held(number("sy", 1, 0.8, 1.2), 0.01),
              // Read from a soft copy of the picture, which is made only for a
-             // preset that uses it or sharpen (readsLight).
+             // preset that uses it or sharpen (uses).
              number("lightFlow", 0, -0.01, 0.01),
+             number("rippleFlow", 0, -0.02, 0.02), // from the wake, which likewise is only made for a preset that uses it
              choice("edge", {"wrap", "mirror", "clamp", "black"}),
          }) +
          // How that light looks when it gets there.
@@ -87,7 +88,8 @@ const QHash<QString, QList<Field>> &allFields() {
         {"post",
          grouped("fold", {
              integer("kaleido", 0, 0, 16), number("kaleidoAngle", 0, -3.1416, 3.1416),
-             choice("mirror", {"none", "x", "y", "quad"}), number("chroma", 0, 0, 3),
+             choice("mirror", {"none", "x", "y", "quad"}), held(number("rippleBend", 0, 0, 1), -2, 2),
+             number("chroma", 0, 0, 3),
              held(number("echoAlpha", 0, 0, 1), 0, 1), held(number("echoZoom", 1, 0.25, 4), 0.05),
              choice("echoFlip", {"none", "x", "y", "xy"}),
          }) +
@@ -791,7 +793,7 @@ float f_blendAt(vec2 uv) {
     soft = 0.15;
   } else if (f_is(T_RIPPLES)) {
     // Ripples: a drop lands somewhere, and the new picture spreads from it
-    // in a ring, which sends waves through both (see ripples.h).
+    // in a ring, which sends waves through both (see wake.h).
     vec2 drop = (vec2(f_hash(vec2(u_patternSeed * 53.0, 3.1)), f_hash(vec2(u_patternSeed * 29.0, 8.7))) * 1.2 - 0.6) *
                 vec2(u_aspect, 1.0);
     g = length(p - drop) / (reach + length(drop));
@@ -902,6 +904,9 @@ float f_softLum(vec2 p) { return dot(texture(u_soft, p).rgb, vec3(0.2126, 0.7152
 
 const char *const WarpTemplate = R"(
 uniform sampler2D u_prev;
+// The waves of the wake, and whether there are any.
+uniform sampler2D u_water;
+uniform float u_wake;
 uniform sampler2D u_other;
 uniform float V[%SIZE%];
 uniform float u_aspect;
@@ -953,6 +958,12 @@ void main() {
   }
   vec2 uv = vec2(q.x / u_aspect, q.y) * 0.5 + 0.5;
 %FLOW%
+  // Along the waves' own contours, as light flow goes along the light's.
+  float rippleFlow = %rippleFlow% * u_wake;
+  if (rippleFlow != 0.0) {
+    vec2 slope = texture(u_water, v_uv).ba;
+    uv += rippleFlow * u_k * vec2(-slope.y, slope.x) * vec2(0.5 / u_aspect, 0.5);
+  }
   vec3 c = texture(u_prev, uv).rgb;
   // Blur spreads the picture the way heat spreads, and what it spreads in a
   // second stays the same at any refresh rate and at any size of picture.
@@ -1025,9 +1036,10 @@ void main() {
 const char *const CompositeTemplate = R"(
 uniform sampler2D u_tex;
 uniform sampler2D u_bloom;
-// The water the ripples transition makes waves in, and how much of them shows.
+// The wake's waves, whether there are any, and how much the
+// ripples transition bends the picture by its own.
 uniform sampler2D u_water;
-uniform float u_ripple;
+uniform float u_wake, u_ripple;
 uniform sampler2D u_palette;
 uniform sampler2D u_snapshot;
 uniform float V[%SIZE%];
@@ -1065,8 +1077,9 @@ void main() {
     p = length(p) * vec2(cos(an), sin(an));
   }
   vec2 uv = vec2(p.x / u_aspect, p.y) * 0.5 + 0.5;
-  // Bent by the slope of the water.
-  if (u_ripple > 0.0) uv -= 0.06 * u_ripple * texture(u_water, uv).ba * vec2(0.5 / u_aspect, 0.5);
+  // Bent by the slope of the water, by the preset and by the transition.
+  float rippleBend = %rippleBend% * u_wake + u_ripple;
+  if (rippleBend != 0.0) uv -= 0.06 * rippleBend * texture(u_water, uv).ba * vec2(0.5 / u_aspect, 0.5);
   vec3 c;
   float chroma = %chroma%;
   if (chroma > 0.0) {
@@ -1751,13 +1764,15 @@ void compileLayers(Compiler &compiler, CompiledPreset &p, const QJsonValue &laye
         compiler.problem("layers", "A preset can have at most 24 layers");
 }
 
-// Whether the feedback step reads the picture's light: sharpen or light flow
-// is set to something other than a plain 0, or the pixel code sets one.
-bool readsLight(const CompiledPreset &p, const expr::Program &pixel) {
-    for (const char *key : {"sharpen", "lightFlow"}) {
-        const expr::Program setting = p.feedback.numbers.value(key);
+// Whether one of these settings is anything but a plain 0, or the pixel code
+// sets it: what it works from is only made for a preset that uses it.
+bool uses(const CompiledPreset &p, const Block &section, std::initializer_list<const char *> keys,
+          const expr::Program &pixel) {
+    for (const char *key : keys) {
+        const expr::Program setting = section.numbers.value(key);
         std::vector<double> scratch(size_t(p.vars.size()), 0.0);
-        if (!setting.isConstant() || setting.run(scratch) != 0 || pixel.assigns(p.vars.find(key)))
+        if (!setting.isConstant() || setting.run(scratch) != 0 ||
+            (&section == &p.feedback && pixel.assigns(p.vars.find(key))))
             return true;
     }
     return false;
@@ -1861,7 +1876,8 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportUndefined();
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     compiler.reportPointScratch(pixel, shade, firstOwn);
-    p.readsLight = readsLight(p, pixel);
+    p.readsLight = uses(p, p.feedback, {"sharpen", "lightFlow"}, pixel);
+    p.readsWake = uses(p, p.feedback, {"rippleFlow"}, pixel) || uses(p, p.post, {"rippleBend"}, pixel);
     // Only the preset's own variables count, so a setting added to the
     // engine never takes room from a preset that fitted before.
     if (p.vars.size() - engineNames > OwnVariables)

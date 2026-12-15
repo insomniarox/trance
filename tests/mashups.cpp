@@ -358,11 +358,11 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
 
     QOpenGLExtraFunctions *gl = context.extraFunctions();
     QString error;
-    Ripples ripples;
+    Wake wake;
     const auto build = [&](const char *shader) {
         return Engine::buildProgram(gl, context.isOpenGLES(), Engine::screenVertexShader(), shader, &error);
     };
-    ripples.create(gl, build(Ripples::frontShader()), build(Ripples::stepShader()));
+    wake.create(gl, {build(Wake::followShader()), build(Wake::stepShader())});
     QVERIFY2(error.isEmpty(), qPrintable(error));
     GLuint vao = 0, picture = 0, reader = 0;
     gl->glGenVertexArrays(1, &vao);
@@ -385,38 +385,39 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
     };
     std::vector<float> water;
     const auto read = [&] {
-        water.resize(size_t(ripples.width() * Ripples::Lines * 4));
+        water.resize(size_t(wake.width() * Wake::Lines * 4));
         gl->glBindFramebuffer(GL_FRAMEBUFFER, reader);
-        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ripples.texture(), 0);
-        gl->glReadPixels(0, 0, ripples.width(), Ripples::Lines, GL_RGBA, GL_FLOAT, water.data());
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, wake.water(), 0);
+        gl->glReadPixels(0, 0, wake.width(), Wake::Lines, GL_RGBA, GL_FLOAT, water.data());
     };
-    const auto height = [&](int x, int y) { return double(water[size_t((y * ripples.width() + x) * 4)]); };
+    const auto height = [&](int x, int y) { return double(water[size_t((y * wake.width() + x) * 4)]); };
     // Cut short, the waves ease out where they are: the bend doesn't jump.
-    ripples.fit(16.0 / 9);
+    wake.fit(16.0 / 9);
     for (int frame = 1; frame <= 30; ++frame) {
         front(frame / 60.0);
-        ripples.advance(1.0 / 60, true, picture);
+        wake.advance(1.0 / 60, {picture, 0, true});
     }
-    QCOMPARE(ripples.strength(), 1.f);
-    ripples.advance(1.0 / 60, false, picture);
-    QVERIFY2(ripples.strength() > 0.98f, qPrintable(QString::number(ripples.strength())));
+    QCOMPARE(wake.strength(), 1.f);
+    wake.advance(1.0 / 60, {picture, 0, false});
+    QVERIFY2(wake.strength() > 0.98f, qPrintable(QString::number(wake.strength())));
     read();
     double highest = 0;
-    for (int x = 0; x < ripples.width(); ++x)
-        highest = std::max(highest, height(x, Ripples::Lines / 2));
+    for (int x = 0; x < wake.width(); ++x)
+        highest = std::max(highest, height(x, Wake::Lines / 2));
     QVERIFY2(highest > 1, "the water was stilled");
     QHash<int, std::vector<float>> slopes;
     for (const int rate : {60, 30, 144, 240}) {
-        ripples.fit(16.0 / 9);
-        ripples.advance(10, false, picture); // what the last rate left is stilled
+        wake.fit(16.0 / 9);
+        for (int idle = 0; idle < 2; ++idle) // eased out, then at rest: the last rate leaves nothing
+            wake.advance(10, {picture, 0, false});
         for (int frame = 1; frame <= rate / 2; ++frame) {
             front(double(frame) / rate);
-            ripples.advance(1.0 / rate, true, picture);
+            wake.advance(1.0 / rate, {picture, 0, true});
         }
         read();
         double size = 0, off = 0;
-        for (int y = 0; y < Ripples::Lines; ++y)
-            for (int x = 1; x + 1 < ripples.width(); ++x) {
+        for (int y = 0; y < Wake::Lines; ++y)
+            for (int x = 1; x + 1 < wake.width(); ++x) {
                 const double slope = (height(x + 1, y) - height(x - 1, y)) / 2;
                 slopes[rate].push_back(float(slope));
                 size += slope * slope;
@@ -431,20 +432,163 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
 
         for (int frame = rate / 2 + 1; frame <= 2 * rate; ++frame) {
             front(double(frame) / rate);
-            ripples.advance(1.0 / rate, true, picture);
+            wake.advance(1.0 / rate, {picture, 0, true});
         }
         read();
         double worst = 0;
-        for (int y = 1; y + 1 < Ripples::Lines; ++y)
-            for (int x = 1; x + 1 < ripples.width(); ++x)
+        for (int y = 1; y + 1 < Wake::Lines; ++y)
+            for (int x = 1; x + 1 < wake.width(); ++x)
                 worst = std::max(worst, std::abs(height(x, y) - (height(x - 1, y) + height(x + 1, y) +
                                                                  height(x, y - 1) + height(x, y + 1)) / 4));
         QVERIFY2(worst < 0.05, qPrintable(QString("at %1: a cell stands %2 off its neighbours").arg(rate).arg(worst)));
     }
-    ripples.destroy();
+    wake.destroy();
     gl->glDeleteFramebuffers(1, &reader);
     gl->glDeleteTextures(1, &picture);
     gl->glDeleteVertexArrays(1, &vao);
+}
+
+// What the layers draw makes the same waves at any frame rate: a disc goes
+// across the picture, and the water a second in is compared. A disc standing
+// still makes none, once it has been there a while.
+void TranceTests::drawingLeavesTheSameWakeAtAnyRate()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    QOpenGLExtraFunctions *gl = context.extraFunctions();
+    QString error;
+    Wake wake;
+    const auto build = [&](const char *shader) {
+        return Engine::buildProgram(gl, context.isOpenGLES(), Engine::screenVertexShader(), shader, &error);
+    };
+    wake.create(gl, {build(Wake::followShader()), build(Wake::stepShader())});
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    GLuint vao = 0, pictures[2] = {}, reader = 0;
+    gl->glGenVertexArrays(1, &vao);
+    gl->glBindVertexArray(vao);
+    gl->glGenTextures(2, pictures);
+    gl->glGenFramebuffers(1, &reader);
+    // The disc at this place across, with this light drawn this frame.
+    const auto disc = [&](GLuint picture, double across, double light) {
+        std::vector<float> pixels(size_t(320 * 180 * 4));
+        for (int y = 0; y < 180; ++y)
+            for (int x = 0; x < 320; ++x) {
+                const double in = std::clamp((0.2 - std::hypot(x / 180.0 - across, y / 180.0 - 0.5)) * 30, 0.0, 1.0);
+                for (int c = 0; c < 3; ++c)
+                    pixels[size_t((y * 320 + x) * 4 + c)] = float(light * in);
+                pixels[size_t((y * 320 + x) * 4 + 3)] = 1;
+            }
+        gl->glBindTexture(GL_TEXTURE_2D, picture);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, 320, 180, 0, GL_RGBA, GL_FLOAT, pixels.data());
+        for (const GLenum filter : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER})
+            gl->glTexParameteri(GL_TEXTURE_2D, filter, GL_LINEAR);
+    };
+    const auto read = [&](unsigned texture, int channel) {
+        std::vector<float> sheet(size_t(wake.width() * Wake::Lines * 4)), one;
+        gl->glBindFramebuffer(GL_FRAMEBUFFER, reader);
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+        gl->glReadPixels(0, 0, wake.width(), Wake::Lines, GL_RGBA, GL_FLOAT, sheet.data());
+        for (size_t i = size_t(channel); i < sheet.size(); i += 4)
+            one.push_back(sheet[i]);
+        return one;
+    };
+    const auto size = [](const std::vector<float> &a, const std::vector<float> &b) {
+        double sum = 0;
+        for (size_t i = 0; i < a.size(); ++i)
+            sum += std::pow(a[i] - (b.empty() ? 0 : b[i]), 2);
+        return std::sqrt(sum / double(a.size()));
+    };
+    wake.fit(16.0 / 9);
+    disc(pictures[1], 0.5, 0);
+    std::vector<float> waves60;
+    for (const int rate : {60, 30, 144, 240}) {
+        for (const bool moving : {true, false}) {
+            wake.advance(1.0 / rate, {pictures[1], 0, false}); // at rest, then started anew
+            for (int frame = 1; frame <= (moving ? rate : 3 * rate); ++frame) {
+                // As much light a second at any rate, as the engine draws it.
+                disc(pictures[0], moving ? 0.4 + double(frame) / rate : 0.9, 0.1 * 60 / rate);
+                wake.advance(1.0 / rate, {pictures[0], pictures[1], false});
+            }
+            const std::vector<float> waves = read(wake.water(), 0);
+            const QString found = QString("at %1, %2: waves %3").arg(rate)
+                                      .arg(moving ? "moving" : "standing").arg(size(waves, {}));
+            if (!moving) {
+                QVERIFY2(size(waves, {}) < 0.05 * size(waves60, {}), qPrintable(found));
+                continue;
+            }
+            if (rate == 60)
+                waves60 = waves;
+            const QString off = found + QString(", off by %1").arg(size(waves, waves60) / size(waves60, {}));
+            qInfo() << qPrintable(off);
+            QVERIFY2(size(waves, {}) > 0.01, qPrintable(off));
+            QVERIFY2(size(waves, waves60) < 0.2 * size(waves60, {}), qPrintable(off));
+        }
+    }
+    wake.destroy();
+    gl->glDeleteFramebuffers(1, &reader);
+    gl->glDeleteTextures(2, pictures);
+    gl->glDeleteVertexArrays(1, &vao);
+}
+
+// Each of the two settings that read the wake changes the picture, and
+// only a preset that uses one has the wake made.
+void TranceTests::wakeSettingsDrawOnlyWhenUsed()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto preset = [](const char *feedback, const char *post) {
+        return presets::compile(fixture(QByteArray("{ 'name': 'Disc', 'feedback': { 'decay': 0.97") + feedback +
+                                        " }, 'layers': [ { 'type': 'shape', 'sides': 5, 'radius': 0.3, 'x': "
+                                        "'0.7*sin(time*5)', 'color': '#ffffff' } ], 'post': { 'bloom': 0.5" + post +
+                                        " } }"));
+    };
+    const auto picture = [](const CompiledPreset &preset) {
+        QOpenGLFramebufferObject target(320, 180);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 60; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 320, 180);
+        return engine.error().isEmpty() ? target.toImage() : QImage();
+    };
+    const CompiledPreset plain = preset("", "");
+    QVERIFY(!plain.readsWake);
+    QVERIFY(!preset(", 'rippleFlow': 0", ", 'rippleBend': 0").readsWake);
+    const QImage without = picture(plain);
+    QVERIFY(!without.isNull());
+    for (const auto &[feedback, post] : {std::pair{", 'rippleFlow': 0.012", ""}, {"", ", 'rippleBend': 0.5"}}) {
+        const CompiledPreset used = preset(feedback, post);
+        QVERIFY2(used.problems.isEmpty(), qPrintable(used.firstError()));
+        QVERIFY(used.readsWake);
+        const QImage with = picture(used);
+        QVERIFY2(!with.isNull(), "an engine error");
+        int changed = 0;
+        for (int y = 0; y < 180; ++y)
+            for (int x = 0; x < 320; ++x)
+                changed += std::abs(qGray(with.pixel(x, y)) - qGray(without.pixel(x, y))) > 8;
+        QVERIFY2(changed > 300, qPrintable(QString("%1%2 changed %3 pixels").arg(feedback, post).arg(changed)));
+    }
 }
 
 // The wireframe layer: every form and style draws, a camera inside the

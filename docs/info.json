@@ -1071,6 +1071,17 @@
             {
                 "def": 0,
                 "group": "flow",
+                "key": "rippleFlow",
+                "max": 0.02,
+                "min": -0.02,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "flow",
                 "key": "edge",
                 "max": 0,
                 "min": 0,
@@ -2936,6 +2947,17 @@
                 ],
                 "text": "none",
                 "type": "choice"
+            },
+            {
+                "def": 0,
+                "group": "fold",
+                "key": "rippleBend",
+                "max": 1,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
             },
             {
                 "def": 0,

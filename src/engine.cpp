@@ -247,11 +247,11 @@ Engine::~Engine() {
     for (GLuint program : {m_prim, m_bright})
         if (program)
             glDeleteProgram(program);
-    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1]})
+    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1], &m_before})
         releaseTarget(*target);
     for (Target &level : m_bloom)
         releaseTarget(level);
-    m_ripples.destroy();
+    m_wake.destroy();
     glDeleteVertexArrays(1, &m_emptyVao);
     glDeleteVertexArrays(1, &m_primVao);
     glDeleteBuffers(1, &m_vbo);
@@ -363,8 +363,8 @@ void Engine::initialize() {
     m_primGain = glGetUniformLocation(m_prim, "u_gain");
     m_primTexAlpha = glGetUniformLocation(m_prim, "u_texAlpha");
     m_bright = build(ScreenVertex, BrightFragment, &error);
-    m_ripples.create(this, build(ScreenVertex, Ripples::frontShader(), &error),
-                     build(ScreenVertex, Ripples::stepShader(), &error));
+    m_wake.create(this, {build(ScreenVertex, Wake::followShader(), &error),
+                         build(ScreenVertex, Wake::stepShader(), &error)});
     if (!error.isEmpty())
         m_error = error;
 
@@ -961,25 +961,11 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     updateScene(*m_scene, m_progress);
     manageVisitors();
 
-    // 1. Warp last frame into this one. During a change the old preset
-    // bends it its way into a side buffer, and the new preset's pass takes
-    // from that wherever the old one still holds.
     const Target &previous = m_buffers[m_current];
     const Target &current = m_buffers[1 - m_current];
-    // Heights run below 0 too, which 8 bits can't hold: no ripples there.
-    if (m_wide) {
-        glBindVertexArray(m_emptyVao);
-        m_ripples.advance(dt, m_rippling && m_old, previous.texture);
-    }
-    if (m_scene->p.readsLight || (m_old && m_old->p.readsLight))
-        makeSoft(previous);
-    if (m_old) {
-        warpScene(*m_old, previous, m_other, 1, 0);
-        warpScene(*m_scene, previous, current, mix, m_other.texture);
-        m_freshChange = false;
-    } else {
-        warpScene(*m_scene, previous, current, 1, 0);
-    }
+
+    // 1. Warp last frame into this one.
+    warpPicture(previous, current, mix);
 
     // 2. Draw the layers onto it.
     drawLayerPass(previous, current, mix);
@@ -1052,8 +1038,13 @@ void Engine::prepareTargets(int width, int height) {
     for (Target &soft : m_soft)
         ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
                      GL_LINEAR);
-    if (m_wide)
-        m_ripples.fit(m_aspect);
+    if (m_wide) {
+        m_wake.fit(m_aspect);
+        // Made anew it is blank, and the whole picture would count as drawn.
+        const GLuint was = m_before.texture;
+        ensureTarget(m_before, std::max(2, int(std::lround(Wake::Lines * m_aspect))), Wake::Lines, true, GL_LINEAR);
+        m_hasBefore = m_hasBefore && m_before.texture == was;
+    }
 }
 
 // The soft copy of last frame that sharpen and light flow read, made with
@@ -1107,6 +1098,38 @@ float Engine::advanceChange(double dt) {
         }
     }
     return mix;
+}
+
+// Warps last frame into this one. During a change the old preset bends it
+// its way into a side buffer, and the new preset's pass takes from that
+// wherever the old one still holds.
+void Engine::warpPicture(const Target &previous, const Target &current, float mix) {
+    const auto reads = [&](bool CompiledPreset::*what) { return m_scene->p.*what || (m_old && m_old->p.*what); };
+    // Heights run below 0 too, which 8 bits can't hold: no wake there.
+    const bool wake = m_wide && reads(&CompiledPreset::readsWake);
+    if (m_wide) {
+        glBindVertexArray(m_emptyVao);
+        m_wake.advance(m_dt, {previous.texture, wake && m_hasBefore ? m_before.texture : 0, m_rippling && m_old});
+    }
+    if (reads(&CompiledPreset::readsLight))
+        makeSoft(previous);
+    if (m_old) {
+        warpScene(*m_old, previous, m_other, 1, 0);
+        warpScene(*m_scene, previous, current, mix, m_other.texture);
+    } else {
+        warpScene(*m_scene, previous, current, 1, 0);
+    }
+    // The same again, small, for the wake: taking it from the picture just
+    // bent would cost several times as much (see Wake::Frame). It takes no
+    // chances of its own, or the particles would fly otherwise.
+    if (wake) {
+        const auto chance = m_random;
+        warpScene(*m_scene, previous, m_before, m_old ? mix : 1, m_old ? m_other.texture : 0);
+        m_random = chance;
+    }
+    m_hasBefore = wake;
+    if (m_old)
+        m_freshChange = false;
 }
 
 // The layers, the old preset's and the visitors' too, onto the warped
@@ -1251,7 +1274,7 @@ void Engine::present(unsigned targetFbo, int width, int height, float mix) {
 
 void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float blend, GLuint other) {
     glBindFramebuffer(GL_FRAMEBUFFER, to.fbo);
-    glViewport(0, 0, m_width, m_height);
+    glViewport(0, 0, to.width, to.height);
     glDisable(GL_BLEND);
     glUseProgram(scene.warp);
     if (scene.p.readsLight) {
@@ -1282,6 +1305,7 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glUniform1f(glGetUniformLocation(scene.warp, "u_patternSeed"), m_patternSeed);
     glUniform1f(glGetUniformLocation(scene.warp, "u_fresh"), m_freshChange ? 1.f : 0.f);
     glUniform1f(glGetUniformLocation(scene.warp, "u_blendStep"), m_blendRate * float(m_dt));
+    m_wake.bind(scene.warp, 4);
     uploadVariables(scene.warp, scene);
     glBindVertexArray(m_emptyVao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -1313,7 +1337,7 @@ void Engine::compositeScene(Scene &scene, GLuint fbo, int width, int height, flo
     glUniform1f(glGetUniformLocation(scene.composite, "u_glassFloor"), clampTo(float(m_glassOpacity), 0.f, 1.f));
     glUniform1f(glGetUniformLocation(scene.composite, "u_paletteSpan"), scene.paletteSpan);
     glUniform1f(glGetUniformLocation(scene.composite, "u_bgTime"), float(scene.backgroundTime));
-    m_ripples.bind(scene.composite, 4);
+    m_wake.bind(scene.composite, 4);
     uploadVariables(scene.composite, scene);
     glBindVertexArray(m_emptyVao);
     glDrawArrays(GL_TRIANGLES, 0, 3);

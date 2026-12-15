@@ -87,7 +87,6 @@ add_library(trance_core STATIC
     src/presetdocs.cpp
     src/remote.cpp src/remote.h
     src/requirements.h
-    src/ripples.cpp src/ripples.h
     src/rotation.cpp src/rotation.h
     src/settings.cpp src/settings.h
     src/shaderworker.cpp src/shaderworker.h
@@ -95,6 +94,7 @@ add_library(trance_core STATIC
     src/theme.cpp src/theme.h
     src/tsan.h
     src/visualizeritem.cpp src/visualizeritem.h
+    src/wake.cpp src/wake.h
     src/resources.qrc)
 target_include_directories(trance_core PUBLIC src)
 target_link_libraries(trance_core PUBLIC

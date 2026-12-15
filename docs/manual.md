@@ -328,10 +328,10 @@ values are per frame at 60 frames a second; Trance adjusts them at other
 rates, so a preset moves the same on any screen.
 
 The editor shows them under two headings, in the order they are applied.
-Under **Flow**, the `pixel` code, then zoom, stretch, rotation, slide, warp
-and light flow decide *where* each pixel is copied from; under **Trail**,
-blur, sharpen, hue drift, color fade, decay and drain decide *how it looks*
-when it gets there. Inside a heading the settings presets change most come first, and
+Under **Flow**, the `pixel` code, then zoom, stretch, rotation, slide, warp,
+light flow and ripple flow decide *where* each pixel is copied from; under
+**Trail**, blur, sharpen, hue drift, color fade, decay and drain decide *how
+it looks* when it gets there. Inside a heading the settings presets change most come first, and
 the `pixel` box sits at the end of Flow, although it runs first.
 
 The *where* part, the `pixel` code with zoom, zoom curve, stretch,
@@ -344,9 +344,10 @@ says what is taken from past the screen. The flow field moves only places;
 the colors are what it carries, which is why a zoom over a black screen
 shows nothing until something is drawn. Particles that ride the flow and
 `vectors` strokes follow the same flow field, worked out at their own
-points. Light flow is the exception: it reads the picture's own light to
-decide where to move it, so it is not part of the flow field, and particles
-and vectors don't follow it.
+points. Light flow and ripple flow are the exceptions: they read the
+picture's own light, or the waves drawing makes in it, to decide where to
+move it, so they are not part of the flow field, and particles and vectors
+don't follow them.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
@@ -361,6 +362,7 @@ and vectors don't follow it.
 | Warp speed | `warpSpeed` | 1 | 0 to 5 | How fast the wobble moves |
 | Stretch X, Stretch Y | `sx` `sy` | 1 | 0.8 to 1.2 | Stretches the last frame wider or taller (above 1) or squeezes it (below 1) |
 | Light flow | `lightFlow` | 0 | -0.01 to 0.01 | Stirs the trail along the contours of its own light |
+| Ripple flow | `rippleFlow` | 0 | -0.02 to 0.02 | Carries the trail along the waves that drawing makes |
 | Edge | `edge` | `wrap` | | What lies past the screen: `wrap`, `mirror`, `clamp` or `black` |
 | **Trail** | | | | |
 | Decay | `decay` | 0.96 | 0.5 to 1 | How much of the last frame survives. 1 never fades; 0.9 is gone in under a second |
@@ -432,6 +434,13 @@ and eddies like marbled paper. The sign picks the way round; a slow sine
 (`"0.006*sin(time*0.1)"`) combs it back and forth. It never moves light up
 or down the slope, which would spread it until the screen burnt out or wear
 it away. Particles and motion vectors follow the rest of the flow, not this.
+
+*Ripple flow* stirs the trail by what is being drawn. Whatever a layer draws
+that moves or flares strikes a sheet of water behind the picture, and the
+trail is carried along the waves, so it curls and eddies round a moving thing
+as smoke does. A thing standing still makes no waves. It needs a trail to
+work on (a `decay` of 0.95 or more) and shows most behind a few broad shapes;
+0.006 is gentle and 0.012 strong. The sign picks the way round.
 
 *Drain* is the other half of fading. Decay takes a share of the light,
 so bright parts lose a lot and dim parts almost nothing, and a decay near
@@ -1068,6 +1077,7 @@ before the bloom is added, and Colorize before the rest of Color.
 | Kaleidoscope | `kaleido` | 0 | 0 to 16 | Folds it into this many mirrored wedges |
 | Kaleidoscope angle | `kaleidoAngle` | 0 | | Turns the wedges |
 | Mirror | `mirror` | `none` | | Reflects the picture: `x` copies the left half onto the right, `y` the bottom half onto the top, `quad` the bottom-left quarter into all four, so draw on the side that is kept |
+| Ripple bend | `rippleBend` | 0 | 0 to 1 | Shows the picture through the waves that drawing makes, as through water |
 | Color fringe | `chroma` | 0 | 0 to 3 | Pulls red and blue apart toward the edges |
 | Echo | `echoAlpha` | 0 | 0 to 1 | A second copy of the picture over the first |
 | Echo zoom | `echoZoom` | 1 | 0.25 to 4 | The size of that copy |
@@ -1123,6 +1133,14 @@ under Colorize (`lacquer`, `agate`) gives it bands of shine.
 *Edges* draws lines where the light changes fastest. Above 0 they glow in
 their own color, an engraving; below 0 they are drawn dark, the veins and
 cracks of an edge-detecting shader, which show best on a bright picture.
+
+*Ripple bend* looks at the picture through the water that ripple flow
+describes: what moves or flares sends waves out, and everything they pass
+under bends. The trail itself is left alone. 0.5 is clear on broad shapes;
+thin lines break up before that, so give them less.
+
+Ripple flow and ripple bend read the same water, so one costs about half a
+millisecond a frame on a small graphics card and the other little more.
 
 *Solarize* swings each color toward its opposite where it is brightest.
 Held, it is harsh; as a flash (`"beat"`) it is a jolt on the beat.

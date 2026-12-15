@@ -190,6 +190,8 @@ private slots:
     void transitionsDrawTheirOwnPatterns();
     void ripplesComeAndGoWithAChange();
     void ripplesAreTheSameAtAnyRate();
+    void drawingLeavesTheSameWakeAtAnyRate();
+    void wakeSettingsDrawOnlyWhenUsed();
     void presetsTakeBackgroundsAndInteractingLayers();
     void mashupsHoldTogether();
     void mashupsBorrowMotionOnlyFromPresetsThatMove();
