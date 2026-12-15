@@ -188,6 +188,8 @@ private slots:
     void changesThatRememberKeepTheirPlace();
     void texturedShapesStaySolidDuringInk();
     void transitionsDrawTheirOwnPatterns();
+    void ripplesComeAndGoWithAChange();
+    void ripplesAreTheSameAtAnyRate();
     void presetsTakeBackgroundsAndInteractingLayers();
     void mashupsHoldTogether();
     void mashupsBorrowMotionOnlyFromPresetsThatMove();

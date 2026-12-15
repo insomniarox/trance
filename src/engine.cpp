@@ -251,6 +251,7 @@ Engine::~Engine() {
         releaseTarget(*target);
     for (Target &level : m_bloom)
         releaseTarget(level);
+    m_ripples.destroy();
     glDeleteVertexArrays(1, &m_emptyVao);
     glDeleteVertexArrays(1, &m_primVao);
     glDeleteBuffers(1, &m_vbo);
@@ -362,6 +363,8 @@ void Engine::initialize() {
     m_primGain = glGetUniformLocation(m_prim, "u_gain");
     m_primTexAlpha = glGetUniformLocation(m_prim, "u_texAlpha");
     m_bright = build(ScreenVertex, BrightFragment, &error);
+    m_ripples.create(this, build(ScreenVertex, Ripples::frontShader(), &error),
+                     build(ScreenVertex, Ripples::stepShader(), &error));
     if (!error.isEmpty())
         m_error = error;
 
@@ -962,6 +965,11 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     // from that wherever the old one still holds.
     const Target &previous = m_buffers[m_current];
     const Target &current = m_buffers[1 - m_current];
+    // Heights run below 0 too, which 8 bits can't hold: no ripples there.
+    if (m_wide) {
+        glBindVertexArray(m_emptyVao);
+        m_ripples.advance(dt, m_ripplesOn && m_old, previous.texture);
+    }
     if (m_scene->p.readsLight || (m_old && m_old->p.readsLight))
         makeSoft(previous);
     if (m_old) {
@@ -1043,6 +1051,8 @@ void Engine::prepareTargets(int width, int height) {
     for (Target &soft : m_soft)
         ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
                      GL_LINEAR);
+    if (m_wide)
+        m_ripples.fit(m_aspect);
 }
 
 // The soft copy of last frame that sharpen and light flow read, made with
@@ -1302,6 +1312,7 @@ void Engine::compositeScene(Scene &scene, GLuint fbo, int width, int height, flo
     glUniform1f(glGetUniformLocation(scene.composite, "u_glassFloor"), clampTo(float(m_glassOpacity), 0.f, 1.f));
     glUniform1f(glGetUniformLocation(scene.composite, "u_paletteSpan"), scene.paletteSpan);
     glUniform1f(glGetUniformLocation(scene.composite, "u_bgTime"), float(scene.backgroundTime));
+    m_ripples.bind(scene.composite, 4);
     uploadVariables(scene.composite, scene);
     glBindVertexArray(m_emptyVao);
     glDrawArrays(GL_TRIANGLES, 0, 3);

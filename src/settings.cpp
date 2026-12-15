@@ -36,6 +36,7 @@ Settings::Settings(const QString &file, QObject *parent) : QObject(parent), m_fi
     m_transition = m_file.value("transition", "mixed").toString();
     if (!presets::transitionStyles().contains(m_transition))
         m_transition = "mixed";
+    m_ripples = m_file.value("ripples", true).toBool();
     m_visitors = m_file.value("visitors", true).toBool();
     m_paletteOverride = m_file.value("paletteOverride").toString();
     if (!presets::paletteNames().contains(m_paletteOverride))
@@ -128,6 +129,14 @@ void Settings::setTransition(const QString &style) {
     m_transition = style;
     m_file.setValue("transition", style);
     emit transitionChanged();
+}
+
+void Settings::setRipples(bool on) {
+    if (on == m_ripples)
+        return;
+    m_ripples = on;
+    m_file.setValue("ripples", on);
+    emit ripplesChanged();
 }
 
 void Settings::setVisitors(bool on) {

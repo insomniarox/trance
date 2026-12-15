@@ -232,6 +232,11 @@ SidePanel {
                     }
                 }
                 Setting {
+                    label: qsTr("Ripples")
+                    note: qsTr("The new preset sends ripples through the picture as it arrives.")
+                    Toggle { checked: Settings.ripples; onToggled: Settings.ripples = checked }
+                }
+                Setting {
                     label: qsTr("Blend time")
                     ValueSlider {
                         Layout.preferredWidth: 154

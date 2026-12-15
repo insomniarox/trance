@@ -220,7 +220,7 @@ void TranceTests::eachSettingSaysOnlyItsOwnChange()
         QCOMPARE(said, expected);
         ++checked;
     }
-    QCOMPARE(checked, 18);
+    QCOMPARE(checked, 19);
     // Nor does anything else make the settings speak: a favorite, say.
     for (auto &[name, spy] : spies)
         spy->clear();
@@ -263,6 +263,7 @@ void TranceTests::settingsReadAsBefore()
         QCOMPARE(settings.source(), QString("system"));
         QCOMPARE(settings.titleStyle(), QString("corner"));
         QCOMPARE(settings.transition(), QString("mixed"));
+        QVERIFY(settings.ripples()); // newer than the file
         QVERIFY(!settings.visitors());
         QCOMPARE(app.editor().name(), QString("Wisteria"));
     }

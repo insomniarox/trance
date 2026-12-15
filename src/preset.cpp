@@ -1018,6 +1018,9 @@ void main() {
 const char *const CompositeTemplate = R"(
 uniform sampler2D u_tex;
 uniform sampler2D u_bloom;
+// The water a change of preset makes waves in, and how much of them shows.
+uniform sampler2D u_water;
+uniform float u_ripple;
 uniform sampler2D u_palette;
 uniform sampler2D u_snapshot;
 uniform float V[%SIZE%];
@@ -1055,6 +1058,8 @@ void main() {
     p = length(p) * vec2(cos(an), sin(an));
   }
   vec2 uv = vec2(p.x / u_aspect, p.y) * 0.5 + 0.5;
+  // Bent by the slope of the water.
+  if (u_ripple > 0.0) uv -= 0.06 * u_ripple * texture(u_water, uv).ba * vec2(0.5 / u_aspect, 0.5);
   vec3 c;
   float chroma = %chroma%;
   if (chroma > 0.0) {

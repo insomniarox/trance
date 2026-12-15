@@ -262,6 +262,177 @@ void TranceTests::transitionsDrawTheirOwnPatterns()
     }
 }
 
+// Ripples bend the picture only while a change is under way and a moment
+// after: before it and once they have eased out, the picture is the one drawn
+// without them, to the last bit. A second change cutting the first short
+// goes on from the same water, so the picture doesn't jump.
+void TranceTests::ripplesComeAndGoWithAChange()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto stripes = [](const char *name, const char *color) {
+        return presets::compile(fixture(QByteArray("{ 'name': '") + name +
+                                        "', 'feedback': { 'decay': 0 }, 'layers': [ { 'type': 'bars', 'color': '" +
+                                        color + "' }, { 'type': 'shape', 'radius': 0.6, 'color': '" + color +
+                                        "' } ], 'post': { 'bloom': 0 } }"));
+    };
+    const CompiledPreset going = stripes("Going", "#cc4422"), coming = stripes("Coming", "#2244cc");
+    QVERIFY2(going.ok(), qPrintable(going.firstError()));
+    QVERIFY2(coming.ok(), qPrintable(coming.firstError()));
+
+    QOpenGLFramebufferObject target(320, 180);
+    Engine plain, rippling;
+    plain.setRipples(false);
+    for (Engine *engine : {&plain, &rippling}) {
+        engine->setTransitionStyle(int(presets::transitionStyles().indexOf("wipe")));
+        engine->setPreset(going, 0);
+    }
+    // How far apart the two are after a frame each, in levels, at the most.
+    const auto apart = [&] {
+        QImage pictures[2];
+        Engine *const engines[2] = {&plain, &rippling};
+        for (int i = 0; i < 2; ++i) {
+            engines[i]->render(AudioFrame(), 1.0 / 60, target.handle(), 320, 180);
+            pictures[i] = target.toImage();
+        }
+        int most = 0;
+        for (int y = 0; y < 180; ++y)
+            for (int x = 0; x < 320; ++x) {
+                const QRgb a = pictures[0].pixel(x, y), b = pictures[1].pixel(x, y);
+                most = std::max({most, std::abs(qRed(a) - qRed(b)), std::abs(qGreen(a) - qGreen(b)),
+                                 std::abs(qBlue(a) - qBlue(b))});
+            }
+        return most;
+    };
+    for (int frame = 0; frame < 10; ++frame)
+        QCOMPARE(apart(), 0);
+    plain.setPreset(coming, 1.0);
+    rippling.setPreset(coming, 1.0);
+    int most = 0;
+    for (int frame = 0; frame < 40; ++frame)
+        most = std::max(most, apart());
+    QVERIFY2(most > 40, qPrintable(QString("only %1 levels apart").arg(most)));
+    plain.setPreset(going, 1.0);
+    rippling.setPreset(going, 1.0);
+    QVERIFY2(apart() > 40, "the second change stilled the water");
+    for (int frame = 0; frame < 60 + 37; ++frame)
+        apart();
+    QVERIFY2(rippling.error().isEmpty(), qPrintable(rippling.error()));
+    QVERIFY(!rippling.changing());
+    for (int frame = 0; frame < 10; ++frame)
+        QCOMPARE(apart(), 0);
+}
+
+// The water moves the same at any frame rate, and stays water. The same
+// front crosses it at four rates; halfway over, the water slopes the same in
+// front crosses it at four rates; halfway over, the water slopes the same in
+// the same places, and the slope is what bends the picture. Then it settles
+// smooth. Were the neighbours' drag set too strong, the step would overshoot
+// and neighbouring cells swing apart in a checkerboard, but only once the
+// front has passed: until then the water stands at its highest and is held.
+void TranceTests::ripplesAreTheSameAtAnyRate()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    QOpenGLExtraFunctions *gl = context.extraFunctions();
+    QString error;
+    Ripples ripples;
+    const auto build = [&](const char *shader) {
+        return Engine::buildProgram(gl, context.isOpenGLES(), Engine::screenVertexShader(), shader, &error);
+    };
+    ripples.create(gl, build(Ripples::frontShader()), build(Ripples::stepShader()));
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    GLuint vao = 0, picture = 0, reader = 0;
+    gl->glGenVertexArrays(1, &vao);
+    gl->glBindVertexArray(vao);
+    gl->glGenTextures(1, &picture);
+    gl->glGenFramebuffers(1, &reader);
+    // A round front spreads from off the middle, reaching 1.2 in a second.
+    const auto front = [&](double time) {
+        std::vector<float> pixels(160 * 90 * 4);
+        for (int y = 0; y < 90; ++y)
+            for (int x = 0; x < 160; ++x)
+                pixels[size_t((y * 160 + x) * 4 + 3)] = float(
+                    std::clamp((time * 1.2 - std::hypot((x - 60) / 90.0, (y - 50) / 90.0)) * 8, 0.0, 1.0));
+        gl->glBindTexture(GL_TEXTURE_2D, picture);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, 160, 90, 0, GL_RGBA, GL_FLOAT, pixels.data());
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    };
+    std::vector<float> water;
+    const auto read = [&] {
+        water.resize(size_t(ripples.width() * Ripples::Lines * 4));
+        gl->glBindFramebuffer(GL_FRAMEBUFFER, reader);
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ripples.texture(), 0);
+        gl->glReadPixels(0, 0, ripples.width(), Ripples::Lines, GL_RGBA, GL_FLOAT, water.data());
+    };
+    const auto height = [&](int x, int y) { return double(water[size_t((y * ripples.width() + x) * 4)]); };
+    QHash<int, std::vector<float>> slopes;
+    for (const int rate : {60, 30, 144, 240}) {
+        ripples.fit(16.0 / 9);
+        ripples.advance(10, false, picture); // what the last rate left is stilled
+        for (int frame = 1; frame <= rate / 2; ++frame) {
+            front(double(frame) / rate);
+            ripples.advance(1.0 / rate, true, picture);
+        }
+        read();
+        double size = 0, off = 0;
+        for (int y = 0; y < Ripples::Lines; ++y)
+            for (int x = 1; x + 1 < ripples.width(); ++x) {
+                const double slope = (height(x + 1, y) - height(x - 1, y)) / 2;
+                slopes[rate].push_back(float(slope));
+                size += slope * slope;
+                off += std::pow(slope - double(slopes[60][slopes[rate].size() - 1]), 2);
+            }
+        const QString found = QString("at %1: slope %2, off by %3 of it").arg(rate)
+                                  .arg(std::sqrt(size / double(slopes[rate].size()))).arg(std::sqrt(off / size));
+        QVERIFY2(size / double(slopes[rate].size()) > 1e-3, qPrintable(found));
+        // At 144 the steps fall unevenly among the frames, up to a cell's
+        // worth of the front either way.
+        QVERIFY2(std::sqrt(off / size) < 0.4, qPrintable(found));
+
+        for (int frame = rate / 2 + 1; frame <= 2 * rate; ++frame) {
+            front(double(frame) / rate);
+            ripples.advance(1.0 / rate, true, picture);
+        }
+        read();
+        double worst = 0;
+        for (int y = 1; y + 1 < Ripples::Lines; ++y)
+            for (int x = 1; x + 1 < ripples.width(); ++x)
+                worst = std::max(worst, std::abs(height(x, y) - (height(x - 1, y) + height(x + 1, y) +
+                                                                 height(x, y - 1) + height(x, y + 1)) / 4));
+        QVERIFY2(worst < 0.05, qPrintable(QString("at %1: a cell stands %2 off its neighbours").arg(rate).arg(worst)));
+    }
+    ripples.destroy();
+    gl->glDeleteFramebuffers(1, &reader);
+    gl->glDeleteTextures(1, &picture);
+    gl->glDeleteVertexArrays(1, &vao);
+}
+
 // The wireframe layer: every form and style draws, a camera inside the
 // form is no trouble, and its code moves points in three dimensions.
 void TranceTests::engineDrawsWireframes()
