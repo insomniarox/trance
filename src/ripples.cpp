@@ -154,11 +154,12 @@ void Ripples::advance(double dt, bool changing, unsigned picture) {
         turn(m_water, m_waterAt, m_front[m_frontAt].texture);
 }
 
+float Ripples::strength() const { return float(m_shown * m_shown * (3 - 2 * m_shown)); }
+
 void Ripples::bind(unsigned program, int unit) const {
-    const double s = m_shown;
-    m_gl->glUniform1f(m_gl->glGetUniformLocation(program, "u_ripple"), float(s * s * (3 - 2 * s)));
+    m_gl->glUniform1f(m_gl->glGetUniformLocation(program, "u_ripple"), strength());
     m_gl->glUniform1i(m_gl->glGetUniformLocation(program, "u_water"), unit);
-    if (s <= 0)
+    if (m_shown <= 0)
         return;
     m_gl->glActiveTexture(GL_TEXTURE0 + unsigned(unit));
     m_gl->glBindTexture(GL_TEXTURE_2D, texture());

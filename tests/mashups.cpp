@@ -262,10 +262,10 @@ void TranceTests::transitionsDrawTheirOwnPatterns()
     }
 }
 
-// Ripples bend the picture only while a change is under way and a moment
-// after: before it and once they have eased out, the picture is the one drawn
-// without them, to the last bit. A second change cutting the first short
-// goes on from the same water, so the picture doesn't jump.
+// The ripples transition bends the picture as it goes, and no other does:
+// with the same two presets a wipe draws its plain edge. Once the waves have
+// eased out, the picture is the one a change without them ends on, to the
+// last bit, though another change cut it short.
 void TranceTests::ripplesComeAndGoWithAChange()
 {
     QSurfaceFormat format;
@@ -293,11 +293,10 @@ void TranceTests::ripplesComeAndGoWithAChange()
 
     QOpenGLFramebufferObject target(320, 180);
     Engine plain, rippling;
-    plain.setRipples(false);
-    for (Engine *engine : {&plain, &rippling}) {
-        engine->setTransitionStyle(int(presets::transitionStyles().indexOf("wipe")));
-        engine->setPreset(going, 0);
-    }
+    plain.setTransitionStyle(int(presets::transitionStyles().indexOf("wipe")));
+    rippling.setTransitionStyle(int(presets::transitionStyles().indexOf("ripples")));
+    plain.setPreset(going, 0);
+    rippling.setPreset(going, 0);
     // How far apart the two are after a frame each, in levels, at the most.
     const auto apart = [&] {
         QImage pictures[2];
@@ -323,9 +322,10 @@ void TranceTests::ripplesComeAndGoWithAChange()
     for (int frame = 0; frame < 40; ++frame)
         most = std::max(most, apart());
     QVERIFY2(most > 40, qPrintable(QString("only %1 levels apart").arg(most)));
-    plain.setPreset(going, 1.0);
+    QVERIFY(rippling.changing());
+    rippling.setTransitionStyle(int(presets::transitionStyles().indexOf("wipe")));
     rippling.setPreset(going, 1.0);
-    QVERIFY2(apart() > 40, "the second change stilled the water");
+    plain.setPreset(going, 1.0);
     for (int frame = 0; frame < 60 + 37; ++frame)
         apart();
     QVERIFY2(rippling.error().isEmpty(), qPrintable(rippling.error()));
@@ -391,6 +391,20 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
         gl->glReadPixels(0, 0, ripples.width(), Ripples::Lines, GL_RGBA, GL_FLOAT, water.data());
     };
     const auto height = [&](int x, int y) { return double(water[size_t((y * ripples.width() + x) * 4)]); };
+    // Cut short, the waves ease out where they are: the bend doesn't jump.
+    ripples.fit(16.0 / 9);
+    for (int frame = 1; frame <= 30; ++frame) {
+        front(frame / 60.0);
+        ripples.advance(1.0 / 60, true, picture);
+    }
+    QCOMPARE(ripples.strength(), 1.f);
+    ripples.advance(1.0 / 60, false, picture);
+    QVERIFY2(ripples.strength() > 0.98f, qPrintable(QString::number(ripples.strength())));
+    read();
+    double highest = 0;
+    for (int x = 0; x < ripples.width(); ++x)
+        highest = std::max(highest, height(x, Ripples::Lines / 2));
+    QVERIFY2(highest > 1, "the water was stilled");
     QHash<int, std::vector<float>> slopes;
     for (const int rate : {60, 30, 144, 240}) {
         ripples.fit(16.0 / 9);

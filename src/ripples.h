@@ -2,13 +2,13 @@
 
 #include <QOpenGLExtraFunctions>
 
-// The ripples a change of preset sends through the picture. Where the new
-// preset arrives it strikes a small sheet of water, and the screen pass bends
-// the picture by the slope of the waves that run out from there.
+// The waves of the ripples transition. Where the new preset arrives it strikes
+// a small sheet of water, and the screen pass bends the picture by the slope
+// of the waves that run out from there.
 //
 // The picture's alpha says how far the change has come at each place (ADR
 // 15), so what strikes the water is the rise of that from one frame to the
-// next, and every pattern of change makes ripples of its own shape.
+// next.
 //
 // It runs during a change and a moment after, and costs nothing otherwise.
 // The waves are worked out at a fixed pace and size, so they are the same at
@@ -34,6 +34,7 @@ public:
     // texture unit, which is free for other use when they are still.
     void bind(unsigned program, int unit) const;
 
+    float strength() const; // how much of the bend shows, 0 to 1
     unsigned texture() const { return m_water[m_waterAt].texture; } // r height, g speed, ba slope
     int width() const { return m_width; }
     static constexpr int Lines = 180;

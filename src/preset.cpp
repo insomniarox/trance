@@ -715,7 +715,7 @@ struct Transition {
 const Transition Transitions[] = {
     {"dissolve", false}, {"center", false}, {"edges", false},  {"sweep", false},  {"clouds", false}, {"wipe", false},
     {"blinds", false},   {"tiles", false},  {"spiral", false}, {"shards", false}, {"ink", true},     {"light", true},
-    {"melt", true},
+    {"melt", true},      {"ripples", false},
 };
 
 // While one preset hands over to the next, both are drawn every frame and
@@ -789,6 +789,13 @@ float f_blendAt(vec2 uv) {
     vec2 middle = (best + 0.5 - u_patternSeed * 17.0) / 2.5;
     g = clamp(f_hash(best + 5.1) * 0.65 + length(middle) / reach * 0.35, 0.0, 1.0);
     soft = 0.15;
+  } else if (f_is(T_RIPPLES)) {
+    // Ripples: a drop lands somewhere, and the new picture spreads from it
+    // in a ring, which sends waves through both (see ripples.h).
+    vec2 drop = (vec2(f_hash(vec2(u_patternSeed * 53.0, 3.1)), f_hash(vec2(u_patternSeed * 29.0, 8.7))) * 1.2 - 0.6) *
+                vec2(u_aspect, 1.0);
+    g = length(p - drop) / (reach + length(drop));
+    soft = 0.25;
   } else {
     return u_blend;
   }
@@ -1018,7 +1025,7 @@ void main() {
 const char *const CompositeTemplate = R"(
 uniform sampler2D u_tex;
 uniform sampler2D u_bloom;
-// The water a change of preset makes waves in, and how much of them shows.
+// The water the ripples transition makes waves in, and how much of them shows.
 uniform sampler2D u_water;
 uniform float u_ripple;
 uniform sampler2D u_palette;

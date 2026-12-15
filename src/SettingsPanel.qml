@@ -224,17 +224,12 @@ SidePanel {
                             edges: qsTr("From the edges"), sweep: qsTr("Sweep"), clouds: qsTr("Clouds"),
                             wipe: qsTr("Wipe"), blinds: qsTr("Blinds"), tiles: qsTr("Tiles"),
                             spiral: qsTr("Spiral"), shards: qsTr("Shards"), ink: qsTr("Ink"),
-                            light: qsTr("Light"), melt: qsTr("Melt")
+                            light: qsTr("Light"), melt: qsTr("Melt"), ripples: qsTr("Ripples")
                         })
                         model: Editor.schema.transitions.map(name => labels[name] || name)
                         currentIndex: Math.max(0, Editor.schema.transitions.indexOf(Settings.transition))
                         onActivated: Settings.transition = Editor.schema.transitions[currentIndex]
                     }
-                }
-                Setting {
-                    label: qsTr("Ripples")
-                    note: qsTr("The new preset sends ripples through the picture as it arrives.")
-                    Toggle { checked: Settings.ripples; onToggled: Settings.ripples = checked }
                 }
                 Setting {
                     label: qsTr("Blend time")

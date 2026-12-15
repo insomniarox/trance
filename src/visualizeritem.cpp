@@ -93,7 +93,6 @@ public:
         m_engine.setGlassOpacity(settings.glassOpacity());
         m_engine.setQuality(settings.quality());
         m_engine.setMaxLines(settings.maxLines());
-        m_engine.setRipples(settings.ripples());
         m_engine.setProgress(show->progress());
         // A shader the driver rejects is reported like any other problem.
         // This runs on the render thread, so both are handed over rather

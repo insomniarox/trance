@@ -666,6 +666,7 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
                 m_pattern = (m_pattern + 1) % patterns;
         }
         m_lastPattern = m_pattern;
+        m_rippling = changePattern() == "ripples";
         m_patternSeed = random();
         m_freshChange = true;
     } else if (m_scene && m_scene->p.sameDocument(scene->p)) {
@@ -968,7 +969,7 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     // Heights run below 0 too, which 8 bits can't hold: no ripples there.
     if (m_wide) {
         glBindVertexArray(m_emptyVao);
-        m_ripples.advance(dt, m_ripplesOn && m_old, previous.texture);
+        m_ripples.advance(dt, m_rippling && m_old, previous.texture);
     }
     if (m_scene->p.readsLight || (m_old && m_old->p.readsLight))
         makeSoft(previous);

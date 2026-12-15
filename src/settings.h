@@ -36,7 +36,6 @@ class Settings : public QObject {
     Q_PROPERTY(bool mashups READ mashups WRITE setMashups NOTIFY mashupsChanged)
     Q_PROPERTY(double blendSeconds READ blendSeconds WRITE setBlendSeconds NOTIFY blendSecondsChanged)
     Q_PROPERTY(QString transition READ transition WRITE setTransition NOTIFY transitionChanged)
-    Q_PROPERTY(bool ripples READ ripples WRITE setRipples NOTIFY ripplesChanged)
     Q_PROPERTY(bool visitors READ visitors WRITE setVisitors NOTIFY visitorsChanged)
     // The picture.
     Q_PROPERTY(QString paletteOverride READ paletteOverride WRITE setPaletteOverride NOTIFY paletteOverrideChanged)
@@ -70,7 +69,6 @@ public:
     bool mashups() const { return m_mashups; }
     double blendSeconds() const { return m_blendSeconds; }
     QString transition() const { return m_transition; }
-    bool ripples() const { return m_ripples; }
     bool visitors() const { return m_visitors; }
     QString paletteOverride() const { return m_paletteOverride; }
     bool colorDrift() const { return m_colorDrift; }
@@ -92,7 +90,6 @@ public:
     void setMashups(bool on);
     void setBlendSeconds(double seconds);
     void setTransition(const QString &style);
-    void setRipples(bool on);
     void setVisitors(bool on);
     void setPaletteOverride(const QString &name);
     void setColorDrift(bool on);
@@ -118,7 +115,6 @@ signals:
     void mashupsChanged();
     void blendSecondsChanged();
     void transitionChanged();
-    void ripplesChanged();
     void visitorsChanged();
     void paletteOverrideChanged();
     void colorDriftChanged();
@@ -140,7 +136,6 @@ private:
     bool m_mashups = false;
     double m_blendSeconds = 4.0;
     QString m_transition = "mixed";
-    bool m_ripples = true;
     bool m_visitors = true;
     QString m_paletteOverride;
     bool m_colorDrift = false;

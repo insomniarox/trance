@@ -67,8 +67,6 @@ public:
     // Where the new preset arrives first during a change: an index into
     // presets::transitionStyles(), 0 picking a different one every time.
     void setTransitionStyle(int style) { m_transitionStyle = style; }
-    // Whether a change sends ripples through the picture as it arrives.
-    void setRipples(bool on) { m_ripplesOn = on; }
     // Small extra scenes that drop in over any preset for a while and leave
     // again; only their layers and code are used. A rate of 0 keeps them away.
     void setVisitors(const QList<CompiledPreset> &visitors, double rate);
@@ -395,7 +393,7 @@ private:
     static constexpr int SoftLines = 180;
     Target m_buffers[2], m_bloom[BloomLevels], m_snapshot, m_other, m_soft[2];
     Ripples m_ripples;
-    bool m_ripplesOn = true;
+    bool m_rippling = false; // the change under way is the ripples transition
     int m_bloomTop = 0; // the finest level this size of picture has
     int m_current = 0;
     int m_width = 0, m_height = 0;
