@@ -247,7 +247,7 @@ Engine::~Engine() {
     for (GLuint program : {m_prim, m_bright})
         if (program)
             glDeleteProgram(program);
-    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1], &m_before})
+    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1]})
         releaseTarget(*target);
     for (Target &level : m_bloom)
         releaseTarget(level);
@@ -1038,14 +1038,9 @@ void Engine::prepareTargets(int width, int height) {
     for (Target &soft : m_soft)
         ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
                      GL_LINEAR);
-    if (m_wide) {
-        // No wider than the card can hold, however flat the window.
+    // No wider than the card can hold, however flat the window.
+    if (m_wide)
         m_wake.fit(std::min(double(m_aspect), double(m_maxTexture) / Wake::Lines));
-        // Made anew it is blank, and the whole picture would count as drawn.
-        // Its size tells: the card may give a new texture an old one's name.
-        m_hasBefore = m_hasBefore && m_before.width == m_wake.width();
-        ensureTarget(m_before, m_wake.width(), Wake::Lines, true, GL_LINEAR);
-    }
 }
 
 // The soft copy of last frame that sharpen and light flow read, made with
@@ -1110,7 +1105,7 @@ void Engine::warpPicture(const Target &previous, const Target &current, float mi
     const bool wake = m_wide && reads(&CompiledPreset::readsWake);
     if (m_wide) {
         glBindVertexArray(m_emptyVao);
-        m_wake.advance(m_dt, {previous.texture, wake && m_hasBefore ? m_before.texture : 0, m_rippling && m_old});
+        m_wake.advance(m_dt, previous.texture, m_rippling && m_old);
     }
     if (reads(&CompiledPreset::readsLight))
         makeSoft(previous);
@@ -1121,14 +1116,14 @@ void Engine::warpPicture(const Target &previous, const Target &current, float mi
         warpScene(*m_scene, previous, current, 1, 0);
     }
     // The same again, small, for the wake: taking it from the picture just
-    // bent would cost several times as much (see Wake::Frame). It takes no
+    // bent would cost several times as much (see Wake::advance). It takes no
     // chances of its own, or the particles would fly otherwise.
     if (wake) {
         const auto chance = m_random;
-        warpScene(*m_scene, previous, m_before, m_old ? mix : 1, m_old ? m_other.texture : 0);
+        const Target before = {m_wake.before(), 0, m_wake.width(), Wake::Lines};
+        warpScene(*m_scene, previous, before, m_old ? mix : 1, m_old ? m_other.texture : 0);
         m_random = chance;
     }
-    m_hasBefore = wake;
     if (m_old)
         m_freshChange = false;
 }

@@ -394,10 +394,6 @@ private:
     static constexpr int SoftLines = 180;
     Target m_buffers[2], m_bloom[BloomLevels], m_snapshot, m_other, m_soft[2];
     Wake m_wake;
-    // The picture before its layers were drawn, small, for the wake to tell
-    // what they drew by; whether the last frame made one.
-    Target m_before;
-    bool m_hasBefore = false;
     bool m_rippling = false; // the change under way is the ripples transition
     int m_bloomTop = 0; // the finest level this size of picture has
     int m_current = 0;

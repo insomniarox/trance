@@ -84,14 +84,13 @@ void Wake::create(QOpenGLExtraFunctions *gl, const Programs &programs) {
 }
 
 void Wake::destroy() {
-    for (auto *pair : {&m_drawn, &m_water})
-        for (Sheet &sheet : *pair) {
-            if (sheet.fbo)
-                m_gl->glDeleteFramebuffers(1, &sheet.fbo);
-            if (sheet.texture)
-                m_gl->glDeleteTextures(1, &sheet.texture);
-            sheet = Sheet();
-        }
+    for (Sheet *sheet : {&m_drawn[0], &m_drawn[1], &m_water[0], &m_water[1], &m_before}) {
+        if (sheet->fbo)
+            m_gl->glDeleteFramebuffers(1, &sheet->fbo);
+        if (sheet->texture)
+            m_gl->glDeleteTextures(1, &sheet->texture);
+        *sheet = Sheet();
+    }
     for (const unsigned program : {m_programs.follow, m_programs.step})
         if (program)
             m_gl->glDeleteProgram(program);
@@ -104,21 +103,22 @@ void Wake::fit(double aspect) {
     if (width == m_width)
         return;
     m_width = width;
-    for (auto *pair : {&m_drawn, &m_water})
-        for (Sheet &sheet : *pair) {
-            if (!sheet.texture) {
-                m_gl->glGenTextures(1, &sheet.texture);
-                m_gl->glGenFramebuffers(1, &sheet.fbo);
-            }
-            m_gl->glBindTexture(GL_TEXTURE_2D, sheet.texture);
-            m_gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, width, Lines, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
-            for (const GLenum filter : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER})
-                m_gl->glTexParameteri(GL_TEXTURE_2D, filter, GL_LINEAR);
-            for (const GLenum wrap : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T})
-                m_gl->glTexParameteri(GL_TEXTURE_2D, wrap, GL_CLAMP_TO_EDGE);
-            m_gl->glBindFramebuffer(GL_FRAMEBUFFER, sheet.fbo);
-            m_gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sheet.texture, 0);
+    for (Sheet *sheet : {&m_drawn[0], &m_drawn[1], &m_water[0], &m_water[1], &m_before}) {
+        if (!sheet->texture) {
+            m_gl->glGenTextures(1, &sheet->texture);
+            m_gl->glGenFramebuffers(1, &sheet->fbo);
         }
+        m_gl->glBindTexture(GL_TEXTURE_2D, sheet->texture);
+        m_gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, width, Lines, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
+        for (const GLenum filter : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER})
+            m_gl->glTexParameteri(GL_TEXTURE_2D, filter, GL_LINEAR);
+        for (const GLenum wrap : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T})
+            m_gl->glTexParameteri(GL_TEXTURE_2D, wrap, GL_CLAMP_TO_EDGE);
+        m_gl->glBindFramebuffer(GL_FRAMEBUFFER, sheet->fbo);
+        m_gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sheet->texture, 0);
+    }
+    // Blank now, so the whole picture would count as drawn.
+    m_hasBefore = false;
     still();
 }
 
@@ -153,17 +153,24 @@ void Wake::turn(Sheet (&pair)[2], int &at, unsigned other) {
     m_gl->glDrawArrays(GL_TRIANGLES, 0, 3);
 }
 
-void Wake::advance(double dt, const Frame &frame) {
+unsigned Wake::before() {
+    m_hasBefore = true;
+    return m_before.fbo;
+}
+
+void Wake::advance(double dt, unsigned picture, bool rippling) {
     const double pictureDt = m_lastDt;
     m_lastDt = dt;
-    if (!frame.rippling && !frame.before && m_shown <= 0) {
+    const bool layers = m_hasBefore;
+    m_hasBefore = false;
+    if (!rippling && !layers && m_shown <= 0) {
         m_live = false;
         return;
     }
     if (!m_live)
         still();
     m_live = true;
-    m_shown = std::clamp(m_shown + (frame.rippling ? dt / EaseIn : -dt / EaseOut), 0.0, 1.0);
+    m_shown = std::clamp(m_shown + (rippling ? dt / EaseIn : -dt / EaseOut), 0.0, 1.0);
 
     m_gl->glDisable(GL_BLEND);
     m_gl->glViewport(0, 0, m_width, Lines);
@@ -172,17 +179,17 @@ void Wake::advance(double dt, const Frame &frame) {
         m_gl->glUniform1f(m_gl->glGetUniformLocation(m_programs.follow, name), float(value));
     };
     set("u_k", pictureDt * 60);
-    set("u_ring", frame.rippling);
-    set("u_layers", frame.before != 0);
+    set("u_ring", rippling);
+    set("u_layers", layers);
     // Both averages set out from the first light they hear. From nothing, what
     // only stands there would strike the water as if it had just come.
     set("u_quick", m_hearing ? 1 - std::exp(-pictureDt / Quick) : 1);
     set("u_slow", m_hearing ? 1 - std::exp(-pictureDt / Slow) : 1);
-    m_hearing = frame.before != 0;
+    m_hearing = layers;
     m_gl->glUniform1i(m_gl->glGetUniformLocation(m_programs.follow, "u_before"), 2);
     m_gl->glActiveTexture(GL_TEXTURE2);
-    m_gl->glBindTexture(GL_TEXTURE_2D, frame.before ? frame.before : frame.picture);
-    turn(m_drawn, m_drawnAt, frame.picture);
+    m_gl->glBindTexture(GL_TEXTURE_2D, layers ? m_before.texture : picture);
+    turn(m_drawn, m_drawnAt, picture);
 
     m_owed = std::min(m_owed + dt * StepsPerSecond, MostSteps);
     // The slack takes a frame's two steps whole, whatever the rounding.

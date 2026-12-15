@@ -20,25 +20,24 @@ public:
     static const char *followShader();
     static const char *stepShader();
 
-    // What one frame has to go on: the last picture finished, and the same
-    // one before its layers were drawn, at this size. The one being drawn
-    // would be a frame newer, but reading a picture just drawn makes the card
-    // finish it there and then, which cost more than all the rest of this.
-    struct Frame {
-        unsigned picture = 0;
-        unsigned before = 0;    // 0 when no preset showing reads the wake
-        bool rippling = false;  // the ripples transition is under way
-    };
-
     // Every call needs the GL context create() was given.
     void create(QOpenGLExtraFunctions *gl, const Programs &programs);
     void destroy();
     // Readies the sheets for a picture of this shape. Done before they are
     // needed: making textures as a change begins is a pause exactly there.
     void fit(double aspect);
+    // Moves the water on by a frame, from the last picture finished and
+    // whether the ripples transition is under way. The picture being drawn
+    // would be a frame newer, but reading a picture just drawn makes the card
+    // finish it there and then, which cost more than all the rest of this.
     // Leaves its own framebuffer, viewport and program bound, and needs a
     // vertex array bound.
-    void advance(double dt, const Frame &frame);
+    void advance(double dt, unsigned picture, bool rippling);
+    // The framebuffer, width() by Lines, for the picture as it is before its
+    // layers are drawn. What they draw is the finished picture less this, so
+    // it is asked for, and then drawn, in every frame whose layers should
+    // make waves, and in no other.
+    unsigned before();
     // Gives a program drawing the picture the waves on this texture unit.
     void bind(unsigned program, int unit) const;
 
@@ -57,9 +56,10 @@ private:
 
     QOpenGLExtraFunctions *m_gl = nullptr;
     Programs m_programs;
-    Sheet m_drawn[2], m_water[2];
+    Sheet m_drawn[2], m_water[2], m_before;
     int m_width = 0, m_drawnAt = 0, m_waterAt = 0;
     bool m_live = false;       // waves may be about
+    bool m_hasBefore = false;  // m_before holds the last picture's
     bool m_hearing = false;    // the averages of what the layers draw are under way
     double m_lastDt = 1.0 / 60; // how long the last picture had, which is the one read
     double m_owed = 0;         // steps due

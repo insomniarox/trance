@@ -394,10 +394,10 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
     wake.fit(16.0 / 9);
     for (int frame = 1; frame <= 30; ++frame) {
         front(frame / 60.0);
-        wake.advance(1.0 / 60, {picture, 0, true});
+        wake.advance(1.0 / 60, picture, true);
     }
     QCOMPARE(wake.strength(), 1.f);
-    wake.advance(1.0 / 60, {picture, 0, false});
+    wake.advance(1.0 / 60, picture, false);
     QVERIFY2(wake.strength() > 0.98f, qPrintable(QString::number(wake.strength())));
     read();
     double highest = 0;
@@ -408,10 +408,10 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
     for (const int rate : {60, 30, 144, 240}) {
         wake.fit(16.0 / 9);
         for (int idle = 0; idle < 2; ++idle) // eased out, then at rest: the last rate leaves nothing
-            wake.advance(10, {picture, 0, false});
+            wake.advance(10, picture, false);
         for (int frame = 1; frame <= rate / 2; ++frame) {
             front(double(frame) / rate);
-            wake.advance(1.0 / rate, {picture, 0, true});
+            wake.advance(1.0 / rate, picture, true);
         }
         read();
         double size = 0, off = 0;
@@ -431,7 +431,7 @@ void TranceTests::ripplesAreTheSameAtAnyRate()
 
         for (int frame = rate / 2 + 1; frame <= 2 * rate; ++frame) {
             front(double(frame) / rate);
-            wake.advance(1.0 / rate, {picture, 0, true});
+            wake.advance(1.0 / rate, picture, true);
         }
         read();
         double worst = 0;
@@ -513,11 +513,14 @@ void TranceTests::drawingLeavesTheSameWakeAtAnyRate()
     std::vector<float> waves60;
     for (const int rate : {60, 30, 144, 240}) {
         for (const bool moving : {true, false}) {
-            wake.advance(1.0 / rate, {pictures[1], 0, false}); // at rest, then started anew
+            wake.advance(1.0 / rate, pictures[1], false); // at rest, then started anew
             for (int frame = 1; frame <= (moving ? rate : 3 * rate); ++frame) {
                 // As much light a second at any rate, as the engine draws it.
                 disc(pictures[0], moving ? 0.4 + double(frame) / rate : 0.9, 0.1 * 60 / rate);
-                wake.advance(1.0 / rate, {pictures[0], pictures[1], false});
+                gl->glBindFramebuffer(GL_FRAMEBUFFER, wake.before());
+                gl->glClearColor(0, 0, 0, 1);
+                gl->glClear(GL_COLOR_BUFFER_BIT);
+                wake.advance(1.0 / rate, pictures[0], false);
             }
             const std::vector<float> waves = read(wake.water(), 0);
             const QString found = QString("at %1, %2: waves %3").arg(rate)
