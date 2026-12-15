@@ -177,6 +177,7 @@ private slots:
     void postLooksStayOutOfTheTrail();
     void reliefKeepsTheHue();
     void fadeIsTheSameAtAnyRate();
+    void colorFadeTakesOnlyTheColor();
     void bloomReachesTheSameShareOfTheScreenAtAnySize();
     void bloomTakesInEverySparkOfALargePicture();
     void pictureKeepsToTheLineLimit();

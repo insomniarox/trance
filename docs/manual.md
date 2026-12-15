@@ -330,8 +330,8 @@ rates, so a preset moves the same on any screen.
 The editor shows them under two headings, in the order they are applied.
 Under **Flow**, the `pixel` code, then zoom, stretch, rotation, slide, warp
 and light flow decide *where* each pixel is copied from; under **Trail**,
-blur, sharpen, hue drift, decay and drain decide *how it looks* when it gets
-there. Inside a heading the settings presets change most come first, and
+blur, sharpen, hue drift, color fade, decay and drain decide *how it looks*
+when it gets there. Inside a heading the settings presets change most come first, and
 the `pixel` box sits at the end of Flow, although it runs first.
 
 The *where* part, the `pixel` code with zoom, zoom curve, stretch,
@@ -368,6 +368,7 @@ and vectors don't follow it.
 | Drain | `drain` | 0.0012 | 0 to 0.01 | The same small amount of light taken from every pixel every frame, so trails end at black |
 | Sharpen | `sharpen` | 0 | 0 to 0.2 | Brings out lines and edges in the trail every frame |
 | Hue drift | `hueshift` | 0 | -0.2 to 0.2 | Turns the trail's colors a little every frame |
+| Color fade | `colorFade` | 0 | 0 to 0.2 | Takes a little of the trail's color every frame and leaves its brightness |
 | Darken center | `darkenCenter` | off | | A soft dark spot in the middle every frame |
 
 **The logic of each.**
@@ -441,6 +442,14 @@ and the picture can fill the screen without turning grey.
 
 *Hue drift* makes age visible: the newest light is the color it was drawn
 in and older light has turned further round the color wheel.
+
+*Color fade* shows age too: new light is in color and old light is grey. It
+leaves the brightness alone, so decay and drain still decide how long the
+trail lasts. 0.05 is gentle and 0.12 leaves color only where something has
+just been drawn. The longer the trail, the more there is to see; a layer
+redrawn in one place keeps its color, a little paler. It shows nothing
+under a full `colorize`, which colors the picture afterwards by its
+brightness alone.
 
 *Edge* matters whenever the motion reaches outside the screen. `wrap`
 brings in the opposite side, `mirror` a reflection (no seams), `clamp`

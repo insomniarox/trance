@@ -79,7 +79,8 @@ const QHash<QString, QList<Field>> &allFields() {
              held(number("decay", 0.96, 0.5, 1), 0, 1), held(number("blur", 0, 0, 1), 0, 1),
              held(number("drain", 0.0012, 0, 0.01), 0, 0.05),
              held(number("sharpen", 0, 0, 0.2), 0, 0.5), // from the soft copy too
-             number("hueshift", 0, -0.2, 0.2), toggle("darkenCenter", false),
+             number("hueshift", 0, -0.2, 0.2), held(number("colorFade", 0, 0, 0.2), 0, 1),
+             toggle("darkenCenter", false),
          })},
         // What happens between the feedback buffer and the screen. The shade
         // code and the background come between color and screen.
@@ -967,6 +968,9 @@ void main() {
 %EDGE%
   float hs = %hueshift%;
   if (hs != 0.0) c = max(hueRotate(c, hs * u_k), vec3(0.0));
+  // The color goes and the brightness stays, so older light is greyer light.
+  float colorFade = %colorFade%;
+  if (colorFade > 0.0) c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, pow(1.0 - colorFade, u_k));
   c *= pow(clamp(%decay%, 0.0, 1.0), u_k);
   // The small subtraction lets trails reach true black instead of leaving a
   // faint permanent stain; drain sets how much, every 60th of a second.

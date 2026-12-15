@@ -1141,6 +1141,17 @@
             {
                 "def": 0,
                 "group": "trail",
+                "key": "colorFade",
+                "max": 0.2,
+                "min": 0,
+                "options": [
+                ],
+                "text": "",
+                "type": "number"
+            },
+            {
+                "def": 0,
+                "group": "trail",
                 "key": "darkenCenter",
                 "max": 1,
                 "min": 0,

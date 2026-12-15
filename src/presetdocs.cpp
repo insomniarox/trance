@@ -45,6 +45,9 @@ const QHash<QString, Entry> &entries() {
                                    "staying sharp."}},
         {"feedback.hueshift", {"Hue drift", "Turns the trail's colors a little every frame, so the older a part of the "
                                             "picture is, the further round the color wheel it has gone."}},
+        {"feedback.colorFade", {"Color fade", "Takes a little of the trail's color every frame and leaves its "
+                                              "brightness, so new light is in color and old light grey. 0.05 is "
+                                              "a gentle fade. 0 is off."}},
         {"feedback.edge", {"Edge", "What the flow finds when it reaches past the screen: wrap (the opposite side), "
                                    "mirror (a reflection), clamp (the edge's own color, stretched) or black (nothing)."}},
         {"feedback.sharpen", {"Sharpen", "Brings out lines and edges in the trail every frame, where blur softens "

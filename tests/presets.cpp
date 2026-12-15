@@ -440,7 +440,7 @@ void TranceTests::engineNamesAreDeliberate()
     names.sort();
     const QStringList known = {
         "a", "a2", "air", "air_att", "ang", "angle", "aspect", "b", "b2", "bass", "bass_att", "beat", "beats",
-        "blur", "count", "cx", "cy", "darkenCenter", "decay", "drain", "dt", "dx", "dy", "fps", "frame", "g", "g2",
+        "blur", "colorFade", "count", "cx", "cy", "darkenCenter", "decay", "drain", "dt", "dx", "dy", "fps", "frame", "g", "g2",
         "highmid", "highmid_att", "hueshift", "i", "lightFlow", "low", "low_att", "lowmid", "lowmid_att", "lum",
         "mid", "mid_att", "n", "pi", "presence", "presence_att", "progress", "r", "r2", "rad", "radius", "rot",
         "sharpen", "size", "sub", "sub_att", "sx", "sy", "t", "tau", "time", "travel", "treb", "treb_att", "v",

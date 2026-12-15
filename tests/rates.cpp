@@ -796,6 +796,52 @@ void TranceTests::fadeIsTheSameAtAnyRate()
     }
 }
 
+// Color fade turns old light to the grey of its own brightness, as far in a
+// second at any frame rate, and takes none of the light itself.
+void TranceTests::colorFadeTakesOnlyTheColor()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // Red everywhere on the first frame only, with nothing else to fade it.
+    const CompiledPreset red = presets::compile(fixture(
+        "{ 'name': 'Red', 'feedback': { 'decay': 1, 'drain': 0, 'colorFade': 0.03 }, 'layers': [ { 'type': 'shape', "
+        "'sides': 4, 'radius': 3, 'color': '#990000', 'color2': '#990000', 'alpha': 'below(frame, 1.5)', "
+        "'alpha2': 'below(frame, 1.5)' } ], 'post': { 'bloom': 0, 'vignette': 0 } }"));
+    QVERIFY2(red.problems.isEmpty(), qPrintable(red.firstError()));
+    for (const int rate : {30, 60, 144, 240}) {
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(red, 0);
+        for (int frame = 0; frame < rate; ++frame)
+            engine.render(AudioFrame(), 1.0 / rate, target.handle(), 64, 64);
+        QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+        double r = 0, g = 0, b = 0;
+        const QImage image = target.toImage();
+        for (int row = 0; row < 64; ++row)
+            for (int col = 0; col < 64; ++col) {
+                const QColor c = image.pixelColor(col, row);
+                r += c.redF() / (64 * 64), g += c.greenF() / (64 * 64), b += c.blueF() / (64 * 64);
+            }
+        // The first frame is drawn after its own fade.
+        const double left = std::pow(1 - 0.03, 60 * (1 - 1.0 / rate)), grey = 0.299 * 0.6;
+        const QString found = QString("%1 %2 %3 at %4 frames a second").arg(r).arg(g).arg(b).arg(rate);
+        QVERIFY2(std::abs(r - (grey + (0.6 - grey) * left)) < 0.01, qPrintable(found));
+        QVERIFY2(std::abs(g - grey * (1 - left)) < 0.01 && std::abs(b - g) < 0.005, qPrintable(found));
+        QVERIFY2(std::abs(0.299 * r + 0.587 * g + 0.114 * b - grey) < 0.005, qPrintable(found));
+    }
+}
+
 // Bloom reaches as far across the screen in a small picture as in a
 // large one, and far: past a bright edge it still shows a tenth of the
 // screen's height out, where the quarter-size blur it replaced was gone.
