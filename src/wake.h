@@ -60,6 +60,7 @@ private:
     Sheet m_drawn[2], m_water[2];
     int m_width = 0, m_drawnAt = 0, m_waterAt = 0;
     bool m_live = false;       // waves may be about
+    bool m_hearing = false;    // the averages of what the layers draw are under way
     double m_lastDt = 1.0 / 60; // how long the last picture had, which is the one read
     double m_owed = 0;         // steps due
     double m_shown = 0;        // how far the transition's bend has eased in

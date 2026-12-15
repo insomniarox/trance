@@ -36,6 +36,8 @@ void main() {
   vec4 now = texture(u_picture, v_uv);
   float drawn = 0.0;
   if (u_layers > 0.0) drawn = (f_light(now.rgb) - f_light(texture(u_before, v_uv).rgb)) / u_k;
+  // An average never forgets one of these, so it would dent the water for good.
+  if (isnan(drawn) || isinf(drawn)) drawn = 0.0;
   o_color = vec4(now.a, u_ring * max(now.a - was.r, 0.0) / u_k, mix(was.b, drawn, u_quick), mix(was.a, drawn, u_slow));
 }
 )";
@@ -129,6 +131,7 @@ void Wake::still() {
             m_gl->glClear(GL_COLOR_BUFFER_BIT);
         }
     m_owed = 0;
+    m_hearing = false;
 }
 
 // Takes up a program that draws a sheet from itself and one other texture.
@@ -171,8 +174,11 @@ void Wake::advance(double dt, const Frame &frame) {
     set("u_k", pictureDt * 60);
     set("u_ring", frame.rippling);
     set("u_layers", frame.before != 0);
-    set("u_quick", 1 - std::exp(-pictureDt / Quick));
-    set("u_slow", 1 - std::exp(-pictureDt / Slow));
+    // Both averages set out from the first light they hear. From nothing, what
+    // only stands there would strike the water as if it had just come.
+    set("u_quick", m_hearing ? 1 - std::exp(-pictureDt / Quick) : 1);
+    set("u_slow", m_hearing ? 1 - std::exp(-pictureDt / Slow) : 1);
+    m_hearing = frame.before != 0;
     m_gl->glUniform1i(m_gl->glGetUniformLocation(m_programs.follow, "u_before"), 2);
     m_gl->glActiveTexture(GL_TEXTURE2);
     m_gl->glBindTexture(GL_TEXTURE_2D, frame.before ? frame.before : frame.picture);

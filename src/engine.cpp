@@ -1039,11 +1039,12 @@ void Engine::prepareTargets(int width, int height) {
         ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
                      GL_LINEAR);
     if (m_wide) {
-        m_wake.fit(m_aspect);
+        // No wider than the card can hold, however flat the window.
+        m_wake.fit(std::min(double(m_aspect), double(m_maxTexture) / Wake::Lines));
         // Made anew it is blank, and the whole picture would count as drawn.
-        const GLuint was = m_before.texture;
-        ensureTarget(m_before, std::max(2, int(std::lround(Wake::Lines * m_aspect))), Wake::Lines, true, GL_LINEAR);
-        m_hasBefore = m_hasBefore && m_before.texture == was;
+        // Its size tells: the card may give a new texture an old one's name.
+        m_hasBefore = m_hasBefore && m_before.width == m_wake.width();
+        ensureTarget(m_before, m_wake.width(), Wake::Lines, true, GL_LINEAR);
     }
 }
 

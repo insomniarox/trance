@@ -1764,15 +1764,15 @@ void compileLayers(Compiler &compiler, CompiledPreset &p, const QJsonValue &laye
         compiler.problem("layers", "A preset can have at most 24 layers");
 }
 
-// Whether one of these settings is anything but a plain 0, or the pixel code
-// sets it: what it works from is only made for a preset that uses it.
+// Whether one of these settings is anything but a plain 0, or the pixel or
+// frame code sets it: what it works from is only made for a preset that uses it.
 bool uses(const CompiledPreset &p, const Block &section, std::initializer_list<const char *> keys,
           const expr::Program &pixel) {
     for (const char *key : keys) {
         const expr::Program setting = section.numbers.value(key);
         std::vector<double> scratch(size_t(p.vars.size()), 0.0);
         if (!setting.isConstant() || setting.run(scratch) != 0 ||
-            (&section == &p.feedback && pixel.assigns(p.vars.find(key))))
+            (&section == &p.feedback && (pixel.assigns(p.vars.find(key)) || p.frame.assigns(p.vars.find(key)))))
             return true;
     }
     return false;

@@ -336,7 +336,6 @@ void TranceTests::ripplesComeAndGoWithAChange()
 
 // The water moves the same at any frame rate, and stays water. The same
 // front crosses it at four rates; halfway over, the water slopes the same in
-// front crosses it at four rates; halfway over, the water slopes the same in
 // the same places, and the slope is what bends the picture. Then it settles
 // smooth. Were the neighbours' drag set too strong, the step would overshoot
 // and neighbouring cells swing apart in a checkerboard, but only once the
@@ -589,6 +588,78 @@ void TranceTests::wakeSettingsDrawOnlyWhenUsed()
                 changed += std::abs(qGray(with.pixel(x, y)) - qGray(without.pixel(x, y))) > 8;
         QVERIFY2(changed > 300, qPrintable(QString("%1%2 changed %3 pixels").arg(feedback, post).arg(changed)));
     }
+}
+
+// The water hears what the layers draw and nothing else: not a trail sliding
+// by after the layer that drew it has gone, and not a window being widened,
+// when the small copy it is measured against is made anew: that moves the
+// edges of things a little, but must not strike as if all of it had just come. A preset
+// that bends by the water then looks as one that doesn't. A setting made in
+// frame code counts as used, and a color past all bounds leaves no mark.
+void TranceTests::onlyDrawingMovesTheWater()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto preset = [](const char *feedback, const char *shape, const char *post, const char *frame = "") {
+        return presets::compile(fixture(QByteArray("{ 'name': 'Disc', 'frame': '") + frame + "', 'feedback': { " +
+                                        feedback + " }, 'layers': [ { 'type': 'shape', 'sides': 5, 'radius': 0.3, " +
+                                        shape + " } ], 'post': { 'bloom': 0" + post + " } }"));
+    };
+    // The most pixels by which the two look different over these frames.
+    const auto apart = [](const CompiledPreset &a, const CompiledPreset &b, int from, int to,
+                          const std::function<int(int)> &width) {
+        QOpenGLFramebufferObject target(400, 180);
+        Engine engines[2];
+        engines[0].setPreset(a, 0);
+        engines[1].setPreset(b, 0);
+        int most = 0;
+        for (int frame = 0; frame < to; ++frame) {
+            QImage pictures[2];
+            for (int i = 0; i < 2; ++i) {
+                engines[i].render(AudioFrame(), 1.0 / 60, target.handle(), width(frame), 180);
+                pictures[i] = target.toImage();
+            }
+            int changed = 0;
+            for (int y = 0; frame >= from && y < 180; ++y)
+                for (int x = 0; x < width(frame); ++x)
+                    changed += std::abs(qGray(pictures[0].pixel(x, y)) - qGray(pictures[1].pixel(x, y))) > 24;
+            most = std::max(most, changed);
+        }
+        return most;
+    };
+    const auto steady = [](int) { return 320; };
+    const char *const slide = "'decay': 1, 'drain': 0, 'dx': 0.006, 'edge': 'wrap'";
+    const char *const briefly = "'color': '#ffffff', 'alpha': 'below(time, 0.2)', 'alpha2': 'below(time, 0.2)'";
+    int most = apart(preset(slide, briefly, ""), preset(slide, briefly, ", 'rippleBend': 1"), 150, 240, steady);
+    QVERIFY2(most < 20, qPrintable(QString("a trail sliding by bent %1 pixels").arg(most)));
+
+    const char *const still = "'decay': 0.9";
+    const char *const white = "'color': '#ffffff', 'alpha2': 1, 'color2': '#ffffff'";
+    most = apart(preset(still, white, ""), preset(still, white, ", 'rippleBend': 1"), 45, 330,
+                 [](int frame) { return 320 + 7 * (frame / 30); });
+    QVERIFY2(most < 200, qPrintable(QString("a change of size bent %1 pixels").arg(most)));
+
+    // Far too bright for a few frames, then white and still. A little stays
+    // bent, some 40 pixels here: an average coming down from so high may stop
+    // a rounding short of where it belongs.
+    const char *const wild = "'color': 'rgb(if(below(time, 0.3), 10^60, 1), 1, 1)', 'alpha2': 1, 'color2': '#ffffff'";
+    most = apart(preset(still, wild, ""), preset(still, wild, ", 'rippleBend': 1"), 480, 500, steady);
+    QVERIFY2(most < 200, qPrintable(QString("a color past all bounds left %1 pixels bent").arg(most)));
+
+    QVERIFY(preset("'decay': 0.97", white, "", "rippleFlow = 0.01").readsWake);
+    QVERIFY(preset("'decay': 0.97", white, "", "lightFlow = 0.005").readsLight);
+    QVERIFY(!preset("'decay': 0.97", white, "", "spin = 0.01").readsWake);
 }
 
 // The wireframe layer: every form and style draws, a camera inside the

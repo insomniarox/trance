@@ -192,6 +192,7 @@ private slots:
     void ripplesAreTheSameAtAnyRate();
     void drawingLeavesTheSameWakeAtAnyRate();
     void wakeSettingsDrawOnlyWhenUsed();
+    void onlyDrawingMovesTheWater();
     void presetsTakeBackgroundsAndInteractingLayers();
     void mashupsHoldTogether();
     void mashupsBorrowMotionOnlyFromPresetsThatMove();
