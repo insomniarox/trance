@@ -65,7 +65,7 @@
       "fade": 0,
       "peaks": false,
       "point": "v = 0.15 + 0.5*v*v + 0.25*noise(t*31, 3)",
-      "color": "palette(0.02)",
+      "color": "black",
       "alpha": 1,
       "blend": "over"
     }
