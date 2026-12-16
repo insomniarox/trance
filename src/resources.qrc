@@ -175,7 +175,7 @@
         <file alias="presets/skyline-drive.json">presets/skyline-drive.json</file>
         <file alias="presets/skyline.json">presets/skyline.json</file>
         <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
-        <file alias="presets/snells-window.json">presets/snells-window.json</file>
+        <file alias="presets/snell-s-window.json">presets/snell-s-window.json</file>
         <file alias="presets/snow-globe.json">presets/snow-globe.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
