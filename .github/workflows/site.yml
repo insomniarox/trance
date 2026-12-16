@@ -24,6 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # GitHub's API may give the release before for up to a minute after a
+      # new one is out: 0.5.0's rebuild came 12 seconds after it and still
+      # said 0.4.9. Started by hand, the release is out long since.
+      - name: Let the new release be seen
+        if: github.event_name != 'workflow_dispatch'
+        run: sleep 90
       - name: Rebuild the website
         env:
           DEPLOY_URL: ${{ secrets.SITE_DEPLOY_URL }}
