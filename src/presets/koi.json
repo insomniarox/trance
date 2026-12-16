@@ -1,10 +1,10 @@
 {
   "name": "Koi",
   "author": "Trance",
-  "description": "Five koi circle in a dark pond, each swimming with its own part of the music. The pattern on the pond's floor bends as they pass and as drops land on the beat, and the red they leave behind them fades to white before it goes.",
+  "description": "Five koi circle in a dark pond, each swimming faster and beating its tail harder as its own part of the music plays. The stones on the pond's floor light up with the spectrum and bend as the fish pass, a drop lands on every beat and rings outward, and the red the fish leave behind them fades to white before it goes.",
   "palette": "washi",
   "init": "ph = rand(6)",
-  "frame": "s0 = s0 + dt*(0.2 + 0.2*min(sub_att, 2))\ns1 = s1 + dt*(0.2 + 0.2*min(low_att, 2))\ns2 = s2 + dt*(0.2 + 0.2*min(lowmid_att, 2))\ns3 = s3 + dt*(0.2 + 0.2*min(highmid_att, 2))\ns4 = s4 + dt*(0.2 + 0.2*min(presence_att, 2))\nhit = above(beats, seen); seen = beats\nbx = if(hit, (rand(2) - 1)*aspect*0.7, bx)\nby = if(hit, rand(1.4) - 0.7, by)",
+  "frame": "e0 = min(sub_att, 2); s0 = s0 + dt*(0.08 + 0.32*e0)\ne1 = min(low_att, 2); s1 = s1 + dt*(0.08 + 0.32*e1)\ne2 = min(lowmid_att, 2); s2 = s2 + dt*(0.08 + 0.32*e2)\ne3 = min(highmid_att, 2); s3 = s3 + dt*(0.08 + 0.32*e3)\ne4 = min(presence_att, 2); s4 = s4 + dt*(0.08 + 0.32*e4)\nhit = above(beats, seen); seen = beats\nbx = if(hit, (rand(2) - 1)*aspect*0.7, bx)\nby = if(hit, rand(1.4) - 0.7, by)",
   "feedback": {
     "decay": 0.984,
     "drain": 0.002,
@@ -37,15 +37,15 @@
       "type": "shape",
       "sides": 32,
       "instances": 105,
-      "code": "x = (mod(n, 15) - 7)*0.3\ny = (floor(n/15) - 3)*0.3",
+      "code": "x = (floor(n/7) - 7)*0.3\ny = (mod(n, 7) - 3)*0.3",
       "radius": 0.212,
       "color": "black",
       "alpha": 0,
       "color2": "black",
       "alpha2": 0,
-      "border": "palette(0.24)",
+      "border": "palette(0.24 + 0.3*min(v*(0.8 + t), 1))",
       "borderAlpha": 1,
-      "borderWidth": 5,
+      "borderWidth": "4 + 5*min(v, 1)",
       "blend": "max"
     },
     {
@@ -53,18 +53,21 @@
       "sides": 32,
       "x": "bx",
       "y": "by",
-      "radius": "0.05 + 0.3*(1 - beat)",
+      "radius": "0.04 + 0.6*(1 - beat)",
       "color": "palette(0.45)",
-      "alpha": "0.4*beat*beat",
+      "alpha": 0,
       "color2": "palette(0.45)",
       "alpha2": 0,
-      "blend": "add"
+      "blend": "max",
+      "border": "palette(0.45)",
+      "borderAlpha": "min(1.6*beat, 1)",
+      "borderWidth": "2 + 7*beat"
     },
     {
       "type": "shape",
       "sides": 24,
       "instances": 110,
-      "code": "f = floor(n/22); k = (n - f*22)/21\nsp = if(below(f, 1), s0, if(below(f, 2), s1, if(below(f, 3), s2, if(below(f, 4), s3, s4))))\nway = if(equal(mod(f, 2), 0), 1, -1)\nex = 0.55 + 0.17*f; ey = 0.3 + 0.1*f\nwg = (sp/(0.5 + 0.25*f) - (1 - k)*0.4/ex)\nwx = ex*cos(wg + f*1.9 + ph); wy = way*ey*sin(wg + f*1.9 + ph) + 0.02*(1 - k)*sin(sp*14 - (1 - k)*4)\nx = wx + 0.35*sin(f*2.2); y = wy + 0.2*cos(f*3.1)\nradius = 0.008 + (0.062 + 0.006*f)*sin(pi*(0.03 + 0.83*pow(k, 1.25)))",
+      "code": "f = floor(n/22); k = (n - f*22)/21\nsp = if(below(f, 1), s0, if(below(f, 2), s1, if(below(f, 3), s2, if(below(f, 4), s3, s4))))\nlv = if(below(f, 1), e0, if(below(f, 2), e1, if(below(f, 3), e2, if(below(f, 4), e3, e4))))\nway = if(equal(mod(f, 2), 0), 1, -1)\nex = 0.55 + 0.17*f; ey = 0.3 + 0.1*f\nwg = (sp/(0.5 + 0.25*f) - (1 - k)*0.4/ex)\nwx = ex*cos(wg + f*1.9 + ph); wy = way*ey*sin(wg + f*1.9 + ph) + (0.01 + 0.02*lv)*(1 - k)*sin(sp*14 - (1 - k)*4)\nx = wx + 0.35*sin(f*2.2); y = wy + 0.2*cos(f*3.1)\nradius = 0.008 + (0.062 + 0.006*f)*(0.85 + 0.17*lv)*sin(pi*(0.03 + 0.83*pow(k, 1.25)))",
       "color": "palette(0.714 + 0.143*step(0.35 + 0.07*floor(n/22), noise(mod(n, 22)*0.33, floor(n/22)*7 + 3)))",
       "alpha": 1,
       "color2": "palette(0.69 + 0.16*step(0.35 + 0.07*floor(n/22), noise(mod(n, 22)*0.33, floor(n/22)*7 + 3)))",
@@ -75,7 +78,7 @@
       "type": "shape",
       "sides": 40,
       "instances": 6,
-      "code": "x = aspect*(1 - 0.3*noise(n*9.1, 2))*if(equal(mod(n, 2), 0), 1, -1)\ny = -0.85 + 1.7*n/5\nradius = 0.16 + 0.14*noise(n*4.7, 8)",
+      "code": "x = aspect*(1 - 0.3*noise(n*9.1, 2))*if(equal(mod(n, 2), 0), 1, -1)\ny = -0.85 + 1.7*n/5\nradius = (0.16 + 0.14*noise(n*4.7, 8))*(0.85 + 0.13*min(bass_att, 2))",
       "color": "palette(0.16)",
       "alpha": 1,
       "color2": "palette(0.27)",
@@ -87,7 +90,7 @@
     }
   ],
   "post": {
-    "rippleBend": 0.8,
+    "rippleBend": "0.3 + 0.4*beat",
     "bloom": 0.35,
     "vignette": 0.5
   }
