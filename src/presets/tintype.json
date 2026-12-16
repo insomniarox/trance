@@ -1,0 +1,75 @@
+{
+  "name": "Tintype",
+  "author": "Trance",
+  "description": "A crystal turns in the middle of a pond of rings, both in color only for this moment. Everything they leave spreads outward and develops into an old photograph, silver at the edges, seen through glass that ripples wherever the crystal throws its sparks.",
+  "palette": "neon",
+  "frame": "spin = spin + dt*(0.25 + 0.5*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.982,
+    "drain": 0.0018,
+    "zoom": "1.011 + 0.01*min(bass_att, 2)",
+    "rot": "0.004*sin(time*0.17)",
+    "blur": 0.1,
+    "colorFade": 0.09,
+    "edge": "black",
+    "darkenCenter": true
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "ring",
+      "radius": 0.55,
+      "height": 0.12,
+      "pitch": 1.1,
+      "yaw": "-spin*0.4",
+      "distance": 3,
+      "style": "lines",
+      "rows": 24,
+      "speed": 14,
+      "low": 60,
+      "high": 4000,
+      "thickness": 1.4,
+      "fog": 0.3,
+      "color": "palette(0.15 + 0.7*t + time*0.02)",
+      "alpha": 0.4
+    },
+    {
+      "type": "mesh",
+      "shape": "icosahedron",
+      "radius": 0.26,
+      "height": 0.22,
+      "low": 80,
+      "high": 6000,
+      "yaw": "spin",
+      "pitch": "0.4 + 0.25*sin(time*0.23)",
+      "roll": "0.3*sin(time*0.11)",
+      "size": "1 + 0.12*min(bass_att, 2)",
+      "thickness": 3,
+      "fog": 0.35,
+      "color": "palette(0.3 + 0.6*t + time*0.03)",
+      "alpha": 1,
+      "solid": true,
+      "blend": "over"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 400,
+      "rate": "20 + 500*above(beat, 0.7)",
+      "speed": 0.35,
+      "drag": 1.2,
+      "flow": 1,
+      "life": 1.4,
+      "size": 2.4,
+      "color": "palette(i)",
+      "alpha": 0.8
+    }
+  ],
+  "post": {
+    "rippleBend": 0.4,
+    "bloom": 0.4,
+    "contrast": 1.1,
+    "grain": 0.06,
+    "vignette": 0.8
+  }
+}

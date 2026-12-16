@@ -1,0 +1,96 @@
+{
+  "name": "Snell's Window",
+  "author": "Trance",
+  "description": "Looking up from under a lake: the whole sky is squeezed into one bright circle overhead, ringed by the trees on the shore, which are the spectrum. Bubbles rise past and fish cross the light, and every one of them bends the window as it goes.",
+  "palette": "ocean",
+  "init": "ph = rand(6)",
+  "frame": "sw = sw + dt*(0.15 + 0.15*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.955,
+    "drain": 0.002,
+    "blur": 0.3,
+    "rippleFlow": 0.007,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.3,
+    "tint": 0.2,
+    "spread": 0.2,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 64,
+      "radius": 0.64,
+      "color": "palette(0.66)",
+      "alpha": 0.85,
+      "color2": "palette(0.42)",
+      "alpha2": 0.85,
+      "blend": "over"
+    },
+    {
+      "type": "shape",
+      "sides": 32,
+      "x": "0.22*cos(sw + ph)",
+      "y": "0.22*sin(sw*0.8 + ph)",
+      "radius": "0.1 + 0.03*min(bass_att, 2) + 0.06*beat",
+      "color": "white",
+      "alpha": 1,
+      "color2": "palette(0.86)",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 3,
+      "instances": 72,
+      "code": "th = t*tau + 0.05*sin(time*0.1)\nh = 0.04 + 0.12*min(v, 1.4)\nrr = 0.62 - 0.5*h\nx = rr*cos(th)\ny = rr*sin(th)\nangle = th + pi/2\nradius = h",
+      "color": "palette(0.02)",
+      "alpha": 1,
+      "color2": "palette(0.1)",
+      "alpha2": 1,
+      "blend": "over"
+    },
+    {
+      "type": "wave",
+      "shape": "circle",
+      "radius": 0.64,
+      "scale": 0.035,
+      "thickness": "3 + 3*treb",
+      "color": "palette(0.8)",
+      "alpha": 0.8
+    },
+    {
+      "type": "shape",
+      "sides": 20,
+      "instances": 4,
+      "code": "cyc = time*(0.07 + 0.03*n) + n*0.29\ng0 = floor(cyc); g1 = cyc - g0\nfy = (noise(n*5.1, g0*3.3) - 0.5)*0.9\nx = (g1*2.4 - 1.2)*if(equal(mod(n, 2), 0), 1, -1)\ny = fy + 0.03*sin(time*3 + n)\nangle = if(equal(mod(n, 2), 0), 0, pi)\nradius = 0.05 + 0.02*n",
+      "stretch": 0,
+      "color": "palette(0.05)",
+      "alpha": 0.85,
+      "color2": "palette(0.15)",
+      "alpha2": 0,
+      "blend": "over"
+    },
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 260,
+      "rate": "20 + 260*beat",
+      "speed": 0.06,
+      "pull": 0.3,
+      "field": 0.5,
+      "life": 3,
+      "size": 3,
+      "color": "palette(0.9)",
+      "alpha": 0.55
+    }
+  ],
+  "post": {
+    "rippleBend": 0.6,
+    "bloom": 0.6,
+    "vignette": 0.6
+  }
+}

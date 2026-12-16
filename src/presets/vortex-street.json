@@ -1,0 +1,59 @@
+{
+  "name": "Vortex Street",
+  "author": "Trance",
+  "description": "Dye runs down a channel past three posts, the bass, the voices and the cymbals. Each post sways with its part of the music and sheds the dye behind it in swirls that turn one way, then the other, and the colors wash out to grey as they go downstream.",
+  "palette": "spectral",
+  "frame": "q0 = q0 + dt*(0.6 + 0.9*min(low_att, 2))\nq1 = q1 + dt*(0.6 + 0.9*min(highmid_att, 2))\nq2 = q2 + dt*(0.6 + 0.9*min(air_att, 2))",
+  "feedback": {
+    "decay": 0.997,
+    "drain": 0.0009,
+    "dx": 0.009,
+    "blur": 0.1,
+    "rippleFlow": 0.018,
+    "colorFade": 0.02,
+    "edge": "black"
+  },
+  "pixel": "dy = 0.0006*sin(x*2 - time*0.4)",
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 160,
+      "thickness": 16,
+      "color": "palette(floor(t*10)/10 + 0.05)",
+      "alpha": 0.9,
+      "blend": "max",
+      "point": "x = -0.97*aspect\ny = t*2.1 - 1.05\na = a*step(0.2, fract(t*10))"
+    },
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 300,
+      "rate": "40 + 300*beat",
+      "speed": 0.02,
+      "flow": 1,
+      "life": 3,
+      "size": 1.6,
+      "color": "palette(i)",
+      "alpha": 0.45
+    },
+    {
+      "type": "shape",
+      "sides": 32,
+      "instances": 3,
+      "code": "sw = if(equal(n, 0), q0, if(equal(n, 1), q1, q2))\nlv = if(equal(n, 0), low_att, if(equal(n, 1), highmid_att, air_att))\nx = (-0.5 + 0.5*n)*aspect\ny = if(equal(n, 0), 0.35, if(equal(n, 1), -0.32, 0.12)) + 0.14*sin(sw*2.2)\nradius = 0.07 + 0.035*min(lv, 2)",
+      "color": "black",
+      "alpha": 1,
+      "color2": "black",
+      "alpha2": 1,
+      "border": "foreground",
+      "borderAlpha": 0.55,
+      "borderWidth": 2,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "bloom": 0.45,
+    "vignette": 0.35
+  }
+}

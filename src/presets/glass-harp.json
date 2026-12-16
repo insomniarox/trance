@@ -1,0 +1,73 @@
+{
+  "name": "Glass Harp",
+  "author": "Trance",
+  "description": "Six glasses of wine seen from above, tuned from the rumble to the cymbals. A wet finger runs round each rim as its part sounds, the rim shivers with the spectrum, and the wine ripples under it. Drops thrown off on the beat leave trails that pale as they fall.",
+  "palette": "crimson",
+  "frame": "e0 = min(sub_att, 1.8)\ne1 = min(low_att, 1.8)\ne2 = min(lowmid_att, 1.8)\ne3 = min(highmid_att, 1.8)\ne4 = min(presence_att, 1.8)\ne5 = min(air_att, 1.8)\nf0 = f0 + dt*(0.5 + 3*e0)\nf1 = f1 + dt*(0.5 + 3*e1)\nf2 = f2 + dt*(0.5 + 3*e2)\nf3 = f3 + dt*(0.5 + 3*e3)\nf4 = f4 + dt*(0.5 + 3*e4)\nf5 = f5 + dt*(0.5 + 3*e5)",
+  "feedback": {
+    "decay": 0.965,
+    "drain": 0.002,
+    "blur": 0.2,
+    "colorFade": 0.08,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.2,
+    "tint": 0.3,
+    "spread": 0.15,
+    "speed": 0.15
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 48,
+      "instances": 6,
+      "code": "x = (n - 2.5)*0.56\ny = -0.12 + 0.1*abs(n - 2.5)\nradius = 0.21 - 0.014*n",
+      "color": "palette(0.55 - 0.05*n)",
+      "alpha": 1,
+      "color2": "palette(0.3 - 0.03*n)",
+      "alpha2": 1,
+      "blend": "over"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "spectrum",
+      "samples": 384,
+      "thickness": 3,
+      "color": "palette(0.85)",
+      "alpha": 0.9,
+      "point": "gl = min(floor(t*6), 5)\nu = t*6 - gl\nlv = if(below(gl, 1), e0, if(below(gl, 2), e1, if(below(gl, 3), e2, if(below(gl, 4), e3, if(below(gl, 5), e4, e5)))))\nrr = 0.22 - 0.014*gl + 0.012*v*lv\nx = (gl - 2.5)*0.56 + rr*cos(u*tau)\ny = -0.12 + 0.1*abs(gl - 2.5) + rr*sin(u*tau)\na = a*(0.35 + 0.35*lv)*step(0.03, u)*step(u, 0.97)"
+    },
+    {
+      "type": "shape",
+      "sides": 20,
+      "instances": 6,
+      "code": "fp = if(below(n, 1), f0, if(below(n, 2), f1, if(below(n, 3), f2, if(below(n, 4), f3, if(below(n, 5), f4, f5)))))\nlv = if(below(n, 1), e0, if(below(n, 2), e1, if(below(n, 3), e2, if(below(n, 4), e3, if(below(n, 5), e4, e5)))))\nrr = 0.22 - 0.014*n\nx = (n - 2.5)*0.56 + rr*cos(fp)\ny = -0.12 + 0.1*abs(n - 2.5) + rr*sin(fp)\nradius = 0.012 + 0.025*lv\nalpha = 0.3 + 0.4*lv",
+      "color": "palette(0.9)",
+      "color2": "palette(0.6)",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 400,
+      "rate": "15 + 600*above(beat, 0.75)",
+      "speed": 0.4,
+      "drag": 0.6,
+      "gravity": 0.5,
+      "life": 1.6,
+      "size": 2.6,
+      "color": "palette(0.6 + 0.3*i)",
+      "alpha": 0.85
+    }
+  ],
+  "post": {
+    "rippleBend": 0.7,
+    "relief": 0.35,
+    "bloom": 0.55,
+    "vignette": 0.45
+  }
+}

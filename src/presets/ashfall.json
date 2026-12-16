@@ -1,0 +1,102 @@
+{
+  "name": "Ashfall",
+  "author": "Trance",
+  "description": "A volcano at night. The bass throws lava from the crater and the voices feed the plume, which is bright where it leaves the vent and turns to grey ash as it climbs and blows downwind. Lightning runs up the column on the beat, and the plume curls round every bomb thrown through it.",
+  "palette": "fire",
+  "frame": "hit = above(beats, seen); seen = beats\nbolt = if(hit, rand(100), bolt)\nlean = if(hit, rand(0.24) - 0.12, lean)",
+  "feedback": {
+    "decay": 0.983,
+    "drain": 0.0016,
+    "dy": 0.0045,
+    "blur": 0.22,
+    "colorFade": 0.075,
+    "rippleFlow": 0.012,
+    "edge": "black"
+  },
+  "pixel": "lift = smoothstep(-0.4, 0.9, y)\ndx = 0.0022*x*lift + 0.0018*lift*lift",
+  "background": {
+    "style": "gradient",
+    "intensity": 0.22,
+    "tint": 0.25,
+    "spread": 0.2,
+    "speed": 0.15
+  },
+  "layers": [
+    {
+      "type": "particles",
+      "emit": "point",
+      "y": -0.32,
+      "area": 0.06,
+      "count": 260,
+      "rate": "14 + 40*min(highmid_att, 2)",
+      "speed": 0.22,
+      "angle": 1.57,
+      "spread": 0.6,
+      "gravity": -0.25,
+      "drag": 0.6,
+      "flow": 1,
+      "life": 2.6,
+      "size": 6,
+      "color": "palette(0.3 + 0.18*i)",
+      "alpha": 0.17
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "y": -0.3,
+      "area": 0.04,
+      "count": 500,
+      "rate": "10 + 900*above(beat, 0.7)*min(bass_att, 2)",
+      "speed": "0.8 + 0.35*min(bass_att, 2)",
+      "angle": 1.57,
+      "spread": 0.9,
+      "gravity": 1.1,
+      "drag": 0.15,
+      "life": 2.2,
+      "size": 3,
+      "streak": 0.05,
+      "color": "palette(0.42 + 0.3*i)",
+      "alpha": 0.9
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 40,
+      "thickness": "1.5 + 2*beat",
+      "color": "palette(0.86)",
+      "alpha": "0.9*smoothstep(0.55, 0.95, beat)",
+      "point": "x = lean*t*2.4 + 0.22*t*(2*noise(t*11, bolt) - 1) + 0.03*v*t\ny = -0.24 + 0.95*t"
+    },
+    {
+      "type": "shape",
+      "sides": 24,
+      "y": -0.31,
+      "radius": "0.05 + 0.03*min(bass_att, 2) + 0.04*beat",
+      "color": "palette(0.6)",
+      "alpha": 0.55,
+      "color2": "palette(0.35)",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 3,
+      "y": -1.18,
+      "radius": 0.9,
+      "angle": 0,
+      "stretch": 0.55,
+      "color": "palette(0.02)",
+      "alpha": 1,
+      "color2": "palette(0.0)",
+      "alpha2": 1,
+      "border": "palette(0.6)",
+      "borderAlpha": "0.12 + 0.35*min(low, 1.5)",
+      "borderWidth": 2,
+      "blend": "over"
+    }
+  ],
+  "post": {
+    "bloom": 0.8,
+    "vignette": 0.45
+  }
+}

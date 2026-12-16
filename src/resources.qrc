@@ -1,8 +1,10 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="presets/accretion.json">presets/accretion.json</file>
         <file alias="presets/afterglow.json">presets/afterglow.json</file>
         <file alias="presets/aperture.json">presets/aperture.json</file>
         <file alias="presets/apogee.json">presets/apogee.json</file>
+        <file alias="presets/ashfall.json">presets/ashfall.json</file>
         <file alias="presets/aurora.json">presets/aurora.json</file>
         <file alias="presets/bathysphere.json">presets/bathysphere.json</file>
         <file alias="presets/beadwork.json">presets/beadwork.json</file>
@@ -22,6 +24,7 @@
         <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
         <file alias="presets/concentric.json">presets/concentric.json</file>
         <file alias="presets/confetti.json">presets/confetti.json</file>
+        <file alias="presets/contrails.json">presets/contrails.json</file>
         <file alias="presets/coral.json">presets/coral.json</file>
         <file alias="presets/corkscrew.json">presets/corkscrew.json</file>
         <file alias="presets/corolla.json">presets/corolla.json</file>
@@ -35,6 +38,7 @@
         <file alias="presets/darkroom.json">presets/darkroom.json</file>
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
+        <file alias="presets/dervish.json">presets/dervish.json</file>
         <file alias="presets/doppler.json">presets/doppler.json</file>
         <file alias="presets/double-helix.json">presets/double-helix.json</file>
         <file alias="presets/drift.json">presets/drift.json</file>
@@ -62,6 +66,7 @@
         <file alias="presets/geode.json">presets/geode.json</file>
         <file alias="presets/gilt.json">presets/gilt.json</file>
         <file alias="presets/gimbal.json">presets/gimbal.json</file>
+        <file alias="presets/glass-harp.json">presets/glass-harp.json</file>
         <file alias="presets/glowstring.json">presets/glowstring.json</file>
         <file alias="presets/gourd.json">presets/gourd.json</file>
         <file alias="presets/green-flash.json">presets/green-flash.json</file>
@@ -170,6 +175,8 @@
         <file alias="presets/skyline-drive.json">presets/skyline-drive.json</file>
         <file alias="presets/skyline.json">presets/skyline.json</file>
         <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
+        <file alias="presets/snells-window.json">presets/snells-window.json</file>
+        <file alias="presets/snow-globe.json">presets/snow-globe.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
         <file alias="presets/spillway.json">presets/spillway.json</file>
@@ -190,6 +197,7 @@
         <file alias="presets/tidal-flats.json">presets/tidal-flats.json</file>
         <file alias="presets/tide-pool.json">presets/tide-pool.json</file>
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
+        <file alias="presets/tintype.json">presets/tintype.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
         <file alias="presets/twister.json">presets/twister.json</file>
@@ -201,6 +209,7 @@
         <file alias="presets/venetian.json">presets/venetian.json</file>
         <file alias="presets/vinyl.json">presets/vinyl.json</file>
         <file alias="presets/vitrine.json">presets/vitrine.json</file>
+        <file alias="presets/vortex-street.json">presets/vortex-street.json</file>
         <file alias="presets/vortex.json">presets/vortex.json</file>
         <file alias="presets/wavefront.json">presets/wavefront.json</file>
         <file alias="presets/weathervane.json">presets/weathervane.json</file>

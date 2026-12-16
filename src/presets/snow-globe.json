@@ -1,0 +1,105 @@
+{
+  "name": "Snow Globe",
+  "author": "Trance",
+  "description": "A glitter globe on a shelf with a crystal turning inside. Every beat shakes it: the glitter flies up in color, swirls round the crystal and settles as snow, and the water bends the crystal behind it until it stills.",
+  "palette": "ice",
+  "frame": "shk = max(shk*pow(0.25, dt), above(beat, 0.8)*min(bass_att, 2))\nturn = turn + dt*(0.3 + 2*shk)",
+  "feedback": {
+    "decay": 0.975,
+    "drain": 0.002,
+    "cy": 0.1,
+    "blur": 0.15,
+    "colorFade": 0.06,
+    "rippleFlow": 0.008,
+    "edge": "black"
+  },
+  "pixel": "inside = 1 - smoothstep(0.52, 0.6, sqrt(x*x + (y - 0.1)*(y - 0.1)))\nrot = (0.003 + 0.02*shk)*inside\ndecay = 0.6 + 0.375*inside",
+  "background": {
+    "style": "gradient",
+    "intensity": 0.3,
+    "tint": 0.3,
+    "spread": 0.2,
+    "speed": 0.15
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 4,
+      "y": -0.75,
+      "radius": 0.3,
+      "stretch": 1,
+      "color": "palette(0.25)",
+      "alpha": 1,
+      "color2": "palette(0.12)",
+      "alpha2": 1,
+      "border": "palette(0.5)",
+      "borderAlpha": 0.5,
+      "borderWidth": 2,
+      "blend": "over"
+    },
+    {
+      "type": "mesh",
+      "shape": "icosahedron",
+      "radius": 0.17,
+      "height": 0.14,
+      "low": 100,
+      "high": 5000,
+      "y": 0.02,
+      "yaw": "turn",
+      "pitch": 0.35,
+      "thickness": 2.4,
+      "fog": 0.3,
+      "color": "hsv(fract(0.55 + 0.4*t + time*0.02), 0.8, 1)",
+      "alpha": 0.8
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "y": 0.1,
+      "area": 0.5,
+      "count": 900,
+      "rate": "40 + 1400*above(beat, 0.8)",
+      "speed": "0.1 + 0.3*shk",
+      "swirl": "0.4 + 2.2*shk",
+      "pull": 0.6,
+      "gravity": 0.12,
+      "drag": 1.2,
+      "field": 0.6,
+      "life": 3.5,
+      "size": 3.5,
+      "color": "hsv(i, 0.75, 1)",
+      "alpha": 1
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "y": 0.1,
+      "radius": 0.6,
+      "color": "palette(0.4)",
+      "alpha": 0,
+      "color2": "palette(0.7)",
+      "alpha2": 0,
+      "border": "palette(0.9)",
+      "borderAlpha": 0.12,
+      "borderWidth": 3,
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 24,
+      "x": -0.22,
+      "y": 0.42,
+      "radius": 0.1,
+      "color": "white",
+      "alpha": 0.02,
+      "color2": "white",
+      "alpha2": 0,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "rippleBend": 0.6,
+    "bloom": 0.6,
+    "vignette": 0.45
+  }
+}
