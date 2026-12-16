@@ -1,58 +1,81 @@
 {
   "name": "Newsreel",
   "author": "Trance",
-  "description": "Only this moment is in color. Tiles, bars and a ring ring the middle in carnival colors, and as each picture flies outward it turns to silver, so the edge of the screen is a few seconds ago in black and white.",
+  "description": "Only this moment is in color. Five brushes wander the dark, each as broad as its part of the music is loud, and the paint is in carnival colors only where it is wet: a few seconds later it has turned to silver, and the old strokes drift and fold behind the new.",
   "palette": "carnival",
-  "frame": "spin = spin + dt*(0.15 + 0.35*min(mid_att, 2))",
   "feedback": {
-    "decay": 0.988,
-    "drain": 0.002,
-    "zoom": "1.018 + 0.016*min(bass_att, 2)",
-    "rot": "0.006*sin(time*0.13)",
+    "decay": 0.997,
+    "drain": 0.0004,
+    "zoom": "1.002 + 0.004*min(bass_att, 2)",
+    "rot": "0.0015*sin(time*0.13)",
     "blur": 0.08,
-    "colorFade": 0.1,
-    "edge": "black",
-    "darkenCenter": true
+    "warp": 0.22,
+    "warpScale": 1.5,
+    "colorFade": 0.03,
+    "rippleFlow": 0.005,
+    "edge": "black"
   },
   "layers": [
     {
-      "type": "bars",
-      "layout": "radial",
-      "count": 48,
-      "radius": 0.2,
-      "height": 0.16,
-      "gap": 0.35,
-      "angle": "-spin*0.5",
-      "symmetric": true,
-      "peaks": false,
-      "color": "palette(t*0.8 + time*0.03)",
-      "alpha": 0.95
-    },
-    {
-      "type": "shape",
-      "sides": 4,
-      "instances": 10,
-      "code": "th = n*tau/count + spin\nd = 0.34 + 0.05*v\nx = d*cos(th)\ny = d*sin(th)\nangle = th",
-      "radius": "0.045 + 0.06*v",
-      "color": "palette(0.1 + 0.8*t + time*0.02)",
-      "alpha": 1,
-      "color2": "palette(0.25 + 0.8*t + time*0.02)",
-      "alpha2": 1,
-      "blend": "over"
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 64,
+      "thickness": "6 + 44*min(bass_att, 2) + 30*beat",
+      "color": "palette(0.02 + 0.15*t + time*0.03)",
+      "alpha": 0.95,
+      "blend": "over",
+      "point": "w = run - 0.35*t\nx = 0.5*sin(w*0.72 + 0)*aspect\ny = 0.55*cos(w*0.54 + 1)\na = min(6*t*(1 - t), 1)"
     },
     {
       "type": "wave",
-      "shape": "circle",
-      "radius": 0.17,
-      "scale": 0.08,
-      "thickness": "3 + 3*beat",
-      "color": "palette(0.5 + t + time*0.05)",
-      "alpha": 1
+      "shape": "custom",
+      "source": "mix",
+      "samples": 64,
+      "thickness": "6 + 40*min(lowmid_att, 2)",
+      "color": "palette(0.2 + 0.15*t + time*0.03)",
+      "alpha": 0.95,
+      "blend": "over",
+      "point": "w = run - 0.35*t\nx = 0.9*sin(w*0.57 + 3.3)*aspect\ny = 0.8*cos(w*0.9 + 4)\na = min(6*t*(1 - t), 1)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 64,
+      "thickness": "6 + 40*min(mid_att, 2)",
+      "color": "palette(0.4 + 0.15*t + time*0.03)",
+      "alpha": 0.95,
+      "blend": "over",
+      "point": "w = run - 0.35*t\nx = 0.35*sin(w*0.98 + 2.1)*aspect\ny = 0.85*cos(w*0.74 + 0)\na = min(6*t*(1 - t), 1)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 64,
+      "thickness": "6 + 36*min(highmid_att, 2)",
+      "color": "palette(0.6 + 0.15*t + time*0.03)",
+      "alpha": 0.95,
+      "blend": "over",
+      "point": "w = run - 0.35*t\nx = 0.85*sin(w*0.86 + 5.2)*aspect\ny = 0.4*cos(w*1.05 + 1.7)\na = min(6*t*(1 - t), 1)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 64,
+      "thickness": "6 + 30*min(treb_att, 2)",
+      "color": "palette(0.8 + 0.15*t + time*0.03)",
+      "alpha": 0.95,
+      "blend": "over",
+      "point": "w = run - 0.35*t\nx = 0.65*sin(w*1.2 + 4.2)*aspect\ny = 0.75*cos(w*0.94 + 2.5)\na = min(6*t*(1 - t), 1)"
     }
   ],
   "post": {
-    "relief": 0.55,
-    "bloom": 0.5,
-    "vignette": 0.35
-  }
+    "relief": 0.8,
+    "bloom": 0.4,
+    "vignette": 0.25
+  },
+  "frame": "run = run + dt*(0.5 + 0.6*min(vol_att, 2))"
 }
