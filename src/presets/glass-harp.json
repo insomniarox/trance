@@ -1,7 +1,7 @@
 {
   "name": "Glass Harp",
   "author": "Trance",
-  "description": "Six glasses of wine seen from above, tuned from the rumble to the cymbals. A wet finger runs round each rim as its part sounds, the rim shivers with the spectrum, and the wine ripples under it. Drops thrown off on the beat leave trails that pale as they fall.",
+  "description": "Six glasses of wine seen from above, tuned from the rumble to the cymbals. A wet finger runs round each rim as its part sounds, the rim shivers with the spectrum, and the wine ripples under it. A fine spray comes off the rims with the music and bursts on the beat, leaving trails that pale as they fall.",
   "palette": "crimson",
   "frame": "e0 = min(sub_att, 1.8)\ne1 = min(low_att, 1.8)\ne2 = min(lowmid_att, 1.8)\ne3 = min(highmid_att, 1.8)\ne4 = min(presence_att, 1.8)\ne5 = min(air_att, 1.8)\nf0 = f0 + dt*(0.5 + 3*e0)\nf1 = f1 + dt*(0.5 + 3*e1)\nf2 = f2 + dt*(0.5 + 3*e2)\nf3 = f3 + dt*(0.5 + 3*e3)\nf4 = f4 + dt*(0.5 + 3*e4)\nf5 = f5 + dt*(0.5 + 3*e5)",
   "feedback": {
@@ -53,12 +53,12 @@
     {
       "type": "particles",
       "emit": "wave",
-      "count": 400,
-      "rate": "15 + 600*above(beat, 0.75)",
-      "speed": 0.4,
+      "count": 2400,
+      "rate": "250*min(vol_att, 2) + 2000*above(beat, 0.6)",
+      "speed": "0.25 + 0.25*min(treb_att, 2)",
       "drag": 0.6,
       "gravity": 0.5,
-      "life": 1.6,
+      "life": 2.2,
       "size": 2.6,
       "color": "palette(0.6 + 0.3*i)",
       "alpha": 0.85
