@@ -1,9 +1,9 @@
 {
   "name": "Lido",
   "author": "Trance",
-  "description": "The floor of a swimming pool, seen from the high board. Sunlight wanders over the tiles in a net that is brightest where the spectrum is, bass on the left, and the floats of two slack ropes swell with the pitch they lie at. Every beat drops into the water, which bends it all.",
+  "description": "The floor of a swimming pool, seen from the high board. Sunlight wanders over the tiles in a net that is brightest where the spectrum is, bass on the left, and the floats of two slack ropes swell with the pitch they lie at. The kick and the bass line send waves along the ropes, one each way. Every beat drops into the water, which bends it all.",
   "palette": "lagoon",
-  "frame": "hit = above(beats, seen); seen = beats\nbx = if(hit, (rand(2) - 1)*aspect*0.8, bx)\nby = if(hit, rand(1.6) - 0.8, by)",
+  "frame": "hit = above(beats, seen); seen = beats\nbx = if(hit, (rand(2) - 1)*aspect*0.8, bx)\nby = if(hit, rand(1.6) - 0.8, by)\nrun = run + dt*(0.6 + 1.6*low_att)\nswell = 0.03 + 0.07*min(low_att, 1.6)",
   "feedback": {
     "decay": 0.5,
     "edge": "black"
@@ -50,7 +50,7 @@
       "y": "by",
       "radius": "0.08 + 0.4*(1 - beat)",
       "color": "white",
-      "alpha": "0.7*beat*beat",
+      "alpha": "beat*beat",
       "color2": "white",
       "alpha2": 0,
       "blend": "add"
@@ -59,7 +59,7 @@
       "type": "shape",
       "sides": 28,
       "instances": 108,
-      "code": "rope = mod(n, 2); k = floor(n/2)\nx = (k/53*2 - 1)*aspect*1.06\ny = 0.42 - 0.86*rope + 0.17*sin(x*1.15 + time*0.13 + rope*2.3) + 0.05*sin(x*2.9 - time*0.37 + rope*4)\nradius = 0.034 + 0.017*min(v, 1.2)\nx = x + 0.05; y = y - 0.07",
+      "code": "rope = mod(n, 2); k = floor(n/2)\nx = (k/53*2 - 1)*aspect*1.06\ny = 0.42 - 0.86*rope + 0.13*sin(x*1.15 + time*0.3 + rope*2.3) + swell*sin(x*2.9 + (2*rope - 1)*run + rope*4)\nradius = 0.034 + 0.017*min(v, 1.2)\nx = x + 0.05; y = y - 0.07",
       "color": "#00303a",
       "alpha": 0.5,
       "color2": "#00303a",
@@ -74,13 +74,13 @@
       "color": "#eafff5",
       "alpha": 0.7,
       "blend": "over",
-      "point": "rope = step(0.5, t); u = 2*t - rope\nx = (u*2 - 1)*aspect*1.06\ny = 0.42 - 0.86*rope + 0.17*sin(x*1.15 + time*0.13 + rope*2.3) + 0.05*sin(x*2.9 - time*0.37 + rope*4)\na = a*step(0.005, u)*step(u, 0.995)"
+      "point": "rope = step(0.5, t); u = 2*t - rope\nx = (u*2 - 1)*aspect*1.06\ny = 0.42 - 0.86*rope + 0.13*sin(x*1.15 + time*0.3 + rope*2.3) + swell*sin(x*2.9 + (2*rope - 1)*run + rope*4)\na = a*step(0.005, u)*step(u, 0.995)"
     },
     {
       "type": "shape",
       "sides": 28,
       "instances": 108,
-      "code": "rope = mod(n, 2); k = floor(n/2)\nx = (k/53*2 - 1)*aspect*1.06\ny = 0.42 - 0.86*rope + 0.17*sin(x*1.15 + time*0.13 + rope*2.3) + 0.05*sin(x*2.9 - time*0.37 + rope*4)\nradius = 0.026 + 0.013*min(v, 1.2)\nred = equal(mod(floor(k/3), 2), 0)\nr = 1; g = if(red, 0.42, 0.96); b = if(red, 0.28, 0.86)\nr2 = r*0.86; g2 = g*0.75; b2 = b*0.72",
+      "code": "rope = mod(n, 2); k = floor(n/2)\nx = (k/53*2 - 1)*aspect*1.06\ny = 0.42 - 0.86*rope + 0.13*sin(x*1.15 + time*0.3 + rope*2.3) + swell*sin(x*2.9 + (2*rope - 1)*run + rope*4)\nradius = 0.026 + 0.013*min(v, 1.2)\nred = equal(mod(floor(k/3), 2), 0)\nr = 1; g = if(red, 0.42, 0.96); b = if(red, 0.28, 0.86)\nr2 = r*0.86; g2 = g*0.75; b2 = b*0.72",
       "color": "white",
       "alpha": 1,
       "color2": "white",
@@ -105,7 +105,7 @@
   ],
   "shade": "wa = noise(x*1.3 + time*0.11, y*1.3 - time*0.07)\nwb = noise(x*1.3 - time*0.09 + 9, y*1.3 + time*0.1 + 4)\nca = 1 - abs(2*noise(x*2.6 + 2.2*wa + time*0.12, y*2.6 + 2.2*wb) - 1)\ncb = 1 - abs(2*noise(x*2.9 - 2*wb + 20, y*2.9 + 2*wa - time*0.14) - 1)\nat = (x/aspect + 1)*2.5 + wa - 0.5\nlev = sub_att*max(1 - abs(at), 0) + low_att*max(1 - abs(at - 1), 0) + lowmid_att*max(1 - abs(at - 2), 0) + highmid_att*max(1 - abs(at - 3), 0) + presence_att*max(1 - abs(at - 4), 0) + air_att*max(1 - abs(at - 5), 0)\nlit = (pow(max(ca, cb), 16) + 0.25*pow(ca*cb, 3))*(0.15 + 0.6*min(lev, 2))\nr = r*(0.8 + lit) + 0.5*lit*lum\ng = g*(0.8 + lit) + 0.6*lit*lum\nb = b*(0.8 + lit) + 0.5*lit*lum",
   "post": {
-    "rippleBend": 0.7,
+    "rippleBend": 0.35,
     "bloom": 0.4,
     "vignette": 0.35
   }
