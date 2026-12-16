@@ -1,0 +1,68 @@
+{
+  "name": "Serpentine",
+  "author": "Trance",
+  "description": "Two lengths of silk swung through the dark, after Loie Fuller's serpentine dance. Their threads are the spectrum, bright where a pitch sounds, and the bass spreads the cloth wide. The air they stir folds what they leave behind, and its color slowly goes out.",
+  "palette": "reef",
+  "init": "ph = rand(6)",
+  "frame": "go = go + dt*(0.55 + 0.4*min(vol_att, 2))\nhx = 0.98*sin(go*0.83 + ph) + 0.24*sin(go*2.1)\nhy = 0.48*sin(go*1.37 + 0.8) + 0.16*cos(go*2.6 + ph)\nnib = 0.9*sin(go*0.61) + go*0.35\nspan = 0.3 + 0.09*min(bass_att, 2)",
+  "feedback": {
+    "decay": 0.9945,
+    "drain": 0.0008,
+    "blur": 0.12,
+    "rippleFlow": 0.013,
+    "colorFade": 0.012,
+    "zoom": 1.0015,
+    "edge": "black"
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.3,
+    "tint": 0.55,
+    "spread": 0.2,
+    "speed": 0.2
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "spectrum",
+      "samples": 160,
+      "smooth": 0.4,
+      "thickness": 18,
+      "color": "palette(0.0 + 0.42*t)",
+      "alpha": 0.85,
+      "blend": "over",
+      "point": "u = 2*t - 1\nbow = 0.09*sin(u*2.6 + go*2.3) + 0.05*sin(u*5.1 - go*1.7)\nx = (hx + u*span*cos(nib) - bow*sin(nib))\ny = hy + u*span*sin(nib) + bow*cos(nib)\na = a*(0.2 + 0.8*min(v*1.7, 1))*smoothstep(0, 0.12, t)*smoothstep(1, 0.88, t)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "spectrum",
+      "samples": 160,
+      "smooth": 0.4,
+      "thickness": 18,
+      "color": "palette(0.45 + 0.42*t)",
+      "alpha": 0.85,
+      "blend": "over",
+      "point": "u = 2*t - 1\nbow = 0.09*sin(u*2.6 + go*2.3) + 0.05*sin(u*5.1 - go*1.7)\nx = -(hx + u*span*cos(nib) - bow*sin(nib))\ny = hy + u*span*sin(nib) + bow*cos(nib)\na = a*(0.2 + 0.8*min(v*1.7, 1))*smoothstep(0, 0.12, t)*smoothstep(1, 0.88, t)"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 300,
+      "rate": "220*above(beat, 0.8)",
+      "speed": 0.08,
+      "drag": 2,
+      "flow": 1,
+      "field": 0.15,
+      "life": 1.5,
+      "size": 1.8,
+      "color": "white",
+      "alpha": 0.35
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "vignette": 0.45
+  }
+}

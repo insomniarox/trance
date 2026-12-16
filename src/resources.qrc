@@ -32,7 +32,6 @@
         <file alias="presets/crosswinds.json">presets/crosswinds.json</file>
         <file alias="presets/crystal.json">presets/crystal.json</file>
         <file alias="presets/curtain.json">presets/curtain.json</file>
-        <file alias="presets/cuttlefish.json">presets/cuttlefish.json</file>
         <file alias="presets/darkroom.json">presets/darkroom.json</file>
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
@@ -162,6 +161,7 @@
         <file alias="presets/salt-flat.json">presets/salt-flat.json</file>
         <file alias="presets/scroll.json">presets/scroll.json</file>
         <file alias="presets/seismograph.json">presets/seismograph.json</file>
+        <file alias="presets/serpentine.json">presets/serpentine.json</file>
         <file alias="presets/shag.json">presets/shag.json</file>
         <file alias="presets/shoal.json">presets/shoal.json</file>
         <file alias="presets/signal-garden.json">presets/signal-garden.json</file>
