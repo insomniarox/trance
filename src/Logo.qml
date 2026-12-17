@@ -40,7 +40,7 @@ Item {
                 // between rather than stepped to.
                 Behavior on height { NumberAnimation { duration: 50 } }
                 radius: width / 2
-                color: "#ffd60a"
+                color: Ui.brand
                 opacity: 0.45 + 0.3 * logo.kick
             }
         }

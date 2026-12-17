@@ -68,7 +68,7 @@ Rectangle {
                     width: 6
                     height: 6
                     radius: 3
-                    color: Ui.text
+                    color: Theme.accent
                 }
                 TapHandler { onTapped: card.toggled() }
                 HoverHandler {

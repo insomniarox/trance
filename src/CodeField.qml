@@ -48,7 +48,7 @@ ColumnLayout {
             Layout.preferredWidth: 6
             Layout.preferredHeight: 6
             radius: 3
-            color: Ui.text
+            color: Theme.accent
         }
         Label {
             Layout.fillWidth: true

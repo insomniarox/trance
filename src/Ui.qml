@@ -6,12 +6,13 @@ import QtQuick
 // one app. The accent and the corner radius are not here; those follow the
 // desktop and come from Theme.
 //
-// The accent means one thing: on, or chosen. The preset showing, a chosen
-// chip, tab or menu entry, a switch that is on, a star, skip or list a
-// preset is in, the field the keys go to, selected text. Nothing else
-// takes it: not changes waiting to be saved, what is the user's own,
-// problems, amounts and levels, or the app's own mark. The
-// test accentMeansOnlyOnOrChosen counts every use.
+// The accent means what is on, chosen, or changed by you. The preset
+// showing, a chosen chip, tab or menu entry, a switch that is on, a star,
+// skip or list a preset is in, the field the keys go to, selected text, and
+// the marks of changes waiting to be saved. One exception, the owner's
+// choice: the level meter's ranges. Nothing else takes it: not what is the
+// user's own, problems, other amounts, or the app's own mark, which is brand
+// below. The test accentMeansOnChosenOrChanged counts every use.
 QtObject {
     // The window the panels are in, for its help tips and dialogs (showHelp,
     // askName, confirm and the like). Main.qml sets it once it is up.
@@ -35,6 +36,8 @@ QtObject {
     // Behind the word on a button that can't be undone; the text stays white.
     readonly property color dangerFill: "#c62f2f"
     readonly property color warning: "#e0c070"
+    // Trance's own yellow, for its mark: the start logo and the About icon.
+    readonly property color brand: "#ffd60a"
 
     readonly property int title: 15
     readonly property int body: 13

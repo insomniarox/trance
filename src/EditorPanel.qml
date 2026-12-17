@@ -188,7 +188,7 @@ SidePanel {
                                 width: 5
                                 height: 5
                                 radius: 2.5
-                                color: Ui.text
+                                color: Theme.accent
                             }
                             Rectangle {
                                 anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 }

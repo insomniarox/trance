@@ -223,7 +223,7 @@ private slots:
     void eachSettingSaysOnlyItsOwnChange();
     void settingsReadAsBefore();
     void settingsReachWhatTheyDrive();
-    void accentMeansOnlyOnOrChosen();
+    void accentMeansOnChosenOrChanged();
     void everyFilterHasAnIcon();
     void catalogChangesOneRow();
     void eachCatalogChangeSaysOnlyItsOwn();

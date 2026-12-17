@@ -78,7 +78,7 @@ Rectangle {
                 Layout.preferredWidth: 44
                 Layout.preferredHeight: 44
                 radius: Math.min(10, Math.max(4, Theme.radius))
-                color: Ui.text
+                color: Ui.brand
                 Row {
                     anchors.centerIn: parent
                     spacing: 2

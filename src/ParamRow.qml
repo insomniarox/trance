@@ -83,7 +83,7 @@ ColumnLayout {
                 width: 3
                 height: parent.height
                 radius: Math.min(1.5, Theme.radius)
-                color: Ui.text
+                color: Theme.accent
             }
             // Double-click a name to put the setting back to its default.
             TapHandler { onDoubleTapped: Editor.resetParam(row.path) }
