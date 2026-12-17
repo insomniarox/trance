@@ -574,6 +574,9 @@ void TranceTests::problemsSayWhereTheyAre()
     for (const QVariant &problem : test.app->editor().problems())
         paths << problem.toMap().value("path").toString();
     QVERIFY2(paths.contains("layers.1.code") && paths.contains("feedback.zoom"), qPrintable(paths.join(", ")));
+    // A warning shows yellow and an error red, on the row as in the list.
+    QCOMPARE(test.evaluate("Editor.field('feedback.zoom').error").toBool(), false);
+    QCOMPARE(test.evaluate("Editor.field('post.bloom').error").toBool(), true);
 
     test.evaluate("editor.item.reveal('layers.1.code')");
     QTest::qWait(300);

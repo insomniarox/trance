@@ -30,6 +30,8 @@ class EditorField : public QObject {
     Q_PROPERTY(bool set READ isSet NOTIFY setChanged)
     Q_PROPERTY(bool edited READ edited NOTIFY editedChanged)
     Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
+    // Whether that problem stops the preset (red), or only warns (yellow).
+    Q_PROPERTY(bool error READ error NOTIFY problemChanged)
 
 public:
     EditorField(const QString &path, Editor *editor);
@@ -39,6 +41,7 @@ public:
     bool isSet() const { return m_set; }
     bool edited() const { return m_edited; }
     QString problem() const { return m_problem; }
+    bool error() const { return m_error; }
     // Asks the document again, and says whatever differs.
     void refresh();
 
@@ -52,7 +55,7 @@ private:
     const Editor &m_editor;
     QString m_path;
     QVariant m_value;
-    bool m_set = false, m_edited = false;
+    bool m_set = false, m_edited = false, m_error = false;
     QString m_problem;
 };
 
@@ -162,6 +165,7 @@ public:
     // whole section ("feedback") or a code block ("pixel").
     bool isEdited(const QString &path) const;
     QString problemAt(const QString &path) const;
+    bool problemIsErrorAt(const QString &path) const;
     // What a color in a preset looks like, the theme's named ones in the
     // desktop's colors. The second argument is what that depends on, for a
     // binding to be asked again when it changes: it isn't read.

@@ -24,6 +24,8 @@ ColumnLayout {
 
     readonly property var current: setting.value
     readonly property string problem: setting.problem
+    // An error stops the preset and shows red; a warning only says so, in yellow.
+    readonly property bool problemStops: setting.error
     onCurrentChanged: if (!edit.activeFocus) edit.text = current === undefined ? "" : String(current)
     Component.onCompleted: edit.text = current === undefined ? "" : String(current)
 
@@ -64,7 +66,7 @@ ColumnLayout {
         radius: Math.min(4, Theme.radius)
         color: edit.activeFocus ? Ui.fieldActive : Ui.field
         border.width: 1
-        border.color: block.problem.length > 0 ? Ui.danger : edit.activeFocus ? Theme.accent : "transparent"
+        border.color: block.problemStops ? Ui.danger : edit.activeFocus ? Theme.accent : "transparent"
         TextEdit {
             id: edit
             anchors.fill: parent
@@ -100,7 +102,7 @@ ColumnLayout {
     Label {
         visible: block.problem.length > 0
         text: block.problem
-        color: Ui.danger
+        color: block.problemStops ? Ui.danger : Ui.warning
         wrapMode: Text.WordWrap
         font.pixelSize: Ui.small
         Layout.fillWidth: true

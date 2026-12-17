@@ -415,8 +415,7 @@ SidePanel {
                         id: stopsBox
                         Layout.fillWidth: true
                         readonly property var current: Editor.field("palette").value
-                        readonly property string problem: Editor.field("palette").problem
-                        invalid: problem.length > 0
+                        invalid: Editor.field("palette").error
                         onCurrentChanged: if (!editing) text = current
                         Connections {
                             target: Editor
@@ -519,7 +518,7 @@ SidePanel {
                     radius: Math.min(4, Theme.radius)
                     color: jsonEdit.activeFocus ? Ui.fieldHover : Ui.field
                     border.width: 1
-                    border.color: jsonProblem.visible ? Ui.danger : jsonEdit.activeFocus ? Theme.accent : "transparent"
+                    border.color: jsonProblem.setting.error ? Ui.danger : jsonEdit.activeFocus ? Theme.accent : "transparent"
                     Flickable {
                         id: jsonView
                         anchors.fill: parent
@@ -585,10 +584,10 @@ SidePanel {
                 }
                 Label {
                     id: jsonProblem
-                    readonly property string problem: Editor.field("json").problem
-                    visible: problem.length > 0
-                    text: problem
-                    color: Ui.danger
+                    readonly property EditorField setting: Editor.field("json")
+                    visible: setting.problem.length > 0
+                    text: setting.problem
+                    color: setting.error ? Ui.danger : Ui.warning
                     wrapMode: Text.WordWrap
                     font.pixelSize: Ui.small
                     Layout.fillWidth: true

@@ -19,6 +19,8 @@ ColumnLayout {
     readonly property EditorField setting: Editor.field(row.path)
     readonly property var current: setting.value
     readonly property string problem: setting.problem
+    // An error stops the preset and shows red; a warning only says so, in yellow.
+    readonly property bool problemStops: setting.error
     readonly property bool numeric: field.type === "number" || field.type === "integer" || field.type === "toggle"
     readonly property bool formula: numeric && typeof current === "string"
     // A setting the preset says nothing about runs on its default, and
@@ -102,7 +104,7 @@ ColumnLayout {
     Label {
         visible: row.problem.length > 0
         text: row.problem
-        color: Ui.danger
+        color: row.problemStops ? Ui.danger : Ui.warning
         wrapMode: Text.WordWrap
         font.pixelSize: Ui.small
         Layout.fillWidth: true
@@ -140,7 +142,7 @@ ColumnLayout {
                 id: box
                 Layout.fillWidth: row.formula || row.field.type === "toggle"
                 Layout.preferredWidth: 78
-                invalid: row.problem.length > 0
+                invalid: row.problemStops
                 // Clicked into and out of, it would write back the value
                 // as shown, rounded to 5 places: only what was typed goes.
                 onCommitted: function (text) { if (text !== row.display(row.current)) Editor.setParam(row.path, text) }
@@ -212,7 +214,7 @@ ColumnLayout {
             CompactField {
                 id: box
                 Layout.fillWidth: true
-                invalid: row.problem.length > 0
+                invalid: row.problemStops
                 // Clicked into and out of, it would write back the value
                 // as shown, rounded to 5 places: only what was typed goes.
                 onCommitted: function (text) { if (text !== row.display(row.current)) Editor.setParam(row.path, text) }

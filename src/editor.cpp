@@ -34,6 +34,7 @@ void EditorField::refresh() {
     const QVariant value = m_editor.param(m_path);
     const bool set = m_editor.isSet(m_path), edited = m_editor.isEdited(m_path);
     const QString problem = m_editor.problemAt(m_path);
+    const bool error = m_editor.problemIsErrorAt(m_path);
     // Told by type too: a formula and a number of the same digits differ
     // to a row, which shows the one as text and the other as a slider.
     if (value != m_value || value.typeId() != m_value.typeId()) {
@@ -48,8 +49,9 @@ void EditorField::refresh() {
         m_edited = edited;
         emit editedChanged();
     }
-    if (problem != m_problem) {
+    if (problem != m_problem || error != m_error) {
         m_problem = problem;
+        m_error = error;
         emit problemChanged();
     }
 }
@@ -162,20 +164,27 @@ void Editor::setEditing(bool editing) {
     emit editingChanged();
 }
 
+namespace {
+// The problem a setting shows when it has several: the first error, or the
+// first warning when it has no error.
+const Problem *shownAt(const QList<Problem> &problems, const QString &path) {
+    const Problem *shown = nullptr;
+    for (const Problem &problem : problems)
+        if (problem.path == path && (!shown || (problem.error && !shown->error)))
+            shown = &problem;
+    return shown;
+}
+} // namespace
+
 void Editor::setProblems(const QList<Problem> &problems) {
-    // The first message for each path, as problemAt() gives it.
-    const auto byPath = [](const QList<Problem> &list) {
-        QHash<QString, QString> map;
-        for (const Problem &problem : list)
-            if (!map.contains(problem.path))
-                map.insert(problem.path, problem.message);
-        return map;
-    };
-    const QHash<QString, QString> before = byPath(m_problems), after = byPath(problems);
+    const QList<Problem> before = m_problems;
     m_problems = problems;
-    for (auto it = m_fields.cbegin(); it != m_fields.cend(); ++it)
-        if (before.value(it.key()) != after.value(it.key()))
+    // Only the settings whose shown problem changed ask again.
+    for (auto it = m_fields.cbegin(); it != m_fields.cend(); ++it) {
+        const Problem *was = shownAt(before, it.key()), *is = shownAt(m_problems, it.key());
+        if (bool(was) != bool(is) || (was && (was->message != is->message || was->error != is->error)))
             it.value()->refresh();
+    }
 }
 
 void Editor::compile() {
@@ -224,10 +233,13 @@ QString Editor::firstError() const {
 }
 
 QString Editor::problemAt(const QString &path) const {
-    for (const auto &problem : m_problems)
-        if (problem.path == path)
-            return problem.message;
-    return {};
+    const Problem *shown = shownAt(m_problems, path);
+    return shown ? shown->message : QString();
+}
+
+bool Editor::problemIsErrorAt(const QString &path) const {
+    const Problem *shown = shownAt(m_problems, path);
+    return shown && shown->error;
 }
 
 void Editor::pushUndo(const QString &key) {
