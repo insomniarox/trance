@@ -71,7 +71,12 @@ leaves it as it was and saves a copy. Neither writes over another of your
 presets. A setting with a bar beside its name has been changed since the
 last save; a dot on a tab, a layer or a code box says something inside it
 has.
-Double-click a name to put that setting back to its default.
+Double-click a name to put that setting back to its default. Problems are
+listed at the foot of the editor, each with where it is, and clicking one
+goes there. A name in red has an error, which stops the preset loading; in
+yellow, a warning, which loads but probably isn't what you meant. A layer
+with either shows a mark beside its name. In code of more than one line, an
+error says which line.
 
 **In a file.** Your presets are in `~/.config/trance/presets/`
 (`%LOCALAPPDATA%\trance\presets` on Windows), one `.json` each. Built-in
