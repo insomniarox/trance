@@ -245,7 +245,7 @@ SidePanel {
             // What is drawn on top each frame.
             Page {
                 SectionTitle { text: qsTr("Variables") }
-                Note { text: qsTr("Worked out after the Motion boxes and before everything else. Boxes only read what they make; the Motion boxes read it as the last frame left it.") }
+                Note { text: qsTr("init runs once, first. frame runs every frame after the Motion boxes and before everything else. Boxes only read what they make; the Motion boxes read it as the last frame left it.") }
                 CodeField {
                     Layout.fillWidth: true
                     path: "init"

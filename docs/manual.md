@@ -224,9 +224,9 @@ all its code and its layers'; past that, check reports "Too many variables".
 | Block | Runs | Reads | May change |
 |---|---|---|---|
 | `init` | Once, when the preset starts | | Your own variables |
-| `frame` | Every frame, before anything is drawn | Everything in sections 3 and 4 | Your own variables, and any feedback setting |
+| `frame` | Every frame, after the Motion boxes and before anything is drawn | Everything in sections 3 and 4 | Your own variables, and any Motion setting but Edge |
 | `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang`, and everything else as `frame` leaves it | `zoom` `rot` `dx` `dy` `sx` `sy` `cx` `cy` `warp` `decay`, and `x` `y` |
-| `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum`, and everything else as `frame` leaves it | `r` `g` `b` |
+| `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum`, and everything else as the layers leave it | `r` `g` `b` |
 
 **Where a variable lives.** A name that `init` or `frame` gives a value is
 the preset's own: it keeps its value from frame to frame, and every formula
@@ -247,7 +247,7 @@ the layers read most of what they make; `pixel` is at the end of Flow on the
 **Motion** tab, and `shade` is on the **Look** tab, before Background.
 
 **How variables flow.** Each frame is worked out in one order, which the
-editor's tabs follow:
+editor's tabs follow, but for `pixel` (on Motion) and `shade` (on Look):
 
 1. `init`, on the first frame only.
 2. The **Motion** boxes. All of them read the variables as the last frame
@@ -269,7 +269,8 @@ Three rules follow from it:
   sets nothing.
 - **A value boxes share is made in `frame`.** The Motion boxes read it a
   frame late (a sixtieth of a second, which doesn't show); everything after
-  `frame` reads it as `frame` left it.
+  `frame` reads it as `frame` left it, unless a layer's code changes it on
+  the way, as a running total such as `sum` above does.
 - **Only the Motion settings can be set from code**: from `frame` for the
   whole frame, or from `pixel` for one pixel. A Look, Background or layer
   setting is set only in its box. `bloom = 3` in `frame` makes a variable
@@ -283,6 +284,10 @@ and the preset is a little different every time it comes round:
 ```json
 "init": "ka = 2 + rand(3)\nph = rand(6)"
 ```
+
+Then read them where the variety should show, as in `pixel`:
+`rot = 0.01*sin(rad*ka + ph)`. A variable nothing reads does nothing, and
+`check` warns about it.
 
 **`frame`** is where a preset keeps things that build up over time. The
 most useful line in the whole format is an accumulator:
