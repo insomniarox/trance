@@ -1,0 +1,56 @@
+{
+  "name": "Governor",
+  "author": "Trance",
+  "description": "A brass governor seen from above: two weights swing out on their arms as the bass spins the shaft faster, the trail is pulled into the turn, and every beat kicks the picture outward before the governor settles it again.",
+  "palette": "copper",
+  "init": "seed = rand(6)\nspin = rand(tau)",
+  "frame": "spin = spin + dt*(0.25 + 1.2*min(bass_att, 2))\nswell = 0.5 + 0.5*sin(time*0.6 + seed)\nkick = max(kick - dt*3, above(beat, 0.8))\nreach = reach + (0.22 + 0.2*min(bass_att, 1.5) - reach)*min(1, dt*12)\nzoom = zoom + 0.02*kick",
+  "feedback": {
+    "decay": 0.93,
+    "blur": 0.2,
+    "zoom": "1.003 + 0.006*swell",
+    "rot": "0.006*sin(spin*0.5) + 0.6*(zoom - 1)",
+    "warp": "0.1 + 0.4*kick",
+    "edge": "mirror"
+  },
+  "pixel": "rot = rot + 0.012*sin(rad*7 - spin)*swell",
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 180,
+      "thickness": 3,
+      "color": "palette(0.35 + 0.4*t)",
+      "alpha": 0.8,
+      "blend": "add",
+      "point": "th = t*tau + spin\nrr = 0.12 + 0.03*sin(th*6 - spin*2)*swell + 0.04*v\nx = rr*cos(th); y = rr*sin(th)\na = 0.5 + 0.5*kick"
+    },
+    {
+      "type": "shape",
+      "sides": 32,
+      "instances": 2,
+      "code": "th = spin + n*pi\nx = reach*cos(th); y = reach*sin(th)*0.9\nradius = 0.035 + 0.04*min(v, 1.5)\na = 0.55 + 0.45*kick\na2 = 0.1",
+      "color": "palette(0.85)",
+      "color2": "palette(0.5)",
+      "border": "white",
+      "borderAlpha": "0.3 + 0.5*kick",
+      "borderWidth": 2,
+      "blend": "add"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 8,
+      "thickness": 2,
+      "color": "palette(0.6)",
+      "alpha": 0.5,
+      "point": "th = spin\nk = 2*t - 1\nx = k*reach*cos(th); y = k*reach*sin(th)*0.9"
+    }
+  ],
+  "post": {
+    "bloom": "0.35 + 0.5*kick",
+    "vignette": 0.45,
+    "colorize": "0.6 + 0.3*swell"
+  },
+  "shade": "r = r + 0.12*kick*lum\nb = b + 0.06*swell*(1 - lum)"
+}

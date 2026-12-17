@@ -1,0 +1,55 @@
+{
+  "name": "Tally",
+  "author": "Trance",
+  "description": "A spiral that counts the music: each band of the spectrum adds its loudness to a running total as the line winds outward, so a loud bar pushes the rest of the spiral further out. Rings and petals read the total the spiral ends on, and the color comes up where it was largest.",
+  "palette": "nova",
+  "init": "petals = 3 + int(rand(4))\nph = rand(tau)",
+  "frame": "acc = 0\nturn = turn + dt*(0.1 + 0.5*min(bass_att, 2))\nflash = max(flash - dt*2.5, above(beat, 0.8))\nlevel = level + (min(vol_att, 2) - level)*min(1, dt*6)",
+  "feedback": {
+    "decay": 0.9,
+    "zoom": 0.985,
+    "rot": "0.003 + 0.01*flash",
+    "blur": 0.1,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "custom",
+      "samples": 256,
+      "thickness": 2.5,
+      "color": "palette(t)",
+      "alpha": 0.9,
+      "blend": "add",
+      "point": "acc = acc + 0.004*min(v, 3)\nth = t*tau*3 + turn + ph\nrr = 0.04 + 0.45*t*(0.6 + acc)\nx = rr*cos(th); y = rr*sin(th)\na = 0.3 + 0.7*t"
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "radius": "0.08 + 0.35*min(acc, 1.2)",
+      "color": "palette(0.6)",
+      "alpha": 0,
+      "color2": "palette(0.6)",
+      "alpha2": 0,
+      "border": "palette(0.9)",
+      "borderAlpha": "0.25 + 0.6*flash",
+      "borderWidth": "1.5 + 4*flash",
+      "blend": "add"
+    },
+    {
+      "type": "shape",
+      "sides": 5,
+      "instances": "petals",
+      "code": "th = n/count*tau - turn*2 + ph\nd = 0.5 + 0.25*min(acc, 1.2)\nx = d*cos(th); y = d*sin(th)\nradius = 0.03 + 0.05*level\nangle = th\na = 0.25 + 0.75*flash\na2 = 0",
+      "color": "palette(0.15 + 0.1*n)",
+      "color2": "palette(0.4)",
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": "0.4 + 0.3*level",
+    "vignette": 0.4
+  },
+  "shade": "g = g + 0.08*min(acc, 1.5)*lum\nb = b + 0.05*flash*(1 - lum)"
+}

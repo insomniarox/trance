@@ -69,6 +69,7 @@
         <file alias="presets/glass-harp.json">presets/glass-harp.json</file>
         <file alias="presets/glowstring.json">presets/glowstring.json</file>
         <file alias="presets/gourd.json">presets/gourd.json</file>
+        <file alias="presets/governor.json">presets/governor.json</file>
         <file alias="presets/green-flash.json">presets/green-flash.json</file>
         <file alias="presets/grotto.json">presets/grotto.json</file>
         <file alias="presets/growth-rings.json">presets/growth-rings.json</file>
@@ -190,6 +191,7 @@
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>
         <file alias="presets/taffy.json">presets/taffy.json</file>
+        <file alias="presets/tally.json">presets/tally.json</file>
         <file alias="presets/tatting.json">presets/tatting.json</file>
         <file alias="presets/terraces.json">presets/terraces.json</file>
         <file alias="presets/tesseract.json">presets/tesseract.json</file>
