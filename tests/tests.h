@@ -104,6 +104,9 @@ private slots:
     void pointNamesInLayerSettingsAreWarned();
     void namesTheEngineSetsAgainAreWarned();
     void pointCodeNamesStayWithThePoint();
+    void boxesSetNothing();
+    void variablesNothingReadsAreWarned();
+    void frameThrowingABoxAwayIsSaidOnItsRow();
     void engineNamesAreDeliberate();
     void mashupsTakeEveryPart();
     void engineReadsOnlySettingsThatExist();

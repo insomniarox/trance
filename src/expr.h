@@ -56,6 +56,8 @@ public:
     bool reads(int slot) const;
     // Whether any statement assigns to it.
     bool assigns(int slot) const;
+    // The first name any statement assigns, or -1 when none does.
+    int firstAssigned() const;
     // Whether a statement reads it before any statement has assigned it:
     // what it reads there is whatever the last run left.
     bool readsBeforeSetting(int slot) const;

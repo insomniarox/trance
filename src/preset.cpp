@@ -403,6 +403,11 @@ public:
         const QStringList before = p.vars.undefined();
         if (!result.parse(source, p.vars, &error))
             problem(path, error);
+        // A box gives its setting one value and sets nothing else, so no
+        // box can change what another reads (ADR 20).
+        else if (!isCode && result.firstAssigned() >= 0)
+            problem(path, QString("A box works out one value and sets nothing. Set '%1' in frame and read it here")
+                              .arg(p.vars.name(result.firstAssigned())));
         else if (result.discards(!isCode))
             problem(path, "A statement here works out a value and drops it. A line that goes on from the one "
                           "before needs that line to end in an operator, as in \"a = 1 +\"",
@@ -595,6 +600,80 @@ public:
                         false);
         }
     }
+    // A name of the preset's own that code sets and nothing reads is dead,
+    // and most often meant as a setting: bloom set in frame, or alpha in a
+    // shape's copy code, makes a variable, not the setting (ADR 20).
+    void reportUnread(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
+        static const QStringList perPixel{"rad", "ang", "lum"};
+        QList<const Block *> blocks{&p.feedback, &p.post, &p.background};
+        for (const Block &layer : p.layers)
+            blocks << &layer;
+        const auto read = [&](int slot) {
+            const expr::Program *const code[] = {&p.init, &p.frame, &pixel, &shade};
+            for (const expr::Program *program : code)
+                if (program->reads(slot))
+                    return true;
+            for (const Block *block : blocks) {
+                for (const auto &number : block->numbers)
+                    if (number.reads(slot))
+                        return true;
+                for (const auto &color : block->colors)
+                    if (color.a.reads(slot) || color.b.reads(slot) || color.c.reads(slot))
+                        return true;
+                for (const auto &program : block->code)
+                    if (program.reads(slot))
+                        return true;
+            }
+            return false;
+        };
+        QStringList settings, sections = presets::layerTypes();
+        sections << "post" << "background";
+        for (const QString &section : sections)
+            for (const Field &field : presets::fields(section))
+                settings << QString::fromLatin1(field.key);
+        for (int slot = firstOwn; slot < p.vars.size(); ++slot) {
+            const QString name = p.vars.name(slot);
+            if (perPixel.contains(name) || read(slot))
+                continue;
+            QString path = pointCodeSetting(slot);
+            const QList<std::pair<const expr::Program *, QString>> code{
+                {&p.init, "init"}, {&p.frame, "frame"}, {&pixel, "pixel"}, {&shade, "shade"}};
+            for (auto it = code.crbegin(); it != code.crend(); ++it)
+                if (it->first->assigns(slot))
+                    path = it->second;
+            if (path.isEmpty())
+                continue;
+            QString message = QString("'%1' is set here, but nothing reads it").arg(name);
+            if (settings.contains(name)) {
+                message += QString(". It is a variable of your own: the %1 setting is set only in its box").arg(name);
+                if (name == "alpha")
+                    message += ", and in code each point's or copy's opacity is a";
+            }
+            problem(path, message, false);
+        }
+    }
+
+    // frame runs after the motion boxes, so it may start from a box's value
+    // (zoom = zoom + 0.02*bass_att). Setting one without reading it throws the
+    // box away, which the box's row says, as it is on another tab.
+    void reportFrameOverrides() {
+        std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+        const QString feedback("feedback");
+        for (const Field &field : presets::fields(feedback)) {
+            const int slot = p.vars.find(QString::fromLatin1(field.key));
+            if (slot < 0 || !p.frame.assigns(slot) || p.frame.readsBeforeSetting(slot))
+                continue;
+            const expr::Program box = p.feedback.numbers.value(field.key);
+            if (box.isConstant() && box.run(scratch) == field.def)
+                continue;
+            problem("feedback." + QString::fromLatin1(field.key),
+                    QString("frame sets %1 without reading it, so this box is ignored. To start from this box, read "
+                            "%1 in frame, as in %1 = %1 + 0.02*bass_att")
+                        .arg(QString::fromLatin1(field.key)),
+                    false);
+        }
+    }
+
     // The first layer code that sets the name, as its path, or "" if none.
     QString pointCodeSetting(int slot) const {
         for (int i = 0; i < p.layers.size(); ++i)
@@ -1876,6 +1955,8 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportUndefined();
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     compiler.reportPointScratch(pixel, shade, firstOwn);
+    compiler.reportUnread(pixel, shade, firstOwn);
+    compiler.reportFrameOverrides();
     p.readsLight = uses(p, p.feedback, {"sharpen", "lightFlow"}, pixel);
     p.readsWake = uses(p, p.feedback, {"rippleFlow"}, pixel) || uses(p, p.post, {"rippleBend"}, pixel);
     // Only the preset's own variables count, so a setting added to the

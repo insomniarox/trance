@@ -427,6 +427,65 @@ void TranceTests::pointCodeNamesStayWithThePoint()
     QCOMPARE(said, QStringList({"layers.0.color: 's'", "layers.1.code: 'rr'", "layers.1.radius: 'lift'", "shade: 'lift'"}));
 }
 
+// A box gives its setting one value and sets nothing, so no box changes
+// what another reads, whatever order they run in (ADR 20).
+void TranceTests::boxesSetNothing()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Boxes', 'feedback': { 'zoom': 'k = bass\n1 + k' }, 'post': { 'bloom': 'm = 1; m' },"
+        "  'layers': [ { 'type': 'wave', 'alpha': 'w = 0.5; w' } ] }"));
+    QStringList said;
+    for (const auto &problem : compiled.problems)
+        if (problem.error)
+            said << problem.path + ": " + problem.message.section('.', 0, 0);
+    said.sort();
+    QCOMPARE(said, QStringList({"feedback.zoom: A box works out one value and sets nothing",
+                                "layers.0.alpha: A box works out one value and sets nothing",
+                                "post.bloom: A box works out one value and sets nothing"}));
+    QVERIFY(presets::compile(fixture("{ 'name': 'Pure', 'feedback': { 'zoom': '1 + 0.02*bass' } }")).problems.isEmpty());
+}
+
+// A name of the preset's own that is set and never read is dead code, most
+// often a setting written in code: bloom in frame, alpha in copy code.
+void TranceTests::variablesNothingReadsAreWarned()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Unread', 'init': 'ph = rand(6)\nka = 2', 'frame': 'bloom = 3\nspin = spin + dt',"
+        "  'layers': [ { 'type': 'shape', 'instances': 3, 'radius': '0.1*ka',"
+        "                'code': 'x = 0.2*n\nalpha = 0.5' } ] }"));
+    QVERIFY2(compiled.ok(), qPrintable(compiled.firstError()));
+    QStringList said;
+    for (const auto &problem : compiled.problems)
+        said << problem.path + ": " + problem.message;
+    said.sort();
+    QCOMPARE(said.size(), 3);
+    QVERIFY2(said[0].startsWith("frame: 'bloom' is set here, but nothing reads it. It is a variable of your own: "
+                                "the bloom setting is set only in its box"),
+             qPrintable(said[0]));
+    QVERIFY2(said[1] == "init: 'ph' is set here, but nothing reads it", qPrintable(said[1]));
+    QVERIFY2(said[2].startsWith("layers.0.code: 'alpha'") && said[2].endsWith("opacity is a"), qPrintable(said[2]));
+}
+
+// frame runs after the motion boxes and may start from their values; one
+// that sets a setting without reading it throws its box away, which the
+// box's row says, as frame is on another tab.
+void TranceTests::frameThrowingABoxAwayIsSaidOnItsRow()
+{
+    const auto said = [](const char *json) {
+        QStringList paths;
+        for (const auto &problem : presets::compile(fixture(json)).problems)
+            paths << problem.path;
+        return paths;
+    };
+    QCOMPARE(said("{ 'name': 'Thrown', 'frame': 'zoom = 1.05', 'feedback': { 'zoom': 1.1 } }"),
+             QStringList{"feedback.zoom"});
+    QCOMPARE(said("{ 'name': 'Formula', 'frame': 'rot = 0.01', 'feedback': { 'rot': 'bass*0.01' } }"),
+             QStringList{"feedback.rot"});
+    QCOMPARE(said("{ 'name': 'Built on', 'frame': 'zoom = zoom + 0.02*bass', 'feedback': { 'zoom': 1.1 } }"),
+             QStringList());
+    QCOMPARE(said("{ 'name': 'Empty box', 'frame': 'zoom = 1.05' }"), QStringList());
+}
+
 // Code shares one set of names with the engine: a name the engine takes
 // later takes over any preset's own variable of that name, silently, in
 // files nobody here can check. So a new one has to be added on purpose.

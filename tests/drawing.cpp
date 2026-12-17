@@ -547,11 +547,15 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
             paths << problem.path + (problem.error ? " error" : "");
         return paths;
     };
-    QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5', '  + 0.01*bass' ] }"), QStringList{"frame"});
-    QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5 +', '  0.01*bass' ] }"), QStringList());
+    QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5', '  + 0.01*bass' ], 'pixel': 'rot = spin' }"),
+             QStringList{"frame"});
+    QCOMPARE(said("{ 'name': 'Wrap', 'frame': [ 'spin = 0.5 +', '  0.01*bass' ], 'pixel': 'rot = spin' }"),
+             QStringList());
     QCOMPARE(said("{ 'name': 'Wrap', 'pixel': 'rot = 0.03*sin(rad*6)\\n - 0.01' }"), QStringList{"pixel"});
-    // A formula's value is its last statement: only those before it drop theirs.
-    QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'a = 0.01; 1 + a' } }"), QStringList());
+    // A formula's value is its last statement, and one before it may not
+    // set anything (ADR 20).
+    QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'a = 0.01; 1 + a' } }"),
+             QStringList{"feedback.zoom error"});
     QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'bass; 1' } }"), QStringList{"feedback.zoom"});
 
     QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"), QStringList{"shade"});
