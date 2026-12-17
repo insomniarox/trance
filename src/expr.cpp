@@ -203,7 +203,8 @@ struct Token {
 
 bool isNameStart(QChar c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
 
-bool tokenize(const QString &source, QList<Token> *tokens, QString *error) {
+// Says where in the source a mistake is, in *where, when it fails.
+bool tokenize(const QString &source, QList<Token> *tokens, QString *error, int *where) {
     int depth = 0;
     int i = 0;
     const int n = source.size();
@@ -243,6 +244,7 @@ bool tokenize(const QString &source, QList<Token> *tokens, QString *error) {
             const double value = source.mid(start, i - start).toDouble(&ok);
             if (!ok) {
                 *error = QString("Bad number '%1'").arg(source.mid(start, i - start));
+                *where = start;
                 return false;
             }
             push(Token::Number, source.mid(start, i - start), start, value);
@@ -279,6 +281,7 @@ bool tokenize(const QString &source, QList<Token> *tokens, QString *error) {
                 *error = c.isLetterOrNumber()
                              ? QString("Names are written with a to z, 0 to 9 and _, not '%1'").arg(c)
                              : QString("Unexpected '%1'").arg(c);
+                *where = i;
                 return false;
             }
         }
@@ -351,6 +354,9 @@ public:
     Parser(Program &program, Vars &vars, const QList<Token> &tokens)
         : m_program(program), m_vars(vars), m_tokens(tokens) {}
 
+    // Where the first mistake is in the source, or -1.
+    int errorPosition() const { return m_errorPosition; }
+
     bool run(QString *error) {
         while (peek().type != Token::End) {
             if (peek().type == Token::Separator) {
@@ -383,8 +389,18 @@ private:
         return true;
     }
     int fail(const QString &message) {
-        if (m_error.isEmpty())
+        if (m_error.isEmpty()) {
             m_error = message;
+            m_errorPosition = peek().position;
+        }
+        return -1;
+    }
+    // A mistake of the whole block, which no one line holds.
+    int failWhole(const QString &message) {
+        const bool first = m_error.isEmpty();
+        fail(message);
+        if (first)
+            m_errorPosition = -1;
         return -1;
     }
     int tooLong() {
@@ -398,7 +414,7 @@ private:
         if (height > MaxChain)
             return tooLong();
         if (m_program.m_nodes.size() >= MaxOperations)
-            return fail(QString("Too much in one block: at most %1 numbers, names and operations").arg(MaxOperations));
+            return failWhole(QString("Too much in one block: at most %1 numbers, names and operations").arg(MaxOperations));
         m_program.m_nodes.push_back(node);
         m_heights.push_back(height);
         return int(m_program.m_nodes.size()) - 1;
@@ -624,6 +640,7 @@ private:
     int m_ternaries = 0; // how many a ? b : c this one is inside
     std::vector<int> m_heights; // each node's, as add() works it out
     QString m_error;
+    int m_errorPosition = -1;
 };
 
 // ------------------------------------------------------------------ program
@@ -702,10 +719,26 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
     m_constant = false;
     QList<Token> tokens;
     QString message;
-    if (!tokenize(source, &tokens, &message) || !Parser(*this, vars, tokens).run(&message) || !compile(&message)) {
+    int where = -1;
+    bool ok = tokenize(source, &tokens, &message, &where);
+    if (ok) {
+        Parser parser(*this, vars, tokens);
+        ok = parser.run(&message);
+        where = parser.errorPosition();
+    }
+    if (!ok || !compile(&message)) {
         m_nodes.clear();
         m_statements.clear();
         m_code.clear();
+        // In code of more than one line, the line the mistake is on. The end
+        // of the source counts as its last line with anything on it.
+        const int last = int(source.trimmed().isEmpty() ? 0 : source.size() - 1);
+        if (!ok && where >= 0 && source.trimmed().contains('\n')) {
+            int at = qMin(where, last);
+            while (at > 0 && source[at].isSpace())
+                --at;
+            message = QString("Line %1: %2").arg(source.left(at).count('\n') + 1).arg(message);
+        }
         if (error)
             *error = message;
         return false;
