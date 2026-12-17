@@ -302,9 +302,9 @@ a change are off by default (Settings > On screen), and `D` brings up a
 debug overlay, small and see-through over the picture, in four groups:
 
 - the preset: its layers and how each one's light meets what is under it,
-  the decay, zoom, turn and bloom it is running at this frame (formulas
-  worked out), the colors, which visitors are in, where a mash-up's look
-  and background came from, the file and any problems in it;
+  the value this frame of each setting a formula or its frame code drives,
+  the colors, which visitors are in, where a mash-up's look and background
+  came from, the file and any problems in it;
 - the drawing: frame rate and frame time, how long the engine takes, how
   many vertices and particles it draws, the picture's size, the graphics
   card, and whether the picture is kept in half floats or 8 bits;

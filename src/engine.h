@@ -100,10 +100,11 @@ public:
     int particleCount() const;
     int vertexCount() const { return m_lastVertices; }
     bool building() const { return m_awaitedId != 0; }
-    // The settings that decide how the picture moves and how bright it
-    // gets, as the preset showing worked them out for the last frame, so
-    // formulas and frame code are taken into account. Pixel code may still
-    // change them place by place, which pixelCode says.
+    // The feedback and post settings the preset showing drives, by a
+    // formula or from its frame code, as they came out for the last frame:
+    // "driven", a list of {name, value} in the editor's order. Settings
+    // that stay as typed are left out. Pixel code may still change the
+    // feedback ones place by place, which pixelCode says.
     QVariantMap liveSettings() const;
     // Whether the picture is kept in half floats, or in 8 bits a channel
     // where the graphics card can't draw to half floats.

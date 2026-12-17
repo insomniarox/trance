@@ -614,8 +614,10 @@ void TranceTests::checkWarnsWhereTheEngineHoldsAValue()
             QVERIFY2(!problem.message.startsWith("Held"), qPrintable(problem.path));
 }
 
-// The overlay's live line: the settings as worked out for the last
-// frame, formulas included.
+// The overlay's live line: the settings a formula or frame code drives,
+// as worked out for the last frame, in the editor's order. A number is not
+// driven; anything typed as a formula is, as the editor counts it, even a
+// sum. Frame code can't set a post setting, whose own formula runs after it.
 void TranceTests::engineReportsTheSettingsInEffect()
 {
     QSurfaceFormat format;
@@ -633,16 +635,34 @@ void TranceTests::engineReportsTheSettingsInEffect()
     QOpenGLFramebufferObject target(64, 64);
     Engine engine;
     engine.setPreset(presets::compile(fixture("{ 'name': 'Live', 'frame': 'zoom = 1.05',"
-                                              " 'feedback': { 'decay': '0.5 + 0.25', 'rot': 0.01 },"
-                                              " 'post': { 'bloom': 1.5 } }")),
+                                              " 'feedback': { 'decay': '0.5 + 0.25 * min(1, time * 1000)',"
+                                              " 'rot': 0.01, 'warp': '0.5 + 0.25' },"
+                                              " 'post': { 'bloom': '1.5 + vol' } }")),
                      0);
     engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
     const QVariantMap live = engine.liveSettings();
-    QCOMPARE(live.value("decay").toDouble(), 0.75);
-    QCOMPARE(live.value("zoom").toDouble(), 1.05);
-    QCOMPARE(live.value("rot").toDouble(), 0.01);
-    QCOMPARE(live.value("bloom").toDouble(), 1.5);
+    QStringList names;
+    QList<double> values;
+    for (const QVariant &item : live.value("driven").toList()) {
+        names << item.toMap().value("name").toString();
+        values << item.toMap().value("value").toDouble();
+    }
+    QStringList expected;
+    for (const char *section : {"feedback", "post"})
+        for (const Field &field : presets::fields(section))
+            if (QStringList{"decay", "zoom", "warp", "bloom"}.contains(QString(field.key)))
+                expected << QString(field.key);
+    QCOMPARE(names, expected);
+    QCOMPARE(values.value(names.indexOf("decay")), 0.75);
+    QCOMPARE(values.value(names.indexOf("zoom")), 1.05);
+    QCOMPARE(values.value(names.indexOf("warp")), 0.75);
+    QCOMPARE(values.value(names.indexOf("bloom")), 1.5);
     QCOMPARE(live.value("pixelCode").toBool(), false);
+
+    engine.setPreset(presets::compile(fixture("{ 'name': 'Still', 'pixel': 'dx = 0.01' }")), 0);
+    engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QVERIFY(engine.liveSettings().value("driven").toList().isEmpty());
+    QCOMPARE(engine.liveSettings().value("pixelCode").toBool(), true);
 }
 
 // A count far past its top, typed or worked out by a formula, draws as

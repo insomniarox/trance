@@ -308,15 +308,26 @@ QString Engine::changePattern() const {
 QVariantMap Engine::liveSettings() const {
     if (!m_scene)
         return {};
-    const expr::Vars &vars = m_scene->p.vars;
-    QVariantMap live;
-    for (const char *name : {"decay", "zoom", "rot", "post.bloom"}) {
-        const int slot = vars.find(name);
-        if (slot >= 0)
-            live.insert(QString(name).remove("post."), vars.values[size_t(slot)]);
-    }
-    live.insert("pixelCode", !m_scene->p.pixel.isEmpty());
-    return live;
+    const CompiledPreset &p = m_scene->p;
+    const std::vector<double> &values = p.vars.values;
+    // In the editor's order. Frame code runs after the feedback settings'
+    // formulas and before the post settings', so it can set the first and
+    // not the second.
+    QVariantList driven;
+    const auto add = [&](const Block &block, const char *section, const QString &prefix, bool frameSets) {
+        for (const Field &field : presets::fields(section)) {
+            const int slot = p.vars.find(prefix + QString::fromLatin1(field.key));
+            if (slot < 0)
+                continue;
+            const auto program = block.numbers.constFind(field.key);
+            const bool formula = program != block.numbers.constEnd() && !program->isConstant();
+            if (formula || (frameSets && p.frame.assigns(slot)))
+                driven << QVariantMap{{"name", QString::fromLatin1(field.key)}, {"value", values[size_t(slot)]}};
+        }
+    };
+    add(p.feedback, "feedback", "", true);
+    add(p.post, "post", "post.", false);
+    return {{"driven", driven}, {"pixelCode", !p.pixel.isEmpty()}};
 }
 
 QStringList Engine::visitorNames() const {

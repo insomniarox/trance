@@ -96,17 +96,22 @@ Item {
         ? join([view.graphics, details.glVersion,
                 details.wide === undefined ? "" : details.wide ? qsTr("half-float picture") : qsTr("8-bit picture")])
         : ""
-    // What the motion and the light come to this frame, formulas and frame
-    // code worked out; pixel code may still bend them place by place.
+    // The settings this preset drives, by formula or frame code, as they
+    // come out this frame; the rest stay as typed. Pixel code may still
+    // bend the motion ones place by place.
     readonly property string liveLine: {
         const live = details.live
-        if (!live || live.decay === undefined)
+        if (!live || live.driven === undefined)
             return ""
-        return join([qsTr("decay %1").arg(number(live.decay, 3)),
-                     qsTr("zoom %1").arg(number(live.zoom, 3)),
-                     qsTr("rot %1").arg(number(live.rot, 3)),
-                     qsTr("bloom %1").arg(number(live.bloom, 2)),
-                     live.pixelCode ? qsTr("pixel code bends these") : ""])
+        const shown = 6
+        const parts = live.driven.slice(0, shown).map(function (setting) {
+            return setting.name + " " + number(setting.value, 3)
+        })
+        if (live.driven.length > shown)
+            parts.push(qsTr("+%1 more").arg(live.driven.length - shown))
+        if (parts.length === 0)
+            parts.push(qsTr("nothing driven"))
+        return join(parts.concat([live.pixelCode ? qsTr("pixel code bends these") : ""]))
     }
     // Where a mash-up's look and background came from; its name already
     // says where the motion and the layers did.
