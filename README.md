@@ -479,9 +479,7 @@ titles, and `theme_hyprland.cpp` for the corners.
 the per-pixel ones into GLSL), `src/preset.cpp` the preset format, and
 `src/audio.cpp` the analysis. The window is Qt Quick, in `src/*.qml`.
 
-A release is made by raising the version in `project()` in `CMakeLists.txt`
-(and `pkgver` in `pkgbuild/PKGBUILD` with it), and then pushing a tag of the
-same number. The Linux run tries the tests under AddressSanitizer and
+The Linux run tries the tests under AddressSanitizer and
 UndefinedBehaviorSanitizer on every pull request. To do the same by hand,
 leave the desktop's input method out: fcitx5's plugin leaks what it makes,
 and the sanitizer would count that against Trance.
@@ -489,30 +487,7 @@ and the sanitizer would count that against Trance.
 ```sh
 cmake --preset asan && cmake --build build-asan -j"$(nproc)"
 (cd build-asan/tests && env -u QT_IM_MODULE QT_QPA_PLATFORM=offscreen ./trance_tests)
-git tag v0.2.1 && git push origin v0.2.1
 ```
-
-A tag doesn't start the Linux or Windows runs. The release run waits for
-master's runs of the tagged commit to pass, checks that both versions are
-the tag's, and then publishes the zip and the installer the Windows run
-built (or the pull request's run, when master's skipped the commit) as a
-release on GitHub, with notes made from the commits since the one before.
-Never tag a commit that only changes this README: it starts no runs, so the
-release would find none and stop.
-
-Right after the release, its Arch package has to be pinned by hand. Until it
-is, the Omarchy plugin asks for an update of its own that isn't there yet.
-
-1. Download `trance-<version>-1-x86_64.pkg.tar.zst` from the release and run
-   `sha256sum` on it.
-2. Put the line it prints in `release.sha256` in the
-   [plugin's repository](https://github.com/insomniarox/omarchy-trance), and
-   push it.
-3. Put the same version and SHA-256 in [Install](#install) above, and push
-   it.
-4. Ask for the plugin's new commit to be verified, with the
-   [marketplace's form](https://github.com/omacom/omarchy-plugin-marketplace/issues/new?template=verify-plugin.yml)
-   and the full commit hash, once the plugin is listed there.
 
 ## License
 
