@@ -543,6 +543,50 @@ void TranceTests::browserStarCost()
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
+// The problems under the editor name where they are as the editor does,
+// and a click on one shows it: its tab, its layer open, its row in view.
+void TranceTests::problemsSayWhereTheyAre()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    QVERIFY(test.app->editor().newPreset("Placed"));
+    test.app->editor().setPresetText(R"({ "name": "Placed", "frame": "zoom = 1.05",
+        "feedback": { "zoom": 1.1 }, "post": { "bloom": "k = 1; k" },
+        "layers": [ { "type": "wave" }, { "type": "shape", "instances": 3, "code": "alpha = 0.5" } ] })");
+    test.evaluate("win.sidePanel = 'editor'; win.editorTab = 0");
+    QTest::qWait(300);
+    const auto place = [&](const QString &path) {
+        QString error;
+        const QVariantMap result = test.evaluate("editor.item.placeOf('" + path + "')", &error).toMap();
+        return QString("%1 %2 %3").arg(result.value("tab").toInt()).arg(result.value("layer").toInt())
+            .arg(result.value("text").toString()) + error;
+    };
+    QCOMPARE(place("feedback.zoom"), QString("0 -1 Motion · Zoom"));
+    QCOMPARE(place("post.bloom"), QString("2 -1 Look · Bloom"));
+    QCOMPARE(place("layers.1.code"), QString("1 1 Layers · Layer 2, Shape · Copy code"));
+    QCOMPARE(place("frame"), QString("1 -1 Layers · frame"));
+    QCOMPARE(place("json"), QString("3 -1 JSON"));
+    QCOMPARE(place(""), QString("-1 -1 The preset"));
+    QStringList paths;
+    for (const QVariant &problem : test.app->editor().problems())
+        paths << problem.toMap().value("path").toString();
+    QVERIFY2(paths.contains("layers.1.code") && paths.contains("feedback.zoom"), qPrintable(paths.join(", ")));
+
+    test.evaluate("editor.item.reveal('layers.1.code')");
+    QTest::qWait(300);
+    QCOMPARE(test.evaluate("win.editorTab").toInt(), 1);
+    QCOMPARE(test.evaluate("editor.item.open[1] === true").toBool(), true);
+    // The copy code sits at the foot of a card opened below the fold; it
+    // is scrolled to where it shows.
+    const double top = test.evaluate("editor.item.findPath(editor.item, 'layers.1.code')"
+                                     ".mapToItem(editor.item, 0, 0).y").toDouble();
+    QVERIFY2(top > 0 && top < test.evaluate("editor.item.height").toDouble() - 60, qPrintable(QString::number(top)));
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
 // Not a check but a tool, run when asked: TRANCE_BENCH=N moves a slider
 // N times with the editor open, and says how much longer a frame takes
 // for each tick, all the window does for it included: the rows asking

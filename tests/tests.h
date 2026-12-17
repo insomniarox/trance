@@ -261,6 +261,7 @@ private slots:
     void themeReadsEveryColor();
     void themeFollowsHyprlandRounding();
     void windowLoadsEveryPanel();
+    void problemsSayWhereTheyAre();
     void browserStarCost();
     void editorTickCost();
 

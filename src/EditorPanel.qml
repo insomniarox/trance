@@ -25,9 +25,97 @@ SidePanel {
     // Which tabs hold something that differs from the saved preset, from
     // the Editor's fields for whole sections, which say when that changes.
     readonly property var tabEdited: {
-        const any = function (paths) { return paths.some(function (path) { return Editor.field(path).edited }) }
-        return [any(["feedback", "pixel"]), any(["init", "frame", "layers"]),
-                any(["palette", "background", "post", "shade"]), false]
+        const edited = [false, false, false, false]
+        for (const path of ["feedback", "pixel", "init", "frame", "layers", "palette", "background", "post", "shade"])
+            edited[tabOf(path)] = edited[tabOf(path)] || Editor.field(path).edited
+        return edited
+    }
+    // The tab that shows what a path names, by its first part: the parts
+    // a mash-up swaps, in the order of the pages below.
+    function tabOf(path) {
+        const head = path.split(".")[0]
+        if (head === "feedback" || head === "pixel")
+            return 0
+        if (head === "init" || head === "frame" || head === "layers")
+            return 1
+        if (head === "palette" || head === "post" || head === "shade" || head === "background")
+            return 2
+        return head === "name" || head === "" ? -1 : 3
+    }
+    // Where a problem is, in the editor's words rather than the file's
+    // ("Motion · Zoom", "Layers · Layer 3, Shape · Copy code"), with the
+    // tab and the layer that hold it, -1 for none.
+    function placeOf(path) {
+        if (path === "")
+            return { tab: -1, layer: -1, text: qsTr("The preset") }
+        if (path === "name")
+            return { tab: -1, layer: -1, text: qsTr("Name") }
+        const parts = path.split(".")
+        const tab = tabOf(path)
+        const label = function (fields, key) {
+            const field = (fields || []).find(function (f) { return f.key === key })
+            return field ? field.label : key
+        }
+        const words = [tabNames[tab]]
+        let layer = -1
+        if (parts[0] === "layers" && parts.length > 1) {
+            layer = Number(parts[1])
+            const type = Editor.layers[layer] ? Editor.layers[layer].type : ""
+            const kind = schema.types[type] ? schema.types[type].label : type
+            words.push(qsTr("Layer %1, %2").arg(layer + 1).arg(kind))
+            if (parts.length > 2)
+                words.push(label(schema.layers[type], parts[2]))
+        } else if (["feedback", "post", "background"].indexOf(parts[0]) >= 0 && parts.length > 1) {
+            words.push(label(schema[parts[0]], parts[1]))
+        } else if (parts[0] === "palette") {
+            words.push(qsTr("Palette"))
+        } else if (schema.code[parts[0]] || (tab === 3 && parts[0] !== "json")) {
+            words.push(parts[0])
+        }
+        return { tab: tab, layer: layer, text: words.join(" · ") }
+    }
+    // Shows what a problem is about: its tab, its layer folded open, and
+    // the row or box scrolled into view.
+    function reveal(path) {
+        const place = placeOf(path)
+        if (place.tab < 0)
+            return
+        tabPicked(place.tab)
+        if (place.layer >= 0 && open[place.layer] !== true) {
+            const next = Object.assign({}, open)
+            next[place.layer] = true
+            open = next
+        }
+        revealLater.path = path
+        revealLater.restart()
+    }
+    // After the tab and the card have laid themselves out.
+    Timer {
+        id: revealLater
+        property string path
+        interval: 50
+        onTriggered: {
+            const page = pages.children[pages.currentIndex]
+            const target = panel.findPath(page, path) || panel.findPath(page, path.split(".").slice(0, 2).join("."))
+            if (!target || !page.contentItem)
+                return
+            const y = target.mapToItem(page.contentItem, 0, 0).y
+            page.contentY = Math.max(0, Math.min(y - 24, page.contentHeight - page.height))
+        }
+    }
+    // The row, code box or layer card that shows a path.
+    function findPath(item, path) {
+        if (!item)
+            return null
+        if (item.path === path || (item.layerIndex !== undefined && "layers." + item.layerIndex === path))
+            return item
+        const children = item.contentItem && item.contentItem !== item ? item.contentItem.children : item.children
+        for (let i = 0; i < children.length; ++i) {
+            const found = findPath(children[i], path)
+            if (found)
+                return found
+        }
+        return null
     }
     // The settings of one heading, in the schema's order. The headings and
     // the order they come in are the engine's (sectionsRunInOrder checks
@@ -203,6 +291,7 @@ SidePanel {
         }
 
         StackLayout {
+            id: pages
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: panel.tab
@@ -523,14 +612,27 @@ SidePanel {
                 Repeater {
                     model: Editor.problems.slice(0, 4)
                     Label {
+                        id: problemLine
                         required property var modelData
+                        readonly property var place: panel.placeOf(modelData.path)
                         Layout.fillWidth: true
-                        text: (modelData.path.length > 0 ? modelData.path + ": " : "") + modelData.message
+                        text: place.text + ": " + modelData.message
                         color: modelData.error ? Ui.danger : Ui.warning
+                        font.underline: place.tab >= 0 && lineHover.hovered
                         wrapMode: Text.WordWrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
                         font.pixelSize: Ui.small
+                        // A click shows the setting the problem is about.
+                        HoverHandler {
+                            id: lineHover
+                            enabled: problemLine.place.tab >= 0
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                        TapHandler {
+                            enabled: problemLine.place.tab >= 0
+                            onTapped: panel.reveal(problemLine.modelData.path)
+                        }
                     }
                 }
             }
