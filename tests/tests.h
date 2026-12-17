@@ -153,6 +153,7 @@ private slots:
     void checkWarnsOfCodeThatDoesNothing();
     void checkWarnsWhereTheEngineHoldsAValue();
     void engineReportsTheSettingsInEffect();
+    void motionBoxesReadTheLastFrame();
     void countsFarPastTheTopDrawTheMost();
     void layersLayDownTheSameLightAtAnyFrameRate();
     void lightThatPilesUpKeepsItsHue();

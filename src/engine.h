@@ -183,6 +183,9 @@ private:
         GLuint warp = 0, composite = 0, paletteTexture = 0;
         Slots s = {};
         std::vector<std::pair<int, const expr::Program *>> feedbackPrograms, postPrograms, backgroundPrograms;
+        // The motion boxes' values this frame, stored only once all are
+        // worked out.
+        std::vector<double> motion;
         std::vector<LayerState> layers;
         bool ranInit = false, colorsDirty = true, hasColors = false;
         // Its clocks: `time` and `frame` as its code sees them, and how far

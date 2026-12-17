@@ -665,6 +665,47 @@ void TranceTests::engineReportsTheSettingsInEffect()
     QCOMPARE(engine.liveSettings().value("pixelCode").toBool(), true);
 }
 
+// Every motion box reads the table as the last frame left it, so a box
+// reading another's setting gets the same value in any order the boxes
+// run, and the editor may order its rows by use (ADR 18, ADR 20).
+void TranceTests::motionBoxesReadTheLastFrame()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    // Each box reads the other's setting, so no order of the two gives
+    // both this frame's value.
+    engine.setPreset(presets::compile(fixture("{ 'name': 'Snapshot',"
+                                              " 'feedback': { 'zoom': '1 + 0.01*frame + rot', 'rot': 'zoom - 1' } }")),
+                     0);
+    const auto value = [&](const QString &name) {
+        for (const QVariant &item : engine.liveSettings().value("driven").toList())
+            if (item.toMap().value("name").toString() == name)
+                return item.toMap().value("value").toDouble();
+        return -1.0;
+    };
+    double zoom = 1, rot = 0;
+    for (int frame = 1; frame <= 3; ++frame) {
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        const double nextZoom = 1 + 0.01 * frame + rot, nextRot = zoom - 1;
+        zoom = nextZoom;
+        rot = nextRot;
+        QCOMPARE(value("zoom"), zoom);
+        QCOMPARE(value("rot"), rot);
+    }
+}
+
 // A count far past its top, typed or worked out by a formula, draws as
 // the most there can be, never as the fewest.
 void TranceTests::countsFarPastTheTopDrawTheMost()

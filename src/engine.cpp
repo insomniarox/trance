@@ -557,6 +557,7 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
     collect(scene->p.feedback, "", scene->feedbackPrograms);
     collect(scene->p.post, "post.", scene->postPrograms);
     collect(scene->p.background, "bg.", scene->backgroundPrograms);
+    scene->motion.resize(scene->feedbackPrograms.size());
     return scene;
 }
 
@@ -884,8 +885,14 @@ void Engine::updateScene(Scene &scene, double progress) {
         scene.p.init.run(V);
         scene.ranInit = true;
     }
-    for (const auto &[slot, program] : scene.feedbackPrograms)
-        V[slot] = program->run(V);
+    // Every motion box reads the table as the last frame left it, so a box
+    // that reads another's setting gets the same value whatever order they
+    // run in, and the editor may order its rows by use (ADR 18, ADR 20).
+    // frame runs after them and may start from their values.
+    for (size_t i = 0; i < scene.feedbackPrograms.size(); ++i)
+        scene.motion[i] = scene.feedbackPrograms[i].second->run(V);
+    for (size_t i = 0; i < scene.feedbackPrograms.size(); ++i)
+        V[size_t(scene.feedbackPrograms[i].first)] = scene.motion[i];
     scene.p.frame.run(V);
     for (const auto &[slot, program] : scene.postPrograms)
         V[slot] = program->run(V);
