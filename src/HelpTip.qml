@@ -23,12 +23,26 @@ Popup {
         tip.detail = detail
         wait.restart()
     }
-    // Below the name, or above it where the window has no room below.
-    // Qt would move a tip that runs off the window up over the name, where
-    // it takes the pointer from the name, which closes it again at once.
+    // Below the name, or above it where the window has no room below, and
+    // where it fits on neither side, on the side with more room. Qt would
+    // move a tip that runs off the window up over the name, where it takes
+    // the pointer from the name, which closes it again at once.
     function place() {
-        const room = owner.Window.height - owner.mapToItem(null, 0, owner.height).y
-        y = room < 6 + implicitHeight + margins ? -implicitHeight - 6 : owner.height + 6
+        const above = owner.mapToItem(null, 0, 0).y
+        const below = owner.Window.height - above - owner.height
+        const fitsBelow = below >= 6 + implicitHeight + margins
+        y = fitsBelow || below >= above ? owner.height + 6 : -implicitHeight - 6
+    }
+    // The tip only shows text, so it doesn't take the pointer: where it
+    // fits on neither side it covers the name, and the name keeps its
+    // hover. contentItem.parent is the popup's own item, which takes hover
+    // by default.
+    onAboutToShow: contentItem.parent.hoverEnabled = false
+    // A longer text, or another window size, while it shows.
+    onImplicitHeightChanged: if (opened && owner) place()
+    Connections {
+        target: tip.owner ? tip.owner.Window.window : null
+        function onHeightChanged() { if (tip.opened && tip.owner) tip.place() }
     }
     function hide(item) {
         if (owner !== item)
