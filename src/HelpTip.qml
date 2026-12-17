@@ -23,6 +23,13 @@ Popup {
         tip.detail = detail
         wait.restart()
     }
+    // Below the name, or above it where the window has no room below.
+    // Qt would move a tip that runs off the window up over the name, where
+    // it takes the pointer from the name, which closes it again at once.
+    function place() {
+        const room = owner.Window.height - owner.mapToItem(null, 0, owner.height).y
+        y = room < 6 + implicitHeight + margins ? -implicitHeight - 6 : owner.height + 6
+    }
     function hide(item) {
         if (owner !== item)
             return
@@ -39,11 +46,10 @@ Popup {
     padding: 12
     margins: 8
     parent: owner
-    y: owner ? owner.height + 6 : 0
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 90 } }
     exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 90 } }
 
-    Timer { id: wait; interval: 450; onTriggered: if (tip.owner) tip.open() }
+    Timer { id: wait; interval: 450; onTriggered: if (tip.owner) { tip.place(); tip.open() } }
 
     background: Rectangle {
         radius: Math.min(4, Theme.radius)
