@@ -28,7 +28,7 @@
       "type": "shape",
       "sides": 40,
       "instances": 28,
-      "code": "q = n/27\nth = n*2.4 + stir*(1 - 0.4*q)\nd = 0.76*sqrt(q)\nx = d*cos(th); y = d*sin(th)\nradius = 0.02 + (0.4 - 0.2*q)*min(v, 1.2)\nalpha = 0.15 + 0.6*v",
+      "code": "q = n/27\nth = n*2.4 + stir*(1 - 0.4*q)\nd = 0.76*sqrt(q)\nx = d*cos(th); y = d*sin(th)\nradius = 0.02 + (0.4 - 0.2*q)*min(v, 1.2)\na = 0.15 + 0.6*v",
       "color": "white",
       "color2": "white",
       "alpha2": 0.12,

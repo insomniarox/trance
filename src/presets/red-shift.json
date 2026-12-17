@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "Racing down a canyon of points, floor and ceiling made of the spectrum, toward a horizon that burns brightest when the kick lands, while what is left behind is pulled away into the vanishing point and reddens as it goes.",
   "palette": "crimson",
-  "init": "ph = rand(6)",
   "frame": "speed = 10 + 8*min(bass_att, 2)",
   "feedback": {
     "decay": 0.78,

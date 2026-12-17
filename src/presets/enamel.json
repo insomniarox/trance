@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "A wheel of blades in black and rose lacquer, rushing out from a dark hub, their tails waving as they go. The mids turn it faster, the bass throws it outward, and the light runs along each blade's edge like a lacquered tray tipped to the window.",
   "palette": "lacquer",
-  "init": "ph = rand(6)",
   "frame": "spin = spin + dt*(0.1 + 0.3*min(mid_att, 2))",
   "feedback": {
     "decay": 0.996,

@@ -44,7 +44,7 @@
       "type": "shape",
       "sides": 20,
       "instances": 6,
-      "code": "fp = if(below(n, 1), f0, if(below(n, 2), f1, if(below(n, 3), f2, if(below(n, 4), f3, if(below(n, 5), f4, f5)))))\nlv = if(below(n, 1), e0, if(below(n, 2), e1, if(below(n, 3), e2, if(below(n, 4), e3, if(below(n, 5), e4, e5)))))\nrr = 0.22 - 0.014*n\nx = (n - 2.5)*0.56 + rr*cos(fp)\ny = -0.12 + 0.1*abs(n - 2.5) + rr*sin(fp)\nradius = 0.012 + 0.025*lv\nalpha = 0.3 + 0.4*lv",
+      "code": "fp = if(below(n, 1), f0, if(below(n, 2), f1, if(below(n, 3), f2, if(below(n, 4), f3, if(below(n, 5), f4, f5)))))\nlv = if(below(n, 1), e0, if(below(n, 2), e1, if(below(n, 3), e2, if(below(n, 4), e3, if(below(n, 5), e4, e5)))))\nrr = 0.22 - 0.014*n\nx = (n - 2.5)*0.56 + rr*cos(fp)\ny = -0.12 + 0.1*abs(n - 2.5) + rr*sin(fp)\nradius = 0.012 + 0.025*lv\na = 0.3 + 0.4*lv",
       "color": "palette(0.9)",
       "color2": "palette(0.6)",
       "alpha2": 0,

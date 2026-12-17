@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "A glass ball full of lightning. Filaments crawl from the electrode at its heart out to the glass, more of them and quicker the harder the bass hits, and the core flares on every kick.",
   "palette": "storm",
-  "init": "ph = rand(6)",
   "feedback": {
     "decay": 0.84,
     "blur": 0.15,

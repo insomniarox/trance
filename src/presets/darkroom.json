@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "A burst of sound blooming in a cloud of silver light, like a print coming up in the tray; on the beat the whole picture solarizes, its brightest parts flipping to their negative for a moment.",
   "palette": "storm",
-  "init": "ph = rand(6)",
   "feedback": {
     "decay": 0.97,
     "drain": 0.003,

@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "An autumn gale. Leaves are torn off and tumble across the screen in the gusts, harder and faster when the bass hits, curling in eddies as they go, while the long grass at the foot bends with the music.",
   "palette": "autumn",
-  "init": "ph = rand(6)\nway = rand() < 0.5 ? -1 : 1",
+  "init": "way = rand() < 0.5 ? -1 : 1",
   "frame": "gust = 0.5 + 0.8*min(bass_att, 2)\nblow = blow + dt*gust*0.12",
   "feedback": {
     "decay": 0.88,

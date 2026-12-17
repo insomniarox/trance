@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "A night under the cherry trees. Petals drift down past a pale moon and swirl up again in the gusts of the bass, whole blossoms turning as they fall, and a few green leaves among them catch the cymbals.",
   "palette": "sakura",
-  "init": "ph = rand(6)",
   "frame": "fall = fall + dt*(0.04 + 0.04*min(vol_att, 2))",
   "feedback": {
     "decay": 0.82,

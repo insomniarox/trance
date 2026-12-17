@@ -31,7 +31,7 @@
       "type": "shape",
       "sides": 20,
       "instances": 6,
-      "code": "lv = if(below(n, 1), e0, if(below(n, 2), e1, if(below(n, 3), e2, if(below(n, 4), e3, if(below(n, 5), e4, e5)))))\nx = (n - 2.5)*0.42 + 0.035*sin(time*(1.1 + 0.3*n) + n*2)*lv\ny = -0.42 - 0.05*abs(n - 2.5)\nradius = 0.018 + 0.042*lv\nalpha = 0.25 + 0.4*lv",
+      "code": "lv = if(below(n, 1), e0, if(below(n, 2), e1, if(below(n, 3), e2, if(below(n, 4), e3, if(below(n, 5), e4, e5)))))\nx = (n - 2.5)*0.42 + 0.035*sin(time*(1.1 + 0.3*n) + n*2)*lv\ny = -0.42 - 0.05*abs(n - 2.5)\nradius = 0.018 + 0.042*lv\na = 0.25 + 0.4*lv",
       "color": "palette(0.12 + 0.11*n)",
       "color2": "palette(0.12 + 0.11*n)",
       "alpha2": 0.1,

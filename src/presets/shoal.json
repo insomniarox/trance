@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "A reef in shallow water: a bed of coral that grows with the spectrum, light rippling down through the waves, and a shoal of bright fish darting back and forth in lanes, quicker when the music picks up, while bubbles rise from the coral on the cymbals.",
   "palette": "reef",
-  "init": "ph = rand(6)",
   "frame": "swim = swim + dt*(0.05 + 0.08*min(vol_att, 2))",
   "feedback": {
     "decay": 0.8,
