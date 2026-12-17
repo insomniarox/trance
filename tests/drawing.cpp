@@ -556,7 +556,7 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
     // set anything (ADR 20).
     QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'a = 0.01; 1 + a' } }"),
              QStringList{"feedback.zoom error"});
-    QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'bass; 1' } }"), QStringList{"feedback.zoom"});
+    QCOMPARE(said("{ 'name': 'Wrap', 'feedback': { 'zoom': 'bass; 1' } }"), QStringList{"feedback.zoom error"});
 
     QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"), QStringList{"shade"});
     QCOMPARE(said("{ 'name': 'Glow', 'frame': 'glow = 0', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"),

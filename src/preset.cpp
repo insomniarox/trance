@@ -404,10 +404,13 @@ public:
         if (!result.parse(source, p.vars, &error))
             problem(path, error);
         // A box gives its setting one value and sets nothing else, so no
-        // box can change what another reads (ADR 20).
+        // box can change what another reads (ADR 20). It holds one formula:
+        // a statement before the last could only set something or be lost.
         else if (!isCode && result.firstAssigned() >= 0)
             problem(path, QString("A box works out one value and sets nothing. Set '%1' in frame and read it here")
                               .arg(p.vars.name(result.firstAssigned())));
+        else if (!isCode && result.statementCount() > 1)
+            problem(path, "A box holds one formula. Work other values out in frame and read them here");
         else if (result.discards(!isCode))
             problem(path, "A statement here works out a value and drops it. A line that goes on from the one "
                           "before needs that line to end in an operator, as in \"a = 1 +\"",

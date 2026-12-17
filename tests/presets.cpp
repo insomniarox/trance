@@ -450,6 +450,13 @@ void TranceTests::boxesSetNothing()
                                 "layers.0.alpha: A box works out one value and sets nothing",
                                 "post.bloom: A box works out one value and sets nothing"}));
     QVERIFY(presets::compile(fixture("{ 'name': 'Pure', 'feedback': { 'zoom': '1 + 0.02*bass' } }")).problems.isEmpty());
+    // One formula: a statement before the last could only set something,
+    // which is turned away above, or have its value lost.
+    const CompiledPreset two = presets::compile(fixture("{ 'name': 'Two', 'post': { 'bloom': 'bass; 1' } }"));
+    QCOMPARE(two.problems.size(), 1);
+    QCOMPARE(two.problems.first().path + ": " + two.problems.first().message,
+             QString("post.bloom: A box holds one formula. Work other values out in frame and read them here"));
+    QVERIFY(two.problems.first().error);
 }
 
 // A name of the preset's own that is set and never read is dead code, most

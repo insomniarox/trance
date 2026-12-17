@@ -166,8 +166,9 @@ time: `"rate": "50 + 1500*beat"` bursts particles on every beat, and
 fixed size; `"0.3 + 0.1*bass_att"` is a size that breathes. A formula is
 worked out again every frame. It works out its own setting and nothing
 else: it can't set a variable (`check` says `A box works out one value and
-sets nothing`, and the preset doesn't load). A value several formulas share
-is worked out once in `frame` ([section 5](#5-code-blocks)).
+sets nothing`, and the preset doesn't load), and it holds one formula, not
+several split by `;`. A value several formulas share is worked out once in
+`frame` ([section 5](#5-code-blocks)).
 
 Besides the music, a formula can read:
 

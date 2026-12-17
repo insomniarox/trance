@@ -52,6 +52,7 @@ public:
     bool parse(const QString &source, Vars &vars, QString *error);
     bool isEmpty() const { return m_code.empty(); }
     bool isConstant() const { return m_constant; }
+    int statementCount() const { return int(m_statements.size()); }
     // Whether any statement reads the variable in this slot.
     bool reads(int slot) const;
     // Whether any statement assigns to it.
