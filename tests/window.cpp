@@ -577,6 +577,11 @@ void TranceTests::problemsSayWhereTheyAre()
     // A warning shows yellow and an error red, on the row as in the list.
     QCOMPARE(test.evaluate("Editor.field('feedback.zoom').error").toBool(), false);
     QCOMPARE(test.evaluate("Editor.field('post.bloom').error").toBool(), true);
+    // A folded card shows the worst problem in its layer: the copy code's warning.
+    test.evaluate("win.editorTab = 1");
+    QTest::qWait(200);
+    QCOMPARE(test.evaluate("editor.item.findPath(editor.item, 'layers.1').problemLevel").toInt(), 1);
+    QCOMPARE(test.evaluate("editor.item.findPath(editor.item, 'layers.0').problemLevel").toInt(), 0);
 
     test.evaluate("editor.item.reveal('layers.1.code')");
     QTest::qWait(300);

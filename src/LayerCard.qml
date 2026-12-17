@@ -22,6 +22,15 @@ Rectangle {
     readonly property var kind: Editor.schema.types[type] || ({ label: type, help: "" })
     // Anything in this layer differs from the saved preset.
     readonly property bool edited: Editor.field("layers." + layerIndex).edited
+    // The worst problem in the layer, so a folded card still shows one:
+    // 0 none, 1 a warning, 2 an error.
+    readonly property int problemLevel: {
+        let level = 0
+        for (const problem of Editor.problems)
+            if (problem.path === "layers." + layerIndex || problem.path.startsWith(base))
+                level = Math.max(level, problem.error ? 2 : 1)
+        return level
+    }
 
     implicitHeight: column.implicitHeight
     radius: Math.min(4, Theme.radius)
@@ -63,12 +72,21 @@ Rectangle {
                 }
                 // The mark of a layer that has been changed since the save.
                 Rectangle {
+                    id: editedMark
                     visible: card.edited
                     anchors { left: title.right; leftMargin: 7; verticalCenter: parent.verticalCenter }
-                    width: 6
+                    width: visible ? 6 : 0
                     height: 6
                     radius: 3
                     color: Theme.accent
+                }
+                // The mark of a layer with a problem in it, in the problem's color.
+                Glyph {
+                    visible: card.problemLevel > 0
+                    anchors { left: editedMark.right; leftMargin: 7; verticalCenter: parent.verticalCenter }
+                    name: "alert"
+                    size: 13
+                    color: card.problemLevel > 1 ? Ui.danger : Ui.warning
                 }
                 TapHandler { onTapped: card.toggled() }
                 HoverHandler {
