@@ -36,8 +36,9 @@ Popup {
     // The tip only shows text, so it doesn't take the pointer: where it
     // fits on neither side it covers the name, and the name keeps its
     // hover. contentItem.parent is the popup's own item, which takes hover
-    // by default.
-    onAboutToShow: contentItem.parent.hoverEnabled = false
+    // by default. QML knows it only as an Item (a cast to Control gives
+    // null), so qmllint can't see the property it has.
+    onAboutToShow: contentItem.parent.hoverEnabled = false // qmllint disable missing-property
     // A longer text, or another window size, while it shows.
     onImplicitHeightChanged: if (opened && owner) place()
     Connections {
