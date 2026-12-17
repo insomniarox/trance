@@ -314,7 +314,7 @@ QVariantMap Engine::liveSettings() const {
     // formulas and before the post settings', so it can set the first and
     // not the second.
     QVariantList driven;
-    const auto add = [&](const Block &block, const char *section, const QString &prefix, bool frameSets) {
+    const auto add = [&](const Block &block, const QString &section, const QString &prefix, bool frameSets) {
         for (const Field &field : presets::fields(section)) {
             const int slot = p.vars.find(prefix + QString::fromLatin1(field.key));
             if (slot < 0)
@@ -535,7 +535,8 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
                      .rad = slot("rad"), .ang = slot("ang"), .zoom = slot("zoom"), .zoomexp = slot("zoomexp"),
                      .rot = slot("rot"), .warp = slot("warp"), .warpScale = slot("warpScale"), .cx = slot("cx"),
                      .cy = slot("cy"), .dx = slot("dx"), .dy = slot("dy"), .sx = slot("sx"), .sy = slot("sy"),
-                     .bgSpeed = slot("bg.speed"), .band = {}, .bandAtt = {}, .z = slot("z"), .travel = slot("travel")};
+                     .darkenCenter = slot("darkenCenter"), .bgSpeed = slot("bg.speed"), .band = {}, .bandAtt = {},
+                     .z = slot("z"), .travel = slot("travel")};
     for (int band = 0; band < AudioFrame::Bands; ++band) {
         scene->s.band[band] = slot(bandInfo(band).name);
         scene->s.bandAtt[band] = slot(QString(bandInfo(band).name) + "_att");
@@ -1184,7 +1185,9 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
         drawLayers(*m_old, 1 - mix, true, false);
     }
     drawFor(m_scene.get(), m_old ? mix : 1);
-    if (m_scene->p.feedback.flag("darkenCenter", m_scene->p.vars.values))
+    // From the table, as frame code may have set it, like every other
+    // motion setting.
+    if (m_scene->p.vars.values[size_t(m_scene->s.darkenCenter)] != 0)
         darkenCenter();
     drawLayers(*m_scene, m_old ? mix : 1, false, bool(m_old));
     // Old waves the new preset has no wave for fade out as they were.

@@ -652,7 +652,7 @@ void TranceTests::engineReportsTheSettingsInEffect()
         values << item.toMap().value("value").toDouble();
     }
     QStringList expected;
-    for (const char *section : {"feedback", "post"})
+    for (const QString &section : QStringList{"feedback", "post"})
         for (const Field &field : presets::fields(section))
             if (QStringList{"decay", "zoom", "warp", "bloom"}.contains(QString(field.key)))
                 expected << QString(field.key);
