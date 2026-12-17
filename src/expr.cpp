@@ -654,6 +654,13 @@ bool Program::assigns(int slot) const {
     return false;
 }
 
+bool Program::readsForAnother(int slot) const {
+    for (const Statement &statement : m_statements)
+        if (statement.target != slot && nodeReads(statement.root, slot))
+            return true;
+    return false;
+}
+
 int Program::firstAssigned() const {
     for (const Statement &statement : m_statements)
         if (statement.target >= 0)

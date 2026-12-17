@@ -600,47 +600,51 @@ public:
                         false);
         }
     }
+    // Whether anything reads the name to work out something else. Updating
+    // it alone (bloom = bloom*0.9 + 0.1*bass) doesn't count: the value still
+    // goes nowhere.
+    bool readAnywhere(int slot, const expr::Program &pixel, const expr::Program &shade) const {
+        const expr::Program *const code[] = {&p.init, &p.frame, &pixel, &shade};
+        for (const expr::Program *program : code)
+            if (program->readsForAnother(slot))
+                return true;
+        QList<const Block *> blocks{&p.feedback, &p.post, &p.background};
+        for (const Block &layer : p.layers)
+            blocks << &layer;
+        for (const Block *block : blocks) {
+            for (const auto &number : block->numbers)
+                if (number.reads(slot))
+                    return true;
+            for (const auto &color : block->colors)
+                if (color.a.reads(slot) || color.b.reads(slot) || color.c.reads(slot))
+                    return true;
+            for (const auto &program : block->code)
+                if (program.readsForAnother(slot))
+                    return true;
+        }
+        return false;
+    }
+
     // A name of the preset's own that code sets and nothing reads is dead,
     // and most often meant as a setting: bloom set in frame, or alpha in a
     // shape's copy code, makes a variable, not the setting (ADR 20).
     void reportUnread(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
         static const QStringList perPixel{"rad", "ang", "lum"};
-        QList<const Block *> blocks{&p.feedback, &p.post, &p.background};
-        for (const Block &layer : p.layers)
-            blocks << &layer;
-        const auto read = [&](int slot) {
-            const expr::Program *const code[] = {&p.init, &p.frame, &pixel, &shade};
-            for (const expr::Program *program : code)
-                if (program->reads(slot))
-                    return true;
-            for (const Block *block : blocks) {
-                for (const auto &number : block->numbers)
-                    if (number.reads(slot))
-                        return true;
-                for (const auto &color : block->colors)
-                    if (color.a.reads(slot) || color.b.reads(slot) || color.c.reads(slot))
-                        return true;
-                for (const auto &program : block->code)
-                    if (program.reads(slot))
-                        return true;
-            }
-            return false;
-        };
         QStringList settings, sections = presets::layerTypes();
-        sections << "post" << "background";
+        sections << "feedback" << "post" << "background";
         for (const QString &section : sections)
             for (const Field &field : presets::fields(section))
                 settings << QString::fromLatin1(field.key);
+        const QList<std::pair<const expr::Program *, QString>> code{
+            {&shade, "shade"}, {&pixel, "pixel"}, {&p.frame, "frame"}, {&p.init, "init"}};
         for (int slot = firstOwn; slot < p.vars.size(); ++slot) {
             const QString name = p.vars.name(slot);
-            if (perPixel.contains(name) || read(slot))
+            if (perPixel.contains(name) || readAnywhere(slot, pixel, shade))
                 continue;
             QString path = pointCodeSetting(slot);
-            const QList<std::pair<const expr::Program *, QString>> code{
-                {&p.init, "init"}, {&p.frame, "frame"}, {&pixel, "pixel"}, {&shade, "shade"}};
-            for (auto it = code.crbegin(); it != code.crend(); ++it)
-                if (it->first->assigns(slot))
-                    path = it->second;
+            for (const auto &[program, where] : code)
+                if (program->assigns(slot))
+                    path = where;
             if (path.isEmpty())
                 continue;
             QString message = QString("'%1' is set here, but nothing reads it").arg(name);
@@ -654,22 +658,26 @@ public:
     }
 
     // frame runs after the motion boxes, so it may start from a box's value
-    // (zoom = zoom + 0.02*bass_att). Setting one without reading it throws the
-    // box away, which the box's row says, as it is on another tab.
+    // (zoom = zoom + 0.02*bass_att). Setting one without reading it throws
+    // the box away, which the box's row says, as frame is on another tab.
+    // pixel code is left out: it sets a setting for each pixel, while the
+    // box still gives the frame's value, which the CPU reads (decay's gain
+    // at other frame rates, Live), so the box isn't thrown away.
     void reportFrameOverrides() {
         std::vector<double> scratch(size_t(p.vars.size()), 0.0);
         const QString feedback("feedback");
         for (const Field &field : presets::fields(feedback)) {
-            const int slot = p.vars.find(QString::fromLatin1(field.key));
-            if (slot < 0 || !p.frame.assigns(slot) || p.frame.readsBeforeSetting(slot))
+            const QString key = QString::fromLatin1(field.key);
+            const int slot = p.vars.find(key);
+            if (slot < 0 || field.type == Field::Choice || !p.frame.assigns(slot) || p.frame.readsBeforeSetting(slot))
                 continue;
             const expr::Program box = p.feedback.numbers.value(field.key);
             if (box.isConstant() && box.run(scratch) == field.def)
                 continue;
-            problem("feedback." + QString::fromLatin1(field.key),
-                    QString("frame sets %1 without reading it, so this box is ignored. To start from this box, read "
-                            "%1 in frame, as in %1 = %1 + 0.02*bass_att")
-                        .arg(QString::fromLatin1(field.key)),
+            problem("feedback." + key,
+                    QString("frame sets %1 without reading it, so this box is ignored. Leave the box at its "
+                            "default, or read %1 in frame to start from the box")
+                        .arg(key),
                     false);
         }
     }

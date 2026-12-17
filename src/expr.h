@@ -56,6 +56,9 @@ public:
     bool reads(int slot) const;
     // Whether any statement assigns to it.
     bool assigns(int slot) const;
+    // Whether a statement reads it to work out something else: one that
+    // only updates the name itself (spin = spin + dt) keeps it, nothing more.
+    bool readsForAnother(int slot) const;
     // The first name any statement assigns, or -1 when none does.
     int firstAssigned() const;
     // Whether a statement reads it before any statement has assigned it:

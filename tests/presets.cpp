@@ -414,7 +414,7 @@ void TranceTests::pointCodeNamesStayWithThePoint()
     const CompiledPreset compiled = presets::compile(fixture(
         "{ 'name': 'Scratch', 'frame': 'acc = 0', 'shade': 'r = r + 0.1*lift',"
         "  'pixel': 'lift = 0.5\ndx = 0.01*lift',"
-        "  'layers': [ { 'type': 'wave', 'color': 'palette(s)', 'point': 's = t\nlift = v*0.2\ny = y + lift\nacc = acc + v' },"
+        "  'layers': [ { 'type': 'wave', 'color': 'palette(s)', 'point': 's = t\nlift = v*0.2\ny = y + lift\nacc = acc + v\nx = x + 0.001*acc' },"
         "              { 'type': 'shape', 'radius': '0.1 + lift', 'code': 'rr = rr + 1\nangle = rr' },"
         "              { 'type': 'wave', 'point': 's = 1 - t\nx = x + 0.1*s' } ] }"));
     QVERIFY2(compiled.ok(), qPrintable(compiled.firstError()));
@@ -450,7 +450,7 @@ void TranceTests::boxesSetNothing()
 void TranceTests::variablesNothingReadsAreWarned()
 {
     const CompiledPreset compiled = presets::compile(fixture(
-        "{ 'name': 'Unread', 'init': 'ph = rand(6)\nka = 2', 'frame': 'bloom = 3\nspin = spin + dt',"
+        "{ 'name': 'Unread', 'init': 'ph = rand(6)\nka = 2', 'frame': 'bloom = 3\nspin = spin + dt\nangle0 = spin',"
         "  'layers': [ { 'type': 'shape', 'instances': 3, 'radius': '0.1*ka',"
         "                'code': 'x = 0.2*n\nalpha = 0.5' } ] }"));
     QVERIFY2(compiled.ok(), qPrintable(compiled.firstError()));
@@ -458,17 +458,30 @@ void TranceTests::variablesNothingReadsAreWarned()
     for (const auto &problem : compiled.problems)
         said << problem.path + ": " + problem.message;
     said.sort();
-    QCOMPARE(said.size(), 3);
-    QVERIFY2(said[0].startsWith("frame: 'bloom' is set here, but nothing reads it. It is a variable of your own: "
+    QCOMPARE(said.size(), 4);
+    QVERIFY2(said[0] == "frame: 'angle0' is set here, but nothing reads it", qPrintable(said[0]));
+    QVERIFY2(said[1].startsWith("frame: 'bloom' is set here, but nothing reads it. It is a variable of your own: "
                                 "the bloom setting is set only in its box"),
-             qPrintable(said[0]));
-    QVERIFY2(said[1] == "init: 'ph' is set here, but nothing reads it", qPrintable(said[1]));
-    QVERIFY2(said[2].startsWith("layers.0.code: 'alpha'") && said[2].endsWith("opacity is a"), qPrintable(said[2]));
+             qPrintable(said[1]));
+    QVERIFY2(said[2] == "init: 'ph' is set here, but nothing reads it", qPrintable(said[2]));
+    QVERIFY2(said[3].startsWith("layers.0.code: 'alpha'") && said[3].endsWith("opacity is a"), qPrintable(said[3]));
+
+    // Updating a name from itself is no use of it: the value still goes nowhere.
+    const auto unread = [](const char *json) {
+        QStringList names;
+        for (const auto &problem : presets::compile(fixture(json)).problems)
+            names << problem.message.section('\'', 1, 1);
+        return names;
+    };
+    QCOMPARE(unread("{ 'name': 'Smooth', 'frame': 'bloom = bloom*0.9 + 0.1*bass' }"), QStringList{"bloom"});
+    QCOMPARE(unread("{ 'name': 'Kept', 'frame': 'spin = spin + dt', 'pixel': 'rot = 0.01*sin(spin)' }"),
+             QStringList());
 }
 
 // frame runs after the motion boxes and may start from their values; one
 // that sets a setting without reading it throws its box away, which the
-// box's row says, as frame is on another tab.
+// box's row says, as frame is on another tab. pixel code isn't warned
+// about: the box still gives the frame's value the CPU reads.
 void TranceTests::frameThrowingABoxAwayIsSaidOnItsRow()
 {
     const auto said = [](const char *json) {
@@ -484,6 +497,10 @@ void TranceTests::frameThrowingABoxAwayIsSaidOnItsRow()
     QCOMPARE(said("{ 'name': 'Built on', 'frame': 'zoom = zoom + 0.02*bass', 'feedback': { 'zoom': 1.1 } }"),
              QStringList());
     QCOMPARE(said("{ 'name': 'Empty box', 'frame': 'zoom = 1.05' }"), QStringList());
+    QCOMPARE(said("{ 'name': 'Per pixel', 'pixel': 'decay = 0.6', 'feedback': { 'decay': 0.97 } }"),
+             QStringList());
+    QCOMPARE(said("{ 'name': 'Switch', 'frame': 'darkenCenter = 0', 'feedback': { 'darkenCenter': true } }"),
+             QStringList{"feedback.darkenCenter"});
 }
 
 // Code shares one set of names with the engine: a name the engine takes
