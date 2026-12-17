@@ -335,9 +335,11 @@ const QHash<QString, Entry> &entries() {
         {"code.init", {"init", "Runs once, when the preset starts. Give your own variables their starting values here; "
                                "every formula and code block can read them. Roll them with rand() and the preset "
                                "is a little different every time."}},
-        {"code.frame", {"frame", "Runs every frame, before anything is drawn. Work out your own variables here: they "
-                                 "keep their value from frame to frame, and every formula and code block can read "
-                                 "them. It may also set feedback settings such as zoom."}},
+        {"code.frame", {"frame", "Runs every frame, after the Motion boxes and before anything is drawn. Work out "
+                                 "your own variables here: they keep their value from frame to frame, and every "
+                                 "formula and code block can read them, the Motion boxes as the last frame left "
+                                 "them. It may also change Motion settings, starting from their boxes: "
+                                 "zoom = zoom + 0.02*bass_att."}},
         {"code.pixel", {"pixel", "Runs for every pixel of the feedback step. Reads x, y, rad (distance from the middle) "
                                  "and ang (angle), and may change zoom, rot, dx, dy, sx, sy, cx, cy, warp and decay "
                                  "there, so the flow is different in different places. Your own variables from init "

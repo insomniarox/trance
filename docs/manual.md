@@ -164,7 +164,10 @@ time: `"rate": "50 + 1500*beat"` bursts particles on every beat, and
 
 **Any number in a preset may be a formula in quotes instead.** `0.3` is a
 fixed size; `"0.3 + 0.1*bass_att"` is a size that breathes. A formula is
-worked out again every frame.
+worked out again every frame. It works out its own setting and nothing
+else: it can't set a variable (`check` says `A box works out one value and
+sets nothing`, and the preset doesn't load). A value several formulas share
+is worked out once in `frame` ([section 5](#5-code-blocks)).
 
 Besides the music, a formula can read:
 
@@ -243,6 +246,37 @@ In the editor, `init` and `frame` are at the top of the **Layers** tab, as
 the layers read most of what they make; `pixel` is at the end of Flow on the
 **Motion** tab, and `shade` is on the **Look** tab, before Background.
 
+**How variables flow.** Each frame is worked out in one order, which the
+editor's tabs follow:
+
+1. `init`, on the first frame only.
+2. The **Motion** boxes. All of them read the variables as the last frame
+   left them, so a box that reads another's setting (`zoom` in Rotation's
+   box) gets last frame's value, whatever order the rows are in.
+3. `frame`. It reads this frame's Motion values and may change them:
+   `zoom = zoom + 0.02*bass_att` starts from the Zoom box. One it sets
+   without reading (`zoom = 1.05`) throws its box away, and `check` says so
+   on the box's row.
+4. The **Look** and **Background** boxes.
+5. `pixel`, for every pixel of the feedback step.
+6. The **layers**, top to bottom: each layer's boxes, then its code, point
+   by point.
+7. `shade`, for every pixel on the way to the screen, after the layers.
+
+Three rules follow from it:
+
+- **Code makes variables; boxes use them.** A box works out its setting and
+  sets nothing.
+- **A value boxes share is made in `frame`.** The Motion boxes read it a
+  frame late (a sixtieth of a second, which doesn't show); everything after
+  `frame` reads it as `frame` left it.
+- **Only the Motion settings can be set from code**: from `frame` for the
+  whole frame, or from `pixel` for one pixel. A Look, Background or layer
+  setting is set only in its box. `bloom = 3` in `frame` makes a variable
+  called `bloom`, and `alpha` in a shape's copy code one called `alpha` (a
+  copy's opacity there is `a`). `check` warns about a variable that is set
+  and never read, which is how both show up.
+
 **`init`** gives variables their starting values. Roll them with `rand()`
 and the preset is a little different every time it comes round:
 
@@ -259,11 +293,10 @@ most useful line in the whole format is an accumulator:
 
 `spin` now turns faster when the bass is loud and never jumps backwards,
 which `time*bass_att` would. Use it as an angle, a phase, or a position. A
-variable that is read before it is ever assigned starts at 0. Each frame the
-feedback formulas are worked out first, then `frame` runs, then everything
-else, so `frame` may overwrite a feedback setting (`zoom = 1.05`) and a
-variable made in `frame` is ready for every layer. It overwrites one whether
-you meant it or not: a variable called `sy`, `cx` or `decay` *is* that
+variable that is read before it is ever assigned starts at 0. `frame` runs
+after the Motion boxes, so it may change a feedback setting (`zoom = 1.05`),
+and a variable made in `frame` is ready for every layer. It changes one
+whether you meant it or not: a variable called `sy`, `cx` or `decay` *is* that
 setting, so a sun's height kept in `sy` squashes the trail. Give your own
 variables names the feedback table doesn't use. Two kinds of name don't keep
 what `init` or `frame` puts in them, and `check` says so: the point names
@@ -1258,6 +1291,8 @@ one layer for each of the six ranges.
 | A layer turns one color, or `check` says `'band' is a function` | In `point` and shape code `r` `g` `b` `a` (and `r2` `g2` `b2` `a2`) are the color, so a variable of your own called `r` paints with it; function names can't be assigned at all | Give the variable another name |
 | Something meant to turn or move stands still, and `check` says `'a2' is set by every layer` | A variable of your own has a point name, which each layer sets again | Give the variable another name |
 | The trail is squashed, stretched or slides away | A `frame` variable has the name of a feedback setting (`sy`, `cx`, `dx`, `rot` …) and so sets it | Give the variable another name |
+| A setting set in code does nothing, and `check` says `'bloom' is set here, but nothing reads it` | Only the Motion settings can be set from code; anything else of that name is a variable of your own | Set it in its box. In a shape's copy code, a copy's opacity is `a` |
+| A Motion box does nothing, and `check` says `frame sets zoom without reading it` | `frame` runs after the box and sets the setting again | Keep one of the two, or start from the box: `zoom = zoom + 0.02*bass_att` |
 
 `trance check` names the setting each problem is in, for example
 `feedback.zoom: Unknown variable 'basss'`, and unknown settings are
