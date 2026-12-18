@@ -126,14 +126,20 @@ SidePanel {
                         model: Audio.sources
                         textRole: "label"
                         sectionRole: "section"
+                        // Case aside, as capture goes: `trance source firefox`
+                        // follows the Firefox that is listed.
                         function place() {
+                            const wanted = Settings.source.toLowerCase()
                             for (let i = 0; i < Audio.sources.length; ++i)
-                                if (Audio.sources[i].id === Settings.source)
+                                if (Audio.sources[i].id.toLowerCase() === wanted)
                                     return i
                             return 0
                         }
                         currentIndex: place()
-                        onModelChanged: currentIndex = place()
+                        // Placed again on a new list, and still following
+                        // the source after: a plain assignment would end
+                        // the binding, so M or `trance source` went unseen.
+                        onModelChanged: currentIndex = Qt.binding(place)
                         onActivated: Settings.source = Audio.sources[currentIndex].id
                         onPressedChanged: if (pressed) Audio.refreshSources()
                     }
