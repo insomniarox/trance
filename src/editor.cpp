@@ -411,7 +411,9 @@ void Editor::setParam(const QString &path, const QVariant &value) {
             json = QJsonValue(QJsonValue::Undefined);
         else if (field->type == Field::Toggle && (text == "true" || text == "false"))
             json = text == "true";
-        else if (isNumber)
+        // Qt reads "inf" and "nan" as numbers, which a file can't hold:
+        // they stay what was typed, and are reported as unknown names.
+        else if (isNumber && std::isfinite(number))
             json = field->type == Field::Integer ? double(qRound64(number)) : number;
         else
             json = text;

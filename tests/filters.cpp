@@ -455,6 +455,12 @@ void TranceTests::editorEditsUndoesAndSaves()
 
     app.editor().setParam("feedback.zoom", "1.5"); // typed numbers are stored as numbers
     QCOMPARE(app.editor().json().value("feedback").toObject().value("zoom"), QJsonValue(1.5));
+    // Not "inf" or "nan", which Qt reads as numbers but a file can't hold.
+    for (const QString &typed : {QString("inf"), QString("-inf"), QString("nan")}) {
+        app.editor().setParam("feedback.zoom", typed);
+        QCOMPARE(app.editor().json().value("feedback").toObject().value("zoom"), QJsonValue(typed));
+        QVERIFY(!app.editor().problemAt("feedback.zoom").isEmpty());
+    }
     app.editor().setParam("layers.0.count", 31.6);
     QCOMPARE(app.editor().param("layers.0.count").toDouble(), 32.0);
     app.editor().setParam("layers.0.peaks", false);
