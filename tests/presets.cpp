@@ -57,11 +57,15 @@ void TranceTests::formulaMistakesAreExplained()
     QCOMPARE(parseError("2 $ 3"), QString("Unexpected '$'"));
     QCOMPARE(parseError("sin = 3"), QString("'sin' is a function and can't be assigned"));
     // In code of more than one line, a mistake says its line: where the
-    // parser found it, which for a bracket left open is where it noticed.
+    // parser found it, or for a statement that went on past a line break
+    // (a bracket left open, an operator at the end), the line it broke
+    // from, comments after it left out.
     QCOMPARE(parseError("a = 1\nb = a +* 2\nc = 3"), QString("Line 2: Unexpected '*'"));
     QCOMPARE(parseError("a = 1\n\nb = 2 $ 3"), QString("Line 3: Unexpected '$'"));
     QCOMPARE(parseError("a = 1\nb = 2 +\n\n"), QString("Line 2: Unfinished expression"));
-    QCOMPARE(parseError("a = 1\nb = sin(a\nc = 2"), QString("Line 3: Missing ')' after sin("));
+    QCOMPARE(parseError("a = 1\nb = sin(a\nc = 2"), QString("Line 2: Missing ')' after sin("));
+    QCOMPARE(parseError("a = 1 +\n// note\n"), QString("Line 1: Unfinished expression"));
+    QCOMPARE(parseError("a = (1 +\n2 $ 3)"), QString("Line 2: Unexpected '$'"));
     QCOMPARE(parseError("  1 +\n"), QString("Unfinished expression"));
     // Names become names in the shaders, which take only plain letters,
     // so any other is turned away here and the mistake is shown at its

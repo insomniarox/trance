@@ -721,6 +721,7 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
     QString message;
     int where = -1;
     bool ok = tokenize(source, &tokens, &message, &where);
+    const bool tokenized = ok;
     if (ok) {
         Parser parser(*this, vars, tokens);
         ok = parser.run(&message);
@@ -735,6 +736,19 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
         const int last = int(source.trimmed().isEmpty() ? 0 : source.size() - 1);
         if (!ok && where >= 0 && source.trimmed().contains('\n')) {
             int at = qMin(where, last);
+            // A statement that went on past a line break, inside brackets or
+            // after an operator, and then went wrong was left unfinished on
+            // the line it broke from: a ')' never closed, or an operator with
+            // nothing after it but a comment.
+            if (tokenized) {
+                const Token *before = nullptr;
+                for (const Token &token : tokens)
+                    if (token.position < where)
+                        before = &token;
+                if (before && before->type != Token::Separator &&
+                    QStringView(source).mid(before->position, where - before->position).contains('\n'))
+                    at = before->position;
+            }
             while (at > 0 && source[at].isSpace())
                 --at;
             message = QString("Line %1: %2").arg(source.left(at).count('\n') + 1).arg(message);
