@@ -436,6 +436,7 @@ private:
 
     bool statement() {
         Program::Statement statement;
+        statement.position = peek().position;
         static const char *const assignments[] = {"=", "+=", "-=", "*=", "/="};
         static const int compound[] = {-1, OpAdd, OpSub, OpMul, OpDiv};
         if (peek().type == Token::Identifier && peek(1).type == Token::Operator) {
@@ -727,20 +728,20 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
         ok = parser.run(&message);
         where = parser.errorPosition();
     }
-    if (!ok || !compile(&message)) {
+    if (!ok || !compile(&message, &where)) {
         m_nodes.clear();
         m_statements.clear();
         m_code.clear();
         // In code of more than one line, the line the mistake is on. The end
         // of the source counts as its last line with anything on it.
         const int last = int(source.trimmed().isEmpty() ? 0 : source.size() - 1);
-        if (!ok && where >= 0 && source.trimmed().contains('\n')) {
+        if (where >= 0 && source.trimmed().contains('\n')) {
             int at = qMin(where, last);
             // A statement that went on past a line break, inside brackets or
             // after an operator, and then went wrong was left unfinished on
             // the line it broke from: a ')' never closed, or an operator with
             // nothing after it but a comment.
-            if (tokenized) {
+            if (tokenized && !ok) {
                 const Token *before = nullptr;
                 for (const Token &token : tokens)
                     if (token.position < where)
@@ -764,18 +765,19 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
 
 constexpr int StackSize = 48;
 
-bool Program::compile(QString *error) {
-    int maxDepth = 0;
+bool Program::compile(QString *error, int *where) {
     for (const auto &statement : m_statements) {
+        int maxDepth = 0;
         generate(statement.root, 0, &maxDepth);
+        if (maxDepth >= StackSize) {
+            *error = "Expression is nested too deeply";
+            *where = statement.position;
+            return false;
+        }
         if (statement.target >= 0)
             m_code.push_back(Instruction{OpStore, statement.target, 0});
         else
             m_code.push_back(Instruction{OpResult, 0, 0});
-    }
-    if (maxDepth >= StackSize) {
-        *error = "Expression is nested too deeply";
-        return false;
     }
     return true;
 }

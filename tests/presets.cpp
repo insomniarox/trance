@@ -66,6 +66,11 @@ void TranceTests::formulaMistakesAreExplained()
     QCOMPARE(parseError("a = 1\nb = sin(a\nc = 2"), QString("Line 2: Missing ')' after sin("));
     QCOMPARE(parseError("a = 1 +\n// note\n"), QString("Line 1: Unfinished expression"));
     QCOMPARE(parseError("a = (1 +\n2 $ 3)"), QString("Line 2: Unexpected '$'"));
+    // Too deep for the evaluator's stack is said on the statement's line.
+    QString deep = "1";
+    for (int i = 0; i < 50; ++i)
+        deep = "min(1, " + deep + ")";
+    QCOMPARE(parseError("a = 1\nb = " + deep), QString("Line 2: Expression is nested too deeply"));
     QCOMPARE(parseError("  1 +\n"), QString("Unfinished expression"));
     // Names become names in the shaders, which take only plain letters,
     // so any other is turned away here and the mistake is shown at its

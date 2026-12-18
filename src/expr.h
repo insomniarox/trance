@@ -87,6 +87,7 @@ private:
     struct Statement {
         int target = -1; // slot, or -1 for a bare expression
         int root = -1;
+        int position = -1; // where it begins in the source
     };
     struct Instruction {
         uint8_t op;
@@ -94,7 +95,8 @@ private:
         double number;
     };
     bool nodeReads(int node, int slot) const;
-    bool compile(QString *error);
+    // False with *error, and *where the statement that went wrong begins.
+    bool compile(QString *error, int *where);
     int generate(int node, int depth, int *maxDepth);
     QString glslNode(int node, const GlslScope &scope, const Vars &vars, int *randCalls) const;
 
