@@ -1,5 +1,6 @@
 #include "remote.h"
 
+#include <QDir>
 #include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -24,30 +25,21 @@ QString defaultName() {
 #endif
 }
 
+QString lockPath() {
+#ifdef Q_OS_WIN
+    // The pipe has no file to go beside; the user's own temporary folder.
+    return QDir::tempPath() + '/' + defaultName() + ".lock";
+#else
+    return defaultName() + ".lock";
+#endif
+}
+
 Server::Server(Show &show, Settings &settings, const Editor &editor, QObject *parent, const QString &name)
     : QObject(parent), m_show(show), m_settings(settings), m_editor(editor), m_name(name) {
     m_server.setSocketOptions(QLocalServer::UserAccessOption);
     connect(&m_server, &QLocalServer::newConnection, this, &Server::welcome);
-    // A window opened beside another takes the place when that one closes,
-    // or `trance quit` would close the first and then say none is running.
-    m_retry.setInterval(2000);
-    connect(&m_retry, &QTimer::timeout, this, &Server::take);
-    take();
-}
-
-void Server::take() {
-    // A window that is already there keeps the place. If nobody answers,
-    // whatever is in the way was left behind by a window that crashed.
-    QLocalSocket probe;
-    probe.connectToServer(m_name);
-    if (!probe.waitForConnected(200)) {
-        QLocalServer::removeServer(m_name);
-        m_server.listen(m_name);
-    }
-    if (m_server.isListening())
-        m_retry.stop();
-    else
-        m_retry.start();
+    QLocalServer::removeServer(m_name);
+    m_server.listen(m_name);
 }
 
 void Server::welcome() {
@@ -92,7 +84,7 @@ QString Server::answer(const QString &word, const QString &argument) {
     // Changing preset or quitting from a key binding would throw away what
     // is being edited without asking, as the window itself never does:
     // refused, and said why, so the command can pass it on.
-    static const QStringList changes{"Next", "Previous", "Random", "Select", "Mashup", "Quit"};
+    static const QStringList changes{"Next", "Previous", "Random", "Select", "Open", "Mashup", "Quit"};
     if (changes.contains(word) && m_editor.dirty())
         return "unsaved";
     if (word == "Next")
@@ -103,12 +95,9 @@ QString Server::answer(const QString &word, const QString &argument) {
         m_show.random();
     else if (word == "ToggleLock")
         m_settings.setLocked(!m_settings.locked());
-    else if (word == "Select") {
-        // Listed, but it couldn't be shown (it doesn't compile, or its file
-        // went), which the window says in a notice: not "no such preset".
-        bool found = false;
-        return m_show.select(argument, &found) ? QString("ok") : found ? QString("broken") : QString("no");
-    } else if (word == "Mashup")
+    else if (word == "Select" || word == "Open")
+        return showPreset(word, argument);
+    else if (word == "Mashup")
         return yes(m_show.mashup());
     else if (word == "Current")
         return "ok " + m_editor.name();
@@ -129,6 +118,20 @@ QString Server::answer(const QString &word, const QString &argument) {
     else if (word != "Quit")
         return "unknown";
     return "ok";
+}
+
+QString Server::showPreset(const QString &word, const QString &argument) {
+    // A file with a mistake in it is opened for the editor to fix, but
+    // isn't drawn, which is said as for Select.
+    if (word == "Open") {
+        if (!m_show.open(argument))
+            return "no";
+        return m_editor.drawn() ? "ok" : "broken";
+    }
+    // Listed, but it couldn't be shown (it doesn't compile, or its file
+    // went), which the window says in a notice: not "no such preset".
+    bool found = false;
+    return m_show.select(argument, &found) ? QString("ok") : found ? QString("broken") : QString("no");
 }
 
 Sent send(const QString &request, QString *reply, const QString &name, int timeoutMs) {

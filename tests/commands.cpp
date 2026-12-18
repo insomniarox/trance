@@ -264,15 +264,6 @@ void TranceTests::remoteSteersTheWindow()
     QVERIFY(flood.waitForConnected(1000));
     flood.write(QByteArray(64 * 1024, 'x'));
     QTRY_COMPARE(flood.state(), QLocalSocket::UnconnectedState);
-
-    // The first window keeps the place; one opened beside it is left
-    // out, and takes it once the first has gone.
-    remote::Server second(app.show(), app.settings(), app.editor(), nullptr, name);
-    QVERIFY(!second.isListening());
-    QCOMPARE(ask("Current"), "ok " + app.editor().name());
-    server.reset();
-    QTRY_VERIFY_WITH_TIMEOUT(second.isListening(), 5000);
-    QCOMPARE(ask("Current"), "ok " + app.editor().name());
 }
 
 // trance quit and trance version as a script sees them: against no
@@ -384,6 +375,86 @@ void TranceTests::cliTalksToTheWindow()
     }
 
     QCoreApplication::setApplicationVersion(QString());
+    qputenv("XDG_RUNTIME_DIR", runtime);
+    qputenv("USERNAME", user);
+}
+
+// A second `trance open` while a window is open: what it asks for goes to
+// that window, which stays the only one (main.cpp holds remote::lockPath()
+// while a window is open). The place is the test's own, so a Trance that is
+// open here is left alone.
+void TranceTests::secondStartHandsOver()
+{
+    QTemporaryDir dir;
+    const QByteArray runtime = qgetenv("XDG_RUNTIME_DIR"), user = qgetenv("USERNAME");
+    qputenv("XDG_RUNTIME_DIR", dir.path().toUtf8());
+    qputenv("USERNAME", QFileInfo(dir.path()).fileName().toUtf8());
+    // The start waits for its answer, so it runs on a thread of its own
+    // while this one answers; -1 is no window answering.
+    int code = 0;
+    const auto start = [&](const QStringList &arguments) {
+        QByteArray out;
+        std::atomic<bool> done{false};
+        std::thread starting([&] {
+            out = printedBy([&] { return handOver(arguments).value_or(-1); }, &code);
+            done = true;
+        });
+        while (!done)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        starting.join();
+        return QString::fromUtf8(out).trimmed();
+    };
+
+    // Two starts: the lock lets one through.
+    QLockFile first(remote::lockPath()), second(remote::lockPath());
+    QVERIFY(first.tryLock(0));
+    QVERIFY(!second.tryLock(0));
+    QCOMPARE(start({}), QString());
+    QCOMPARE(code, -1);
+
+    App app(dir.filePath("config"), false);
+    remote::Server server(app.show(), app.settings(), app.editor());
+    QVERIFY(server.isListening());
+    QCOMPARE(start({}), QString("Trance is already running."));
+    QCOMPARE(code, 0);
+    QCOMPARE(start({"Whitecaps"}), QString("Trance is already running; it shows Whitecaps now."));
+    QCOMPARE(code, 0);
+    QCOMPARE(app.editor().name(), QString("Whitecaps"));
+    start({"Nothing By This Name"});
+    QCOMPARE(code, 1);
+    QCOMPARE(app.editor().name(), QString("Whitecaps"));
+    // A file, named from the folder the start was made in, which the
+    // window's isn't.
+    QJsonObject own = Library::readFile(":/presets/aurora.json", nullptr);
+    own["name"] = "Handed Over";
+    write(dir.filePath("handed.json"), QJsonDocument(own).toJson());
+    const QString folder = QDir::currentPath();
+    QDir::setCurrent(dir.path());
+    start({"handed.json"});
+    QDir::setCurrent(folder);
+    QCOMPARE(code, 0);
+    QCOMPARE(app.editor().name(), QString("Handed Over"));
+    write(dir.filePath("unreadable.json"), "{");
+    start({dir.filePath("unreadable.json")});
+    QCOMPARE(code, 1);
+    // One with a mistake goes to the editor to be fixed, and isn't drawn.
+    QJsonObject feedback = own.value("feedback").toObject();
+    feedback["zoom"] = "1 + basss";
+    own["feedback"] = feedback;
+    own["name"] = "Mistaken";
+    write(dir.filePath("mistaken.json"), QJsonDocument(own).toJson());
+    QVERIFY(start({dir.filePath("mistaken.json")}).isEmpty());
+    QCOMPARE(code, 1);
+    QCOMPARE(app.editor().name(), QString("Mistaken"));
+    QVERIFY(!app.editor().drawn());
+    QVERIFY(app.show().select("Whitecaps"));
+    // Unsaved changes stay, as from a key binding.
+    app.editor().setParam("feedback.zoom", "1.05");
+    QCOMPARE(start({"Skyline"}), QString());
+    QCOMPARE(code, 1);
+    QCOMPARE(app.editor().name(), QString("Whitecaps"));
+    app.editor().revert();
+
     qputenv("XDG_RUNTIME_DIR", runtime);
     qputenv("USERNAME", user);
 }

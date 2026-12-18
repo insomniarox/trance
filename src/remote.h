@@ -3,7 +3,6 @@
 #include <QCoreApplication>
 #include <QLocalServer>
 #include <QString>
-#include <QTimer>
 #include <functional>
 
 class Editor;
@@ -22,17 +21,24 @@ class Show;
 // The words: Next, Previous, Random, Select, Mashup, ToggleLock, Current,
 // Source, since 0.4.3 Version ("ok 0.4.3") and Quit, and since 0.4.4 State, which
 // answers what Current, Source and ToggleLock act on as one line of JSON:
-// ok {"preset":"Neon Tunnel","source":"system","locked":false}. Scripts and
-// the Omarchy plugin rely on them, so words are only added: renaming or
-// removing one, or a key of State's, breaks them.
+// ok {"preset":"Neon Tunnel","source":"system","locked":false}. After 0.5.0,
+// Open, which shows a preset's file ("Open /home/me/glow.json"), as a second
+// `trance open` hands it over. Scripts and the Omarchy plugin rely on them,
+// so words are only added: renaming or removing one, or a key of State's,
+// breaks them.
 namespace remote {
 
 // Where a window listens: one place for each user.
 QString defaultName();
 
-// The window's side. The first window to open takes the place, and holds it
-// until it closes; one opened beside it is not steered until then, and
-// takes the place within a few seconds of it going.
+// The lock a window holds for as long as it is open, so only one is: a
+// second start hands what it was asked to open to the first (handOver in
+// cli.h) and goes. Two windows would each keep their own copy of the
+// settings, lists and presets, and overwrite each other's.
+QString lockPath();
+
+// The window's side. Only the window holding the lock makes one, so it
+// takes the place from whatever a window that crashed left there.
 class Server : public QObject {
 public:
     // Steers what shows; holds the preset while the document has unsaved
@@ -49,17 +55,16 @@ private:
     // Longer than any request, in bytes; one longer is not answered.
     static constexpr qint64 MaxRequest = 4096;
 
-    // Listens if no other window does; if one does, tries again later.
-    void take();
     void welcome();
     QString answer(const QString &word, const QString &argument);
+    // Select a listed preset, or Open a file: "ok", "broken" or "no".
+    QString showPreset(const QString &word, const QString &argument);
 
     Show &m_show;
     Settings &m_settings;
     const Editor &m_editor;
     const QString m_name;
     QLocalServer m_server;
-    QTimer m_retry;
     std::function<void()> m_quit = [] { QCoreApplication::quit(); };
 };
 

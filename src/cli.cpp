@@ -623,6 +623,37 @@ int sources(const QStringList &arguments) {
 
 } // namespace
 
+std::optional<int> handOver(const QStringList &arguments) {
+    // A file that is there goes by where it is, as the window may have
+    // been started in another folder; anything else by name.
+    const QString wanted = arguments.value(0);
+    const QFileInfo file(wanted);
+    const bool isFile = !wanted.isEmpty() && file.isFile();
+    const QString request = wanted.isEmpty() ? QString("Current")
+                            : isFile         ? "Open " + file.absoluteFilePath()
+                                             : "Select " + wanted;
+    QString reply;
+    const remote::Sent sent = remote::send(request, &reply);
+    if (sent == remote::Sent::NoWindow)
+        return std::nullopt;
+    if (sent == remote::Sent::NoAnswer)
+        return fail("Trance is already running, but didn't answer in time; it may still do it.");
+    if (wanted.isEmpty()) {
+        print(stdout, "Trance is already running.");
+        return 0;
+    }
+    if (isFile && reply == "no")
+        return fail(QString("Trance is already running, but couldn't open %1; trance check %1 says why.").arg(wanted));
+    if (isFile && reply == "broken")
+        return fail(QString("Trance is already running and opened %1 in its editor, but it has a mistake, so the "
+                            "picture is as it was; trance check %1 lists what to fix.")
+                        .arg(wanted));
+    if (const int code = readReply("preset", false, reply, wanted))
+        return code;
+    print(stdout, QString("Trance is already running; it shows %1 now.").arg(wanted));
+    return 0;
+}
+
 QJsonObject info() {
     // Each setting as the format has it, without the words the editor
     // shows for it, which can change without the format changing.
@@ -799,7 +830,8 @@ Exposure measureExposure(const QImage &image) {
 
 QString cliSummary() {
     return "Visualizer:\n"
-           "  open [preset]                 Open the window, on the last preset by default\n\n"
+           "  open [preset]                 Open the window, on the last preset by default;\n"
+           "                                with one open, show the preset there\n\n"
            "On the desktop (Linux, with a layer shell such as Hyprland's):\n"
            "  wallpaper [--glass]           Draw behind the windows; --glass over the desktop's own wallpaper\n"
            "                                Reads hide and show, a line each, on its standard input\n"

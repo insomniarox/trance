@@ -357,6 +357,10 @@ o.bind("SUPER + ALT + slash", "Trance: hold preset", hl.dsp.exec_cmd("trance loc
 o.bind("SUPER + ALT + M", "Trance: mash-up", hl.dsp.exec_cmd("trance mashup"))
 ```
 
+Trance opens one window at a time. Starting it again while it is open, from
+the launcher or as `trance Aurora` or `trance ~/glow.json`, shows that preset
+in the open window instead, and goes.
+
 While the window has unsaved changes to a preset, the commands that change
 preset refuse, and say so, rather than throw the changes away. `trance quit`
 closes the window, and refuses the same way. `trance version` prints the

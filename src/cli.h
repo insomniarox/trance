@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QStringList>
+#include <optional>
 #include <vector>
 
 class QImage;
@@ -13,6 +14,11 @@ int runCli(const QStringList &arguments);
 QString cliSummary();
 // The words that steer a running Trance (next, preset, quit and the rest).
 QStringList steeringWords();
+// A second `trance open [preset]` while a window is open: what it asks for
+// goes to that window, and the exit code and message are this start's.
+// Nothing if no window answered, as one just starting listens a moment
+// after it takes the lock (remote::lockPath).
+std::optional<int> handOver(const QStringList &arguments);
 
 // What `trance info --json` prints: the requirements, the palettes, the
 // layer types and the preset format's settings. docs/info.json is a copy,

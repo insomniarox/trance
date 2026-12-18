@@ -2,13 +2,16 @@
 // flow, in the colors of your theme.
 
 #include <QGuiApplication>
+#include <QElapsedTimer>
 #include <QIcon>
+#include <QLockFile>
 #include <QOffscreenSurface>
 #include <QQmlApplicationEngine>
 #include <QQmlEngineExtensionPlugin>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSurfaceFormat>
+#include <QThread>
 #include <cstdio>
 
 #ifdef Q_OS_WIN
@@ -92,6 +95,24 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Unknown option %s\n\nUsage: trance <command> [options]\n\n%s\n", qPrintable(arguments.first()),
                 qPrintable(cliSummary()));
         return 1;
+    }
+
+    // One window at a time: a second start hands what it was asked to open
+    // to the window that is open, and goes. The lock is held until this one
+    // closes; one left by a Trance that was killed is taken over. A window
+    // that is closing still holds it a moment after it stops listening.
+    QLockFile only(remote::lockPath());
+    only.setStaleLockTime(0);
+    QElapsedTimer waited;
+    waited.start();
+    while (!onDesktop && !only.tryLock(0)) {
+        if (const std::optional<int> handed = handOver(arguments))
+            return *handed;
+        if (waited.elapsed() > 5000) {
+            fprintf(stderr, "Trance is already running, but doesn't answer.\n");
+            return 1;
+        }
+        QThread::msleep(100);
     }
 
     Theme theme;

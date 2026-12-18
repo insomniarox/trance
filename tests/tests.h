@@ -13,6 +13,7 @@
 #include <QLocalServer>
 #include <QMetaProperty>
 #include <QLocalSocket>
+#include <QLockFile>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
@@ -254,6 +255,7 @@ private slots:
     void wallpaperHearsHideAndShow();
     void remoteSteersTheWindow();
     void cliTalksToTheWindow();
+    void secondStartHandsOver();
     void renderWritesFrames();
     void renderDecodesOnlyWhatItPlays();
     void smallThingsHoldUp();
@@ -320,6 +322,12 @@ private:
     // the call rather than into the tests' own output.
     static QByteArray printed(const QStringList &arguments, int *code)
     {
+        return printedBy([&] { return runCli(arguments); }, code);
+    }
+
+    // The same for any call that prints and gives an exit code.
+    static QByteArray printedBy(const std::function<int()> &run, int *code)
+    {
 #ifdef Q_OS_WIN
         // The same as tmpfile, by the name Microsoft's library doesn't warn of.
         FILE *file = nullptr;
@@ -337,7 +345,7 @@ private:
         const int out = dup(fileno(stdout));
         dup2(fileno(file), fileno(stdout));
 #endif
-        *code = runCli(arguments);
+        *code = run();
         fflush(stdout);
 #ifdef Q_OS_WIN
         _dup2(out, _fileno(stdout));
