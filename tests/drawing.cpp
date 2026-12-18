@@ -1,8 +1,21 @@
 // What the engine draws: every preset, wireframes, meshes, solid, check.
 #include "tests.h"
 
+// The presets go in rows of 40, so Qt Test's five-minute limit holds for
+// each row, not for all of them: one function for every preset passed five
+// minutes under ASan at 220 presets. Each row is a fresh engine, and the
+// presets within it change one to the next, as before.
+void TranceTests::engineDrawsEveryPreset_data()
+{
+    QTest::addColumn<int>("first");
+    const int count = Library(QDir::tempPath() + "/trance-tests-no-such-folder").presets().size();
+    for (int first = 0; first < count; first += 40)
+        QTest::newRow(qPrintable(QString("%1-%2").arg(first + 1).arg(qMin(first + 40, count)))) << first;
+}
+
 void TranceTests::engineDrawsEveryPreset()
 {
+    QFETCH(int, first);
     QSurfaceFormat format;
     format.setVersion(3, 3);
     format.setProfile(QSurfaceFormat::CoreProfile);
@@ -26,7 +39,7 @@ void TranceTests::engineDrawsEveryPreset()
     // A second and a half of each at 30 fps, which the engine allows
     // for: at 60 the Windows runner's software GL took four minutes for
     // 132 presets, close to Qt Test's five.
-    for (const auto &info : library.presets()) {
+    for (const auto &info : library.presets().mid(first, 40)) {
         engine.setPreset(presets::compile(library.load(library.indexOf(info.name))), 0.5);
         for (int frame = 0; frame < 45; ++frame) {
             synthesize(chunk.data(), 1600, position, 48000);

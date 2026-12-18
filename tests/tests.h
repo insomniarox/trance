@@ -141,6 +141,7 @@ private slots:
     void showMovesThroughPresets();
 
     // drawing.cpp
+    void engineDrawsEveryPreset_data();
     void engineDrawsEveryPreset();
     void ownVariablesKeepTheirRoom();
     void heldSettingsDrawAtTheirEnd();
