@@ -28,14 +28,20 @@ logs="$ROOT/$build/tsan-logs"
 rm -rf "$logs"
 mkdir -p "$logs"
 export TSAN_OPTIONS="halt_on_error=0 second_deadlock_stack=1 report_thread_leaks=0 log_path=$logs/tsan"
-# Qt Test stops a test function after five minutes. engineDrawsEveryPreset
-# draws every preset through Mesa's software renderer, which runs about ten
-# times slower under TSan: 175 presets reached the five minutes on a runner.
+# Qt Test stops a test function after five minutes; drawing through Mesa's
+# software renderer runs about ten times slower under TSan.
 export QTEST_FUNCTION_TIMEOUT=900000
 
-# The tests. A run with reports exits 66; the test results decide here.
+# The tests, but for three that only draw: they spent about seven of the job's
+# seventeen minutes in Mesa, whose threads TSan doesn't see, while Trance's
+# code in them runs on one thread (no ProgramBuilder, and the engine starts
+# none). The other Linux jobs and Windows still run them. A test renamed
+# comes back in here, the safe way round.
 cd "$build/tests"
-QT_QPA_PLATFORM=offscreen ./trance_tests -o results.txt,txt >/dev/null 2>&1 || true
+tests=$(./trance_tests -functions | sed 's/()$//' |
+  grep -vxF -e engineDrawsEveryPreset -e blurSpreadsTheSameAtAnyRateAndSize -e onlyDrawingMovesTheWater)
+# A run with reports exits 66; the test results decide here.
+QT_QPA_PLATFORM=offscreen ./trance_tests -o results.txt,txt $tests >/dev/null 2>&1 || true
 grep -E '^Totals' results.txt
 grep -qE '^Totals: [0-9]+ passed, 0 failed' results.txt || { grep -E '^FAIL' results.txt; exit 1; }
 
