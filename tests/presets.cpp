@@ -375,6 +375,14 @@ void TranceTests::presetProblemsPointAtTheField()
     QCOMPARE(byPath.value("palette").error, false);
     QVERIFY(presets::compile(fixture("{ 'name': 'Gone', 'palette': 'lichen', 'layers': [ { 'type': 'wave' } ] }"))
                 .ok());
+    // A layer of no known type still counts, so the one after it is named
+    // as the file numbers it.
+    QStringList paths;
+    for (const auto &problem : presets::compile(fixture("{ 'name': 'Skipped', 'layers': [ { 'type': 'wav' }, "
+                                                        "{ 'type': 'wave', 'point': 'junk = v*2' } ] }"))
+                                   .problems)
+        paths << problem.path;
+    QCOMPARE(paths, (QStringList{"layers.0.type", "layers.1.point"}));
 }
 
 // Outside a shape's copies, t, i and v reach only the color and the

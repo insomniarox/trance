@@ -1879,6 +1879,10 @@ void compileLayers(Compiler &compiler, CompiledPreset &p, const QJsonValue &laye
         if (!layerTypes().contains(type)) {
             compiler.problem(path + ".type", QString("'%1' is not a layer type; use one of: %2")
                                                  .arg(type, layerTypes().join(", ")));
+            // Kept as an empty layer, so the problems of the ones after it
+            // name them as the file numbers them; the error keeps the
+            // preset from being drawn.
+            p.layers.append(Block{});
             continue;
         }
         Block layer = compiler.block(object, type, path, {"type", "name", "additive"});
