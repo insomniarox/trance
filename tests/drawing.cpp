@@ -1,6 +1,8 @@
 // What the engine draws: every preset, wireframes, meshes, solid, check.
 #include "tests.h"
 
+#include <QOpenGLFunctions>
+
 // The presets go in rows of 40, so Qt Test's five-minute limit holds for
 // each row, not for all of them: one function for every preset passed five
 // minutes under ASan at 220 presets. Each row is a fresh engine, and the
@@ -28,6 +30,12 @@ void TranceTests::engineDrawsEveryPreset()
     surface.create();
     if (!context.makeCurrent(&surface))
         QSKIP("No OpenGL context here");
+    // What draws, in the log: Windows' software drawing ran about five times
+    // slower than Linux's on runners of the same size.
+    if (first == 0)
+        qInfo("OpenGL: %s, %s; %d threads",
+              reinterpret_cast<const char *>(context.functions()->glGetString(GL_RENDERER)),
+              reinterpret_cast<const char *>(context.functions()->glGetString(GL_VERSION)), QThread::idealThreadCount());
 
     const Library library(QDir::tempPath() + "/trance-tests-no-such-folder");
     Analyzer analyzer;
