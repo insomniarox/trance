@@ -853,8 +853,11 @@ void Engine::updateScene(Scene &scene, double progress) {
     // value: 3.9 ms below 2^16 seconds, 7.8 ms above, where motion driven by
     // them starts to stutter at 60 frames a second. A preset left running
     // that long, as a locked one can be, starts them again (about once in
-    // 18 hours), which shows as one jump.
-    if (scene.time >= ClockLimit) {
+    // 18 hours), which shows as one jump. The warp and background clocks
+    // run at their speed, which a formula may hold at 3 or more, so any of
+    // the three reaching the limit starts all of them.
+    if (scene.time >= ClockLimit || std::abs(scene.warpTime) >= ClockLimit ||
+        std::abs(scene.backgroundTime) >= ClockLimit) {
         scene.time = scene.warpTime = scene.backgroundTime = 0;
         scene.frames = 0;
     }
