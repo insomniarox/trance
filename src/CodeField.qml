@@ -55,7 +55,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: block.hint
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
             color: Ui.textFaint
             font.pixelSize: Ui.small
         }

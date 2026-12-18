@@ -41,7 +41,14 @@ Item {
 
     function number(value, places) { return Number(value || 0).toFixed(places) }
     function thousands(value) { return Number(value || 0).toLocaleString(Qt.locale("en_US"), "f", 0) }
-    function join(parts) { return parts.filter(function (p) { return p && String(p).length > 0 }).join("  ·  ") }
+    // A long row wraps onto a second line, and only after a dot: the spaces,
+    // dashes and slashes inside one part are kept from breaking, so
+    // "zoom 1.012" or a driver version never splits in two.
+    readonly property string separator: "\u00a0\u00a0·  "
+    function glue(part) { return String(part).replace(/ /g, "\u00a0").replace(/([-\/])/g, "$1\u2060") }
+    function join(parts) {
+        return parts.filter(function (p) { return p && String(p).length > 0 }).map(glue).join(separator)
+    }
 
     readonly property string presetLine: join([
         Editor.name,
@@ -54,9 +61,10 @@ Item {
             parts.push(Ui.count(stats.errors, qsTr("1 error"), qsTr("%1 errors")))
         if (stats.warnings > 0)
             parts.push(Ui.count(stats.warnings, qsTr("1 warning"), qsTr("%1 warnings")))
-        if (Editor.problems.length > 0)
-            parts.push(Editor.problems[0].message)
-        return join(parts)
+        // The message is a sentence, so it may wrap between any words.
+        const counts = join(parts)
+        const message = Editor.problems.length > 0 ? Editor.problems[0].message : ""
+        return counts.length > 0 && message.length > 0 ? counts + separator + message : counts + message
     }
     readonly property string nextLine: {
         const waiting = stats.waiting
@@ -153,7 +161,7 @@ Item {
         color: Ui.text
         style: Text.Outline
         styleColor: overlay.outline
-        elide: Text.ElideRight
+        wrapMode: Text.Wrap
         Layout.fillWidth: true
         Layout.maximumWidth: 420
         Layout.alignment: Qt.AlignBaseline
@@ -231,7 +239,8 @@ Item {
         Name { text: qsTr("Mash-up"); visible: overlay.partsLine.length > 0 }
         Value { text: overlay.partsLine; visible: overlay.partsLine.length > 0 }
         Name { text: qsTr("File"); visible: overlay.stats.path.length > 0 }
-        Value { text: overlay.stats.path; visible: overlay.stats.path.length > 0; elide: Text.ElideMiddle }
+        // A path is cut in the middle rather than wrapped, which keeps the file's name.
+        Value { text: overlay.stats.path; visible: overlay.stats.path.length > 0; wrapMode: Text.NoWrap; elide: Text.ElideMiddle }
         Name { text: qsTr("Problems"); visible: overlay.problemLine.length > 0; color: Ui.danger }
         Value { text: overlay.problemLine; visible: overlay.problemLine.length > 0; color: Ui.danger }
 
