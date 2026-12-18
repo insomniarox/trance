@@ -122,8 +122,17 @@ ApplicationWindow {
         stage.forceActiveFocus()
         return Editor.save()
     }
+    // The preset may change while the name is typed, on the timer or by
+    // trance next; what was showing when asked is what the name is for, so
+    // another that came meanwhile is not saved under it.
     function saveAs() {
-        askName(qsTr("Save as"), Editor.name, function (name) { Editor.saveAs(name) })
+        const shown = Editor.name
+        askName(qsTr("Save as"), shown, function (name) {
+            if (Editor.name === shown)
+                Editor.saveAs(name)
+            else
+                toast(qsTr("%1 is no longer showing, so nothing was saved").arg(shown))
+        })
     }
     function newPreset() {
         guarded(function () {
