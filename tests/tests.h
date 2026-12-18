@@ -103,6 +103,8 @@ private slots:
     void manualListsSettingsInTheEditorsOrder();
     void presetProblemsPointAtTheField();
     void pointNamesInLayerSettingsAreWarned();
+    void pointNamesOutsideLayersAreWarned();
+    void oneMistakeIsSaidOnce();
     void namesTheEngineSetsAgainAreWarned();
     void pointCodeNamesStayWithThePoint();
     void boxesSetNothing();

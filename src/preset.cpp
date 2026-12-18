@@ -401,8 +401,11 @@ public:
         expr::Program result;
         QString error;
         const QStringList before = p.vars.undefined();
-        if (!result.parse(source, p.vars, &error))
+        if (!result.parse(source, p.vars, &error)) {
             problem(path, error);
+            m_unparsed = true;
+            m_codeUnparsed = m_codeUnparsed || isCode;
+        }
         // A box gives its setting one value and sets nothing else, so no
         // box can change what another reads (ADR 20). It holds one formula:
         // a statement before the last could only set something or be lost.
@@ -603,6 +606,30 @@ public:
                         false);
         }
     }
+    // The point names are worked out only while a layer draws, point by
+    // point (a layer's own settings are told so by lintPointNames). The
+    // feedback, look and background settings, frame, pixel and shade read
+    // whatever the last point drawn left: for a wave t is 1 there, so a sway
+    // that reads it never moves. lum is the shade code's alone.
+    void reportPointNamesOutside(const expr::Program &pixel, const expr::Program &shade) {
+        for (const char *name : {"t", "i", "v", "v2", "travel", "x", "y"}) {
+            const int slot = p.vars.find(name);
+            if (slot < 0)
+                continue;
+            // The pixel and shade code have an x and y of their own.
+            const bool perPixel = qstrcmp(name, "x") == 0 || qstrcmp(name, "y") == 0;
+            for (const QString &path : readersOf(slot, pixel, shade))
+                if (path != "init" && !path.startsWith("layers.") &&
+                    !(perPixel && (path == "pixel" || path == "shade")))
+                    problem(path, QString("'%1' is worked out only while a layer draws, point by point, so here "
+                                          "it holds what the last point drawn left")
+                                      .arg(name),
+                            false);
+        }
+        const int lum = p.vars.find("lum");
+        if (lum >= 0 && pixel.readsBeforeSetting(lum))
+            problem("pixel", "'lum' is known only to the shade code: here it is always 0", false);
+    }
     // Whether anything reads the name to work out something else. Updating
     // it alone (bloom = bloom*0.9 + 0.1*bass) doesn't count: the value still
     // goes nowhere.
@@ -783,17 +810,26 @@ public:
     }
 
     // Reports names that are read but never assigned, once each.
+    // Code that didn't parse sets and reads nothing, so after it a name it
+    // would have set is unknown elsewhere and one it would have read seems
+    // unread: one mistake in frame turned the Motion and Look rows red too.
+    // Those checks wait until it parses; its own error is said. A box sets
+    // nothing (ADR 20), so one that didn't parse holds back only the
+    // unread check.
     void reportUndefined() {
         for (const auto &name : p.vars.undefined()) {
-            problem(m_firstUse.value(name), QString("Unknown variable '%1'").arg(name));
+            if (!m_codeUnparsed)
+                problem(m_firstUse.value(name), QString("Unknown variable '%1'").arg(name));
             p.vars.declare(name);
         }
     }
+    bool unparsed() const { return m_unparsed; }
 
     CompiledPreset &p;
 
 private:
     QHash<QString, QString> m_firstUse;
+    bool m_unparsed = false, m_codeUnparsed = false;
 };
 
 // The patterns a change of preset can take, in the order the engine numbers
@@ -1966,7 +2002,9 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportUndefined();
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     compiler.reportPointScratch(pixel, shade, firstOwn);
-    compiler.reportUnread(pixel, shade, firstOwn);
+    compiler.reportPointNamesOutside(pixel, shade);
+    if (!compiler.unparsed())
+        compiler.reportUnread(pixel, shade, firstOwn);
     compiler.reportFrameOverrides();
     p.readsLight = uses(p, p.feedback, {"sharpen", "lightFlow"}, pixel);
     p.readsWake = uses(p, p.feedback, {"rippleFlow"}, pixel) || uses(p, p.post, {"rippleBend"}, pixel);

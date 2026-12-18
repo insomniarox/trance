@@ -396,6 +396,39 @@ void TranceTests::pointNamesInLayerSettingsAreWarned()
     QVERIFY(!byPath.contains("layers.2.radius"));
 }
 
+// Away from the layers the point names hold what the last point drawn
+// left, and lum is the shade code's alone, so check says so; x and y are
+// the pixel and shade code's own.
+void TranceTests::pointNamesOutsideLayersAreWarned()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Leftovers', 'feedback': { 'rot': '0.01*sin(t*6)' }, 'post': { 'vignette': '0.3 + 0.3*x' }, "
+        "'frame': 'q = v', 'pixel': 'rot = 0.01*lum + 0.001*x', 'shade': 'r = r*q + 0.1*y', "
+        "'layers': [ { 'type': 'wave' } ] }"));
+    QVERIFY(compiled.ok());
+    QHash<QString, QString> byPath;
+    for (const auto &problem : compiled.problems)
+        byPath.insert(problem.path, problem.message);
+    QVERIFY(byPath.value("feedback.rot").startsWith("'t' is worked out only while a layer draws"));
+    QVERIFY(byPath.value("post.vignette").startsWith("'x' is worked out only while a layer draws"));
+    QVERIFY(byPath.value("frame").startsWith("'v' is worked out only while a layer draws"));
+    QVERIFY(byPath.value("pixel").startsWith("'lum' is known only to the shade code"));
+    QVERIFY2(!byPath.contains("shade"), qPrintable(byPath.value("shade")));
+}
+
+// Code that doesn't parse sets nothing, so the names it would have set
+// were unknown wherever they are read: one mistake in frame gave four
+// errors. Only its own is said until it parses.
+void TranceTests::oneMistakeIsSaidOnce()
+{
+    const CompiledPreset compiled = presets::compile(fixture(
+        "{ 'name': 'Once', 'frame': 'spin = spin + dt*(0.2 + bass_att\\nsway = sin(time)\\nglow = 0.5*bass', "
+        "'feedback': { 'rot': 'sway' }, 'post': { 'bloom': 'glow' } }"));
+    QCOMPARE(compiled.problems.size(), 1);
+    QCOMPARE(compiled.problems[0].path, QString("frame"));
+    QCOMPARE(compiled.problems[0].message, QString("Line 1: Missing ')'"));
+}
+
 // What init or frame keeps in a name the engine sets again is lost: a
 // layer writes the point names for every point, and the feedback settings
 // are worked out every frame, after init (ADR 17).

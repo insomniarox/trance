@@ -592,7 +592,11 @@ color first, so it can't read a name the point code makes. Every
 other setting, `alpha` included, is worked out once a frame for the whole
 layer, before its first point, so there `t`, `i` and `v` are always 0: a
 terrain with `"alpha": "1 - 0.7*i"` is simply drawn at full strength, and
-`trance check` warns about it. To fade a layer point by point, set `a` in
+`trance check` warns about it. Away from the layers, in the Motion, Look and
+Background boxes, `frame`, `pixel` and `shade`, the point names hold
+whatever the last point drawn left (`t` is 1 after a wave), and `check`
+warns there too; `x` and `y` in `pixel` and `shade` are the pixel's own.
+`lum` is only known to `shade`: in `pixel` it is 0. To fade a layer point by point, set `a` in
 its `point` code, which waves, bars, wireframes and meshes have. Particles already fade as they age and a terrain
 as it recedes, so they don't need it. Shapes are the exception: with
 several copies, every setting is worked out once per copy and may use them.
