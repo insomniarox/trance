@@ -85,6 +85,7 @@ private slots:
     void analyzerTellsTheBandsApart();
     void binsReadTheSpectrumTheirOwnWay();
     void analyzerKnowsSilence();
+    void analyzerOutlivesABrokenSample();
     void analyzerSettlesAfterSilence();
     void analyzerDropsAStoppedListening();
     void analyzerFallsSilentWhenNothingArrives();

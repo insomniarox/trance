@@ -65,11 +65,17 @@ void Analyzer::push(const float *samples, int frames, quint64 generation) {
         append(samples, frames);
 }
 
+// A sample that isn't a number, or is infinite, comes in as silence: one
+// would make the level infinite and the running averages NaN, and neither
+// ever comes back from that, so the bands and the beat would stay at 0
+// until Trance restarts. PipeWire's mixer and Windows' loopback pass such
+// samples on as a broken player sends them.
 void Analyzer::append(const float *samples, int frames) {
+    const auto sound = [](float sample) { return std::isfinite(sample) ? sample : 0.f; };
     for (int i = 0; i < frames; ++i) {
         const int at = int((m_arrived + i) % RingSize);
-        m_incoming[0][at] = samples[i * 2];
-        m_incoming[1][at] = samples[i * 2 + 1];
+        m_incoming[0][at] = sound(samples[i * 2]);
+        m_incoming[1][at] = sound(samples[i * 2 + 1]);
     }
     m_arrived += frames;
 }

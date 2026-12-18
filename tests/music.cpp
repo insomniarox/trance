@@ -323,6 +323,29 @@ void TranceTests::analyzerKnowsSilence()
     QCOMPARE(frame.beats, 0);
 }
 
+// A broken player can send a sample that is infinite or not a number. It
+// is heard as silence, and the music after it is heard as before: once
+// the level went infinite and the averages NaN, and the bands and the
+// beat stayed at 0 until Trance restarted.
+void TranceTests::analyzerOutlivesABrokenSample()
+{
+    Analyzer analyzer;
+    const int before =
+        play(analyzer, 1.0, [](float *out, int frames, qint64 start) { synthesize(out, frames, start, 48000); }).beats;
+    const float broken[] = {INFINITY, NAN, -INFINITY, NAN};
+    analyzer.push(broken, 2);
+    analyzer.analyze(1.0 / 60);
+    const AudioFrame frame = play(analyzer, 4.0, [](float *out, int frames, qint64 start) {
+        synthesize(out, frames, start, 48000);
+    });
+    QVERIFY(!frame.silent);
+    QVERIFY2(frame.bassAtt > 0.2f, qPrintable(QString::number(frame.bassAtt)));
+    // The test loop is 120 beats a minute: about 8 in 4 seconds.
+    QVERIFY2(frame.beats - before >= 4, qPrintable(QString::number(frame.beats - before)));
+    for (float sample : frame.wave[0])
+        QVERIFY(std::isfinite(sample));
+}
+
 // Music that starts after a long silence, as when a player is started
 // with Trance already open, is measured against itself straight away,
 // as at Trance's own start. The kick and the bass are there from the
