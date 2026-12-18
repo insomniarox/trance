@@ -188,9 +188,15 @@ Besides the music, a formula can read:
 
 Arithmetic is `+ - * / %` and `^` for powers. Comparisons (`<`, `>`, `==`)
 give 1 or 0, `&&` `||` `!` combine them, and `condition ? a : b` chooses.
-Dividing by zero gives 0 rather than an error. A formula can put brackets,
-signs and functions inside one another up to 64 deep, and a statement can
-chain up to 256 operations, as a long sum does. One formula or block of
+Dividing by zero gives 0 rather than an error. A statement can chain up to
+256 operations, as a long sum does. What runs out first when parts go inside
+one another is the room a formula has for values waiting on the rest of
+their operation: 48, where each operation still waiting takes one and a
+`? :` or `if()` two. So a chain of choices, `k == 0 ? a : k == 1 ? b : …`,
+holds 22, a nest that opens on the right, `min(a, min(b, …))` or
+`(a + (b + …))`, 45, and one that opens on the left, `min(min(a, b), c)`,
+64, as deep as brackets and functions may go at all. Past it, check says "Expression is nested too deeply"; work part
+of it out in frame instead. One formula or block of
 code holds up to 2048 numbers, names and operations in all, about ten times
 the largest built-in preset's. That is far more than any preset needs, and
 the check says so if one goes past.
