@@ -284,6 +284,35 @@ Three rules follow from it:
   copy's opacity there is `a`). `check` warns about a variable that is set
   and never read, which is how both show up.
 
+**Every route a value can take.** Governor and Tally are built to use all
+of them; `trance show Governor` prints one to read beside this table.
+
+| | Route | In Governor | In Tally |
+|---|---|---|---|
+| 1 | A value `init` gives, read everywhere | `seed`, `spin` | `petals` (the petals' Copies, and the `pixel` code), `ph` |
+| 2 | A value `frame` builds up from frame to frame, by `dt` | `speed`, `spin`, `reach`, `kick`, `strain` | `score`, `turn`, `flash`, `level` |
+| 3 | A `frame` value read by a Motion box, a frame late | Zoom reads `throttle` | Rotation reads `flash` |
+| 4 | A Motion box reading another Motion setting, as the last frame left it | Rotation reads `zoom` | Rotation reads `zoom` |
+| 5 | `frame` starting from a Motion box | `zoom = zoom + 0.015*kick` | `rot = rot + …` |
+| 6 | `frame` reading this frame's Motion value into a variable | `tilt = 40*rot`, the mesh's Roll | `lean = 10*(1 - zoom)`, the pond's Tip |
+| 7 | `frame` setting a Motion setting the file gives no value, so its row stays at the default | `zoomexp` | `hueshift` |
+| 8 | A `frame` value read by a Look box | Bloom, Colorize, Relief | Bloom, Color fringe |
+| 9 | A `frame` value read by a Background box | Brightness, Speed | Brightness, Speed, Palette start |
+| 10 | `pixel` changing Motion settings and `x`, `y` place by place, with names of its own | `ring`, into `rot`, `x` and `y` | `d`, into `zoom`; and `x` |
+| 11 | The `pixel` flow carrying particles and vectors | The sparks ride it; the strokes draw it | The sparks ride it |
+| 12 | A `frame` value read by a layer's box | The bars' Radius reads `reach`, the mesh's Turn `spin` | The pond's Turn reads `turn`, its Height `last` |
+| 13 | A `frame` value read by point code | The ring and the arms read `spin` and `reach` | The spiral reads `turn` and `ph` |
+| 14 | A running total in point, bar or copy code, set to 0 in `frame` | The bars add up `load`, the mesh `peak`, the weights `glow` | The spiral adds up `acc`, the marks `marks`, the pond `rim`, the petals `pile` |
+| 15 | A total read by a later layer's box | The ring's Thickness reads `load` | The marks' Radius reads `acc`, the petals' Copies `marks`, the spiral's Thickness `rim` |
+| 16 | A total read by a later layer's point code | The ring reads `peak`, from the mesh | The petals read `acc` |
+| 17 | A shape's boxes worked out copy by copy | The weights' X, Y and Size, by `n` and `v` | The petals' Angle and Size |
+| 18 | A copy reading what the copy before it left | The second weight sees the first's `glow` | Each petal sits past the one before (`pile`) |
+| 19 | A total read by `shade` | `glow` | `acc`, `marks`, `rim` |
+| 20 | A total read by the next frame's Motion boxes, before `frame` sets it to 0 | Warp reads `load` | Zoom reads `acc` |
+| 21 | A total read by the next frame's `frame`, before it sets it to 0 | `strain`, from `load` | `last = acc`, and from it `score`, the pond and the stars |
+| 22 | Particles born on earlier layers | On the mesh's corners and the waves | On the spiral and the pond |
+| 23 | A color formula reading a value | | `palette(t + 0.002*score)` and the pond's, the sparks' |
+
 **`init`** gives variables their starting values. Roll them with `rand()`
 and the preset is a little different every time it comes round:
 
