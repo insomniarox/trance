@@ -484,6 +484,12 @@ void TranceTests::renderWritesFrames()
     // written at, rather than coming out black, or not at all (B12).
     const QString sheet = dir.filePath("sheet.png");
     QCOMPARE(runCli(render + QStringList{"--sheet", "30", "-o", sheet}), 1);
+    // Out of range, or not a number, is said rather than changed.
+    for (const QStringList &wrong : {QStringList{"--sheet", "100"}, QStringList{"--sheet", "0"},
+                                     QStringList{"--sheet", "abc"}, QStringList{"--blend", "abc"},
+                                     QStringList{"--blend", "-1"}, QStringList{"--seconds", "nan"},
+                                     QStringList{"--start", "nan"}})
+        QCOMPARE(runCli(render + wrong + QStringList{"-o", sheet}), 1);
     QCOMPARE(runCli(QStringList{"trance", "render", "Whitecaps", "--size", "8192x8192", "--sheet", "9", "-o", sheet}), 1);
     QVERIFY(!QFile::exists(sheet));
     QCOMPARE(runCli(render + QStringList{"--sheet", "4", "-o", sheet}), 0);

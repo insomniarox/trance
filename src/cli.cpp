@@ -252,18 +252,25 @@ int render(const QStringList &arguments) {
     const int width = size.value(0).toInt(), height = size.value(1).toInt();
     const double seconds = command.parser.value("seconds").toDouble();
     const int fps = command.parser.value("fps").toInt();
-    const int sheet = qBound(1, command.parser.value("sheet").toInt(), 64);
+    bool isCount = false, isTime = false;
+    const int sheet = command.parser.value("sheet").toInt(&isCount);
+    const double blend = command.parser.value("blend").toDouble(&isTime);
     if (width < 16 || height < 16 || width > 8192 || height > 8192)
         return fail("--size wants WIDTHxHEIGHT, such as 1920x1080.");
-    if (seconds <= 0 || seconds > 3600 || fps < 1 || fps > 480)
+    // Written so that nan, which every comparison is false for, fails too.
+    if (!(seconds > 0 && seconds <= 3600) || fps < 1 || fps > 480)
         return fail("--seconds and --fps want positive numbers.");
+    if (!isCount || sheet < 1 || sheet > 64)
+        return fail("--sheet wants a count from 1 to 64.");
+    if (!isTime || !(blend >= 0 && blend <= 3600))
+        return fail("--blend wants seconds, 0 or more.");
     const QString frames = command.parser.value("frames");
     const double start = command.parser.value("start").toDouble();
     if (!frames.isEmpty() && (sheet > 1 || command.parser.isSet("output")))
         return fail("--frames writes every frame, so it takes neither --sheet nor --output.");
     if (command.parser.isSet("start") && frames.isEmpty())
         return fail("--start is for --frames.");
-    if (start < 0 || start >= seconds)
+    if (!(start >= 0 && start < seconds))
         return fail("--start wants a time before --seconds is up.");
     if (!frames.isEmpty() && !QDir().mkpath(frames))
         return fail("Could not make " + frames);
@@ -364,7 +371,7 @@ int render(const QStringList &arguments) {
             }
             analyzer.push(chunk.data(), perFrame);
             if (frame == first + written / 2 && command.parser.isSet("then"))
-                engine.setPreset(second, qMax(0.0, command.parser.value("blend").toDouble()));
+                engine.setPreset(second, blend);
             if (frame == first + written / 3 && command.parser.isSet("title"))
                 engine.showText(titleImage(command.parser.value("title")));
             if (command.parser.isSet("drift") && double(frame) / fps >= nextDrift) {
