@@ -494,8 +494,12 @@ void TranceTests::blurSpreadsTheSameAtAnyRateAndSize()
     QVERIFY2(std::abs(fast / base - 1) < 0.1,
              qPrintable(QString::number(fast / base) + " times as wide at 144 frames a second"));
     QVERIFY2(std::abs(halved / base - 1) < 0.1, qPrintable(QString::number(halved / base) + " times as wide at 270 lines"));
-    const double large = rim(2160, 60);
-    QVERIFY2(std::abs(large / base - 1) < 0.1, qPrintable(QString::number(large / base) + " times as wide at 2160 lines"));
+    // Above 1080 lines the blur reaches past 1.5 pixels (the shader's
+    // reach), so the large picture tries that branch; 1440 lines does it at
+    // under half the pixels of 2160, which cost a minute and a half on the
+    // Windows runner.
+    const double large = rim(1440, 60);
+    QVERIFY2(std::abs(large / base - 1) < 0.1, qPrintable(QString::number(large / base) + " times as wide at 1440 lines"));
 }
 
 // A shape's stretch widens it to the screen's own shape: a square of
