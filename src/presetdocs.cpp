@@ -341,7 +341,8 @@ const QHash<QString, Entry> &entries() {
                                  "them. It may also change Motion settings, starting from their boxes: "
                                  "zoom = zoom + 0.02*bass_att."}},
         {"code.pixel", {"pixel", "Runs for every pixel of the feedback step. Reads x, y, rad (distance from the middle) "
-                                 "and ang (angle), and may change zoom, rot, dx, dy, sx, sy, cx, cy, warp and decay "
+                                 "and ang (angle), and may change zoom, zoomexp, rot, cx, cy, dx, dy, warp, warpScale, "
+                                 "sx, sy, lightFlow, rippleFlow, decay, blur, drain, sharpen, hueshift and colorFade "
                                  "there, so the flow is different in different places. Your own variables from init "
                                  "and frame can be read; a name it makes is for this pixel only."}},
         {"code.shade", {"shade", "Runs for every pixel on the way to the screen. Reads x, y, rad, ang and lum "

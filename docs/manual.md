@@ -231,7 +231,7 @@ all its code and its layers'; past that, check reports "Too many variables".
 |---|---|---|---|
 | `init` | Once, when the preset starts | | Your own variables |
 | `frame` | Every frame, after the Motion boxes and before anything is drawn | Everything in sections 3 and 4 | Your own variables, and any Motion setting but Edge |
-| `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang`, and everything else as `frame` leaves it | `zoom` `rot` `dx` `dy` `sx` `sy` `cx` `cy` `warp` `decay`, and `x` `y` |
+| `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang`, and everything else as `frame` leaves it | Flow: `zoom` `zoomexp` `rot` `cx` `cy` `dx` `dy` `warp` `warpScale` `sx` `sy` `lightFlow` `rippleFlow`; Trail: `decay` `blur` `drain` `sharpen` `hueshift` `colorFade`; and `x` `y` |
 | `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum`, and everything else as the layers leave it | `r` `g` `b` |
 
 **Where a variable lives.** A name that `init` or `frame` gives a value is

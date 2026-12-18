@@ -317,7 +317,7 @@ SidePanel {
                     path: "pixel"
                     label: "pixel"
                     help: panel.schema.code.pixel.help
-                    hint: qsTr("per pixel: read x, y, rad, ang, your variables; change zoom, rot, dx, dy, sx, sy, cx, cy, warp, decay")
+                    hint: qsTr("per pixel: read x, y, rad, ang, your variables; change zoom, zoomexp, rot, cx, cy, dx, dy, warp, warpScale, sx, sy, lightFlow, rippleFlow, decay, blur, drain, sharpen, hueshift, colorFade")
                 }
                 SectionTitle { text: qsTr("Trail") }
                 Repeater {
