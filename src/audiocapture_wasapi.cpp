@@ -734,10 +734,18 @@ AudioCapture::Platform::Ended AudioCapture::Platform::listen(const QString &sour
         waiting[2] = following->told.Get()->moved;
     const DWORD count = waiting[2] ? 3 : 2;
 
+    // Started, so whatever went wrong before is over: said now, as an
+    // output sends nothing at all while nothing plays, and "not connected"
+    // stayed up after it was plugged back in until something did.
+    QMetaObject::invokeMethod(q, [this, mine] {
+        if (mine == q->m_generation)
+            q->hearing(false);
+    }, Qt::QueuedConnection);
+
     // The sound goes straight to the analyzer, which drops it if this
     // listening has been stopped meanwhile. The window hears only that it
     // arrives, and that some of it is more than silence, once each.
-    bool told = false, toldSound = false;
+    bool told = true, toldSound = false;
     const auto deliver = [this, mine, &told, &toldSound](std::vector<float> &samples) {
         q->m_analyzer->push(samples.data(), int(samples.size() / 2), mine);
         const bool sound = std::any_of(samples.begin(), samples.end(), [](float sample) { return sample != 0.f; });
