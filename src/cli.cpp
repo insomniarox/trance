@@ -214,6 +214,19 @@ qint64 median(std::vector<qint64> values) {
     return values[values.size() / 2];
 }
 
+// --sheet and --blend, or false and what is wrong with them: out of range,
+// or not a number, is said rather than changed.
+bool readSheetAndBlend(const QCommandLineParser &parser, int *sheet, double *blend, QString *error) {
+    bool isCount = false, isTime = false;
+    *sheet = parser.value("sheet").toInt(&isCount);
+    *blend = parser.value("blend").toDouble(&isTime);
+    if (!isCount || *sheet < 1 || *sheet > 64)
+        *error = "--sheet wants a count from 1 to 64.";
+    else if (!isTime || !(*blend >= 0 && *blend <= 3600))
+        *error = "--blend wants seconds, 0 or more.";
+    return error->isEmpty();
+}
+
 int render(const QStringList &arguments) {
     Command command("render", "Render a preset to a PNG, or every frame to PNGs, without opening a window, "
                               "reacting to a built-in test loop or to an audio file.");
@@ -252,18 +265,16 @@ int render(const QStringList &arguments) {
     const int width = size.value(0).toInt(), height = size.value(1).toInt();
     const double seconds = command.parser.value("seconds").toDouble();
     const int fps = command.parser.value("fps").toInt();
-    bool isCount = false, isTime = false;
-    const int sheet = command.parser.value("sheet").toInt(&isCount);
-    const double blend = command.parser.value("blend").toDouble(&isTime);
+    int sheet = 1;
+    double blend = 0;
+    QString wrong;
+    if (!readSheetAndBlend(command.parser, &sheet, &blend, &wrong))
+        return fail(wrong);
     if (width < 16 || height < 16 || width > 8192 || height > 8192)
         return fail("--size wants WIDTHxHEIGHT, such as 1920x1080.");
     // Written so that nan, which every comparison is false for, fails too.
     if (!(seconds > 0 && seconds <= 3600) || fps < 1 || fps > 480)
         return fail("--seconds and --fps want positive numbers.");
-    if (!isCount || sheet < 1 || sheet > 64)
-        return fail("--sheet wants a count from 1 to 64.");
-    if (!isTime || !(blend >= 0 && blend <= 3600))
-        return fail("--blend wants seconds, 0 or more.");
     const QString frames = command.parser.value("frames");
     const double start = command.parser.value("start").toDouble();
     if (!frames.isEmpty() && (sheet > 1 || command.parser.isSet("output")))
