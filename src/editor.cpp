@@ -1,5 +1,8 @@
 #include "editor.h"
 
+#include <cmath>
+#include <utility>
+
 #include <QColor>
 #include <QFile>
 #include <QJSEngine>
@@ -124,6 +127,7 @@ void Editor::openBroken(const QString &path, const QString &name) {
         text = QString("");
     m_raw = m_rawSaved = text;
     m_json = m_saved = QJsonObject();
+    m_shownLayers = QJsonArray();
     m_name = name;
     m_secret = false;
     m_fromLibrary = true;
@@ -200,12 +204,48 @@ void Editor::compile() {
     emit problemsChanged();
 }
 
+namespace {
+// For each layer of after, its place in before, or -1. Layers are matched by
+// what is in them first; those left over are paired in order, as a layer
+// that was changed is still that layer.
+QVariantList follow(const QJsonArray &before, const QJsonArray &after) {
+    QList<int> from(after.size(), -1);
+    QList<bool> taken(before.size(), false);
+    for (qsizetype i = 0; i < after.size(); ++i)
+        for (qsizetype j = 0; j < before.size(); ++j)
+            if (!taken[j] && before[j] == after[i]) {
+                from[i] = int(j);
+                taken[j] = true;
+                break;
+            }
+    qsizetype left = 0;
+    for (qsizetype i = 0; i < after.size(); ++i) {
+        if (from[i] >= 0)
+            continue;
+        while (left < before.size() && taken[left])
+            ++left;
+        if (left == before.size())
+            break;
+        from[i] = int(left);
+        taken[left] = true;
+    }
+    QVariantList list;
+    for (const int place : from)
+        list << place;
+    return list;
+}
+} // namespace
+
 void Editor::changed(Kind kind, bool structure, const QString &path) {
     compile();
     refreshFields(path);
     emit revisionChanged();
-    if (structure)
+    const QJsonArray before = std::exchange(m_shownLayers, m_json.value("layers").toArray());
+    if (structure) {
+        if (kind == Edited)
+            emit layersRearranged(follow(before, m_shownLayers));
         emit layersChanged();
+    }
     emit documentChanged(kind);
 }
 

@@ -523,6 +523,50 @@ void TranceTests::editorKnowsWhatWasEdited()
     QVERIFY(!app.editor().isEdited("feedback.decay"));
 }
 
+// Where each layer went after a change, so the editor's cards keep their
+// folding with their layers, through undo and redo too; a new one is -1.
+void TranceTests::editorFollowsEachLayer()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QVERIFY(editor.newPreset("Scratch"));
+    editor.addLayer("particles");
+    editor.addLayer("bars"); // wave, particles, bars
+    QSignalSpy spy(&editor, &Editor::layersRearranged);
+    const auto from = [&] {
+        QList<int> places;
+        for (const QVariant &place : spy.last().first().toList())
+            places << place.toInt();
+        return places;
+    };
+    editor.moveLayer(2, -1); // wave, bars, particles
+    QCOMPARE(from(), (QList<int>{0, 2, 1}));
+    editor.duplicateLayer(0); // wave, its copy, bars, particles
+    QCOMPARE(from(), (QList<int>{0, -1, 1, 2}));
+    editor.removeLayer(2);
+    QCOMPARE(from(), (QList<int>{0, 1, 3}));
+    editor.undo();
+    QCOMPARE(from(), (QList<int>{0, 1, -1, 2}));
+    editor.undo();
+    QCOMPARE(from(), (QList<int>{0, 2, 3}));
+    editor.undo();
+    QCOMPARE(from(), (QList<int>{0, 2, 1}));
+    editor.redo();
+    QCOMPARE(from(), (QList<int>{0, 2, 1}));
+    // A layer that changed is still the one in its place: a setting's
+    // change rebuilds no cards, and undoing it is followed.
+    const qsizetype before = spy.count();
+    editor.setParam("layers.1.color", "palette(0.5)");
+    QCOMPARE(spy.count(), before);
+    editor.undo();
+    QCOMPARE(from(), (QList<int>{0, 1, 2}));
+    // Another preset is not followed: its cards start folded.
+    const qsizetype heard = spy.count();
+    editor.open(Library::readFile(":/presets/aurora.json", nullptr), "Aurora", true, false, true);
+    QCOMPARE(spy.count(), heard);
+}
+
 void TranceTests::editorManagesLayersAndText()
 {
     QTemporaryDir dir;

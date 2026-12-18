@@ -13,9 +13,6 @@ Rectangle {
     property bool expanded: false
     property int total: 1
     signal toggled()
-    // Moved by delta, duplicated or removed: the panel does it, and keeps
-    // the cards' folding with their layers.
-    signal reshape(string kind, int delta)
 
     readonly property string base: "layers." + layerIndex + "."
     readonly property var fields: Editor.schema.layers[type] || []
@@ -96,10 +93,10 @@ Rectangle {
                     onHoveredChanged: hovered ? Ui.window.showHelp(title, card.kind.label, card.kind.help, "") : Ui.window.hideHelp(title)
                 }
             }
-            IconButton { glyph: "up"; tip: qsTr("Move up"); glyphSize: 14; enabled: card.layerIndex > 0; onClicked: card.reshape("move", -1) }
-            IconButton { glyph: "down"; tip: qsTr("Move down"); glyphSize: 14; enabled: card.layerIndex < card.total - 1; onClicked: card.reshape("move", 1) }
-            IconButton { glyph: "copy"; tip: qsTr("Duplicate"); glyphSize: 14; onClicked: card.reshape("duplicate", 0) }
-            IconButton { glyph: "trash"; tip: qsTr("Remove"); glyphSize: 14; onClicked: card.reshape("remove", 0) }
+            IconButton { glyph: "up"; tip: qsTr("Move up"); glyphSize: 14; enabled: card.layerIndex > 0; onClicked: Editor.moveLayer(card.layerIndex, -1) }
+            IconButton { glyph: "down"; tip: qsTr("Move down"); glyphSize: 14; enabled: card.layerIndex < card.total - 1; onClicked: Editor.moveLayer(card.layerIndex, 1) }
+            IconButton { glyph: "copy"; tip: qsTr("Duplicate"); glyphSize: 14; onClicked: Editor.duplicateLayer(card.layerIndex) }
+            IconButton { glyph: "trash"; tip: qsTr("Remove"); glyphSize: 14; onClicked: Editor.removeLayer(card.layerIndex) }
             Toggle {
                 Layout.leftMargin: 6
                 Layout.rightMargin: 4

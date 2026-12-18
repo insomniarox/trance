@@ -15,43 +15,11 @@ SidePanel {
          : Editor.shadowsBuiltin ? qsTr("Your copy, in place of the built-in. Delete it to get the built-in back.")
          : Editor.yours ? qsTr("Yours, saved") : qsTr("Built-in. Changes are saved as your own copy.")
 
-    // Which layer cards are folded open, by position.
+    // Which layer cards are folded open, by position. A layer takes its
+    // card's folding wherever it goes (moved, copied, removed, undone), and
+    // one that is new opens, ready to be changed.
     property var open: ({})
-    // A layer moved, duplicated or removed takes its card's folding along,
-    // and a copy opens beside its original.
-    function reshape(kind, index, delta) {
-        const was = open
-        const count = Editor.layers.length
-        if (kind === "move")
-            Editor.moveLayer(index, delta)
-        else if (kind === "duplicate")
-            Editor.duplicateLayer(index)
-        else
-            Editor.removeLayer(index)
-        if (kind !== "move" && Editor.layers.length === count)
-            return // refused: a preset holds at most 24 layers
-        const next = {}
-        for (const key in was) {
-            if (was[key] !== true)
-                continue
-            let at = Number(key)
-            if (kind === "move")
-                at = at === index ? index + delta : at === index + delta ? index : at
-            else if (kind === "duplicate")
-                at = at > index ? at + 1 : at
-            else if (at === index)
-                continue
-            else if (at > index)
-                at -= 1
-            next[at] = true
-        }
-        if (kind === "duplicate")
-            next[index + 1] = true
-        open = next
-    }
     readonly property var schema: Editor.schema
-    property int knownLayers: 0
-    Component.onCompleted: knownLayers = Editor.layers.length
 
     readonly property var tabNames: [qsTr("Motion"), qsTr("Layers"), qsTr("Look"), "JSON"]
     // Which tabs hold something that differs from the saved preset, from
@@ -210,21 +178,17 @@ SidePanel {
 
     Connections {
         target: Editor
-        // A layer that was just added opens, ready to be changed.
-        function onLayersChanged() {
-            if (Editor.layers.length > panel.knownLayers) {
-                const next = {}
-                next[Editor.layers.length - 1] = true
-                panel.open = next
-            }
-            panel.knownLayers = Editor.layers.length
+        function onLayersRearranged(from) {
+            const next = {}
+            for (let i = 0; i < from.length; ++i)
+                if (from[i] < 0 || panel.open[from[i]] === true)
+                    next[i] = true
+            panel.open = next
         }
         // Another preset, not a save or a rename, folds the layers again.
         function onDocumentChanged(kind) {
-            if (kind !== Editor.Replaced)
-                return
-            panel.open = ({})
-            panel.knownLayers = Editor.layers.length
+            if (kind === Editor.Replaced)
+                panel.open = ({})
         }
     }
 
@@ -420,7 +384,6 @@ SidePanel {
                             next[index] = !expanded
                             panel.open = next
                         }
-                        onReshape: function (kind, delta) { panel.reshape(kind, index, delta) }
                     }
                 }
                 SectionTitle { text: qsTr("Reference") }

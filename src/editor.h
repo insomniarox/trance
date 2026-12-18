@@ -2,6 +2,7 @@
 
 #include <QElapsedTimer>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 #include <QVariant>
@@ -199,6 +200,11 @@ signals:
     void revisionChanged();
     void themeRevisionChanged();
     void layersChanged();
+    // Before layersChanged on an edit of the same preset: for each layer
+    // now, where it was before, or -1 for one that is new. A layer is known
+    // by what is in it; one that changed is still the one in its place
+    // among those that did. The editor's cards keep their folding by it.
+    void layersRearranged(const QVariantList &from);
     void problemsChanged();
     void editingChanged();
     // Written to the user's folder under that name.
@@ -231,6 +237,8 @@ private:
 
     QString m_name;
     QJsonObject m_json, m_saved;
+    // The layers as they were at the last change, for layersRearranged.
+    QJsonArray m_shownLayers;
     // A file that doesn't parse, as typed so far and as it is on disk; null
     // for a preset.
     QString m_raw, m_rawSaved;

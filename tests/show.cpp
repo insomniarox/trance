@@ -651,11 +651,11 @@ void TranceTests::eachDocumentChangeSaysOnlyItsOwn()
     QSignalSpy kinds(&editor, &Editor::documentChanged);
     const std::vector<std::tuple<const char *, std::function<void()>, QStringList>> changes{
         {"a slider", [&] { editor.setParam("feedback.zoom", 1.07); }, {"Editor::documentChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
-        {"a layer", [&] { editor.addLayer("bars"); }, {"Editor::documentChanged", "Editor::layersChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+        {"a layer", [&] { editor.addLayer("bars"); }, {"Editor::documentChanged", "Editor::layersChanged", "Editor::layersRearranged", "Editor::problemsChanged", "Editor::revisionChanged"}},
         // Not the list of layers: that would rebuild every card, and take
         // the keyboard from a code box in another.
         {"a layer off", [&] { editor.setParam("layers.0.enabled", false); }, {"Editor::documentChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
-        {"an undo", [&] { editor.undo(); }, {"Editor::documentChanged", "Editor::layersChanged", "Editor::problemsChanged", "Editor::revisionChanged"}},
+        {"an undo", [&] { editor.undo(); }, {"Editor::documentChanged", "Editor::layersChanged", "Editor::layersRearranged", "Editor::problemsChanged", "Editor::revisionChanged"}},
         {"editing", [&] { editor.setEditing(true); }, {"Editor::editingChanged"}},
         {"a star", [&] { app.catalog().toggleFavorite("Borehole"); }, {"Catalog::listsChanged"}},
         {"another preset", [&] { QVERIFY(app.show().select("Borehole")); },

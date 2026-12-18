@@ -141,6 +141,7 @@ private slots:
     void editorEditsUndoesAndSaves();
     void editorKnowsWhatWasEdited();
     void editorManagesLayersAndText();
+    void editorFollowsEachLayer();
     void editorRenamesAndNeverWritesOverAnother();
     void showMovesThroughPresets();
 
