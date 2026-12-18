@@ -1,35 +1,91 @@
 {
   "name": "Governor",
   "author": "Trance",
-  "description": "A brass governor seen from above: two weights swing out on their arms as the bass spins the shaft faster, the trail is pulled into the turn, and every beat kicks the picture outward before the governor settles it again.",
+  "description": "A brass governor seen from above, regulating an engine the music drives: the bass opens the throttle and spins the shaft up, the weights swing out, and the further they reach the more they close the throttle again. The flywheel's teeth weigh the load, sparks fly off the hub, and every beat kicks the picture outward.",
   "palette": "copper",
-  "init": "seed = rand(6)\nspin = rand(tau)",
-  "frame": "spin = spin + dt*(0.25 + 1.2*min(bass_att, 2))\nswell = 0.5 + 0.5*sin(time*0.6 + seed)\nkick = max(kick - dt*3, above(beat, 0.8))\nreach = reach + (0.22 + 0.2*min(bass_att, 1.5) - reach)*min(1, dt*12)\nzoom = zoom + 0.02*kick",
+  "init": "seed = rand(6)\nspin = rand(tau)\nspeed = 0.5\nthrottle = 1",
+  "frame": "drive = 0.3 + 1.1*min(bass_att, 2) + 0.4*min(mid_att, 2)\nspeed = speed + (drive*throttle - speed)*min(1, dt*2)\nspin = spin + dt*speed\nreach = reach + (0.14 + 0.14*min(speed, 2) - reach)*min(1, dt*6)\nthrottle = clamp(1.6 - 2.5*reach, 0.2, 1)\nswell = 0.5 + 0.5*sin(time*0.6 + seed)\nkick = max(kick - dt*3, above(beat, 0.8))\nstrain = strain + (min(0.04*load, 2) - strain)*min(1, dt*4)\nload = 0\npeak = 0\nglow = 0\ntilt = 40*rot\nzoom = zoom + 0.015*kick\nzoomexp = 1 + 0.4*strain",
   "feedback": {
     "decay": 0.93,
     "blur": 0.2,
-    "zoom": "1.003 + 0.006*swell",
-    "rot": "0.006*sin(spin*0.5) + 0.6*(zoom - 1)",
-    "warp": "0.1 + 0.4*kick",
+    "zoom": "1.002 + 0.004*throttle",
+    "rot": "0.004*sin(spin*0.5) + 0.5*(zoom - 1)",
+    "warp": "0.08 + 0.3*kick + 0.1*min(0.04*load, 2)",
     "edge": "mirror"
   },
-  "pixel": "rot = rot + 0.012*sin(rad*7 - spin)*swell",
+  "pixel": "ring = sin(rad*7 - spin)\nrot = rot + 0.012*ring*swell\nx = x*(1 - 0.004*ring*kick)\ny = y*(1 - 0.004*ring*kick)",
   "layers": [
+    {
+      "type": "vectors",
+      "cols": 24,
+      "rows": 14,
+      "length": "3 + 3*strain",
+      "thickness": 1,
+      "color": "palette(0.35)",
+      "alpha": "0.06 + 0.12*kick"
+    },
+    {
+      "type": "bars",
+      "layout": "radial",
+      "count": 48,
+      "symmetric": true,
+      "radius": "reach + 0.22",
+      "height": "0.1 + 0.08*strain",
+      "angle": "-0.5*spin",
+      "gap": 0.5,
+      "fade": 0.3,
+      "peaks": false,
+      "color": "palette(0.5 + 0.35*t)",
+      "alpha": 0.7,
+      "blend": "add",
+      "point": "v = v*(0.5 + 0.5*throttle)\nload = load + v\na = 0.3 + 0.7*v"
+    },
+    {
+      "type": "mesh",
+      "shape": "icosahedron",
+      "map": "around",
+      "low": 40,
+      "high": 400,
+      "fade": 0.5,
+      "radius": "0.055 + 0.025*strain",
+      "height": 0.25,
+      "yaw": "spin",
+      "pitch": 1.2,
+      "roll": "tilt",
+      "style": "edges",
+      "thickness": 1.5,
+      "color": "palette(0.55 + 0.3*t)",
+      "alpha": 0.8,
+      "blend": "add",
+      "point": "z = z*(0.6 + 0.4*throttle)\npeak = max(peak, v)\na = 0.35 + 0.65*v"
+    },
     {
       "type": "wave",
       "shape": "custom",
       "samples": 180,
-      "thickness": 3,
+      "thickness": "2 + 2*min(0.04*load, 1.5)",
       "color": "palette(0.35 + 0.4*t)",
       "alpha": 0.8,
       "blend": "add",
-      "point": "th = t*tau + spin\nrr = 0.12 + 0.03*sin(th*6 - spin*2)*swell + 0.04*v\nx = rr*cos(th); y = rr*sin(th)\na = 0.5 + 0.5*kick"
+      "point": "th = t*tau + spin\nrr = 0.17 + 0.03*sin(th*6 - spin*2)*swell + 0.04*v + 0.04*peak\nx = rr*cos(th); y = rr*sin(th)\na = 0.5 + 0.5*kick"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 8,
+      "thickness": 2,
+      "color": "palette(0.6)",
+      "alpha": "0.4 + 0.3*throttle",
+      "point": "k = 2*t - 1\nx = k*reach*cos(spin); y = k*reach*sin(spin)"
     },
     {
       "type": "shape",
       "sides": 32,
       "instances": 2,
-      "code": "th = spin + n*pi\nx = reach*cos(th); y = reach*sin(th)*0.9\nradius = 0.035 + 0.04*min(v, 1.5)\na = 0.55 + 0.45*kick\na2 = 0.1",
+      "x": "reach*cos(spin + n*pi)",
+      "y": "reach*sin(spin + n*pi)",
+      "radius": "0.035 + 0.04*min(v, 1.5)",
+      "code": "glow = max(glow, v)\na = 0.5 + 0.3*kick + 0.3*min(glow, 1)\na2 = 0.1",
       "color": "palette(0.85)",
       "color2": "palette(0.5)",
       "border": "white",
@@ -38,19 +94,34 @@
       "blend": "add"
     },
     {
-      "type": "wave",
-      "shape": "custom",
-      "samples": 8,
-      "thickness": 2,
-      "color": "palette(0.6)",
-      "alpha": 0.5,
-      "point": "th = spin\nk = 2*t - 1\nx = k*reach*cos(th); y = k*reach*sin(th)*0.9"
+      "type": "particles",
+      "emit": "wave",
+      "count": 300,
+      "rate": "15 + 300*kick*throttle",
+      "speed": 0.15,
+      "drag": 1,
+      "flow": 1,
+      "swirl": "0.4*speed",
+      "life": 1.6,
+      "size": 2,
+      "streak": 0.04,
+      "color": "palette(0.8 + 0.1*i)",
+      "alpha": 0.7,
+      "blend": "add"
     }
   ],
-  "post": {
-    "bloom": "0.35 + 0.5*kick",
-    "vignette": 0.45,
-    "colorize": "0.6 + 0.3*swell"
+  "background": {
+    "style": "rays",
+    "intensity": "0.04 + 0.08*throttle",
+    "speed": "0.3*speed",
+    "tint": 0.2,
+    "spread": 0.3
   },
-  "shade": "r = r + 0.12*kick*lum\nb = b + 0.06*swell*(1 - lum)"
+  "post": {
+    "bloom": "0.35 + 0.4*kick",
+    "vignette": 0.5,
+    "colorize": "0.55 + 0.3*swell",
+    "relief": "0.15*strain"
+  },
+  "shade": "heat = lum*(0.1*kick + 0.06*min(glow, 1.5))\nr = r + heat\ng = g + 0.4*heat\nb = b + 0.05*swell*(1 - lum)*throttle"
 }

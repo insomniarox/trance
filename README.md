@@ -30,7 +30,7 @@ Every preset can be changed while it runs. See them move on
   of lines, laid flat like a sea, rolled into a tube, spread into a ring or
   wrapped round a ball, folding from one form into another while a camera
   turns round it, or shaped by its own code into hills and a road running
-  to the horizon. Forty-seven presets are built on it. Beside it, a mesh:
+  to the horizon. Forty-eight presets are built on it. Beside it, a mesh:
   a cube, an octahedron, an icosahedron, a ball or a ring whose corners
   the sound pushes out as it plays, solid or see-through, shedding sparks
   from its corners.

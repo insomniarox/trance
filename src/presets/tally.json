@@ -1,55 +1,114 @@
 {
   "name": "Tally",
   "author": "Trance",
-  "description": "A spiral that counts the music: each band of the spectrum adds its loudness to a running total as the line winds outward, so a loud bar pushes the rest of the spiral further out. Rings and petals read the total the spiral ends on, and the color comes up where it was largest.",
+  "description": "A spiral that counts the music: each band of the spectrum adds its loudness to a running total as the line winds outward, so a loud bar pushes the rest further out. A ring of marks lights one for every loud band, petals stack outward on each other, sparks peel off, and a pond of past spectra spreads beneath.",
   "palette": "nova",
   "init": "petals = 3 + int(rand(4))\nph = rand(tau)",
-  "frame": "acc = 0\nturn = turn + dt*(0.1 + 0.5*min(bass_att, 2))\nflash = max(flash - dt*2.5, above(beat, 0.8))\nlevel = level + (min(vol_att, 2) - level)*min(1, dt*6)",
+  "frame": "last = acc\nacc = 0\nmarks = 0\nrim = 0\npile = 0\nscore = score + dt*last\nturn = turn + dt*(0.1 + 0.5*min(bass_att, 2))\nflash = max(flash - dt*2.5, above(beat, 0.8))\nlevel = level + (min(vol_att, 2) - level)*min(1, dt*6)\nrot = rot + 0.002*(min(last, 1.5) - 0.6)*level\nhueshift = 0.002*sin(score*0.05)\nlean = 10*(1 - zoom)",
   "feedback": {
     "decay": 0.9,
-    "zoom": 0.985,
-    "rot": "0.003 + 0.01*flash",
+    "zoom": "0.99 - 0.01*min(acc, 1.5)",
+    "rot": "0.003 + 0.01*flash + 0.2*(1 - zoom)",
     "blur": 0.1,
     "edge": "black"
   },
+  "pixel": "d = sin(ang*petals + turn*3)\nzoom = zoom + 0.003*d*level\nx = x + 0.002*cos(rad*9 - score*0.2)",
   "layers": [
+    {
+      "type": "wireframe",
+      "form": "ring",
+      "style": "lines",
+      "radius": 1.1,
+      "height": "0.3 + 0.3*min(last, 1.5)",
+      "yaw": "-turn",
+      "pitch": "0.7 + lean",
+      "distance": 3,
+      "size": 1,
+      "fog": 0.7,
+      "thickness": 1.6,
+      "color": "palette(0.1 + 0.35*i + 0.002*score)",
+      "alpha": "0.35 + 0.25*level",
+      "point": "a = (0.15 + 0.6*v)*(1 - i)\nrim = max(rim, v)",
+      "bins": 32,
+      "rows": 24
+    },
     {
       "type": "wave",
       "source": "spectrum",
       "shape": "custom",
       "samples": 256,
-      "thickness": 2.5,
-      "color": "palette(t)",
+      "thickness": "2 + 1.5*rim",
+      "color": "palette(t + 0.002*score)",
       "alpha": 0.9,
       "blend": "add",
       "point": "acc = acc + 0.004*min(v, 3)\nth = t*tau*3 + turn + ph\nrr = 0.04 + 0.45*t*(0.6 + acc)\nx = rr*cos(th); y = rr*sin(th)\na = 0.3 + 0.7*t"
     },
     {
+      "type": "bars",
+      "layout": "radial",
+      "count": 32,
+      "radius": "0.08 + 0.45*(0.6 + acc)",
+      "height": "0.15 + 0.05*level",
+      "angle": "-turn - ph",
+      "gap": 0.4,
+      "fade": 0.2,
+      "peaks": false,
+      "color": "palette(0.9)",
+      "alpha": 0.9,
+      "blend": "add",
+      "point": "lit = above(v, 0.55)\nmarks = marks + lit\na = 0.15 + 0.85*lit"
+    },
+    {
       "type": "shape",
       "sides": 64,
-      "radius": "0.08 + 0.35*min(acc, 1.2)",
+      "radius": "0.05 + 0.45*(0.6 + acc)",
       "color": "palette(0.6)",
       "alpha": 0,
       "color2": "palette(0.6)",
       "alpha2": 0,
       "border": "palette(0.9)",
-      "borderAlpha": "0.25 + 0.6*flash",
-      "borderWidth": "1.5 + 4*flash",
+      "borderAlpha": "0.2 + 0.6*flash",
+      "borderWidth": "1 + 0.12*marks + 3*flash",
       "blend": "add"
     },
     {
       "type": "shape",
       "sides": 5,
-      "instances": "petals",
-      "code": "th = n/count*tau - turn*2 + ph\nd = 0.5 + 0.25*min(acc, 1.2)\nx = d*cos(th); y = d*sin(th)\nradius = 0.03 + 0.05*level\nangle = th\na = 0.25 + 0.75*flash\na2 = 0",
+      "instances": "petals + int(marks/10)",
+      "angle": "n/count*tau - turn*2 + ph",
+      "radius": "0.02 + 0.04*level + 0.02*min(v, 2)",
+      "code": "pile = pile + radius*0.5\nd = 0.5 + 0.25*min(acc, 1.2) + pile\nx = d*cos(angle); y = d*sin(angle)\na = 0.25 + 0.75*flash\na2 = 0",
       "color": "palette(0.15 + 0.1*n)",
       "color2": "palette(0.4)",
       "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 400,
+      "rate": "20 + 15*marks*flash",
+      "speed": 0.2,
+      "drag": 0.8,
+      "flow": 1,
+      "pull": "-0.3*level",
+      "life": 2,
+      "size": 2,
+      "color": "palette(0.5 + 0.5*i + 0.002*score)",
+      "alpha": 0.8,
+      "blend": "add"
     }
   ],
+  "background": {
+    "style": "stars",
+    "intensity": "0.05 + 0.1*level",
+    "speed": "0.2 + 0.4*min(last, 1.5)",
+    "tint": "fract(0.002*score)",
+    "spread": 0.4
+  },
   "post": {
     "bloom": "0.4 + 0.3*level",
-    "vignette": 0.4
+    "vignette": 0.4,
+    "chroma": "0.4*flash"
   },
-  "shade": "g = g + 0.08*min(acc, 1.5)*lum\nb = b + 0.05*flash*(1 - lum)"
+  "shade": "glint = lum*min(acc, 1.5)\ng = g + 0.08*glint\nr = r + 0.003*marks*glint*rim\nb = b + 0.05*flash*(1 - lum)"
 }
