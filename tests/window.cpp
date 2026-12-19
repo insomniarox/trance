@@ -602,6 +602,10 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     };
     for (const QString &name : QStringList{"Governor", "Torrent", "Koi", "Loom"}) {
         QVERIFY(test.app->show().select(name));
+        // The overlay asks the Show for its side a few times a second, so for
+        // a moment it still has the last preset's layers.
+        QTRY_COMPARE(test.evaluate("debug.stats.layerSummary").toString(),
+                     test.app->show().stats().value("layerSummary").toString());
         report(name, 3, 0.1);
         const QSizeF before = size();
         for (const double loud : {0.0, 0.5, 1.0, 2.5}) {
