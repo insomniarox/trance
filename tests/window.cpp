@@ -622,7 +622,8 @@ void TranceTests::overlayKeepsItsSize()
     const QSizeF open = size();
     test.evaluate("win.sidePanel = 'editor'");
     test.evaluate("win.browserVisible = true");
-    for (const int wide : {1280, 900, 640}) {
+    // No wider than the screen of CI's Windows, 1024, takes.
+    for (const int wide : {1000, 800, 640}) {
         test.window->setWidth(wide);
         QTRY_COMPARE(test.evaluate("stage.width").toInt(), wide);
         report("Governor", 40, 1);
