@@ -86,7 +86,8 @@ jobs:
           WINDOWS_RUN: ${{ steps.tested.outputs.windows }}
         run: |
           # take WORKFLOW JOB ARTIFACT MASTER_RUN downloads ARTIFACT here from
-          # the run of WORKFLOW whose JOB built this commit.
+          # the run of WORKFLOW whose JOB built this commit. A job in a matrix
+          # is named with its part: windows.yml's build is "build (main)".
           take() {
             local workflow=$1 job=$2 name=$3 run=$4 built artifact=""
             built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
@@ -106,7 +107,7 @@ jobs:
             echo "Publishing $name as $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run built it"
             gh run download "$run" --repo "$GITHUB_REPOSITORY" -n "$name"
           }
-          take windows.yml build trance-release "$WINDOWS_RUN"
+          take windows.yml "build (main)" trance-release "$WINDOWS_RUN"
           take linux.yml arch trance-arch "$LINUX_RUN"
           # The package also goes up as trance-x86_64.pkg.tar.zst, a name with
           # no version in it, so that the site's download link, and that of the

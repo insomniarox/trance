@@ -4,5 +4,5 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 Invoke-Build trance_tests
-& "$root\build\tests\trance_tests.exe"
+& "$root\build\tests\trance_tests.exe" @args
 exit $LASTEXITCODE

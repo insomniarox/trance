@@ -64,6 +64,12 @@ jobs:
     # Windows Server 2025 is the same build of Windows as Windows 11 24H2.
     runs-on: windows-2025
     timeout-minutes: 30
+    # The tests that draw every preset take half the run on the runner's
+    # software drawing, so they run beside the rest on a runner of their own.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, presets]
     env:
       # With no console window to write to, Qt sends what the tests and the
       # window have to say to a debugger instead, unless told otherwise.
@@ -101,6 +107,7 @@ jobs:
       # A warning fails the build, as in Linux's oldest-qt; the tests' build
       # below is configured from this one and has it too.
       - name: Build
+        if: matrix.part == 'main'
         env:
           CXXFLAGS: /WX
         run: bin\build.ps1
@@ -116,8 +123,20 @@ jobs:
             captureHearsWhatPlays demoTrackIsHeard titlesFollowWhatWindowsSaysIsPlaying aPlayerThatQuitsIsHeardToStop
             captureListsWhatThereIsToHear captureLeavesOutWhatIsNotPluggedIn themeFollowsHyprlandRounding
             wallpaperHearsHideAndShow
+          PRESETS: engineDrawsEveryPreset onlyDrawingMovesTheWater
         run: |
-          bin\test.ps1 | Tee-Object -FilePath test.log
+          $presets = $env:PRESETS -split '\s+'
+          if ('${{ matrix.part }}' -eq 'presets') {
+            $tests = $presets
+          } else {
+            bin\test.ps1 -functions > functions.txt
+            # What the build printed before the list is left out, as are
+            # the two Qt Test runs anyway.
+            $tests = Get-Content functions.txt | Where-Object { $_ -match '^\w+\(\)$' } |
+              ForEach-Object { $_ -replace '\(\)$', '' } |
+              Where-Object { $presets -notcontains $_ -and $_ -notin 'initTestCase', 'cleanupTestCase' }
+          }
+          bin\test.ps1 @tests | Tee-Object -FilePath test.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $allowed = $env:SKIPS_ALLOWED -split '\s+'
           $skipped = Select-String -Path test.log -Pattern '^SKIP   : TranceTests::([A-Za-z0-9_]+)\(' |
@@ -129,6 +148,7 @@ jobs:
           }
 
       - name: Commands
+        if: matrix.part == 'main'
         run: |
           function Must { if ($LASTEXITCODE) { throw "That exited with $LASTEXITCODE." } }
           build\trance.exe list | Select-Object -First 5; Must
@@ -141,11 +161,13 @@ jobs:
       # published is made before anything from outside this repository and
       # the pinned actions has run.
       - name: Package
+        if: matrix.part == 'main'
         run: bin\package.ps1
 
       # As on a PC without Qt: the window has to come up from the package
       # alone, and answer the commands that steer it.
       - name: The package runs on its own
+        if: matrix.part == 'main'
         run: |
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\' }) -join ';'
           Remove-Item Env:QT_PLUGIN_PATH, Env:QML2_IMPORT_PATH, Env:QT_ROOT_DIR -ErrorAction SilentlyContinue
@@ -170,6 +192,7 @@ jobs:
       # Inno Setup comes from its makers through Chocolatey, which the runner
       # has, unless the runner has it already.
       - name: Installer
+        if: matrix.part == 'main'
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup --no-progress -y
@@ -180,6 +203,7 @@ jobs:
       # As a user would: installed without a question, found where Windows
       # looks, run, and then uninstalled without anything left behind.
       - name: The installer installs and uninstalls
+        if: matrix.part == 'main'
         run: |
           $setup = Get-ChildItem dist\trance-*-setup.exe | Select-Object -First 1
           $p = Start-Process $setup.FullName -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=install.log'
@@ -202,6 +226,7 @@ jobs:
 
       # release.yml publishes this artifact, by this name, for a tag.
       - uses: actions/upload-artifact@v7
+        if: matrix.part == 'main'
         with:
           name: trance-release
           path: |
@@ -215,6 +240,7 @@ jobs:
       # source has to hear it come and go. The cable is VB-Audio's and is
       # fetched from them; without it the rest goes on, and this is left out.
       - name: A sound card
+        if: matrix.part == 'main'
         id: sound
         continue-on-error: true
         uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf # v1
@@ -222,11 +248,11 @@ jobs:
       # A run that went without is still green, so it says so where the run
       # is summed up: it has not shown that anything is heard.
       - name: No sound card
-        if: steps.sound.outcome != 'success'
+        if: matrix.part == 'main' && (steps.sound.outcome != 'success')
         run: echo "::warning title=Hearing not tried::The virtual cable could not be installed, so this run did not try what Trance hears."
 
       - name: Hearing
-        if: steps.sound.outcome == 'success'
+        if: matrix.part == 'main' && (steps.sound.outcome == 'success')
         run: |
           Start-Service Audiosrv
           # The runner's Windows keeps the microphone from applications.
@@ -248,12 +274,13 @@ jobs:
       # does, and Trance has to take the right titles from what Windows then
       # reports.
       - name: Titles
+        if: matrix.part == 'main'
         run: |
           $env:TRANCE_TEST_TITLES = '1'
           build\tests\trance_tests.exe titlesFollowWhatWindowsSaysIsPlaying
 
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: matrix.part == 'main' && always()
         with:
           name: trance-windows
           path: |
