@@ -166,11 +166,19 @@ endforeach()
 set_source_files_properties(src/Ui.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # In a static library, the module's types reach the engine through a static
 # plugin, which each main() names with Q_IMPORT_QML_PLUGIN(TrancePlugin).
+# Under a sanitizer the QML is read as it is, not compiled ahead into C++:
+# checking that code of Qt's making took a third or more of the build. The
+# other builds have it, and their tests run it.
+set(TRANCE_QML_OPTIONS "")
+if(TRANCE_SANITIZE)
+    set(TRANCE_QML_OPTIONS NO_CACHEGEN)
+endif()
 qt_add_qml_module(trance_core
     URI Trance
     VERSION 1.0
     OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml/Trance"
-    QML_FILES ${TRANCE_QML})
+    QML_FILES ${TRANCE_QML}
+    ${TRANCE_QML_OPTIONS})
 
 # A stock Qt's thread joins, made visible to ThreadSanitizer (see the file).
 # In each program itself: from a static library the linker would leave it
