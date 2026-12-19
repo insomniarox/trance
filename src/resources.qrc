@@ -33,6 +33,7 @@
         <file alias="presets/counterpoint.json">presets/counterpoint.json</file>
         <file alias="presets/crosshatch.json">presets/crosshatch.json</file>
         <file alias="presets/crosswinds.json">presets/crosswinds.json</file>
+        <file alias="presets/crusher.json">presets/crusher.json</file>
         <file alias="presets/crystal.json">presets/crystal.json</file>
         <file alias="presets/curtain.json">presets/curtain.json</file>
         <file alias="presets/darkroom.json">presets/darkroom.json</file>
@@ -94,6 +95,7 @@
         <file alias="presets/kelp.json">presets/kelp.json</file>
         <file alias="presets/koi.json">presets/koi.json</file>
         <file alias="presets/lacework.json">presets/lacework.json</file>
+        <file alias="presets/lagger.json">presets/lagger.json</file>
         <file alias="presets/lanterns.json">presets/lanterns.json</file>
         <file alias="presets/lathe.json">presets/lathe.json</file>
         <file alias="presets/lava-field.json">presets/lava-field.json</file>

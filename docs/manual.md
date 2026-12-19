@@ -319,6 +319,24 @@ of them; `trance show Governor` prints one to read beside this table.
 | 22 | Particles born on earlier layers | On the mesh's corners and the waves | On the spiral and the pond |
 | 23 | A color formula reading a value | | `palette(t + 0.002*score)` and the pond's, the sparks' |
 
+Lagger and Crusher use all of them again, with every layer type in one
+preset, and lean on four more habits worth copying:
+
+- **A chain of followers is a delay line.** Lagger's `frame` has
+  `x1 = x1 + (x0 - x1)*ease`, then `x2` after `x1`, down to `x9`, and the same
+  for `y` and for the loudness. `x9` is where the head was a moment ago, and
+  a layer placed there plays what the head heard then.
+- **A shape's outline and picture are worked out after its copy code.** So
+  Outline opacity, Outline width, Picture zoom and Picture angle can read
+  what the code has just found for that copy: the picture in each of Lagger's
+  lenses shrinks with `link`, the gap to the lens before. Give the name a
+  value in `frame` as well, or `check` takes it for a mistake.
+- **`pixel` and `shade` can follow a layer.** Both read the same `x9` and
+  `y9` the layer is placed by, so a whirlpool or a lamp moves with it.
+- **A regulator needs no clock.** In Crusher the bass raises `pressure`, a
+  beat that finds it high enough sets `slam`, and `slam` empties it again. How
+  often the press comes down is then the music's doing.
+
 **`init`** gives variables their starting values. Roll them with `rand()`
 and the preset is a little different every time it comes round:
 
