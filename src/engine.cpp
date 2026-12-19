@@ -317,7 +317,7 @@ QVariantMap Engine::liveSettings() const {
     // formulas and before the post settings', so it can set the first and
     // not the second.
     QVariantList driven;
-    const auto add = [&](const Block &block, const QString &section, const QString &prefix, bool frameSets) {
+    const auto add = [&](const Block &block, const QString &section, const QString &prefix, bool frameSets = false) {
         for (const Field &field : presets::fields(section)) {
             const int slot = p.vars.find(prefix + QString::fromLatin1(field.key));
             if (slot < 0)
@@ -325,12 +325,37 @@ QVariantMap Engine::liveSettings() const {
             const auto program = block.numbers.constFind(field.key);
             const bool formula = program != block.numbers.constEnd() && !program->isConstant();
             if (formula || (frameSets && p.frame.assigns(slot)))
-                driven << QVariantMap{{"name", QString::fromLatin1(field.key)}, {"value", values[size_t(slot)]}};
+                driven << QVariantMap{{"name", prefix + QString::fromLatin1(field.key)}, {"value", values[size_t(slot)]}};
         }
     };
     add(p.feedback, "feedback", "", true);
-    add(p.post, "post", "post.", false);
-    return {{"driven", driven}, {"pixelCode", !p.pixel.isEmpty()}};
+    add(p.post, "post", "post.");
+    add(p.background, "background", "bg.");
+    QVariantList own;
+    for (const int slot : p.frameVariables)
+        own << QVariantMap{{"name", p.vars.name(slot)}, {"value", values[size_t(slot)]}};
+    return {{"driven", driven}, {"pixelCode", !p.pixel.isEmpty()}, {"own", own},
+            {"time", m_scene->time}, {"frame", m_scene->frames}};
+}
+
+QVariantMap Engine::passes() const {
+    const bool soft = (m_scene && m_scene->p.readsLight) || (m_old && m_old->p.readsLight);
+    return {{"ripples", m_wide && m_wake.live()}, {"softCopy", soft}, {"change", changing()},
+            {"bloomLevels", BloomLevels - m_bloomTop}};
+}
+
+qint64 Engine::bufferBytes() const {
+    const auto bytes = [](const Target &target, bool wide) {
+        return target.fbo ? qint64(target.width) * target.height * (wide ? 8 : 4) : 0;
+    };
+    qint64 sum = bytes(m_snapshot, false) + bytes(m_other, m_wide) + m_wake.bytes();
+    for (const Target &target : m_buffers)
+        sum += bytes(target, m_wide);
+    for (const Target &target : m_soft)
+        sum += bytes(target, m_wide);
+    for (const Target &target : m_bloom)
+        sum += bytes(target, m_wide);
+    return sum;
 }
 
 QStringList Engine::visitorNames() const {

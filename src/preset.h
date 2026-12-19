@@ -77,6 +77,9 @@ struct CompiledPreset {
     expr::Program init, frame;
     expr::Program pixel;       // the per-pixel code again, to ask on the CPU where the picture is flowing
     QString initText;          // to tell whether an edit changed the starting values
+    // The preset's own variables that frame code assigns, so what it has
+    // worked out can be shown: slots of vars, in the order they come up.
+    QList<int> frameVariables;
     Block feedback, post, background;
     QList<Block> layers;
     QStringList palette;       // color stops: #rrggbb or theme color names

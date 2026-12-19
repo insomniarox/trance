@@ -4,9 +4,11 @@ import QtQuick.Layouts
 
 // What is running right now, for when something looks or sounds wrong: the
 // preset, its colors and where it came from, how hard the drawing is
-// working, what is arriving from the music, and when the next change is. Off unless asked for (D, or the
-// settings). It is small and half see-through, on a thin dark backing that
-// keeps it readable over light without hiding the picture under it.
+// working, what is arriving from the music, and when the next change is. Off
+// unless asked for (D, or the settings). It is small and half see-through, on
+// a thin dark backing that keeps it readable over light without hiding the
+// picture under it. Its width is fixed, and numbers that change all the time
+// keep theirs, so it moves only when what it lists does.
 Item {
     id: overlay
     // The Visualizer whose drawing is being reported.
@@ -17,7 +19,7 @@ Item {
 
     readonly property int padX: 10
     readonly property int padY: 7
-    width: Math.min(grid.implicitWidth + 2 * padX, parent.width - 32)
+    width: grid.width + 2 * padX
     height: grid.implicitHeight + 2 * padY
     opacity: 0.85
 
@@ -37,6 +39,12 @@ Item {
 
     readonly property int nameSize: 9
     readonly property int valueSize: 10
+    // The values' column: the six bands on one line (30 letters of names, and
+    // a bar, a number and the space after them for each), unless the picture
+    // is narrower.
+    readonly property int valueWidth: Math.min(Math.ceil(30 * lineMetrics.advanceWidth("0")) + 6 * 62,
+                                               parent.width - 32 - 2 * padX - nameWidth - grid.columnSpacing)
+    readonly property int nameWidth: Math.ceil(nameMetrics.advanceWidth)
     readonly property color outline: "#70000000"
 
     function number(value, places) { return Number(value || 0).toFixed(places) }
@@ -48,6 +56,28 @@ Item {
     function glue(part) { return String(part).replace(/ /g, "\u00a0").replace(/([-\/])/g, "$1\u2060") }
     function join(parts) {
         return parts.filter(function (p) { return p && String(p).length > 0 }).map(glue).join(separator)
+    }
+    // A number in seven places, its sign's among them, so it keeps its room
+    // as it changes: three decimals, fewer as it grows.
+    function cell(value) {
+        for (let places = 3; places >= 0; --places) {
+            const text = number(value, places)
+            if (text.length <= 7)
+                return text.padStart(7)
+        }
+        return Number(value).toExponential(0).padStart(7)
+    }
+    // Names and values in columns, as many to a line as fit the width.
+    function table(items) {
+        const longest = items.reduce(function (most, item) { return Math.max(most, item.name.length) }, 0)
+        const gap = 3
+        const room = Math.floor(valueWidth / lineMetrics.advanceWidth("0"))
+        const columns = Math.max(1, Math.floor((room + gap) / (longest + 1 + 7 + gap)))
+        let text = ""
+        items.forEach(function (item, i) {
+            text += (i === 0 ? "" : i % columns === 0 ? "\n" : " ".repeat(gap)) + item.name.padEnd(longest + 1) + overlay.cell(item.value)
+        })
+        return text
     }
 
     readonly property string presetLine: join([
@@ -105,22 +135,32 @@ Item {
         ? join([view.graphics, details.glVersion,
                 details.wide === undefined ? "" : details.wide ? qsTr("half-float picture") : qsTr("8-bit picture")])
         : ""
-    // The settings this preset drives, by formula or frame code, as they
-    // come out this frame; the rest stay as typed. Pixel code may still
-    // bend the motion ones place by place.
-    readonly property string liveLine: {
-        const live = details.live
-        if (!live || live.driven === undefined)
+    // The costly passes this frame took, beside the two every frame has.
+    readonly property string passLine: {
+        const passes = details.passes
+        return passes ? join([passes.ripples ? qsTr("ripples") : "", passes.softCopy ? qsTr("soft copy") : "",
+                              passes.change ? qsTr("two presets") : "",
+                              qsTr("bloom at %1 sizes").arg(passes.bloomLevels)]) : ""
+    }
+    function megabytes(bytes) { return qsTr("%1 MB").arg(thousands((bytes || 0) / 1048576)) }
+    readonly property string memoryLine: join([
+        stats.memory > 0 ? qsTr("%1 in use").arg(megabytes(stats.memory)) : "",
+        qsTr("%1 of picture buffers").arg(megabytes(details.bufferBytes))])
+    // The settings this preset drives, by formula or frame code, and the
+    // variables of its own that frame code works out, as they come out this
+    // frame. Pixel code may still bend the motion settings place by place.
+    readonly property var live: details.live || ({})
+    readonly property var driven: live.driven || []
+    readonly property var own: live.own || []
+    readonly property string clockLine: join([
+        qsTr("%1 s").arg(number(live.time, 1)), qsTr("frame %1").arg(thousands(live.frame))])
+    // What comes next, unless it's a mash-up, and how far the shuffle is.
+    readonly property string upNextLine: {
+        const next = stats.upNext
+        if (!next || !next.name)
             return ""
-        const shown = 6
-        const parts = live.driven.slice(0, shown).map(function (setting) {
-            return setting.name + " " + number(setting.value, 3)
-        })
-        if (live.driven.length > shown)
-            parts.push(qsTr("+%1 more").arg(live.driven.length - shown))
-        if (parts.length === 0)
-            parts.push(qsTr("nothing driven"))
-        return join(parts.concat([live.pixelCode ? qsTr("pixel code bends these") : ""]))
+        return join([next.mashup ? qsTr("%1, or a mash-up").arg(next.name) : next.name,
+                     next.left === undefined ? "" : qsTr("%1 of %2 left").arg(next.left).arg(next.pool)])
     }
     // Where a mash-up's look and background came from; its name already
     // says where the motion and the layers did.
@@ -146,7 +186,17 @@ Item {
         Show.activePalette.length === 0 ? qsTr("each preset's own") : Show.activePalette,
         Settings.colorDrift ? qsTr("drifting") : ""])
 
+    // The names' column is as wide as its longest name, there or not.
+    TextMetrics {
+        id: nameMetrics
+        font.pixelSize: overlay.nameSize
+        font.weight: Font.DemiBold
+        font.letterSpacing: 0.6
+        text: "VARIABLES"
+    }
     component Name: Text {
+        horizontalAlignment: Text.AlignRight
+        Layout.preferredWidth: overlay.nameWidth
         font.pixelSize: overlay.nameSize
         font.weight: Font.DemiBold
         font.capitalization: Font.AllUppercase
@@ -164,8 +214,17 @@ Item {
         styleColor: overlay.outline
         wrapMode: Text.Wrap
         Layout.fillWidth: true
-        Layout.maximumWidth: 420
+        Layout.preferredWidth: overlay.valueWidth
         Layout.alignment: Qt.AlignBaseline
+    }
+    // One of the preset's lists of names and values.
+    component Table: Value {
+        property var items
+        property string none
+        property string note
+        wrapMode: Text.NoWrap
+        textFormat: Text.PlainText
+        text: (items.length > 0 ? overlay.table(items) : none) + (note.length > 0 ? "\n" + note : "")
     }
     // A blank line between groups of rows.
     FontMetrics {
@@ -183,6 +242,8 @@ Item {
         property real full: 2
         property int barWidth: 26
         spacing: 4
+        rightPadding: 10
+        bottomPadding: 2
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: meter.label
@@ -219,7 +280,7 @@ Item {
         id: grid
         x: overlay.padX
         y: overlay.padY
-        width: Math.min(implicitWidth, overlay.parent.width - 32 - 2 * overlay.padX)
+        width: overlay.nameWidth + columnSpacing + overlay.valueWidth
         columns: 2
         columnSpacing: 10
         rowSpacing: 2
@@ -232,7 +293,15 @@ Item {
         Name { text: qsTr("Layers") }
         Value { text: overlay.layerLine }
         Name { text: qsTr("Live") }
-        Value { text: overlay.liveLine }
+        Table {
+            items: overlay.driven
+            none: qsTr("nothing driven")
+            note: overlay.live.pixelCode ? qsTr("pixel code bends the motion") : ""
+        }
+        Name { text: qsTr("Variables"); visible: overlay.own.length > 0 }
+        Table { items: overlay.own; visible: overlay.own.length > 0 }
+        Name { text: qsTr("Clock") }
+        Value { text: overlay.clockLine }
         Name { text: qsTr("Colors") }
         Value { text: overlay.colorLine }
         Name { text: qsTr("Visitors") }
@@ -250,6 +319,10 @@ Item {
         Value { text: overlay.drawingLine }
         Name { text: qsTr("Load") }
         Value { text: overlay.engineLine }
+        Name { text: qsTr("Passes") }
+        Value { text: overlay.passLine }
+        Name { text: qsTr("Memory") }
+        Value { text: overlay.memoryLine }
         Name { text: qsTr("Size") }
         Value { text: overlay.sizeLine }
         Name { text: qsTr("Graphics") }
@@ -261,10 +334,11 @@ Item {
         Name { text: qsTr("Tempo") }
         Value { text: overlay.tempoLine }
         // By the names formulas use, so a number here can be typed there.
-        Name { text: qsTr("Levels") }
-        Row {
-            spacing: 10
-            Layout.alignment: Qt.AlignVCenter
+        Name { text: qsTr("Levels"); Layout.alignment: Qt.AlignTop | Qt.AlignRight }
+        Flow {
+            Layout.fillWidth: true
+            Layout.preferredWidth: overlay.valueWidth
+            Layout.alignment: Qt.AlignTop
             Repeater {
                 model: ["bass", "mid", "treb", "vol", "beat"]
                 Meter {
@@ -276,10 +350,11 @@ Item {
             }
         }
         // The six narrow ranges, lowest first, smoothed as their _att twins.
-        Name { text: qsTr("Bands") }
-        Row {
-            spacing: 10
-            Layout.alignment: Qt.AlignVCenter
+        Name { text: qsTr("Bands"); Layout.alignment: Qt.AlignTop | Qt.AlignRight }
+        Flow {
+            Layout.fillWidth: true
+            Layout.preferredWidth: overlay.valueWidth
+            Layout.alignment: Qt.AlignTop
             // A count for a model, so the meters are made once and only
             // their values follow each new reading: a fresh list would make
             // them anew four times a second, and add to the cost shown above.
@@ -300,6 +375,8 @@ Item {
         Gap {}
         Name { text: qsTr("Next") }
         Value { text: overlay.nextLine }
+        Name { text: qsTr("Up next"); visible: overlay.upNextLine.length > 0 }
+        Value { text: overlay.upNextLine; visible: overlay.upNextLine.length > 0 }
         Name { text: qsTr("Changing"); visible: overlay.changeLine.length > 0 }
         Value { text: overlay.changeLine; visible: overlay.changeLine.length > 0; color: Ui.warning }
     }

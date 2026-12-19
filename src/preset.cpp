@@ -1986,6 +1986,9 @@ CompiledPreset compile(const QJsonObject &json) {
     // after this check, so a frame formula that reads them is still caught.
     compiler.reportUndefined();
     const int beforePerPixel = p.vars.size();
+    for (int slot = firstOwn; slot < beforePerPixel; ++slot)
+        if (p.frame.assigns(slot))
+            p.frameVariables << slot;
     for (const char *name : {"rad", "ang", "lum"})
         p.vars.declare(name);
     const int engineNames = firstOwn + p.vars.size() - beforePerPixel;

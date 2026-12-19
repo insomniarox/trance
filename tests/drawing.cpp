@@ -659,10 +659,12 @@ void TranceTests::engineReportsTheSettingsInEffect()
         QSKIP("No OpenGL context here");
     QOpenGLFramebufferObject target(64, 64);
     Engine engine;
-    engine.setPreset(presets::compile(fixture("{ 'name': 'Live', 'frame': 'zoom = 1.05',"
+    engine.setPreset(presets::compile(fixture("{ 'name': 'Live', 'init': 'seen = 3; still = 8',"
+                                              " 'frame': 'zoom = 1.05; seen += 1; half = seen / 2',"
                                               " 'feedback': { 'decay': '0.5 + 0.25 * min(1, time * 1000)',"
                                               " 'rot': 0.01, 'warp': '0.5 + 0.25' },"
-                                              " 'post': { 'bloom': '1.5 + vol' } }")),
+                                              " 'post': { 'bloom': '1.5 + vol' },"
+                                              " 'background': { 'style': 'plasma', 'speed': '2 + vol' } }")),
                      0);
     engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
     const QVariantMap live = engine.liveSettings();
@@ -676,18 +678,49 @@ void TranceTests::engineReportsTheSettingsInEffect()
     for (const QString &section : QStringList{"feedback", "post"})
         for (const Field &field : presets::fields(section))
             if (QStringList{"decay", "zoom", "warp", "bloom"}.contains(QString(field.key)))
-                expected << QString(field.key);
+                expected << (section == "post" ? "post." : "") + QString(field.key);
+    expected << "bg.speed";
     QCOMPARE(names, expected);
     QCOMPARE(values.value(names.indexOf("decay")), 0.75);
     QCOMPARE(values.value(names.indexOf("zoom")), 1.05);
     QCOMPARE(values.value(names.indexOf("warp")), 0.75);
-    QCOMPARE(values.value(names.indexOf("bloom")), 1.5);
+    QCOMPARE(values.value(names.indexOf("post.bloom")), 1.5);
+    QCOMPARE(values.value(names.indexOf("bg.speed")), 2.0);
+    // What frame code works out of its own, and not what only init sets or
+    // what is a setting of the engine's.
+    const auto own = [](const QVariantMap &from) {
+        QStringList all;
+        for (const QVariant &item : from.value("own").toList())
+            all << item.toMap().value("name").toString() + " " + item.toMap().value("value").toString();
+        all.sort();
+        return all;
+    };
+    QCOMPARE(own(live), (QStringList{"half 2", "seen 4"}));
+    QCOMPARE(live.value("frame").toInt(), 1);
+    QCOMPARE(live.value("time").toDouble(), 1.0 / 60);
+    // Nothing costly runs, and the buffers are counted: two pictures and a
+    // third for a change, at eight bytes a pixel or four, and the rest.
+    QCOMPARE(engine.passes().value("ripples").toBool(), false);
+    QCOMPARE(engine.passes().value("softCopy").toBool(), false);
+    QCOMPARE(engine.passes().value("change").toBool(), false);
+    QVERIFY(engine.passes().value("bloomLevels").toInt() >= 1);
+    QVERIFY(engine.bufferBytes() > 64 * 64 * 3 * (engine.wideBuffers() ? 8 : 4));
     QCOMPARE(live.value("pixelCode").toBool(), false);
 
     engine.setPreset(presets::compile(fixture("{ 'name': 'Still', 'pixel': 'dx = 0.01' }")), 0);
     engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
     QVERIFY(engine.liveSettings().value("driven").toList().isEmpty());
     QCOMPARE(engine.liveSettings().value("pixelCode").toBool(), true);
+    QVERIFY(own(engine.liveSettings()).isEmpty());
+
+    // The passes that only some presets ask for.
+    engine.setPreset(presets::compile(fixture("{ 'name': 'Costly', 'feedback': { 'sharpen': 0.5, 'rippleFlow': 1 },"
+                                              " 'layers': [ { 'type': 'wave' } ] }")), 1);
+    for (int i = 0; i < 4; ++i)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QCOMPARE(engine.passes().value("softCopy").toBool(), true);
+    QCOMPARE(engine.passes().value("ripples").toBool(), engine.wideBuffers());
+    QCOMPARE(engine.passes().value("change").toBool(), true);
 }
 
 // Every motion box reads the table as the last frame left it, so a box

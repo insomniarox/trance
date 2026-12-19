@@ -1,6 +1,13 @@
 #include "show.h"
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#else
+#include <unistd.h>
+#endif
 
+#include <QFile>
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QGuiApplication>
@@ -16,6 +23,18 @@
 namespace {
 
 Show *sharedShow = nullptr;
+
+// The memory this process has in use, 0 where the system won't say: the
+// working set on Windows, what top calls RES on Linux.
+qint64 processBytes() {
+#ifdef Q_OS_WIN
+    PROCESS_MEMORY_COUNTERS counters = {};
+    return K32GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof counters) ? qint64(counters.WorkingSetSize) : 0;
+#else
+    QFile file("/proc/self/statm");
+    return file.open(QIODevice::ReadOnly) ? file.readAll().split(' ').value(1).toLongLong() * sysconf(_SC_PAGESIZE) : 0;
+#endif
+}
 
 } // namespace
 
@@ -461,6 +480,22 @@ QString Show::waitingFor() const {
     return {};
 }
 
+// The preset the next change brings, if no mash-up comes instead, and how
+// far through its round a shuffle is.
+QVariantMap Show::upNext() const {
+    const Rotation &rotation = m_catalog.rotation();
+    const bool shuffle = m_settings.shuffle();
+    const int index = shuffle ? rotation.upcoming(m_editor.name()) : rotation.step(listedName(), 1);
+    const qsizetype pool = rotation.pool().size();
+    if (index < 0 || pool < 2)
+        return {};
+    QVariantMap next{{"name", m_catalog.library().presets()[index].name},
+                     {"mashup", m_settings.mashups() && pool >= 3}, {"pool", pool}};
+    if (shuffle)
+        next.insert("left", rotation.unshown());
+    return next;
+}
+
 QVariantMap Show::stats() const {
     const AudioFrame frame = m_audio.latest();
     // Why the preset isn't about to change, in the order tick() checks.
@@ -514,6 +549,8 @@ QVariantMap Show::stats() const {
             {"tempo", m_audio.tempo()},
             {"layerSummary", layerSummary.join(", ")},
             {"parts", m_mashupParts},
+            {"upNext", upNext()},
+            {"memory", processBytes()},
             {"errors", errors},
             {"warnings", warnings},
             {"path", path},

@@ -95,6 +95,77 @@ void TranceTests::shuffleRoundOutlastsAFilter()
     }
 }
 
+// The preset the overlay names as next is the one the shuffle brings,
+// whatever was done since the last change: another list or filter kept to,
+// presets put in lists or skipped, one picked by hand, a mash-up, one
+// deleted. Told any number of times, it stays the same and changes nothing.
+void TranceTests::overlayTellsWhatTheShuffleBrings()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    app.settings().setShuffle(true);
+    app.settings().setMashups(true);
+    QString error;
+    Rotation &rotation = app.catalog().rotation();
+    QVERIFY(rotation.addList("Five", &error));
+    const QList<PresetInfo> all = app.library().presets();
+    for (int i = 0; i < 5; ++i)
+        QVERIFY(rotation.toggle("Five", all[i * 20].name, &error));
+    for (int i = 0; i < 6; ++i) {
+        QVERIFY(app.show().select(all[i].name));
+        QVERIFY(app.editor().newPreset(QString("Mine %1").arg(i)) && app.editor().save());
+    }
+    QVERIFY(!rotation.lists().isEmpty());
+    const auto next = [&] { return app.show().stats().value("upNext").toMap(); };
+    auto *dice = QRandomGenerator::global();
+    int kept = 0, rounds = 0, deleted = 0;
+    for (int turn = 0; turn < 1500; ++turn) {
+        const QString any = app.library().presets()[dice->bounded(app.catalog().count())].name;
+        switch (dice->bounded(40)) {
+        case 0: app.catalog().setFilterList("Five"); app.catalog().setKeepToFilter(true); break;
+        case 1: app.catalog().setFilterList({}); break;
+        case 2: app.catalog().setKeepToFilter(!app.catalog().keepToFilter()); break;
+        case 3: rotation.toggle("Five", any, &error); break;
+        case 4: rotation.toggle(Rotation::skipped(), any, &error); break;
+        case 5: QVERIFY(app.show().select(any)); break;
+        case 6: app.show().next(); break;
+        case 7: app.show().previous(); break;
+        case 8: app.show().mashup(); break;
+        case 9: app.catalog().setFilterList(Rotation::skipped()); app.catalog().setKeepToFilter(true); break;
+        case 10: app.catalog().toggleFeature("terrain"); break;
+        case 11:
+            if (deleted < 6 && app.editor().deletePreset(QString("Mine %1").arg(deleted)))
+                ++deleted;
+            break;
+        default: break;
+        }
+        const QVariantMap told = next();
+        if (told.isEmpty()) // a list of one, or none
+            continue;
+        QCOMPARE(next(), told);
+        const QList<int> pool = rotation.pool();
+        app.show().random();
+        const QString came = app.editor().name();
+        QCOMPARE(came, told.value("name").toString());
+        QVERIFY(pool.contains(app.library().indexOf(came)));
+        QCOMPARE(told.value("pool").toInt(), int(pool.size()));
+        // Each change takes one off what the round has left, and the first
+        // of a new one leaves all but itself.
+        const int left = told.value("left").toInt(), now = rotation.unshown();
+        QVERIFY2(now == left - 1 || now == pool.size() - 1, qPrintable(QString("%1 then %2").arg(left).arg(now)));
+        rounds += now == pool.size() - 1;
+        kept += app.catalog().keepToFilter() && app.catalog().filterList() == "Five";
+    }
+    QVERIFY(kept > 50 && rounds > 10);
+    // In order, it is the next in the list.
+    app.settings().setShuffle(false);
+    app.catalog().clearFilter();
+    QVERIFY(!next().contains("left"));
+    const QString told = next().value("name").toString();
+    app.show().next();
+    QCOMPARE(app.editor().name(), told);
+}
+
 // What shows over the picture is the user's to ask for: nothing does
 // until they have, and what they choose is remembered.
 void TranceTests::showKeepsThePictureClearUnlessAsked()

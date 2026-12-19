@@ -302,16 +302,23 @@ a change are off by default (Settings > On screen), and `D` brings up a
 debug overlay, small and see-through over the picture, in four groups:
 
 - the preset: its layers and how each one's light meets what is under it,
-  the value this frame of each setting a formula or its frame code drives,
-  the colors, which visitors are in, where a mash-up's look and background
-  came from, the file and any problems in it;
+  the value this frame of each setting a formula or its frame code drives
+  (named as code names them: `zoom`, `post.bloom`, `bg.speed`) and of each
+  variable of its own the frame code works out, its clock, the colors,
+  which visitors are in, where a mash-up's look and background came from,
+  the file and any problems in it;
 - the drawing: frame rate and frame time, how long the engine takes, how
-  many vertices and particles it draws, the picture's size, the graphics
-  card, and whether the picture is kept in half floats or 8 bits;
+  many vertices and particles it draws, which of the costlier passes run
+  (the ripples, the soft copy that light flow and sharpen read, two presets
+  at once during a change, the sizes the glow is worked out at), the memory
+  Trance has in use and what the picture's buffers take of the graphics
+  card's, the picture's size, the graphics card, and whether the picture is
+  kept in half floats or 8 bits;
 - the sound: what is being listened to, the tempo, the levels and the six
   ranges by the names formulas use (`bass`, `mid`, `treb`, `vol`, `beat`,
   `sub` … `air`), and the track;
-- the next change of preset, and, last, how one is coming along.
+- the next change of preset, the one that comes next and how many the
+  shuffle has yet to show, and, last, how a change is coming along.
 
 Moving the pointer over the picture brings up a row of buttons for the same
 things the keys do.

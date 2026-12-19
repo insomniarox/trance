@@ -44,6 +44,8 @@ public:
     float strength() const; // how much of the transition's bend shows, 0 to 1
     unsigned water() const { return m_water[m_waterAt].texture; } // r height, g speed, ba slope
     int width() const { return m_width; }
+    bool live() const { return m_live; } // the last advance() had waves to move
+    qint64 bytes() const { return 5 * qint64(m_width) * Lines * 8; } // five sheets of half floats
     static constexpr int Lines = 180;
 
 private:

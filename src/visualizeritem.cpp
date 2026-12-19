@@ -165,6 +165,8 @@ public:
                                           {"changePattern", m_engine.changePattern()},
                                           {"visitorNames", m_engine.visitorNames()},
                                           {"live", m_engine.liveSettings()},
+                                          {"passes", m_engine.passes()},
+                                          {"bufferBytes", m_engine.bufferBytes()},
                                           {"wide", m_engine.wideBuffers()},
                                           {"glVersion", m_glVersion}};
             m_engineSeconds = 0;

@@ -229,6 +229,7 @@ private slots:
     void shuffleShowsEveryPresetOnceARound();
     void shuffleRoundsLeaveMashupsOut();
     void shuffleRoundOutlastsAFilter();
+    void overlayTellsWhatTheShuffleBrings();
     void showKeepsThePictureClearUnlessAsked();
     void eachSettingSaysOnlyItsOwnChange();
     void settingsReadAsBefore();
@@ -269,6 +270,7 @@ private slots:
     void themeReadsEveryColor();
     void themeFollowsHyprlandRounding();
     void windowLoadsEveryPanel();
+    void overlayKeepsItsSizeInsideThePicture();
     void problemsSayWhereTheyAre();
     void browserStarCost();
     void editorTickCost();

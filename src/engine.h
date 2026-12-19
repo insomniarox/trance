@@ -100,12 +100,20 @@ public:
     int particleCount() const;
     int vertexCount() const { return m_lastVertices; }
     bool building() const { return m_awaitedId != 0; }
-    // The feedback and post settings the preset showing drives, by a
-    // formula or from its frame code, as they came out for the last frame:
-    // "driven", a list of {name, value} in the editor's order. Settings
-    // that stay as typed are left out. Pixel code may still change the
-    // feedback ones place by place, which pixelCode says.
+    // The feedback, post and background settings the preset showing drives,
+    // by a formula or from its frame code, as they came out for the last
+    // frame: "driven", a list of {name, value} in the editor's order, named
+    // as code names them. Settings that stay as typed are left out. Pixel
+    // code may still change the feedback ones place by place, which
+    // pixelCode says. "own" is the same for the preset's own variables that
+    // frame code assigns, and "time" and "frame" are its clocks.
     QVariantMap liveSettings() const;
+    // The costly passes the last frame took that not every frame does:
+    // ripples, softCopy and change (two presets at once) are true or false,
+    // bloomLevels how many sizes the glow is worked out at.
+    QVariantMap passes() const;
+    // What the picture's buffers take of the graphics memory.
+    qint64 bufferBytes() const;
     // Whether the picture is kept in half floats, or in 8 bits a channel
     // where the graphics card can't draw to half floats.
     bool wideBuffers() const { return m_wide; }

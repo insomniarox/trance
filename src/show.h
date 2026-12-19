@@ -148,6 +148,7 @@ private:
     QString listedName() const;
     void tick();
     QString waitingFor() const;
+    QVariantMap upNext() const;
     void store(const QString &key, const QVariant &value);
 
     Settings &m_settings;

@@ -537,6 +537,94 @@ void TranceTests::windowLoadsEveryPanel()
     QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
 }
 
+// The debug overlay keeps its size while a preset runs, however its numbers
+// change, and nothing in it leaves the picture, down to the narrowest window
+// with a panel beside it.
+void TranceTests::overlayKeepsItsSizeInsideThePicture()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    test.app->settings().setVisitors(0);
+    test.evaluate("Settings.debug = true");
+    const QString grabs = qEnvironmentVariable("TRANCE_GRABS"); // a folder to leave pictures of it in
+    // The window's own picture isn't drawn offscreen, so an engine beside it
+    // works the figures out, from sound that never stands still.
+    QOpenGLContext context;
+    QOffscreenSurface surface;
+    QVERIFY(context.create());
+    surface.setFormat(context.format());
+    surface.create();
+    const auto report = [&](const QString &name, int frames, double loud) {
+        QVERIFY(context.makeCurrent(&surface));
+        {
+            QOpenGLFramebufferObject target(320, 180);
+            Engine engine;
+            engine.setPreset(presets::compile(test.app->library().load(test.app->library().indexOf(name))), 0);
+            AudioFrame audio;
+            for (int i = 0; i < frames; ++i) {
+                audio.bass = audio.bassAtt = audio.vol = audio.volAtt = float(loud * (1 + std::sin(i * 0.7)));
+                audio.beat = i % 20 == 0;
+                engine.render(audio, 1.0 / 60, target.handle(), 320, 180);
+            }
+            auto *overlay = qvariant_cast<QQuickItem *>(test.evaluate("debug"));
+            QVERIFY(overlay);
+            overlay->setProperty("view", QVariantMap{
+                {"fps", 60}, {"frameMs", 16.7}, {"worstMs", 10 * loud}, {"pictureWidth", 320}, {"pictureHeight", 180},
+                {"pixelWidth", 320}, {"pixelHeight", 180}, {"graphics", "A graphics card"},
+                {"details", QVariantMap{{"engineMs", loud}, {"vertices", engine.vertexCount()},
+                                        {"particles", engine.particleCount()}, {"live", engine.liveSettings()},
+                                        {"passes", engine.passes()}, {"bufferBytes", engine.bufferBytes()},
+                                        {"wide", engine.wideBuffers()}, {"glVersion", "4.6"}}}});
+        }
+        context.doneCurrent();
+        QTest::qWait(20);
+    };
+    const auto size = [&] { return QSizeF(test.evaluate("debug.width").toDouble(), test.evaluate("debug.height").toDouble()); };
+    // The furthest anything in the overlay is drawn, against the picture.
+    const auto check = [&](const QString &where) {
+        auto *overlay = qvariant_cast<QQuickItem *>(test.evaluate("debug"));
+        auto *picture = qvariant_cast<QQuickItem *>(test.evaluate("picture"));
+        QVERIFY(overlay && picture);
+        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+            if (!item->isVisible())
+                return;
+            const double drawn = std::max(item->width(), item->property("contentWidth").toDouble());
+            const double right = item->mapToItem(picture, QPointF(drawn, 0)).x();
+            QVERIFY2(right <= picture->width(), qPrintable(QString("%1: \"%2\" ends at %3 of %4").arg(where,
+                     item->property("text").toString()).arg(right).arg(picture->width())));
+            for (QQuickItem *child : item->childItems())
+                look(child);
+        };
+        look(overlay);
+    };
+    for (const QString &name : QStringList{"Governor", "Torrent", "Koi", "Loom"}) {
+        QVERIFY(test.app->show().select(name));
+        report(name, 3, 0.1);
+        const QSizeF before = size();
+        for (const double loud : {0.0, 0.5, 1.0, 2.5}) {
+            report(name, 40, loud);
+            QCOMPARE(size(), before);
+        }
+        check(name);
+        if (!grabs.isEmpty())
+            test.window->grabWindow().save(grabs + "/" + name + ".png");
+    }
+    test.app->show().select("Governor");
+    const int width = test.window->width();
+    test.window->setWidth(640);
+    test.evaluate("win.sidePanel = 'settings'");
+    QTRY_VERIFY(test.evaluate("picture.width").toDouble() <= 320);
+    report("Governor", 40, 1);
+    check("640 px beside the settings");
+    if (!grabs.isEmpty())
+        test.window->grabWindow().save(grabs + "/narrow.png");
+    test.window->setWidth(width);
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
 // Not a check but a tool, run when asked: TRANCE_BENCH=N stars a preset
 // N times with the browser open, and says how much longer a frame takes
 // for it, everything the window does for the change included (the
