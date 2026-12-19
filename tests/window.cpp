@@ -4,12 +4,16 @@
 #include <QFontMetricsF>
 
 
-// What the window reads of the track playing, without a media player to
-// ask: the real one needs D-Bus on Linux, which the tests don't link.
-// A player that says one track, for the window test, as QML's NowPlaying.
+// What the window reads of the track playing: always the same one, as QML's
+// NowPlaying. What asks the desktop's media players is a child of it, and
+// goes, or whatever is playing while the tests run would show instead.
 class Playing : public NowPlaying {
 public:
-    Playing() { take("A Track", "Someone"); }
+    Playing()
+    {
+        qDeleteAll(findChildren<QObject *>(Qt::FindDirectChildrenOnly));
+        take("A Track", "Someone");
+    }
 };
 
 // The window's QML module, which is in a static library (see CMakeLists.txt).
