@@ -1617,7 +1617,9 @@ QString colorFamily(const QStringList &stops) {
         return {};
     double x = 0, y = 0, weight = 0;
     for (const QString &stop : stops) {
-        if (!stop.startsWith('#'))
+        // white and black are fixed colors, as in the file; other names are
+        // the theme's.
+        if (!stop.startsWith('#') && stop != "white" && stop != "black")
             return "theme";
         const QColor color(stop);
         const double chroma = std::max({color.redF(), color.greenF(), color.blueF()}) -

@@ -19,6 +19,9 @@ void TranceTests::colorFamiliesComeFromTheColors()
     QCOMPARE(presets::colorFamily({"#000000", "#003300", "#22aa44", "#ccffdd"}), QString("green"));
     QCOMPARE(presets::colorFamily({"#000000", "#ffffff"}), QString("gray"));
     QCOMPARE(presets::colorFamily({"#000000", "accent"}), QString("theme"));
+    // white and black are fixed colors, not the theme's.
+    QCOMPARE(presets::colorFamily({"#ff0000", "#800000", "white"}), QString("red"));
+    QCOMPARE(presets::colorFamily({"black", "white"}), QString("gray"));
     QCOMPARE(presets::colorFamily({}), QString());
     QCOMPARE(presets::colorFamily(presets::presetPalette(fixture("{ 'palette': '#ff0000, #800000' }"))),
              QString("red"));
@@ -108,6 +111,25 @@ void TranceTests::listsGatherPresetsByName()
         QVERIFY(app.catalog().rotation().listsOf("Glow Two")
                     .contains("Late night"));
         QVERIFY(app.editor().deletePreset("Glow Two"));
+        QCOMPARE(late(), 2);
+
+        // Renamed to a built-in's name in a list that has the built-in, it
+        // is there once; a change of case alone is a plain rename.
+        QVERIFY(app.editor().newPreset("Mine"));
+        QVERIFY(app.editor().save());
+        QVERIFY(app.catalog().toggleInList("Late night", "Mine"));
+        QVERIFY(app.catalog().toggleInList("Late night", "Skyline"));
+        QCOMPARE(late(), 4);
+        app.editor().setParam("name", "mine");
+        QVERIFY(app.editor().save());
+        QCOMPARE(late(), 4);
+        app.editor().setParam("name", "Skyline");
+        QVERIFY(app.editor().save());
+        QCOMPARE(late(), 3);
+        // Deleted, the copy leaves the built-in under the name, still listed.
+        QVERIFY(app.editor().deletePreset("Skyline"));
+        QCOMPARE(late(), 3);
+        QVERIFY(app.catalog().toggleInList("Late night", "Skyline"));
         QCOMPARE(late(), 2);
 
         // Neither a mash-up nor Favorites' own name and place can be had.

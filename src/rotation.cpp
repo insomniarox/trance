@@ -151,13 +151,25 @@ bool Rotation::removeList(const QString &name, QString *error) {
 }
 
 void Rotation::renamed(const QString &from, const QString &to) {
+    const QString name = to.trimmed();
     bool changed = false;
-    for (List &list : m_lists)
-        for (QString &name : list.presets)
-            if (same(name, from)) {
-                name = to.trimmed();
-                changed = true;
-            }
+    for (List &list : m_lists) {
+        const auto holds = [&](const QString &preset) {
+            return std::any_of(list.presets.cbegin(), list.presets.cend(),
+                               [&](const QString &entry) { return same(entry, preset); });
+        };
+        if (!holds(from))
+            continue;
+        // A list that has the new name already (the built-in it now stands
+        // in for) keeps it once. Only the case changing is a plain rename.
+        if (!same(from, name) && holds(name))
+            list.presets.removeIf([&](const QString &entry) { return same(entry, from); });
+        else
+            for (QString &entry : list.presets)
+                if (same(entry, from))
+                    entry = name;
+        changed = true;
+    }
     if (changed)
         write(nullptr);
 }
