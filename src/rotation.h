@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QRandomGenerator>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -49,6 +50,11 @@ public:
     // A preset at random, from those the round has not shown yet, never the
     // one named; -1 when there is none.
     int random(const QString &current);
+    // The one random() would give if it were asked now, and how many of the
+    // pool the round has yet to show: for the debug overlay. They change
+    // nothing.
+    int upcoming(const QString &current) const { return draw(current).index; }
+    int unshown() const;
     // That a preset of the library came on, by whatever means, so the round
     // counts it as shown.
     void shown(const QString &name);
@@ -86,6 +92,12 @@ public:
     void removed(const QString &preset);
 
 private:
+    // A random change worked out: the preset, and the rounds as it leaves them.
+    struct Draw {
+        int index = -1;
+        QStringList round, lastRound;
+    };
+    Draw draw(const QString &current) const;
     int indexOfList(const QString &name) const;
     bool skipping(const PresetInfo &preset) const;
     bool write(QString *error);
@@ -102,4 +114,5 @@ private:
     // and the pool's round before. A random change shows every preset in
     // the pool once before any comes round again.
     QStringList m_round, m_lastRound;
+    quint32 m_dice = QRandomGenerator::global()->generate(); // rolled for the next random change
 };

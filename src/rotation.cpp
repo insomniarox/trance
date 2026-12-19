@@ -6,7 +6,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QRandomGenerator>
 #include <QSaveFile>
 #include <algorithm>
 
@@ -301,7 +300,11 @@ int Rotation::step(const QString &current, int direction) const {
     return from.last();
 }
 
-int Rotation::random(const QString &current) {
+// Which preset a random change made now would land on, and what it would make
+// of the round. Nothing is changed and no dice are rolled: m_dice were, when
+// the last one was drawn. So the next can be told before it comes, and a
+// filter or a list changed meanwhile is taken into account all the same.
+Rotation::Draw Rotation::draw(const QString &current) const {
     const QList<int> all = pool();
     const auto &presets = m_library.presets();
     const auto without = [&](const QStringList &names) {
@@ -311,6 +314,9 @@ int Rotation::random(const QString &current) {
                 left << index;
         return left;
     };
+    Draw draw;
+    draw.round = m_round;
+    draw.lastRound = m_lastRound;
     // Of those the round has shown, the ones in the pool, in the order they
     // were. Kept to a filter, the round is of the presets that match.
     QStringList shown;
@@ -322,14 +328,13 @@ int Rotation::random(const QString &current) {
     // library has shown, left out by a filter, is kept for when it is let go
     // of; any deleted since are forgotten.
     if (from.isEmpty()) {
-        QStringList rest;
+        draw.round.clear();
         for (const QString &name : m_round)
             if (!shown.contains(name) && m_library.indexOf(name) >= 0)
-                rest << name;
-        m_round = rest;
-        m_lastRound = shown;
+                draw.round << name;
+        draw.lastRound = shown;
         shown.clear();
-        from = without(m_round);
+        from = without(draw.round);
     }
     // The first quarter of a round leaves out the last quarter of the one
     // before, so that a preset shown near the end of one doesn't come back
@@ -337,14 +342,32 @@ int Rotation::random(const QString &current) {
     // would keep to their halves round after round.
     const int gap = int(all.size() / 4);
     if (shown.size() <= gap) {
-        const QList<int> rested = without(m_round + m_lastRound.mid(qMax(0, int(m_lastRound.size()) - gap)));
+        const QList<int> rested =
+            without(draw.round + draw.lastRound.mid(qMax(0, int(draw.lastRound.size()) - gap)));
         if (!rested.isEmpty())
             from = rested;
     }
     // The only preset there is.
     if (from.isEmpty())
         from = all;
-    return from.isEmpty() ? -1 : from.at(QRandomGenerator::global()->bounded(int(from.size())));
+    if (!from.isEmpty())
+        draw.index = from.at(int(m_dice % quint32(from.size())));
+    return draw;
+}
+
+int Rotation::random(const QString &current) {
+    const Draw next = draw(current);
+    m_round = next.round;
+    m_lastRound = next.lastRound;
+    m_dice = QRandomGenerator::global()->generate();
+    return next.index;
+}
+
+int Rotation::unshown() const {
+    int left = 0;
+    for (const int index : pool())
+        left += !m_round.contains(m_library.presets()[index].name);
+    return left;
 }
 
 void Rotation::shown(const QString &name) {
