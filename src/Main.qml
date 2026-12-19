@@ -395,11 +395,17 @@ ApplicationWindow {
                 Timer { running: startLogo.leaving; interval: startLogo.fadeOut + 100; onTriggered: startLogo.active = false }
             }
 
-            DebugOverlay {
-                id: debug
-                anchors { left: parent.left; top: parent.top; margins: 14 }
-                visible: Settings.debug && fits
-                view: picture
+            // It keeps its size, so in a narrow window the panels cut it off
+            // rather than have it run over them.
+            Item {
+                anchors.fill: parent
+                clip: true
+                visible: Settings.debug
+                DebugOverlay {
+                    id: debug
+                    anchors { left: parent.left; top: parent.top; margins: 14 }
+                    view: picture
+                }
             }
 
             // Short messages, and preset names when those are wanted.

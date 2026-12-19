@@ -270,7 +270,7 @@ private slots:
     void themeReadsEveryColor();
     void themeFollowsHyprlandRounding();
     void windowLoadsEveryPanel();
-    void overlayKeepsItsSizeInsideThePicture();
+    void overlayKeepsItsSize();
     void problemsSayWhereTheyAre();
     void browserStarCost();
     void editorTickCost();

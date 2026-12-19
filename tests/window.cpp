@@ -540,9 +540,8 @@ void TranceTests::windowLoadsEveryPanel()
 }
 
 // The debug overlay keeps its size while a preset runs, however its numbers
-// change, and nothing in it leaves the picture, down to the narrowest window
-// with a panel beside it.
-void TranceTests::overlayKeepsItsSizeInsideThePicture()
+// change, and whatever the window's width and the panels beside the picture.
+void TranceTests::overlayKeepsItsSize()
 {
     TestWindow test;
     test.open();
@@ -559,12 +558,12 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     QVERIFY(context.create());
     surface.setFormat(context.format());
     surface.create();
-    const auto draw = [&](const CompiledPreset &preset, int frames, double loud) {
+    const auto report = [&](const QString &name, int frames, double loud) {
         QVERIFY(context.makeCurrent(&surface));
         {
             QOpenGLFramebufferObject target(320, 180);
             Engine engine;
-            engine.setPreset(preset, 0);
+            engine.setPreset(presets::compile(test.app->library().load(test.app->library().indexOf(name))), 0);
             AudioFrame audio;
             for (int i = 0; i < frames; ++i) {
                 audio.bass = audio.bassAtt = audio.vol = audio.volAtt = float(loud * (1 + std::sin(i * 0.7)));
@@ -584,9 +583,6 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
         context.doneCurrent();
         QTest::qWait(20);
     };
-    const auto report = [&](const QString &name, int frames, double loud) {
-        draw(presets::compile(test.app->library().load(test.app->library().indexOf(name))), frames, loud);
-    };
     // The columns are counted in letters, so a letter must be what is drawn.
     auto *shown = qvariant_cast<QQuickItem *>(test.evaluate("debug"));
     QVERIFY(shown);
@@ -596,23 +592,6 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     QVERIFY2(std::abs(shown->property("letter").toDouble() - letter) < 0.5,
              qPrintable(QString("%1, not %2").arg(shown->property("letter").toDouble()).arg(letter)));
     const auto size = [&] { return QSizeF(test.evaluate("debug.width").toDouble(), test.evaluate("debug.height").toDouble()); };
-    // The furthest anything in the overlay is drawn, against the picture.
-    const auto check = [&](const QString &where) {
-        auto *overlay = qvariant_cast<QQuickItem *>(test.evaluate("debug"));
-        auto *picture = qvariant_cast<QQuickItem *>(test.evaluate("picture"));
-        QVERIFY(overlay && picture);
-        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
-            if (!item->isVisible())
-                return;
-            const double drawn = std::max(item->width(), item->property("contentWidth").toDouble());
-            const double right = item->mapToItem(picture, QPointF(drawn, 0)).x();
-            QVERIFY2(right <= picture->width(), qPrintable(QString("%1: \"%2\" ends at %3 of %4").arg(where,
-                     item->property("text").toString()).arg(right).arg(picture->width())));
-            for (QQuickItem *child : item->childItems())
-                look(child);
-        };
-        look(overlay);
-    };
     for (const QString &name : QStringList{"Governor", "Torrent", "Koi", "Loom"}) {
         QVERIFY(test.app->show().select(name));
         // The overlay asks the Show for its side a few times a second, so for
@@ -625,7 +604,6 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
             report(name, 40, loud);
             QCOMPARE(size(), before);
         }
-        check(name);
         // Every one driven is there, by name, in columns of one width.
         const QVariantList driven = test.evaluate("debug.driven").toList();
         const QString table = test.evaluate("debug.table(debug.driven)").toString();
@@ -635,45 +613,26 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
         if (!grabs.isEmpty())
             test.window->grabWindow().save(grabs + "/" + name + ".png");
     }
-    test.app->show().select("Governor");
-    const int width = test.window->width();
-    test.window->setWidth(640);
-    test.evaluate("win.sidePanel = 'settings'");
-    QTRY_VERIFY(test.evaluate("picture.width").toDouble() <= 320);
+    // The window and its panels don't change its size either: it is cut off at
+    // the picture's edge, and goes along with it.
+    QVERIFY(test.app->show().select("Governor"));
+    QTRY_COMPARE(test.evaluate("debug.stats.layerSummary").toString(),
+                 test.app->show().stats().value("layerSummary").toString());
     report("Governor", 40, 1);
-    QVERIFY(test.evaluate("debug.visible").toBool());
-    check("640 px beside the settings");
-    // A variable may have any name.
-    draw(presets::compile(fixture("{ 'name': 'Wordy', 'frame': 'a_name_much_longer_than_the_room_there_is_for_it = 1' }")),
-         2, 1);
-    check("a long name");
-    const QString cut = test.evaluate("debug.table(debug.own)").toString();
-    QVERIFY2(cut.startsWith("a_n") && cut.contains("… ") && cut.endsWith(" 1.000"), qPrintable(cut));
-    if (!grabs.isEmpty())
-        test.window->grabWindow().save(grabs + "/narrow.png");
-    // Between the browser and the editor the picture can be a strip no
-    // column fits in. The overlay leaves rather than go to a letter a line
-    // and past the strip's end, and comes back with the room.
+    const QSizeF open = size();
     test.evaluate("win.sidePanel = 'editor'");
     test.evaluate("win.browserVisible = true");
-    int there = 0, away = 0;
-    for (int wide = 1280; wide >= 640; wide -= 40) {
+    for (const int wide : {1280, 900, 640}) {
         test.window->setWidth(wide);
         QTRY_COMPARE(test.evaluate("stage.width").toInt(), wide);
-        report("Governor", 2, 1);
-        const bool visible = test.evaluate("debug.visible").toBool();
-        ++(visible ? there : away);
-        if (!visible)
-            continue;
-        check(QString("%1 px between two panels").arg(wide));
-        QVERIFY2(test.evaluate("debug.valueWidth").toDouble() >= 16 * letter,
-                 qPrintable(QString("%1 px leaves the values %2").arg(wide).arg(test.evaluate("debug.valueWidth").toDouble())));
+        report("Governor", 40, 1);
+        QCOMPARE(size(), open);
+        auto *picture = qvariant_cast<QQuickItem *>(test.evaluate("picture"));
+        QVERIFY(picture && shown->parentItem()->clip());
+        QCOMPARE(shown->parentItem()->mapRectToItem(picture, shown->parentItem()->boundingRect()), picture->boundingRect());
         if (!grabs.isEmpty())
-            test.window->grabWindow().save(grabs + "/strip.png");
+            test.window->grabWindow().save(QString("%1/panels-%2.png").arg(grabs).arg(wide));
     }
-    QVERIFY(there > 0 && away > 0);
-    test.window->setWidth(width);
-    QTRY_VERIFY(test.evaluate("debug.visible").toBool());
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 

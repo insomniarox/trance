@@ -7,8 +7,9 @@ import QtQuick.Layouts
 // working, what is arriving from the music, and when the next change is. Off
 // unless asked for (D, or the settings). It is small and half see-through, on
 // a thin dark backing that keeps it readable over light without hiding the
-// picture under it. Its width is fixed, and numbers that change all the time
-// keep theirs, so it moves only when what it lists does.
+// picture under it. Its width is fixed, whatever the window's, and numbers
+// that change all the time keep theirs, so it moves only when what it lists
+// does. Where the picture is narrower, its edge covers the rest.
 Item {
     id: overlay
     // The Visualizer whose drawing is being reported.
@@ -40,13 +41,8 @@ Item {
     readonly property int nameSize: 9
     readonly property int valueSize: 10
     // The values' column: the six bands on one line (30 letters of names, and
-    // a bar, a number and the space after them for each), unless the picture
-    // is narrower.
-    readonly property int valueWidth: Math.min(Math.ceil(30 * letter) + 6 * (36 + meterNumber),
-                                               parent.width - 32 - 2 * padX - nameWidth - grid.columnSpacing)
-    // Whether the picture leaves room for the longest meter ("presence"),
-    // which can't wrap. Between two panels in a narrow window it may not.
-    readonly property bool fits: valueWidth >= 8 * letter + 36 + meterNumber
+    // a bar, a number and the space after them for each).
+    readonly property int valueWidth: Math.ceil(30 * letter) + 6 * (36 + meterNumber)
     readonly property real letter: letterMetrics.advanceWidth
     readonly property int meterNumber: Math.ceil(4 * letter) + 2
     readonly property int nameWidth: Math.ceil(nameMetrics.advanceWidth)
@@ -72,18 +68,15 @@ Item {
         }
         return Number(value).toExponential(0).padStart(7)
     }
-    // Names and values in columns, as many to a line as fit the width; a name
-    // too long for even one column is cut short.
+    // Names and values in columns, as many to a line as fit the width.
     function table(items) {
         const gap = 3
         const room = Math.floor((valueWidth - 1) / letter)
-        const longest = Math.min(Math.max(4, room - 1 - 7),
-                                 items.reduce(function (most, item) { return Math.max(most, item.name.length) }, 0))
+        const longest = items.reduce(function (most, item) { return Math.max(most, item.name.length) }, 0)
         const columns = Math.max(1, Math.floor((room + gap) / (longest + 1 + 7 + gap)))
         let text = ""
         items.forEach(function (item, i) {
-            const name = item.name.length > longest ? item.name.slice(0, longest - 1) + "…" : item.name
-            text += (i === 0 ? "" : i % columns === 0 ? "\n" : " ".repeat(gap)) + name.padEnd(longest + 1) + overlay.cell(item.value)
+            text += (i === 0 ? "" : i % columns === 0 ? "\n" : " ".repeat(gap)) + item.name.padEnd(longest + 1) + overlay.cell(item.value)
         })
         return text
     }
@@ -229,7 +222,6 @@ Item {
         style: Text.Outline
         styleColor: overlay.outline
         wrapMode: Text.Wrap
-        Layout.fillWidth: true
         Layout.preferredWidth: overlay.valueWidth
         Layout.alignment: Qt.AlignBaseline
     }
@@ -350,9 +342,7 @@ Item {
         Value { text: overlay.tempoLine }
         // By the names formulas use, so a number here can be typed there.
         Name { text: qsTr("Levels"); Layout.alignment: Qt.AlignTop | Qt.AlignRight }
-        Flow {
-            Layout.fillWidth: true
-            Layout.preferredWidth: overlay.valueWidth
+        Row {
             Layout.alignment: Qt.AlignTop
             Repeater {
                 model: ["bass", "mid", "treb", "vol", "beat"]
@@ -366,9 +356,7 @@ Item {
         }
         // The six narrow ranges, lowest first, smoothed as their _att twins.
         Name { text: qsTr("Bands"); Layout.alignment: Qt.AlignTop | Qt.AlignRight }
-        Flow {
-            Layout.fillWidth: true
-            Layout.preferredWidth: overlay.valueWidth
+        Row {
             Layout.alignment: Qt.AlignTop
             // A count for a model, so the meters are made once and only
             // their values follow each new reading: a fresh list would make
