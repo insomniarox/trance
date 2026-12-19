@@ -44,6 +44,8 @@ class Dismissal : public QObject {
 public:
     using QObject::QObject;
     bool eventFilter(QObject *watched, QEvent *event) override;
+    // A window that goes with its screen: another can be made at its address.
+    void forget(QObject *window) { m_seen.remove(window); }
 
 signals:
     void dismissed();
@@ -99,6 +101,7 @@ private:
     void setHidden(bool hidden);
 
     bool m_screensaver = false, m_glass = false, m_hidden = false;
+    Show *m_show = nullptr;
     QString m_folder;
     std::unique_ptr<QLockFile> m_lock;
     Dismissal m_dismissal;

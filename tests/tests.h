@@ -251,6 +251,7 @@ private slots:
 
     // commands.cpp
     void desktopRunsOnACopy();
+    void hiddenWallpaperHoldsItsPreset();
     void screensaverSeesSomebodyComeBack();
     void desktopCommandsSayWhyTheyCant();
     void wallpaperHearsHideAndShow();

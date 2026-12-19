@@ -63,6 +63,10 @@ public:
     // The track now playing, for the title drawn into the picture.
     void setTrack(const QString &title, const QString &artist);
 
+    // Held, as a hidden wallpaper is, neither the timed change nor the
+    // color drift moves; let go, the time to the next change starts over.
+    void setHeld(bool held);
+
     // Changing preset.
     Q_INVOKABLE void next();
     Q_INVOKABLE void previous();
@@ -143,6 +147,7 @@ private:
     double quickBlend() const { return qMin(m_settings.blendSeconds(), 1.2); }
     QString listedName() const;
     void tick();
+    QString waitingFor() const;
     void store(const QString &key, const QVariant &value);
 
     Settings &m_settings;
@@ -159,6 +164,7 @@ private:
     int m_drawnRevision = 0;
 
     bool m_glassHeld = false;
+    bool m_held = false;
     // Where the mash-up showing took each part from: motion, layers, look
     // and background. Empty for anything else.
     QStringList m_mashupParts;

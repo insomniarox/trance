@@ -77,6 +77,9 @@ bool copyConfig(const QString &from, const QString &to, bool glass) {
     }
     QSettings settings(to + "/settings.ini", QSettings::IniFormat);
     settings.setValue("glass", glass);
+    // No overlay to show here, and with it on the sources are asked after
+    // every 5 s.
+    settings.setValue("debug", false);
     if (settings.value("source").toString() == "demo")
         settings.setValue("source", "system");
     settings.sync();
@@ -191,6 +194,7 @@ bool Session::begin(const QStringList &arguments, QString *error) {
 }
 
 void Session::show(Show &show) {
+    m_show = &show;
     // The copy always has the preset the window showed last. Another each
     // time, unless the window holds on to its own.
     if (!show.settings().locked())
@@ -200,7 +204,11 @@ void Session::show(Show &show) {
     QObject::connect(&m_dismissal, &Dismissal::dismissed, qGuiApp, &QCoreApplication::quit);
     QObject::connect(qGuiApp, &QGuiApplication::screenAdded, &m_dismissal, [this](QScreen *screen) { cover(screen); });
     QObject::connect(qGuiApp, &QGuiApplication::screenRemoved, &m_dismissal,
-                     [this](QScreen *screen) { delete m_windows.take(screen); });
+                     [this](QScreen *screen) {
+                         QQuickWindow *window = m_windows.take(screen);
+                         m_dismissal.forget(window);
+                         delete window;
+                     });
     for (QScreen *screen : QGuiApplication::screens())
         cover(screen);
 #ifndef Q_OS_WIN
@@ -216,9 +224,12 @@ void Session::show(Show &show) {
 // Hidden, its windows are taken off the desktop and draw nothing, but what
 // they draw is kept, and so is what it hears: showing them again goes on
 // from there in a frame, where starting over would take a tenth of a second
-// and another preset.
+// and another preset. The timed change waits too, or the preset shown again
+// would fade at once into one nobody saw coming.
 void Session::setHidden(bool hidden) {
     m_hidden = hidden;
+    if (m_show)
+        m_show->setHeld(hidden);
     for (QQuickWindow *window : std::as_const(m_windows))
         window->setVisible(!hidden);
 }
@@ -259,8 +270,9 @@ void Session::cover(QScreen *screen) {
         window->setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput);
     }
     // Given its window once it is made, which it has to see happen to draw.
-    auto *picture = new VisualizerItem;
-    picture->setParentItem(window->contentItem());
+    // Made as the content's child, not only placed in it (a parent item
+    // alone doesn't own it), so it goes with its window.
+    auto *picture = new VisualizerItem(window->contentItem());
     const auto fit = [window, picture] { picture->setSize(window->size()); };
     QObject::connect(window, &QWindow::widthChanged, picture, fit);
     QObject::connect(window, &QWindow::heightChanged, picture, fit);

@@ -121,6 +121,16 @@ double Show::progress() const {
     return m_settings.cycleSeconds() > 0 ? qBound(0.0, m_sinceChange.elapsed() / 1000.0 / m_settings.cycleSeconds(), 1.0) : 0.0;
 }
 
+void Show::setHeld(bool held) {
+    if (held == m_held)
+        return;
+    m_held = held;
+    if (!held) {
+        m_sinceChange.restart();
+        m_sinceDrift.restart();
+    }
+}
+
 void Show::tick() {
     const AudioFrame frame = m_audio.latest();
     // The debug overlay names what is being listened to and says whether it
@@ -129,6 +139,8 @@ void Show::tick() {
         m_sinceSources.restart();
         m_audio.refreshSources();
     }
+    if (m_held)
+        return;
     // Colors drifting on their own, apart from everything else: the engine
     // fades each new palette in.
     if (m_settings.colorDrift() && m_sinceDrift.elapsed() / 1000.0 > m_driftAfter) {
@@ -432,20 +444,27 @@ void Show::setTrack(const QString &title, const QString &artist) {
     ++m_titleRevision;
 }
 
+// What the timed change waits on, if anything, for the debug overlay.
+QString Show::waitingFor() const {
+    if (m_settings.cycleSeconds() <= 0)
+        return "never";
+    if (m_settings.locked())
+        return "held";
+    if (m_held)
+        return "hidden";
+    if (m_editor.editing())
+        return "editing";
+    if (m_editor.dirty())
+        return "unsaved";
+    if (m_catalog.rotation().pool().size() < 2)
+        return "alone";
+    return {};
+}
+
 QVariantMap Show::stats() const {
     const AudioFrame frame = m_audio.latest();
     // Why the preset isn't about to change, in the order tick() checks.
-    QString waiting;
-    if (m_settings.cycleSeconds() <= 0)
-        waiting = "never";
-    else if (m_settings.locked())
-        waiting = "held";
-    else if (m_editor.editing())
-        waiting = "editing";
-    else if (m_editor.dirty())
-        waiting = "unsaved";
-    else if (m_catalog.rotation().pool().size() < 2)
-        waiting = "alone";
+    const QString waiting = waitingFor();
     QVariantList bands;
     for (int band = 0; band < AudioFrame::Bands; ++band)
         bands << QVariantMap{{"name", QString(bandInfo(band).name)}, {"level", frame.bandAtt[band]}};

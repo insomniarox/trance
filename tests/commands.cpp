@@ -13,7 +13,7 @@ void TranceTests::desktopRunsOnACopy()
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(text);
     };
-    write(from + "/settings.ini", "[General]\nlastPreset=Aurora\nglass=true\nsource=demo\ncycleSeconds=45\n");
+    write(from + "/settings.ini", "[General]\nlastPreset=Aurora\nglass=true\nsource=demo\ncycleSeconds=45\ndebug=true\n");
     write(from + "/lists.json", "{}");
     write(from + "/presets/mine.json", "{\"name\": \"Mine\"}");
     const auto contents = [&] {
@@ -41,6 +41,8 @@ void TranceTests::desktopRunsOnACopy()
         // would play out loud.
         QVERIFY(!trance.settings().glass());
         QCOMPARE(trance.settings().source(), QString("system"));
+        // Nothing would show the debug overlay's sources, asked for every 5 s.
+        QVERIFY(!trance.settings().debug());
         QCOMPARE(trance.editor().name(), QString("Aurora"));
         // A show that goes on, and everything it keeps.
         trance.show().random();
@@ -54,6 +56,25 @@ void TranceTests::desktopRunsOnACopy()
     QVERIFY(QSettings(to + "/settings.ini", QSettings::IniFormat).value("glass").toBool());
     // Before the window was ever opened there is nothing to copy.
     QVERIFY(desktop::copyConfig(folder.filePath("none"), to, false));
+}
+
+// A hidden wallpaper comes back on the preset it went away on, and the
+// time to the next change starts over then.
+void TranceTests::hiddenWallpaperHoldsItsPreset()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    app.settings().setCycleSeconds(1);
+    const QString shown = app.editor().name();
+    app.show().setHeld(true);
+    QCOMPARE(app.show().stats().value("waiting").toString(), QString("hidden"));
+    QTest::qWait(1600);
+    QCOMPARE(app.editor().name(), shown);
+    app.show().setHeld(false);
+    QCOMPARE(app.show().stats().value("waiting").toString(), QString());
+    QVERIFY(app.show().stats().value("nextIn").toDouble() > 0.8);
+    // Let go, it moves on as before.
+    QTRY_VERIFY_WITH_TIMEOUT(app.editor().name() != shown, 6000);
 }
 
 void TranceTests::screensaverSeesSomebodyComeBack()

@@ -394,7 +394,8 @@ others steer the window, not these.
 Whatever starts the wallpaper can take it off the desktop and bring it back
 by writing `hide` or `show`, a line each, to its standard input: it goes on
 where it was, at once, rather than starting over on another preset. Hidden,
-it draws nothing but keeps its memory and goes on listening.
+it draws nothing but keeps its memory and goes on listening, and the timed
+change of preset waits until it is shown again.
 
 ## Presets
 

@@ -70,6 +70,7 @@ Item {
         const waiting = stats.waiting
         if (waiting === "never") return qsTr("never")
         if (waiting === "held") return qsTr("held")
+        if (waiting === "hidden") return qsTr("waiting while hidden")
         if (waiting === "editing") return qsTr("waiting while the editor is open")
         if (waiting === "unsaved") return qsTr("waiting for unsaved changes")
         if (waiting === "alone") return qsTr("nothing to change to")
