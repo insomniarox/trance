@@ -58,6 +58,9 @@ void main() {
   float e = length(v_edge);
   float w = max(fwidth(e), 1e-5);
   vec4 c = v_color;
+  // Past 65504 a half float is infinite, and the screen pass's shoulder
+  // turns that into NaN, drawn black: a formula's huge color stops short.
+  c.rgb = min(c.rgb, vec3(1024.0));
   // Opacity is 0 to 1 on every card. Past 1 it used to brighten where the
   // picture is kept in half floats, and to take away what was under it
   // when covering, but not in 8 bits.
@@ -1052,10 +1055,12 @@ void Engine::prepareTargets(int width, int height) {
                      GL_LINEAR);
     }
     // The two buffers a change of preset needs are kept ready all along,
-    // about 44 MB of graphics memory at 1440 lines. Making them when a
-    // change begins is a pause exactly there.
+    // about 44 MB of graphics memory at 1440 lines (63 MB on a 4K screen).
+    // Making them when a change begins is a pause exactly there. The old
+    // preset's screen pass is drawn at the window's size, as the new one's
+    // is: smaller, its scanlines and grain would coarsen for the change.
     ensureTarget(m_other, m_width, m_height, m_wide, GL_LINEAR);
-    ensureTarget(m_snapshot, m_width, m_height, false, GL_LINEAR);
+    ensureTarget(m_snapshot, width, height, false, GL_LINEAR);
     const int softLines = std::min(SoftLines, std::max(2, m_height / 2));
     for (Target &soft : m_soft)
         ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
@@ -1284,7 +1289,7 @@ void Engine::present(unsigned targetFbo, int width, int height, float mix) {
     // until the change was over.
     m_current = 1 - m_current;
     if (m_old) {
-        compositeScene(*m_old, m_snapshot.fbo, m_width, m_height, 1, 0, m_glass);
+        compositeScene(*m_old, m_snapshot.fbo, m_snapshot.width, m_snapshot.height, 1, 0, m_glass);
         compositeScene(*m_scene, targetFbo, width, height, mix, m_snapshot.texture, m_glass);
     } else {
         compositeScene(*m_scene, targetFbo, width, height, 1, 0, m_glass);
