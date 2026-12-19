@@ -109,6 +109,7 @@
         <file alias="presets/main-stage.json">presets/main-stage.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
         <file alias="presets/marbling.json">presets/marbling.json</file>
+        <file alias="presets/midnight-run.json">presets/midnight-run.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
         <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
         <file alias="presets/mise-en-abyme.json">presets/mise-en-abyme.json</file>
