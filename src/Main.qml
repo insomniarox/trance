@@ -398,7 +398,7 @@ ApplicationWindow {
             DebugOverlay {
                 id: debug
                 anchors { left: parent.left; top: parent.top; margins: 14 }
-                visible: Settings.debug
+                visible: Settings.debug && fits
                 view: picture
             }
 

@@ -44,6 +44,9 @@ Item {
     // is narrower.
     readonly property int valueWidth: Math.min(Math.ceil(30 * letter) + 6 * (36 + meterNumber),
                                                parent.width - 32 - 2 * padX - nameWidth - grid.columnSpacing)
+    // Whether the picture leaves room for the longest meter ("presence"),
+    // which can't wrap. Between two panels in a narrow window it may not.
+    readonly property bool fits: valueWidth >= 8 * letter + 36 + meterNumber
     readonly property real letter: letterMetrics.advanceWidth
     readonly property int meterNumber: Math.ceil(4 * letter) + 2
     readonly property int nameWidth: Math.ceil(nameMetrics.advanceWidth)

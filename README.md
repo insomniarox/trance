@@ -299,7 +299,8 @@ browsing stays quick.
 
 Nothing is written over the picture unless you ask for it. Preset names on
 a change are off by default (Settings > On screen), and `D` brings up a
-debug overlay, small and see-through over the picture, in four groups:
+debug overlay, small and see-through over the picture, which steps aside
+while the panels leave it no room. It comes in four groups:
 
 - the preset: its layers and how each one's light meets what is under it,
   the value this frame of each setting a formula or its frame code drives

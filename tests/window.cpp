@@ -641,6 +641,7 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     test.evaluate("win.sidePanel = 'settings'");
     QTRY_VERIFY(test.evaluate("picture.width").toDouble() <= 320);
     report("Governor", 40, 1);
+    QVERIFY(test.evaluate("debug.visible").toBool());
     check("640 px beside the settings");
     // A variable may have any name.
     draw(presets::compile(fixture("{ 'name': 'Wordy', 'frame': 'a_name_much_longer_than_the_room_there_is_for_it = 1' }")),
@@ -650,7 +651,29 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     QVERIFY2(cut.startsWith("a_n") && cut.contains("… ") && cut.endsWith(" 1.000"), qPrintable(cut));
     if (!grabs.isEmpty())
         test.window->grabWindow().save(grabs + "/narrow.png");
+    // Between the browser and the editor the picture can be a strip no
+    // column fits in. The overlay leaves rather than go to a letter a line
+    // and past the strip's end, and comes back with the room.
+    test.evaluate("win.sidePanel = 'editor'");
+    test.evaluate("win.browserVisible = true");
+    int there = 0, away = 0;
+    for (int wide = 1280; wide >= 640; wide -= 40) {
+        test.window->setWidth(wide);
+        QTRY_COMPARE(test.evaluate("stage.width").toInt(), wide);
+        report("Governor", 2, 1);
+        const bool visible = test.evaluate("debug.visible").toBool();
+        ++(visible ? there : away);
+        if (!visible)
+            continue;
+        check(QString("%1 px between two panels").arg(wide));
+        QVERIFY2(test.evaluate("debug.valueWidth").toDouble() >= 16 * letter,
+                 qPrintable(QString("%1 px leaves the values %2").arg(wide).arg(test.evaluate("debug.valueWidth").toDouble())));
+        if (!grabs.isEmpty())
+            test.window->grabWindow().save(grabs + "/strip.png");
+    }
+    QVERIFY(there > 0 && away > 0);
     test.window->setWidth(width);
+    QTRY_VERIFY(test.evaluate("debug.visible").toBool());
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
