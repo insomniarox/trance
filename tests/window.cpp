@@ -1,6 +1,8 @@
 // The theme and the whole window.
 #include "tests.h"
 
+#include <QFontMetricsF>
+
 
 // What the window reads of the track playing, without a media player to
 // ask: the real one needs D-Bus on Linux, which the tests don't link.
@@ -557,12 +559,12 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     QVERIFY(context.create());
     surface.setFormat(context.format());
     surface.create();
-    const auto report = [&](const QString &name, int frames, double loud) {
+    const auto draw = [&](const CompiledPreset &preset, int frames, double loud) {
         QVERIFY(context.makeCurrent(&surface));
         {
             QOpenGLFramebufferObject target(320, 180);
             Engine engine;
-            engine.setPreset(presets::compile(test.app->library().load(test.app->library().indexOf(name))), 0);
+            engine.setPreset(preset, 0);
             AudioFrame audio;
             for (int i = 0; i < frames; ++i) {
                 audio.bass = audio.bassAtt = audio.vol = audio.volAtt = float(loud * (1 + std::sin(i * 0.7)));
@@ -582,6 +584,17 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
         context.doneCurrent();
         QTest::qWait(20);
     };
+    const auto report = [&](const QString &name, int frames, double loud) {
+        draw(presets::compile(test.app->library().load(test.app->library().indexOf(name))), frames, loud);
+    };
+    // The columns are counted in letters, so a letter must be what is drawn.
+    auto *shown = qvariant_cast<QQuickItem *>(test.evaluate("debug"));
+    QVERIFY(shown);
+    QFont mono(test.evaluate("Ui.mono").toString());
+    mono.setPixelSize(shown->property("valueSize").toInt());
+    const double letter = QFontMetricsF(mono).horizontalAdvance("0");
+    QVERIFY2(std::abs(shown->property("letter").toDouble() - letter) < 0.5,
+             qPrintable(QString("%1, not %2").arg(shown->property("letter").toDouble()).arg(letter)));
     const auto size = [&] { return QSizeF(test.evaluate("debug.width").toDouble(), test.evaluate("debug.height").toDouble()); };
     // The furthest anything in the overlay is drawn, against the picture.
     const auto check = [&](const QString &where) {
@@ -613,6 +626,12 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
             QCOMPARE(size(), before);
         }
         check(name);
+        // Every one driven is there, by name, in columns of one width.
+        const QVariantList driven = test.evaluate("debug.driven").toList();
+        const QString table = test.evaluate("debug.table(debug.driven)").toString();
+        for (const QVariant &setting : driven)
+            QVERIFY2(table.contains(setting.toMap().value("name").toString() + " "), qPrintable(table));
+        QCOMPARE(table.count('.') - table.count("post.") - table.count("bg."), driven.size());
         if (!grabs.isEmpty())
             test.window->grabWindow().save(grabs + "/" + name + ".png");
     }
@@ -623,6 +642,12 @@ void TranceTests::overlayKeepsItsSizeInsideThePicture()
     QTRY_VERIFY(test.evaluate("picture.width").toDouble() <= 320);
     report("Governor", 40, 1);
     check("640 px beside the settings");
+    // A variable may have any name.
+    draw(presets::compile(fixture("{ 'name': 'Wordy', 'frame': 'a_name_much_longer_than_the_room_there_is_for_it = 1' }")),
+         2, 1);
+    check("a long name");
+    const QString cut = test.evaluate("debug.table(debug.own)").toString();
+    QVERIFY2(cut.startsWith("a_n") && cut.contains("… ") && cut.endsWith(" 1.000"), qPrintable(cut));
     if (!grabs.isEmpty())
         test.window->grabWindow().save(grabs + "/narrow.png");
     test.window->setWidth(width);

@@ -42,8 +42,10 @@ Item {
     // The values' column: the six bands on one line (30 letters of names, and
     // a bar, a number and the space after them for each), unless the picture
     // is narrower.
-    readonly property int valueWidth: Math.min(Math.ceil(30 * lineMetrics.advanceWidth("0")) + 6 * 62,
+    readonly property int valueWidth: Math.min(Math.ceil(30 * letter) + 6 * (36 + meterNumber),
                                                parent.width - 32 - 2 * padX - nameWidth - grid.columnSpacing)
+    readonly property real letter: letterMetrics.advanceWidth
+    readonly property int meterNumber: Math.ceil(4 * letter) + 2
     readonly property int nameWidth: Math.ceil(nameMetrics.advanceWidth)
     readonly property color outline: "#70000000"
 
@@ -67,15 +69,18 @@ Item {
         }
         return Number(value).toExponential(0).padStart(7)
     }
-    // Names and values in columns, as many to a line as fit the width.
+    // Names and values in columns, as many to a line as fit the width; a name
+    // too long for even one column is cut short.
     function table(items) {
-        const longest = items.reduce(function (most, item) { return Math.max(most, item.name.length) }, 0)
         const gap = 3
-        const room = Math.floor(valueWidth / lineMetrics.advanceWidth("0"))
+        const room = Math.floor((valueWidth - 1) / letter)
+        const longest = Math.min(Math.max(4, room - 1 - 7),
+                                 items.reduce(function (most, item) { return Math.max(most, item.name.length) }, 0))
         const columns = Math.max(1, Math.floor((room + gap) / (longest + 1 + 7 + gap)))
         let text = ""
         items.forEach(function (item, i) {
-            text += (i === 0 ? "" : i % columns === 0 ? "\n" : " ".repeat(gap)) + item.name.padEnd(longest + 1) + overlay.cell(item.value)
+            const name = item.name.length > longest ? item.name.slice(0, longest - 1) + "…" : item.name
+            text += (i === 0 ? "" : i % columns === 0 ? "\n" : " ".repeat(gap)) + name.padEnd(longest + 1) + overlay.cell(item.value)
         })
         return text
     }
@@ -194,6 +199,14 @@ Item {
         font.letterSpacing: 0.6
         text: "VARIABLES"
     }
+    // A property, unlike FontMetrics' advanceWidth(), which is asked once and
+    // may be before the font is set.
+    TextMetrics {
+        id: letterMetrics
+        font.family: Ui.mono
+        font.pixelSize: overlay.valueSize
+        text: "0"
+    }
     component Name: Text {
         horizontalAlignment: Text.AlignRight
         Layout.preferredWidth: overlay.nameWidth
@@ -222,7 +235,6 @@ Item {
         property var items
         property string none
         property string note
-        wrapMode: Text.NoWrap
         textFormat: Text.PlainText
         text: (items.length > 0 ? overlay.table(items) : none) + (note.length > 0 ? "\n" + note : "")
     }
@@ -266,7 +278,7 @@ Item {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 26
+            width: overlay.meterNumber
             text: meter.value.toFixed(2)
             font.family: Ui.mono
             font.pixelSize: overlay.valueSize
