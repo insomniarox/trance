@@ -3,6 +3,7 @@
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #include <psapi.h>
+#undef small // windows.h has it for char
 #else
 #include <unistd.h>
 #endif
