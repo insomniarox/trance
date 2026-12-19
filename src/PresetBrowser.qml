@@ -229,17 +229,20 @@ SidePanel {
     }
 
     // Every list a preset can be put in, ticked where it is, and a new one.
+    // The name is taken now: the row may be gone, the list rebuilt, by the
+    // time an entry is chosen.
     function listEntries(preset) {
+        const presetName = preset.name
         const entries = Catalog.presetLists.map(function (list) {
             return { text: list.name, ticked: preset.lists.indexOf(list.name) >= 0,
                      run: function () {
-                         if (Catalog.toggleInList(list.name, preset.name))
-                             browser.flash(list.name, preset.name)
+                         if (Catalog.toggleInList(list.name, presetName))
+                             browser.flash(list.name, presetName)
                      } }
         })
         entries.push({ line: true })
         entries.push({ text: qsTr("New list…"), run: function () {
-            Ui.window.askName(qsTr("New list"), "", function (name) { Catalog.newList(name, preset.name) })
+            Ui.window.askName(qsTr("New list"), "", function (name) { Catalog.newList(name, presetName) })
         } })
         return entries
     }
@@ -650,9 +653,11 @@ SidePanel {
                     onTapped: function (point) {
                         const entries = browser.listEntries(entry)
                         if (!entry.builtin) {
+                            const name = entry.name
+                            const shadows = entry.shadowsBuiltin
                             entries.push({ line: true })
                             entries.push({ text: qsTr("Delete…"), danger: true, run: function () {
-                                Ui.window.askDelete(entry.name, entry.shadowsBuiltin)
+                                Ui.window.askDelete(name, shadows)
                             } })
                         }
                         menu.show(entry, point.position.x, point.position.y, entries)

@@ -10,6 +10,16 @@ import QtQuick.Controls.Material
 Popup {
     id: menu
     property var entries: []
+    // The chosen entry runs once the menu has finished closing: a dialog it
+    // opens during the fade would lose the keyboard when the fade ends, as
+    // Qt hands focus back to the window then.
+    property var pending: null
+    onClosed: {
+        const run = pending
+        pending = null
+        if (run)
+            run()
+    }
 
     // Opens at (x, y) in that item. Qt keeps it inside the window, by its
     // margins, once its entries are laid out and its height is known.
@@ -77,9 +87,8 @@ Popup {
                 TapHandler {
                     enabled: !entry.modelData.line
                     onTapped: {
-                        const run = entry.modelData.run
+                        menu.pending = entry.modelData.run
                         menu.close()
-                        run()
                     }
                 }
             }

@@ -532,7 +532,16 @@ ApplicationWindow {
     PopupDialog {
         id: discardDialog
         title: qsTr("Unsaved changes")
-        onClosed: stage.forceActiveFocus()
+        // What was asked for runs once the dialog has finished closing, so a
+        // name box it opens keeps the keyboard (see PopupMenu).
+        property var after: null
+        onClosed: {
+            stage.forceActiveFocus()
+            const run = after
+            after = null
+            if (run)
+                run()
+        }
         Label {
             width: parent.width
             wrapMode: Text.WordWrap
@@ -545,25 +554,23 @@ ApplicationWindow {
                 text: qsTr("Save")
                 primary: true
                 onClicked: {
-                    discardDialog.close()
-                    if (win.save() && win.pendingAction)
-                        win.pendingAction()
+                    if (win.save())
+                        discardDialog.after = win.pendingAction
                     win.pendingAction = null
+                    discardDialog.close()
                 }
             },
             TextButton {
                 text: qsTr("Discard")
                 onClicked: {
-                    discardDialog.close()
                     Editor.revert()
                     // A preset that was never saved has nothing to go back
                     // to but the one shown before it.
-                    const action = win.pendingAction
+                    discardDialog.after = win.pendingAction
                     win.pendingAction = null
                     if (Editor.dirty)
                         Show.showLast()
-                    if (action)
-                        action()
+                    discardDialog.close()
                 }
             },
             TextButton {
