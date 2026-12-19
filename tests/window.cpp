@@ -364,6 +364,36 @@ void TranceTests::windowLoadsEveryPanel()
     QTRY_VERIFY((findSeconds(window->contentItem()), seconds));
     QTRY_VERIFY(seconds->isVisible());
     QCOMPARE(seconds->property("text").toString(), QString("45"));
+    // In a narrow window the controls give way: the box stays clear of the
+    // words beside it and the picker ends inside the panel.
+    {
+        QPointer<QQuickItem> label, picker, panel;
+        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+            if (item->property("text").toString() == "Change preset" && item->property("wrapMode").isValid())
+                label = item;
+            if (item->property("model").toStringList().contains("Custom"))
+                picker = item;
+            if (item->property("title").toString() == "Settings" && item->property("scope").isValid())
+                panel = item;
+            for (QQuickItem *child : item->childItems())
+                look(child);
+        };
+        QTRY_VERIFY((look(window->contentItem()), label && picker && panel));
+        const int width = window->width();
+        window->setWidth(640);
+        QTRY_VERIFY(panel->width() <= 320);
+        QTest::qWait(50);
+        // A word too long for its room runs past the label's own width.
+        const auto right = [](QQuickItem *item) {
+            const double drawn = std::max(item->width(), item->property("contentWidth").toDouble());
+            return item->mapToScene(QPointF(drawn, 0)).x();
+        };
+        const auto left = [](QQuickItem *item) { return item->mapToScene(QPointF(0, 0)).x(); };
+        QTRY_VERIFY2(right(label) <= left(seconds) && right(picker) <= right(panel),
+                     qPrintable(QString("words end at %1, box starts at %2; picker ends at %3, panel at %4")
+                                    .arg(right(label)).arg(left(seconds)).arg(right(picker)).arg(right(panel))));
+        window->setWidth(width);
+    }
     // Typed in and Enter pressed, the time is the one typed.
     if (QTest::qWaitForWindowActive(window)) {
         QPointer<QQuickItem> input;

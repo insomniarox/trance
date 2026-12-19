@@ -36,7 +36,7 @@ Rectangle {
             [["G"], qsTr("Glass: let the desktop show through")],
             [["N"], qsTr("Track titles: in the corner, in the picture, or off")],
             [["D"], qsTr("Debug overlay: preset, frame rate and load, sound and levels")],
-            [["F"], qsTr("Full screen")]
+            [["F"], qsTr("Full screen; F11 or a double-click too")]
         ] },
         { title: qsTr("Sound"), keys: [
             [["M"], qsTr("Listen to the microphone instead")],
@@ -81,6 +81,7 @@ Rectangle {
             contentHeight: columns.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
 
             // Two columns of groups when there is room for them.
             GridLayout {

@@ -34,9 +34,15 @@ SidePanel {
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             spacing: 14
+            // In a narrow window the words keep room for a short word and the
+            // controls give way, down to their least, rather than run over
+            // the words and past the panel's edge. At the window's least
+            // width, 640, a row has 264 px: Change preset, with its seconds,
+            // fits with these.
             ColumnLayout {
                 id: words
                 Layout.fillWidth: true
+                Layout.minimumWidth: 64
                 spacing: 2
                 Label {
                     Layout.fillWidth: true
@@ -54,7 +60,13 @@ SidePanel {
                     wrapMode: Text.WordWrap
                 }
             }
-            RowLayout { id: slot; spacing: 10; Layout.alignment: Qt.AlignVCenter }
+            RowLayout {
+                id: slot
+                spacing: 10
+                Layout.alignment: Qt.AlignVCenter
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+            }
         }
     }
     // Settings that belong together, under one heading.
@@ -81,6 +93,18 @@ SidePanel {
             ColumnLayout { id: rows; anchors.fill: parent; spacing: 0 }
         }
     }
+    // A picker or slider at its usual width while there is room, narrower
+    // when there isn't.
+    component Choice: Picker {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 96
+        Layout.maximumWidth: implicitWidth
+    }
+    component Slider: ValueSlider {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 70
+        Layout.maximumWidth: Layout.preferredWidth
+    }
     component Amount: Label {
         Layout.preferredWidth: 44
         horizontalAlignment: Text.AlignRight
@@ -94,7 +118,8 @@ SidePanel {
         interval: 3000
         repeat: true
         triggeredOnStart: true
-        running: panel.visible
+        // Not while its list is open: a row could move under the pointer.
+        running: panel.visible && !sourcePicker.popup.visible
         onTriggered: Audio.refreshSources()
     }
 
@@ -120,7 +145,8 @@ SidePanel {
                     note: Audio.error.length > 0 ? Audio.error
                         : Settings.source === "demo" ? qsTr("A short trance loop played through your speakers, to try the presets with. Next time Trance starts on everything that's playing.")
                         : qsTr("Pick one application to follow only its sound. It keeps playing through your speakers as before.")
-                    Picker {
+                    Choice {
+                        id: sourcePicker
                         // Everything, each application making sound, then
                         // the outputs and inputs there is a choice between.
                         model: Audio.sources
@@ -148,7 +174,7 @@ SidePanel {
                     label: qsTr("Sensitivity")
                     note: qsTr("How hard the picture reacts.")
                     LevelMeter { barHeight: 22 }
-                    ValueSlider {
+                    Slider {
                         Layout.preferredWidth: 115
                         from: 0.2; to: 4
                         value: Settings.sensitivity
@@ -164,6 +190,8 @@ SidePanel {
                     label: qsTr("Change preset")
                     RowLayout {
                         spacing: 8
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: implicitWidth
                         // A time of one's own, in seconds: shown for Custom,
                         // and for any time saved that isn't one of the steps.
                         CompactField {
@@ -191,7 +219,7 @@ SidePanel {
                             font.pixelSize: Ui.body
                             color: Ui.textDim
                         }
-                        Picker {
+                        Choice {
                             id: changeEvery
                             readonly property var steps: [0, 10, 15, 30, 60, 120, 300]
                             // Custom was picked, or what is saved isn't a step.
@@ -222,7 +250,7 @@ SidePanel {
                 }
                 Setting {
                     label: qsTr("Transition")
-                    Picker {
+                    Choice {
                         // Labelled by the schema's names, so a style added or
                         // moved in C++ can't take another's label.
                         readonly property var labels: ({
@@ -240,7 +268,7 @@ SidePanel {
                 Setting {
                     label: qsTr("Blend time")
                     note: qsTr("Manual skipping is 1.2 s at most.")
-                    ValueSlider {
+                    Slider {
                         Layout.preferredWidth: 154
                         from: 0; to: 12
                         value: Settings.blendSeconds
@@ -265,7 +293,7 @@ SidePanel {
                 Setting {
                     label: qsTr("Colors")
                     note: qsTr("One palette for every preset, in place of its own. The editor shows the preset's own.")
-                    Picker {
+                    Choice {
                         model: [qsTr("Each preset's own")].concat(Editor.schema.palettes)
                         currentIndex: Editor.schema.palettes.indexOf(Settings.paletteOverride) + 1
                         onActivated: Settings.paletteOverride = currentIndex === 0 ? "" : Editor.schema.palettes[currentIndex - 1]
@@ -278,14 +306,18 @@ SidePanel {
                 }
                 Setting {
                     label: qsTr("Glass")
-                    note: qsTr("Black turns see-through, so the desktop shows behind the picture.")
+                    // Turned on in full screen on Windows it does nothing,
+                    // as G says; the switch says so too.
+                    note: Ui.window && Ui.window.glassHeld ? Ui.window.glassHeldText
+                        : qsTr("Black turns see-through, so the desktop shows behind the picture.")
+                    alert: Ui.window !== null && Ui.window.glassHeld
                     Toggle { checked: Settings.glass; onToggled: Settings.glass = checked }
                 }
                 Setting {
                     label: qsTr("Glass opacity")
                     note: qsTr("How dark the glass is, from clear to solid black.")
                     opacity: Settings.glass ? 1 : 0.4
-                    ValueSlider {
+                    Slider {
                         Layout.preferredWidth: 154
                         enabled: Settings.glass
                         from: 0; to: 1
@@ -297,7 +329,7 @@ SidePanel {
                 Setting {
                     label: qsTr("Detail")
                     note: qsTr("Lower detail is lighter on the graphics card.")
-                    Picker {
+                    Choice {
                         readonly property var steps: [1, 0.75, 0.5]
                         model: ["100%", "75%", "50%"]
                         currentIndex: Settings.quality > 0.9 ? 0 : Settings.quality > 0.6 ? 1 : 2
@@ -306,8 +338,8 @@ SidePanel {
                 }
                 Setting {
                     label: qsTr("Picture size")
-                    note: qsTr("4K is sharper on a 4K screen but two and a half times the work; built-in graphics may stutter as presets blend.")
-                    Picker {
+                    note: qsTr("4K is sharper on a 4K screen but over twice the work; built-in graphics may stutter as presets blend.")
+                    Choice {
                         readonly property var steps: [1440, 2160]
                         model: [qsTr("Up to 1440p"), qsTr("Up to 4K")]
                         currentIndex: Settings.maxLines >= 2160 ? 1 : 0
@@ -325,7 +357,7 @@ SidePanel {
                 }
                 Setting {
                     label: qsTr("Track titles")
-                    Picker {
+                    Choice {
                         readonly property var styles: ["corner", "picture", "off"]
                         model: [qsTr("In the corner"), qsTr("In the picture"), qsTr("Off")]
                         currentIndex: Math.max(0, styles.indexOf(Settings.titleStyle))
