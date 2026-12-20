@@ -104,6 +104,9 @@ sound still starts at 0, so with `--audio song.mp3` start the song four
 seconds in as well, or the picture runs four seconds behind it:
 `ffmpeg -framerate 60 -i dir/%05d.png -ss 4 -i song.mp3 -shortest look.mp4`.
 
+In a script, note that `trance check` writes its errors to standard error, so
+a search through them needs `2>&1`.
+
 The smallest preset that does something:
 
 ```json
@@ -197,9 +200,10 @@ holds 22, a nest that opens on the right, `min(a, min(b, …))` or
 `(a + (b + …))`, 45, and one that opens on the left, `min(min(a, b), c)`,
 64, as deep as brackets and functions may go at all. Past it, check says "Expression is nested too deeply"; work part
 of it out in frame instead. One formula or block of
-code holds up to 2048 numbers, names and operations in all, about ten times
-the largest built-in preset's. That is far more than any preset needs, and
-the check says so if one goes past.
+code holds up to 2048 numbers, names and operations in all, and the check says
+so if one goes past. Only a `shade` that draws a whole scene comes near it:
+work out in `frame` whatever is the same for every pixel, and when it draws
+several things alike, find which one the pixel is on first and color it once.
 
 Functions:
 
@@ -335,7 +339,8 @@ preset, and lean on four more habits worth copying:
   `y9` the layer is placed by, so a whirlpool or a lamp moves with it.
 - **A regulator needs no clock.** In Crusher the bass raises `pressure`, a
   beat that finds it high enough sets `slam`, and `slam` empties it again. How
-  often the press comes down is then the music's doing.
+  often the press comes down is then the music's doing. Under `frame` below,
+  the same idea takes a scene through several stages.
 
 **`init`** gives variables their starting values. Roll them with `rand()`
 and the preset is a little different every time it comes round:
@@ -347,6 +352,10 @@ and the preset is a little different every time it comes round:
 Then read them where the variety should show, as in `pixel`:
 `rot = 0.01*sin(rad*ka + ph)`. A variable nothing reads does nothing, and
 `check` warns about it.
+
+`trance render` rolls the same numbers every time, so that two renders can be
+compared. One unlucky roll therefore never shows in it: write a few other
+numbers in place of `rand()` and render those too.
 
 **`frame`** is where a preset keeps things that build up over time. The
 most useful line in the whole format is an accumulator:
@@ -368,6 +377,39 @@ what `init` or `frame` puts in them, and `check` says so: the point names
 `size` `r2` `g2` `b2` `a2` `travel`), which every layer sets again for each
 point, and a feedback setting set in `init`, which is worked out again every
 frame.
+
+**A scene that evolves** is a small *state machine* in `frame`: the preset
+remembers which stage it is in, and the music moves it to the next one. It
+takes four steps:
+
+```json
+"init": "balls = 3",
+"frame": "fill = min(fill + dt*0.15*min(vol_att, 2), 1.2)\ngo = above(beat, 0.85)*above(fill, 1)\nfill = fill*(1 - go)\nballs = go > 0.5 ? (balls < 7 ? balls + 2 : 3) : balls\nshown = shown + (balls - shown)*min(1, dt*3)"
+```
+
+1. **A tank fills.** `fill` grows with the loudness, in about seven seconds
+   at an ordinary level.
+2. **An event empties it.** `go` is 1 when a hard beat finds the tank full.
+   A beat stays high for several frames, but the first of them empties the
+   tank, so the event happens once.
+3. **The stage changes.** `balls` goes 3, 5, 7 and back to 3, and holds its
+   value in between.
+4. **The picture glides there.** `shown` eases after `balls`, so nothing
+   jumps. Read `balls` where a whole number is wanted, such as a shape's
+   Copies, and `shown` everywhere else.
+
+Let the layers, `pixel`, `shade` and the Look boxes all read those few names,
+`fill` as well, and the whole scene builds up and turns together. For a stage
+that lasts, such as a storm, use two limits and drain the tank while it is on:
+
+```json
+"frame": "brew = brew + dt*(storm > 0.5 ? -0.1 : 0.03*min(vol_att, 2))\nstorm = brew > 1 ? 1 : brew < 0.05 ? 0 : storm"
+```
+
+With one limit it would flicker on and off there. A tank only the music fills
+waits in silence; add a small constant if the scene should move on anyway. The
+story starts over whenever the preset is chosen. To see every stage, render a
+long run: `trance render my.json --seconds 60 --sheet 12`.
 
 **`pixel`** makes the motion different in different places. It runs on the
 graphics card for every pixel, with `rad` the distance from the middle and
@@ -398,6 +440,17 @@ solid forms; keep them below that sky, or draw the sky as a layer before
 them, which they then hide. A smooth band of color, such as the stripes
 across a setting sun, is also best painted here over a plain disc: drawn as
 rows of lines it steps at the edges and flickers as the rows change.
+
+The bloom and everything under Color are already in what it sees. A mask that
+looks for one exact color therefore breaks as soon as something beside it
+glows; work the mask out from `x` and `y` instead.
+
+A solid shape can be drawn here by following each pixel's line of sight in
+steps, but at about 15 steps the block is full (2048 numbers, names and
+operations), which leaves tall thin shapes stepped like stacked coins. If the
+shape stands in rows, look only where the line of sight passes each row's
+crest, then halve the last gap until it is close enough: fewer steps, and a
+sharp edge.
 
 ```json
 "shade": "r = r*(1 + 0.3*sin(rad*8 - time))"
@@ -671,6 +724,12 @@ five petals; add `+ v*0.03` and the sound ripples along it. The point code
 may also change `r`, `g`, `b` and `a` to color or fade the line along its
 length.
 
+One wave can hold several separate pieces. Set `a = 0` on the last point of
+each and on the first of the next, or a faint line joins them. And a line
+can't turn straight back on itself: the corner has no width there and the
+line vanishes, so a filled shape can't be made by going to and fro. Use a
+wireframe's `sheet` for that.
+
 ### Bars
 
 The spectrum as bars, bass to treble. `"type": "bars"`.
@@ -694,6 +753,9 @@ Bars are the one layer that needs no explaining to whoever is watching,
 which makes them a good anchor for a picture that is otherwise abstract.
 `radial` bars round a circle with a zoom behind them make a sunburst.
 Bars are `over` unless you say otherwise, so they cover what is under them.
+In a picture *of* something they look like a chart laid over it, however soft
+they are, so there let them be a thing that has bars: a skyline, an awning,
+rays round a sun.
 
 ### Shape
 
@@ -865,6 +927,11 @@ solid layers on the same form hide each other's lines, so give a dots layer
 drawn over a solid mesh no *Solid* of its own. Hero draws the website's
 hills this way.
 
+For a surface in color, such as metal or paper, use a `sheet` in `lines` with
+its rows closer together than they are thick, and set `r`, `g` and `b` in the
+point code. That code runs on the processor for every point, so keep it light:
+2900 points with a few `pow` and `noise` each cost over 2 ms a frame.
+
 *How does it hear?*
 
 | In the editor | In the file | Default | Range | What it does |
@@ -998,6 +1065,10 @@ hides the far side and every layer drawn before this one. It needs
 `"blend": "over"`, which turning it on in the editor sets. A solid shape
 lets a sphere's dots or a cube's edges read as a surface rather than a
 cage.
+
+A light in front of a solid layer, such as a flame in a lantern, needs
+`"blend": "max"`. The black is painted again every frame, so light that is
+added never builds up over it, and goes dim above 60 frames a second.
 
 Particles with `"emit": "wave"` are born at its corners, so a mesh can shed
 sparks from where the sound pushes it.
@@ -1346,7 +1417,7 @@ one layer for each of the six ranges.
 | What you see | Why | What to do |
 |---|---|---|
 | It burns out into flat patches | `add` light piling up on a long decay | Give the dense layers `"blend": "max"`, or lower `decay`, the layers' `alpha` or `bloom`; turn on `darkenCenter` if it is the middle. `trance render --json` reports `clipped`, the share at the top |
-| It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 40000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time |
+| It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 60000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time. Point code run for thousands of points costs as well. To find what is slow, take out one layer at a time |
 | It is nearly black | Decay too low for thin lines, or opacity tied to a range that is silent | Raise `decay` or `thickness`; give the opacity a resting value (`0.3 + 0.5*x`) |
 | It jitters | Motion driven by a plain loudness | Use the `_att` one |
 | It hardly reacts | The amounts are too small beside the resting values | Double the number in front of the loudness |
@@ -1371,3 +1442,8 @@ particles) to the largest the editor offers, and a line's `thickness`, a
 border's `borderWidth` and a particle's `size` to twice the editor's top. So
 `"decay": 1.2` warns that it draws as 1. The editor's other ranges are only
 where its sliders stop; a number past them does what it says.
+
+`ms` depends on the computer, and on how fast it happens to be running: a
+laptop's changes by half from one minute to the next. Compare instead. Render
+a preset you know is fine, such as Interstate, and yours in turn, a few times,
+with no Trance window open and nothing else working.
