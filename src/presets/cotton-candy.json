@@ -1,7 +1,7 @@
 {
   "name": "Cotton Candy",
   "author": "Trance",
-  "description": "A fairground stall at dusk. The bass heats the head in the middle of the drum, and it spins sugar out in threads as fine as the treble; a paper cone turns above it and winds them into a cloud. The cloud grows as long as there is music. When it can't hold any more, the next hard beat lifts it off the cone and it floats away over the fair, and a new one is begun in another flavour: pink, blue, or the two wound together.",
+  "description": "A fairground stall at dusk, and a candy that dances. Pitch runs up the cloud, so the bass heaves at its foot while the cymbals tousle its crown; a hard beat makes it hop, squashes it and flings tufts off all round, which the next moment winds back in. Pink is the bass and blue the treble, and whichever is louder takes over the swirl. In the drum below the head glows with the kick and throws threads of sugar that twang with the waveform, and the big wheel behind bulges with the spectrum.",
   "palette": [
     "#1b1c48",
     "#8c4fa3",
@@ -11,8 +11,8 @@
     "#a5dcff",
     "#4f9be8"
   ],
-  "init": "seed = rand(40)\nside = 1 - 2*int(rand(2))\nfull = 0.4\nflavour = int(rand(3))\nlast = 1\nloose = 9\nheat = 0.4",
-  "frame": "kick = max(kick - dt*3, above(beat, 0.85))\nheat = heat + (0.25 + 0.4*min(bass_att, 2) + 0.2*crackle - heat)*min(1, dt*1.6)\nspin = spin + dt*(3 + 9*heat)\nturn = turn + dt*(0.5 + 0.5*heat)*side\nride = ride + dt*(0.05 + 0.07*min(mid_att, 2))*side\ncrackle = crackle + (min(sugar/60, 1.5) - crackle)*min(1, dt*4)\ngo = above(beat, 0.85)*above(full, 0.98)\nlast = go > 0.5 ? flavour : last\nflavour = go > 0.5 ? (flavour < 0.5 ? 1 : (flavour < 1.5 ? 2 : 0)) : flavour\nloose = (loose + dt)*(1 - go)\nfull = min(full + dt*(0.025 + 0.035*min(vol_att, 2) + 0.02*crackle), 1)*(1 - go)\npuffed = puffed + (full + 0.05*kick + 0.03*sin(time*1.3) - puffed)*min(1, dt*5)\nsway = 0.02*sin(time*0.9) + 0.015*sin(time*1.7 + seed)\ncandyX = 0.02*side + sway\ncandyY = 0.17 + 0.01*sin(time*1.1)\ncandyR = 0.1 + 0.34*puffed\naway = 1 - exp(-loose*0.45)\nawayX = mix(0.02*side, 0.95*side, away) + 0.012*loose*side\nawayY = mix(0.2, 0.38, away) + 0.14*sin(away*pi) + 0.015*sin(time*0.7)\nawayR = mix(0.46, 0.2, away)\nawayA = smoothstep(45, 30, loose)\ndrumY = -0.66\nsugar = 0\nfluff = 0\nwarp = warp + 0.25*kick",
+  "init": "seed = rand(40)\nside = 1 - 2*int(rand(2))\nheat = 0.4",
+  "frame": "kick = max(kick - dt*3.2, above(beat, 0.8))\nswell = swell + (min(bass_att, 2.2) - swell)*min(1, dt*10)\nairy = airy + (min(treb_att, 2.2) - airy)*min(1, dt*7)\nvoice = voice + (min(mid_att, 2.2) - voice)*min(1, dt*6)\nheat = heat + (0.2 + 0.45*min(bass_att, 2) + 0.2*crackle + 0.35*kick - heat)*min(1, dt*4)\nspin = spin + dt*(3 + 9*heat)\nturn = turn + dt*(0.35 + 0.9*heat)*side\nride = ride + dt*(0.05 + 0.2*voice)*side\nswirl = swirl + dt*(0.3 + 1.2*voice)\ncrackle = crackle + (min(sugar/60, 1.5) - crackle)*min(1, dt*8)\nflung = flung + (kick - flung)*min(1, dt*11)\nhop = hop + (flung - hop)*min(1, dt*9)\nsquash = 1.5*(hop - 0.5*flung)\nmood = 0.35 + 0.5*sin(time*0.11 + seed) + 0.9*(airy - swell)\ntaste = taste + (clamp(mood, -0.8, 0.8) - taste)*min(1, dt*1.5)\nsway = 0.03*sin(swirl*0.7) + 0.015*sin(time*1.7 + seed)\ncandyX = 0.02*side + sway\ncandyY = 0.17 + 0.07*hop - 0.02*swell\ncandyR = 0.27 + 0.085*swell + 0.07*flung\ndrumY = -0.66\nsugar = 0\nfluff = 0\nwarp = warp + 0.35*kick",
   "pixel": "ax = x - candyX\nay = y - candyY\nnear = exp(-(ax*ax + ay*ay)/(candyR*candyR*1.6))\ncurl = noise(x*7 + seed, y*7 - time*0.5) - 0.5\ndx = dx + 0.004*near*curl\ndy = dy + 0.004*near*(noise(x*7, y*7 + time*0.5) - 0.5)\nbx = x/0.86\nby = (y - drumY)/0.3\nbowl = smoothstep(1, 0.6, sqrt(bx*bx + by*by))\nrot = rot + 0.02*bowl*heat*side*(1 - near)\ndecay = decay + 0.04*near",
   "feedback": {
     "decay": "0.86 + 0.04*heat",
@@ -48,7 +48,7 @@
       "color": "palette(0.22 + 0.2*t)",
       "alpha": 0.75,
       "blend": "over",
-      "point": "k = t*11.999\nm = floor(k)\nq = k - m\nth = (m + clamp((q - 0.25)*2, 0, 1))/12*tau + ride\nrr = 0.52*min(1, 4*min(q, 1 - q))*(1 + 0.04*v)\nx = -0.98*side + rr*cos(th)\ny = 0.1 + rr*sin(th)\na = a*(0.5 + 0.5*min(v, 1))"
+      "point": "k = t*11.999\nm = floor(k)\nq = k - m\nth = (m + clamp((q - 0.25)*2, 0, 1))/12*tau + ride\nrr = 0.52*min(1, 4*min(q, 1 - q))*(1 + 0.16*v)\nx = -0.98*side + rr*cos(th)\ny = 0.1 + rr*sin(th)\na = a*(0.35 + 0.8*min(v, 1.2))"
     },
     {
       "type": "shape",
@@ -59,7 +59,7 @@
       "color2": "palette(0.34)",
       "alpha2": 0,
       "blend": "add",
-      "code": "two = mod(n, 2)\nth = floor(n/2)/12*tau + ride\nx = -0.98*side + 0.52*cos(th)\ny = 0.1 + 0.52*sin(th)\nradius = two > 0.5 ? 0.014 : 0.05 + 0.05*min(v, 1.5)\na = two > 0.5 ? 1 : 0.2 + 0.4*min(v, 1)\nfluff = fluff + v*0.01"
+      "code": "two = mod(n, 2)\nth = floor(n/2)/12*tau + ride\nx = -0.98*side + 0.52*cos(th)\ny = 0.1 + 0.52*sin(th)\nradius = two > 0.5 ? 0.014 + 0.012*kick : 0.03 + 0.12*min(v, 1.5)\na = two > 0.5 ? 1 : 0.12 + 0.6*min(v, 1.2)\nfluff = fluff + v*0.01"
     },
     {
       "type": "shape",
@@ -70,15 +70,15 @@
       "color2": "palette(0.3 + 0.5*noise(n*5.3))",
       "alpha2": 0.28,
       "blend": "add",
-      "code": "x = (2*noise(n*1.71 + seed) - 1)*1.4*aspect + 0.006*time*(noise(n) - 0.5)\nx = mod(x + aspect*1.2, aspect*2.4) - aspect*1.2\ny = -0.42 + 0.62*sqr(noise(n*2.9 + seed))\nradius = 0.02 + 0.05*noise(n*9.1) + 0.012*min(v, 1.5)\na = a*(0.4 + 0.8*min(v, 1.2))\na2 = a*1.4"
+      "code": "x = (2*noise(n*1.71 + seed) - 1)*1.4*aspect + 0.006*time*(noise(n) - 0.5)\nx = mod(x + aspect*1.2, aspect*2.4) - aspect*1.2\ny = -0.42 + 0.62*sqr(noise(n*2.9 + seed))\nradius = 0.02 + 0.05*noise(n*9.1) + 0.04*min(v, 1.5)\na = a*(0.2 + 1.3*min(v, 1.2))\na2 = a*1.4"
     },
     {
       "type": "terrain",
       "style": "dots",
       "rows": 10,
       "cols": 64,
-      "speed": 4,
-      "height": 0.1,
+      "speed": 9,
+      "height": 0.24,
       "width": 2.3,
       "y": -0.42,
       "horizon": -0.24,
@@ -87,18 +87,6 @@
       "color": "palette(0.45 + 0.3*v)",
       "alpha": "0.35 + 0.2*crackle",
       "blend": "add"
-    },
-    {
-      "type": "shape",
-      "sides": 12,
-      "instances": 80,
-      "color": "palette(0.4)",
-      "alpha": 1,
-      "color2": "palette(0.4)",
-      "alpha2": 0,
-      "blend": "over",
-      "radius": 0.1,
-      "code": "u = 1 - 2*(n + 0.5)/count\nph = n*2.39996\nsq = sqrt(1 - u*u)\nlump = noise(sq*sin(ph)*1.6 + seed + 5, u*1.7 + sq*cos(ph)*1.3)\nph = ph + turn\nfront = cos(ph)*sq\nside1 = sin(ph)*sq\nfar = awayR*(0.62 + 0.5*lump + 0.07*v)\nx = awayX + far*side1*1.12\ny = awayY + far*u\nlit = clamp(0.36 + 0.34*u - 0.2*side1*side + 0.16*front + 0.5*(lump - 0.5) + 0.12*(noise(n*7.1) - 0.5) + 0.12*kick, 0, 1)\nblue = last < 0.5 ? 0 : (last < 1.5 ? 1 : above(sin(ph - turn + u*7), 0))\ntone = blue > 0.5 ? 1 - 0.38*lit : 0.17 + 0.37*lit\nradius = awayR*(0.46 + 0.14*noise(n*3.3))\na = smoothstep(-0.45, 0.1, front)*awayA\nfluff = fluff + v*0.004\nk = clamp(tone, 0, 1)*6\nh = k - floor(k)\nm = floor(k)\nr = m < 1.5 ? mix(0.5, 1, h) : (m < 2.5 ? 1 : (m < 3.5 ? 1 : (m < 4.5 ? mix(1, 0.62, h) : mix(0.62, 0.29, h))))\ng = m < 1.5 ? mix(0.27, 0.48, h) : (m < 2.5 ? mix(0.48, 0.8, h) : (m < 3.5 ? mix(0.8, 0.96, h) : (m < 4.5 ? mix(0.96, 0.85, h) : mix(0.85, 0.56, h))))\nb = m < 1.5 ? mix(0.6, 0.74, h) : (m < 2.5 ? mix(0.74, 0.9, h) : (m < 3.5 ? mix(0.9, 0.94, h) : (m < 4.5 ? mix(0.94, 1, h) : mix(1, 0.9, h))))"
     },
     {
       "type": "wireframe",
@@ -118,7 +106,7 @@
       "color": "palette(0.1)",
       "alpha": 1,
       "blend": "over",
-      "point": "th = t*tau\nrr = 0.04 + 0.96*i\ndrop = 0.1*(1 - smoothstep(0.78, 1, rr))\nx = 0.86*rr*cos(th)\ny = drumY + 0.28*rr*sin(th) - drop\nz = 0\nlip = drumY - 0.28*sqrt(max(1 - sqr(x/0.86), 0))\na = above(y, lip - 0.004)\nwall = smoothstep(0.78, 0.9, rr)*(1 - smoothstep(0.94, 0.97, rr))\ng1 = 0.5 + 0.5*cos(2*th - 0.9*side + 0.3*sin(rr*9))\ng2 = 0.5 + 0.5*cos(3*th + 1.4)\ngleam = sqr(g1*g1) + 0.5*sqr(sqr(g2*g2))\nspun = 1 + 0.22*sin(rr*211)\nm = (0.16 + 0.55*gleam*spun + 0.35*min(v, 1.2)*(1 - i))*(1 - 0.45*wall) + 0.5*smoothstep(0.955, 0.985, rr)\nwarm = heat*exp(-rr*rr*9)\nr = m*0.95 + 0.9*warm\ng = m*0.82 + 0.42*warm\nb = m*1.08 + 0.12*warm\nsugar = sugar + v*0.02"
+      "point": "th = t*tau\nrr = 0.04 + 0.96*i\ndrop = 0.1*(1 - smoothstep(0.78, 1, rr))\nx = 0.86*rr*cos(th)\ny = drumY + 0.28*rr*sin(th) - drop\nz = 0\nlip = drumY - 0.28*sqrt(max(1 - sqr(x/0.86), 0))\na = above(y, lip - 0.004)\npush = 0.5*min(v, 1.2)\nwall = smoothstep(0.78, 0.9, rr)*(1 - smoothstep(0.94, 0.97, rr))\ng1 = 0.5 + 0.5*cos(2*th - 0.9*side + 0.3*sin(rr*9))\ng2 = 0.5 + 0.5*cos(3*th + 1.4)\ngleam = sqr(g1*g1) + 0.5*sqr(sqr(g2*g2))\nspun = 1 + 0.22*sin(rr*211)\nm = (0.16 + 0.55*gleam*spun + push*(1 - 0.6*i))*(1 - 0.45*wall) + 0.5*smoothstep(0.955, 0.985, rr)\nwarm = heat*exp(-rr*rr*9)\nr = m*0.95 + 0.9*warm\ng = m*0.82 + 0.42*warm\nb = m*1.08 + 0.12*warm\nsugar = sugar + v*0.02"
     },
     {
       "type": "vectors",
@@ -175,7 +163,7 @@
       "color": "palette(0.52)",
       "alpha": 0.8,
       "blend": "add",
-      "point": "k = t*7.999\nm = floor(k)\ns = k - m\nth = m/8*tau - spin*0.35*side + s*3.4*side\nout = 0.78*sqrt(s)\nup = smoothstep(0.45, 1, s)\nfly = 0.05*(noise(s*6 + m*9, time*1.5) - 0.5)\nbx = out*cos(th)\nby = drumY - 0.06 + 0.25*out*sin(th)\nx = mix(bx, candyX + 0.9*candyR*cos(th*0.7 + m), up) + fly + 0.02*v\ny = mix(by, candyY - 0.55*candyR + 0.5*candyR*sin(th*0.7 + m), up) + 0.1*sin(up*pi)*noise(m, time*0.4) + 0.6*fly\na = a*smoothstep(0, 0.05, s)*smoothstep(1, 0.93, s)*(0.3 + 0.8*heat*noise(m*3 + time*0.6))\nsugar = sugar + abs(v)*0.05"
+      "point": "k = t*7.999\nm = floor(k)\ns = k - m\nth = m/8*tau - spin*0.35*side + s*3.4*side\nout = 0.78*sqrt(s)\nup = smoothstep(0.45, 1, s)\nfly = 0.05*(noise(s*6 + m*9, time*1.5) - 0.5)\nbx = out*cos(th)\nby = drumY - 0.06 + 0.25*out*sin(th)\nx = mix(bx, candyX + 0.9*candyR*cos(th*0.7 + m), up) + fly + (0.03 + 0.09*up)*v\ny = mix(by, candyY - 0.55*candyR + 0.5*candyR*sin(th*0.7 + m), up) + 0.1*sin(up*pi)*noise(m, time*0.4) + 0.6*fly + 0.07*v*up\na = a*smoothstep(0, 0.05, s)*smoothstep(1, 0.93, s)*(0.3 + 0.8*heat*noise(m*3 + time*0.6))\nsugar = sugar + abs(v)*0.05"
     },
     {
       "type": "wireframe",
@@ -200,14 +188,26 @@
     {
       "type": "shape",
       "sides": 12,
-      "instances": 180,
+      "instances": 190,
       "color": "palette(0.4)",
       "alpha": 1,
       "color2": "palette(0.4)",
       "alpha2": 0,
       "blend": "over",
       "radius": 0.1,
-      "code": "u = 1 - 2*(n + 0.5)/count\nph = n*2.39996\nsq = sqrt(1 - u*u)\nlump = noise(sq*sin(ph)*1.6 + seed, u*1.7 + sq*cos(ph)*1.3)\nph = ph + turn\nfront = cos(ph)*sq\nside1 = sin(ph)*sq\nfar = candyR*(0.62 + 0.5*lump + 0.07*v)\nx = candyX + far*side1*1.12\ny = candyY + far*u\nlit = clamp(0.36 + 0.34*u - 0.2*side1*side + 0.16*front + 0.5*(lump - 0.5) + 0.12*(noise(n*7.1) - 0.5) + 0.12*kick, 0, 1)\nblue = flavour < 0.5 ? 0 : (flavour < 1.5 ? 1 : above(sin(ph - turn + u*7), 0))\ntone = blue > 0.5 ? 1 - 0.38*lit : 0.17 + 0.37*lit\nradius = candyR*(0.28 + 0.14*noise(n*3.3))\na = smoothstep(-0.45, 0.1, front)*1\nfluff = fluff + v*0.004\nk = clamp(tone, 0, 1)*6\nh = k - floor(k)\nm = floor(k)\nr = m < 1.5 ? mix(0.5, 1, h) : (m < 2.5 ? 1 : (m < 3.5 ? 1 : (m < 4.5 ? mix(1, 0.62, h) : mix(0.62, 0.29, h))))\ng = m < 1.5 ? mix(0.27, 0.48, h) : (m < 2.5 ? mix(0.48, 0.8, h) : (m < 3.5 ? mix(0.8, 0.96, h) : (m < 4.5 ? mix(0.96, 0.85, h) : mix(0.85, 0.56, h))))\nb = m < 1.5 ? mix(0.6, 0.74, h) : (m < 2.5 ? mix(0.74, 0.9, h) : (m < 3.5 ? mix(0.9, 0.94, h) : (m < 4.5 ? mix(0.94, 1, h) : mix(1, 0.9, h))))"
+      "code": "u = 2*(n + 0.5)/count - 1\nv = min(v, 1.5)\nph = n*2.39996\nsq = sqrt(1 - u*u)\nlump = noise(sq*sin(ph)*1.6 + seed, u*1.7 + sq*cos(ph)*1.3)\nph = ph + turn\nfront = cos(ph)*sq\nside1 = sin(ph)*sq\npush = 0.75*v*(0.45 + 0.9*noise(n*1.7, time*1.1))\nfar = candyR*(0.56 + 0.42*lump + push)\nx = candyX + far*side1*(1.12 + 0.3*squash)\ny = candyY + far*u*(1 - 0.3*squash)\nlit = clamp(0.36 + 0.34*u - 0.2*side1*side + 0.16*front + 0.5*(lump - 0.5) + 0.12*(noise(n*7.1) - 0.5) + 0.1*kick + 0.45*push, 0, 1)\nblue = smoothstep(-0.35, 0.35, sin(ph - turn + u*7 + swirl) + taste)\ntone = mix(0.17 + 0.37*lit, 1 - 0.38*lit, above(blue, 0.5))\nradius = candyR*(0.27 + 0.14*noise(n*3.3) + 0.1*push)\na = smoothstep(-0.45, 0.1, front)*1\nfluff = fluff + v*0.004\nk = clamp(tone, 0, 1)*6\nh = k - floor(k)\nm = floor(k)\nr = m < 1.5 ? mix(0.5, 1, h) : (m < 2.5 ? 1 : (m < 3.5 ? 1 : (m < 4.5 ? mix(1, 0.62, h) : mix(0.62, 0.29, h))))\ng = m < 1.5 ? mix(0.27, 0.48, h) : (m < 2.5 ? mix(0.48, 0.8, h) : (m < 3.5 ? mix(0.8, 0.96, h) : (m < 4.5 ? mix(0.96, 0.85, h) : mix(0.85, 0.56, h))))\nb = m < 1.5 ? mix(0.6, 0.74, h) : (m < 2.5 ? mix(0.74, 0.9, h) : (m < 3.5 ? mix(0.9, 0.94, h) : (m < 4.5 ? mix(0.94, 1, h) : mix(1, 0.9, h))))"
+    },
+    {
+      "type": "shape",
+      "sides": 12,
+      "instances": 56,
+      "color": "palette(0.4)",
+      "alpha": 1,
+      "color2": "palette(0.4)",
+      "alpha2": 0,
+      "blend": "over",
+      "radius": 0.05,
+      "code": "v = min(v, 1.5)\nkey = noise(n*3.7 + seed)\nth = n*2.39996 + turn*(1.2 + key)\nfar = candyR*(0.8 + (0.35 + 0.9*key)*flung + 0.55*v)\nx = candyX + 1.15*far*cos(th)\ny = candyY + far*sin(th)*(0.95 + 0.1*key)\nradius = 0.03 + 0.035*noise(n*5.1) + 0.03*v\ntwo = above(sin(th*2 + swirl) + taste, 0)\nglow1 = 0.15 + 0.4*v\nr = mix(1, 0.62, two)\ng = mix(0.55 + glow1, 0.85, two)\nb = mix(0.8 + 0.3*glow1, 1, two)\nr2 = r\ng2 = g\nb2 = b\na = smoothstep(0.0, 0.35, flung + 0.8*v - 0.15)*0.85"
     },
     {
       "type": "wave",
@@ -219,14 +219,14 @@
       "color": "palette(0.64)",
       "alpha": 0.5,
       "blend": "add",
-      "point": "u = sin(t*tau*3 + seed)*0.93\nph = t*tau*23 + turn\nsq = sqrt(1 - u*u)\nfar = candyR*(0.98 + 0.16*noise(t*40, seed) + 0.1*v)\nx = candyX + far*sin(ph)*sq*1.1\ny = candyY + far*u\na = a*smoothstep(0, 0.6, cos(ph))*(0.35 + 0.65*noise(t*60 + time*0.3))"
+      "point": "u = sin(t*tau*3 + seed)*0.93\nph = t*tau*23 + turn\nsq = sqrt(1 - u*u)\nfar = candyR*(0.98 + 0.16*noise(t*40, seed) + 0.45*v)\nx = candyX + far*sin(ph)*sq*1.1\ny = candyY + far*u\na = a*smoothstep(0, 0.6, cos(ph))*(0.35 + 0.65*noise(t*60 + time*0.3))"
     },
     {
       "type": "particles",
       "emit": "wave",
       "count": 420,
-      "rate": "30 + 120*crackle + 900*kick*above(full, 0.9)",
-      "speed": 0.05,
+      "rate": "30 + 120*crackle + 700*kick",
+      "speed": "0.05 + 0.5*kick",
       "gravity": -0.03,
       "drag": 1.5,
       "field": 0.4,
@@ -247,7 +247,7 @@
       "color2": "palette(0.34)",
       "alpha2": 0,
       "blend": "add",
-      "code": "th = -t*pi\nx = 0.875*cos(th)\ny = drumY + 0.29*sin(th) - 0.006\nchase = 0.5 + 0.5*sin(n*1.571 - time*5*side)\nradius = 0.014 + 0.016*min(v, 1.4) + 0.008*chase\na = 0.35 + 0.35*chase + 0.4*min(v, 1)"
+      "code": "th = -t*pi\nx = 0.875*cos(th)\ny = drumY + 0.29*sin(th) - 0.006\nchase = 0.5 + 0.5*sin(n*1.571 - time*5*side)\nradius = 0.012 + 0.034*min(v, 1.4) + 0.008*chase\na = 0.35 + 0.35*chase + 0.4*min(v, 1)"
     },
     {
       "type": "bars",
@@ -262,7 +262,7 @@
       "color": "palette(0.5)",
       "alpha": 1,
       "blend": "over",
-      "point": "red = mod(i, 2)\nv = 0.8 + 0.07*sin(i*0.8 + time*1.1)\nr = red > 0.5 ? 0.82 : 0.95\ng = red > 0.5 ? 0.25 : 0.84\nb = red > 0.5 ? 0.5 : 0.88"
+      "point": "red = mod(i, 2)\nv = 0.8 + 0.07*sin(i*0.8 + time*1.1) + 0.06*hop\nr = red > 0.5 ? 0.82 : 0.95\ng = red > 0.5 ? 0.25 : 0.84\nb = red > 0.5 ? 0.5 : 0.88"
     },
     {
       "type": "shape",
@@ -274,7 +274,7 @@
       "alpha2": 1,
       "color": "palette(0.5)",
       "color2": "palette(0.5)",
-      "code": "red = mod(n, 2)\nx = ((n + 0.5)/count*2 - 1)*aspect\ny = 1 - 0.24*(0.8 + 0.07*sin(n*0.8 + time*1.1))\nr = red > 0.5 ? 0.82 : 0.95\ng = red > 0.5 ? 0.25 : 0.84\nb = red > 0.5 ? 0.5 : 0.88\nr2 = r\ng2 = g\nb2 = b"
+      "code": "red = mod(n, 2)\nx = ((n + 0.5)/count*2 - 1)*aspect\ny = 1 - 0.24*(0.8 + 0.07*sin(n*0.8 + time*1.1) + 0.06*hop)\nr = red > 0.5 ? 0.82 : 0.95\ng = red > 0.5 ? 0.25 : 0.84\nb = red > 0.5 ? 0.5 : 0.88\nr2 = r\ng2 = g\nb2 = b"
     }
   ],
   "shade": "cx1 = x - candyX\ncy1 = y - candyY\nbody = smoothstep(1.25, 0.8, sqrt(cx1*cx1*0.8 + cy1*cy1)/candyR)\nstrand = noise(x*16 + 7*noise(x*5 + turn*0.5, y*5), y*70 + 9*noise(x*6 - turn*0.7, y*4)) - 0.5\nfloss = 1 + 0.3*body*strand\nunder = exp(-(x*x*2.5 + sqr(y - drumY)*3))*heat\nr = r*floss + 0.16*under\ng = g*floss + 0.07*under\nb = b*floss + 0.05*under\npleat = 0.5 + 0.5*cos(x/aspect*13*tau)\ncover = smoothstep(0.8, 0.86, y)*(0.12 + 0.2*pleat) + 0.35*smoothstep(0.84, 1, y)\nr = r*(1 - cover)\ng = g*(1 - cover)\nb = b*(1 - cover)",
