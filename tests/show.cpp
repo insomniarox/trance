@@ -421,14 +421,16 @@ void TranceTests::everyFilterHasAnIcon()
     const QString glyphs = QString::fromUtf8(file.readAll());
     const auto drawn = [&](const QString &name) { return glyphs.contains("\"" + name + "\": \""); };
 
-    // The preset's features, and Custom.
+    // The preset's features, which bring their icons, and Custom, which is
+    // drawn as the person below.
     const QVariantList features = app.catalog().featureList();
     QCOMPARE(features.size(), presets::featureNames().size() + 1);
     int traits = 0;
     for (const QVariant &item : features) {
         const QVariantMap feature = item.toMap();
         const QString name = feature.value("name").toString();
-        QVERIFY2(drawn(feature.value("icon").toString()), qPrintable("No icon for the filter " + name));
+        QCOMPARE(feature.value("icon").toString().startsWith('M'), name != "custom");
+        QVERIFY2(!feature.value("label").toString().isEmpty(), qPrintable("No name for the filter " + name));
         const bool layer = presets::layerTypes().contains(name);
         QCOMPARE(feature.value("kind").toString(), QString(layer ? "layer" : "trait"));
         traits += layer ? 0 : 1;

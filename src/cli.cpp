@@ -694,11 +694,28 @@ QJsonObject info() {
     QJsonArray palettes;
     for (const QString &name : presets::paletteNames()) {
         const QStringList stops = presets::paletteStops(name);
-        QJsonObject palette{{"name", name}, {"stops", QJsonArray::fromStringList(stops)}};
+        QJsonObject palette{{"name", name}, {"stops", QJsonArray::fromStringList(stops)},
+                            {"family", presets::colorFamily(stops)}};
         // Made of the desktop theme's colors, by name, rather than of its own.
         if (!stops.isEmpty() && !stops.first().startsWith('#'))
             palette.insert("theme", true);
         palettes.append(palette);
+    }
+
+    // The preset list's filters, and what each built-in is sorted under.
+    // Read from the app itself, so the user's own presets never count.
+    QJsonArray features;
+    for (const QString &name : presets::featureNames()) {
+        const FeatureDoc doc = presets::featureDoc(name);
+        features.append(QJsonObject{{"name", name}, {"label", doc.label}, {"icon", doc.icon}});
+    }
+    QJsonArray builtins;
+    const QDir folder(":/presets");
+    for (const QString &file : folder.entryList({"*.json"}, QDir::Files, QDir::Name)) {
+        const QJsonObject preset = Library::readFile(folder.filePath(file), nullptr);
+        builtins.append(QJsonObject{{"name", preset.value("name")},
+                                    {"family", presets::colorFamily(presets::presetPalette(preset))},
+                                    {"features", QJsonArray::fromStringList(presets::features(preset))}});
     }
     return {{"requirements", QJsonObject{{"qt", requirements::qt}, {"opengl", requirements::opengl},
                                          {"windows", requirements::windows}}},
@@ -706,7 +723,8 @@ QJsonObject info() {
             {"layerTypes", QJsonArray::fromStringList(presets::layerTypes())},
             {"transitions", QJsonArray::fromStringList(presets::transitionStyles())},
             {"colorFamilies", QJsonArray::fromStringList(presets::colorFamilies())},
-            {"features", QJsonArray::fromStringList(presets::featureNames())},
+            {"features", features},
+            {"presets", builtins},
             {"schema", QJsonObject{{"feedback", plain(schema.value("feedback").toList())},
                                    {"post", plain(schema.value("post").toList())},
                                    {"background", plain(schema.value("background").toList())},

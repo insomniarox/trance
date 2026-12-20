@@ -664,6 +664,16 @@ void TranceTests::commandsDoWhatTheySay()
     QCOMPARE(code, 0);
     QCOMPARE(QJsonDocument::fromJson(printed({"trance", "info", "--json"}, &code)).object(), info());
     QCOMPARE(code, 0);
+    // It sorts every built-in as the preset list does, under the same names.
+    QMap<QString, QJsonObject> sorted;
+    for (const QJsonValue &preset : info()["presets"].toArray())
+        sorted.insert(preset["name"].toString(), preset.toObject());
+    const Library builtins(dir.filePath("none"));
+    QCOMPARE(sorted.size(), builtins.presets().size());
+    for (const PresetInfo &preset : builtins.presets()) {
+        QCOMPARE(sorted[preset.name]["family"].toString(), preset.family);
+        QCOMPARE(sorted[preset.name]["features"].toArray(), QJsonArray::fromStringList(preset.features));
+    }
 
 #ifndef Q_OS_WIN
     // new writes into the user's presets, which in test mode are under

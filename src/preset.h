@@ -98,6 +98,12 @@ struct FieldDoc {
     QString label, help;
 };
 
+// What a filter of the preset list is called, and its icon: an SVG path on
+// a 24-unit grid, drawn as a line.
+struct FeatureDoc {
+    QString label, icon;
+};
+
 namespace presets {
 
 // How many variables of its own a preset may have, across all its code.
@@ -175,6 +181,7 @@ QStringList presetPalette(const QJsonObject &json);
 // "stages" when its frame code is a state machine (expr's keepsStages).
 QStringList features(const QJsonObject &json);
 QStringList featureNames();
+FeatureDoc featureDoc(const QString &feature);
 
 // Colors Omarchy themes define, with stand-ins for when there is no theme.
 ThemeColors defaultThemeColors();

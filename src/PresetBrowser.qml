@@ -152,7 +152,7 @@ SidePanel {
         contentItem: Item {
             Glyph {
                 anchors.centerIn: parent
-                name: chip.feature.icon
+                path: chip.feature.icon || shapes["person"]
                 size: 14
                 color: chip.chosen ? Theme.accentForeground : chip.hovered ? Ui.text : Ui.textDim
             }

@@ -342,14 +342,18 @@ QVariantList Catalog::colorFamilies() const {
 }
 
 QVariantList Catalog::featureList() const {
-    static const QHash<QString, QString> traits{{"ranges", "Six ranges"}, {"stages", "State machine"}};
+    const QStringList layers = presets::layerTypes();
     QVariantList list;
-    for (const QString &feature : presets::featureNames())
+    for (const QString &feature : presets::featureNames()) {
+        const FeatureDoc doc = presets::featureDoc(feature);
         list << QVariantMap{{"name", feature},
-                            {"label", traits.value(feature, presets::fieldDoc("type", feature).label)},
-                            {"kind", traits.contains(feature) ? "trait" : "layer"},
-                            {"icon", feature}};
-    // The user's own, shown while there are any (customCount).
-    list << QVariantMap{{"name", Rotation::custom()}, {"label", QString("Custom")}, {"kind", "trait"}, {"icon", "person"}};
+                            {"label", doc.label},
+                            {"kind", layers.contains(feature) ? "layer" : "trait"},
+                            {"icon", doc.icon}};
+    }
+    // The user's own, shown while there are any (customCount). No preset
+    // brings it, so it has no icon of its own: the chip draws the person
+    // that marks the user's presets in the list.
+    list << QVariantMap{{"name", Rotation::custom()}, {"label", QString("Custom")}, {"kind", "trait"}, {"icon", ""}};
     return list;
 }

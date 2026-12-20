@@ -208,7 +208,6 @@ void TranceTests::customFilterGathersTheUsersPresets()
     for (const QVariant &feature : catalog.featureList())
         if (feature.toMap().value("name") == "custom")
             chip = feature.toMap();
-    QCOMPARE(chip.value("icon").toString(), QString("person"));
     QCOMPARE(chip.value("kind").toString(), QString("trait"));
     QCOMPARE(catalog.customCount(), 0);
     catalog.toggleFeature("custom");

@@ -6,6 +6,9 @@ import QtQuick.Shapes
 Item {
     id: glyph
     property string name
+    // What it draws: one of the shapes below by its name, unless it is given
+    // a path, as the filters' are (presets::featureDoc).
+    property string path: shapes[name] || ""
     property color color: Ui.text
     property real size: 16
     // Filled in its color as well as drawn round, for one that is on.
@@ -40,17 +43,7 @@ Item {
         "skip": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M4.9 4.9l14.2 14.2",
         "person": "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
         "star": "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z",
-        "windowed": "M8 3v3a2 2 0 0 1-2 2H3 M21 8h-3a2 2 0 0 1-2-2V3 M3 16h3a2 2 0 0 1 2 2v3 M16 21v-3a2 2 0 0 1 2-2h3",
-        "wave": "M2 12c1.7-4.7 3.3-4.7 5 0s3.3 4.7 5 0 3.3-4.7 5 0 3.3 4.7 5 0",
-        "bars": "M4 20v-5 M9 20V8 M14 20v-8 M19 20V4",
-        "shape": "M3 11h10v10H3z M11 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0",
-        "terrain": "M2 20l6.5-11 4 6.5 2.5-4 7 8.5z",
-        "wireframe": "M8 4.5h8 M5.3 11.5h13.4 M2 20h20 M8 4.5 2 20 M12 4.5V20 M16 4.5l6 15.5",
-        "mesh": "M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z M3.5 7.25 12 12l8.5-4.75 M12 12v9.5",
-        "particles": "M3.3 6.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0 M13.7 4.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0 M17.5 11.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0 M3.2 18.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0 M12.3 19a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0",
-        "vectors": "M3 6h10 M10 3l3 3-3 3 M8 12h13 M18 9l3 3-3 3 M3 18h10 M10 15l3 3-3 3",
-        "ranges": "M3 10v4 M6.6 7v10 M10.2 3.5v17 M13.8 6v12 M17.4 8.5v7 M21 10.5v3",
-        "stages": "M2 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M16 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M6.5 6.5c3-3 8-3 11 0 M17.5 2.5v4h-4 M17.5 17.5c-3 3-8 3-11 0 M6.5 21.5v-4h4"
+        "windowed": "M8 3v3a2 2 0 0 1-2 2H3 M21 8h-3a2 2 0 0 1-2-2V3 M3 16h3a2 2 0 0 1 2 2v3 M16 21v-3a2 2 0 0 1 2-2h3"
     })
 
     Shape {
@@ -65,7 +58,7 @@ Item {
             fillColor: glyph.filled ? glyph.color : "transparent"
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin
-            PathSvg { path: glyph.shapes[glyph.name] || "" }
+            PathSvg { path: glyph.path }
         }
     }
 }
