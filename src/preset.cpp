@@ -1655,7 +1655,7 @@ QStringList presetPalette(const QJsonObject &json) {
     return stops;
 }
 
-QStringList featureNames() { return layerTypes() << "ranges"; }
+QStringList featureNames() { return layerTypes() << "ranges" << "stages"; }
 
 QStringList features(const QJsonObject &json) {
     QStringList found;
@@ -1699,6 +1699,13 @@ QStringList features(const QJsonObject &json) {
             found << "ranges";
             break;
         }
+
+    expr::Vars vars;
+    expr::Program frame;
+    QString error;
+    const int dt = vars.declare("dt");
+    if (frame.parse(codeText(json.value("frame")), vars, &error) && frame.keepsStages(dt))
+        found << "stages";
     return found;
 }
 

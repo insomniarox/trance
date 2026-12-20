@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QHash>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <cstdint>
@@ -68,6 +69,10 @@ public:
     // Whether a statement works out a value only to drop it: one that
     // assigns nothing, but for the last when its value is what is wanted.
     bool discards(bool lastIsWanted) const;
+    // Whether it is a small state machine: a name builds up over time (it
+    // adds to itself by `dt`, a slot), something tests it against a limit,
+    // and what the test finds goes into the name's own next value.
+    bool keepsStages(int dt) const;
 
     // Runs every statement and returns the value of the last one.
     double run(std::vector<double> &values) const;
@@ -95,6 +100,12 @@ private:
         double number;
     };
     bool nodeReads(int node, int slot) const;
+    // What a name is worked out from: the slots read, and those of them
+    // compared with something.
+    struct Sources {
+        QSet<int> read, tested;
+    };
+    void gather(int node, bool compared, Sources *sources) const;
     // False with *error, and *where the statement that went wrong begins.
     bool compile(QString *error, int *where);
     int generate(int node, int depth, int *maxDepth);

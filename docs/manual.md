@@ -408,7 +408,10 @@ that lasts, such as a storm, use two limits and drain the tank while it is on:
 
 With one limit it would flicker on and off there. A tank only the music fills
 waits in silence; add a small constant if the scene should move on anyway. The
-story starts over whenever the preset is chosen. To see every stage, render a
+story starts over whenever the preset is chosen. The **State machine** filter
+in the preset list finds the presets made this way, and yours too: it looks in
+`frame` for a tank that fills by `dt` and is tested against a limit that
+decides what becomes of it. To see every stage, render a
 long run: `trance render my.json --seconds 60 --sheet 12`.
 
 **`pixel`** makes the motion different in different places. It runs on the

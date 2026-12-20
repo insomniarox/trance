@@ -44,6 +44,21 @@ void TranceTests::featuresAreReadFromThePreset()
              QStringList({"ranges"}));
     QCOMPARE(presets::features(fixture("{ 'layers': [ { 'type': 'shape', 'radius': '0.2 + sub' } ] }")),
              QStringList({"shape", "ranges"}));
+    // A state machine: what builds up over time is tested against a limit,
+    // and the test decides its own next value, at once or by another name.
+    const auto stages = [](const char *frame) {
+        return presets::features({{"frame", QString(frame)}}).contains("stages");
+    };
+    QVERIFY(stages("fill = min(fill + dt*0.1, 2); go = above(beat, 0.8)*above(fill, 1); fill = fill*(1 - go)"));
+    QVERIFY(stages("brew = brew + dt*(storm > 0.5 ? -0.1 : 0.1)\nstorm = brew > 1 ? 1 : brew < 0 ? 0 : storm"));
+    QVERIFY(stages("run += dt; run = run >= 4 ? 0 : run"));
+    // Not one: a clock, a beat that fades, a glide, a limit nothing comes
+    // back from, or code that doesn't parse.
+    QVERIFY(!stages("spin = spin + dt*bass_att"));
+    QVERIFY(!stages("kick = max(kick - dt*3, above(beat, 0.8))"));
+    QVERIFY(!stages("ease = ease + (above(bass, 1) - ease)*min(1, dt*4)"));
+    QVERIFY(!stages("age = age + dt; late = above(age, 9)"));
+    QVERIFY(!stages("run = run + dt; run = run > 4 ? 0 : "));
 
     // A preset of the user's is sorted as soon as it is saved.
     QTemporaryDir dir;
@@ -57,6 +72,7 @@ void TranceTests::featuresAreReadFromThePreset()
     QCOMPARE(mine.features, QStringList({"wireframe", "ranges"}));
     const PresetInfo terraces = library.presets()[library.indexOf("Terraces")];
     QVERIFY(terraces.features.contains("wireframe") && terraces.features.contains("ranges"));
+    QVERIFY(library.presets()[library.indexOf("Radar")].features.contains("stages"));
 }
 
 // Lists of presets: Favorites always there, more of the user's own,

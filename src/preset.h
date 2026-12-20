@@ -171,7 +171,8 @@ QStringList colorFamilies();
 // A preset's palette as stops; the theme's when it names none.
 QStringList presetPalette(const QJsonObject &json);
 // Each kind of layer the preset has, in layerTypes() order, then "ranges"
-// when any of its formulas or code reads one of the six narrow ranges.
+// when any of its formulas or code reads one of the six narrow ranges, and
+// "stages" when its frame code is a state machine (expr's keepsStages).
 QStringList features(const QJsonObject &json);
 QStringList featureNames();
 

@@ -267,7 +267,7 @@ bool tokenize(const QString &source, QList<Token> *tokens, QString *error, int *
             bool matched = false;
             for (const char *op : operators) {
                 const QLatin1String text(op);
-                if (source.mid(i, text.size()) == text) {
+                if (QStringView(source).mid(i, text.size()) == text) {
                     push(Token::Operator, text, i);
                     i += text.size();
                     matched = true;
@@ -710,6 +710,51 @@ bool Program::discards(bool lastIsWanted) const {
     for (size_t i = 0; i < counted; ++i)
         if (m_statements[i].target < 0)
             return true;
+    return false;
+}
+
+void Program::gather(int node, bool compared, Sources *sources) const {
+    if (node < 0)
+        return;
+    const Node &n = m_nodes[size_t(node)];
+    if (n.kind == Node::Variable) {
+        sources->read.insert(n.op);
+        if (compared)
+            sources->tested.insert(n.op);
+        return;
+    }
+    static const QSet<int> operators{OpLt, OpGt, OpLe, OpGe, OpEq, OpNe};
+    static const QSet<int> calls{FnAbove, FnBelow, FnEqual, FnStep};
+    compared = compared || (n.kind == Node::Binary && operators.contains(n.op)) ||
+               (n.kind == Node::Call && calls.contains(n.op));
+    for (const int part : {n.a, n.b, n.c})
+        gather(part, compared, sources);
+}
+
+bool Program::keepsStages(int dt) const {
+    QHash<int, Sources> names;
+    QSet<int> building;
+    for (const Statement &statement : m_statements) {
+        if (statement.target < 0)
+            continue;
+        gather(statement.root, false, &names[statement.target]);
+        if (nodeReads(statement.root, dt) && nodeReads(statement.root, statement.target))
+            building.insert(statement.target);
+    }
+    for (const int tank : building) {
+        // Everything the tank's next value comes from, however far back.
+        QSet<int> behind = names[tank].read;
+        QList<int> open(behind.cbegin(), behind.cend());
+        while (!open.isEmpty())
+            for (const int source : names.value(open.takeLast()).read)
+                if (!behind.contains(source)) {
+                    behind.insert(source);
+                    open << source;
+                }
+        for (const int source : std::as_const(behind))
+            if (names.value(source).tested.contains(tank))
+                return true;
+    }
     return false;
 }
 

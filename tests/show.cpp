@@ -433,7 +433,7 @@ void TranceTests::everyFilterHasAnIcon()
         QCOMPARE(feature.value("kind").toString(), QString(layer ? "layer" : "trait"));
         traits += layer ? 0 : 1;
     }
-    QCOMPARE(traits, 2); // Six ranges and Custom
+    QCOMPARE(traits, 3); // Six ranges, State machine and Custom
     for (const char *name : {"star", "skip", "list", "person"})
         QVERIFY2(drawn(name), name);
 }

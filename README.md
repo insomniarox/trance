@@ -262,7 +262,8 @@ palette: reds and pinks, oranges and yellows, greens, blues and teals,
 violets, many colors, grays, or the desktop theme's. The chips, an icon
 each with its name on hover, filter by
 what a preset is made of: a kind of layer, or **Six ranges** for presets
-that move with one narrow range of the sound. **Custom**, there once you
+that move with one narrow range of the sound, or **State machine** for
+those that build up and turn from one stage to the next. **Custom**, there once you
 have presets of your own, picks out those, your copies of built-ins
 included. A preset must have every chip that is lit. Both are read from the presets themselves, so a new
 palette, or a preset of your own, is sorted as soon as it is saved.

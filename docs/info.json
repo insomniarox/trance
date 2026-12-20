@@ -18,7 +18,8 @@
         "mesh",
         "particles",
         "vectors",
-        "ranges"
+        "ranges",
+        "stages"
     ],
     "layerTypes": [
         "wave",

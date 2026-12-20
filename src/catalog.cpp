@@ -342,11 +342,12 @@ QVariantList Catalog::colorFamilies() const {
 }
 
 QVariantList Catalog::featureList() const {
+    static const QHash<QString, QString> traits{{"ranges", "Six ranges"}, {"stages", "State machine"}};
     QVariantList list;
     for (const QString &feature : presets::featureNames())
         list << QVariantMap{{"name", feature},
-                            {"label", feature == "ranges" ? QString("Six ranges") : presets::fieldDoc("type", feature).label},
-                            {"kind", presets::layerTypes().contains(feature) ? "layer" : "trait"},
+                            {"label", traits.value(feature, presets::fieldDoc("type", feature).label)},
+                            {"kind", traits.contains(feature) ? "trait" : "layer"},
                             {"icon", feature}};
     // The user's own, shown while there are any (customCount).
     list << QVariantMap{{"name", Rotation::custom()}, {"label", QString("Custom")}, {"kind", "trait"}, {"icon", "person"}};
