@@ -1,70 +1,32 @@
 {
   "name": "Ferrofluid",
   "author": "Trance",
-  "description": "A pool of black liquid metal over a magnet, seen from above. The bass stands it up in spikes, the cymbals sharpen them, the mids turn the crown, and a dull sheen of the room moves across the surface, with one red light caught in it.",
+  "description": "A pool of black liquid metal over a magnet, seen from above. The bass stands it up in spikes, the cymbals sharpen them, the mids turn the crown, and every spike is lit along its side as it comes round. A dull sheen of the room moves across the surface, with one red light caught in it.",
   "palette": "noir",
-  "frame": "spin = spin + dt*(0.1 + 0.3*min(mid_att, 2))\nh = 0.04 + 0.12*min(bass_att, 2.5)\nsh = 6 + 10*min(treb_att, 2)",
+  "frame": "kick = max(kick - dt*3.5, above(beat, 0.85))\nspin = spin + dt*(0.06 + 0.45*min(mid_att, 2))\npush = push + dt*((0.05 + 0.24*min(bass_att, 2.4) + 0.12*kick - tall)*190 - push*8)\ntall = clamp(tall + dt*push, 0.04, 0.6)\npool = 0.54 - 0.12*tall + 0.02*kick\nsharp1 = sharp1 + (3 + 5*min(treb_att, 2) - sharp1)*min(1, dt*6)\nsharp2 = 0.8*sharp1\nrings = rings + dt*(5 + 5*min(low_att, 2))\nroom = room + dt*0.25",
   "feedback": {
-    "decay": 0.55,
+    "decay": 0.6,
     "blur": 0.2,
     "edge": "black"
-  },
-  "background": {
-    "style": "plasma",
-    "intensity": 0.18,
-    "tint": 0.25,
-    "spread": 0.45,
-    "scale": 0.7,
-    "speed": 0.3
   },
   "layers": [
     {
       "type": "shape",
       "sides": 64,
-      "radius": "0.36 + 0.02*min(bass_att, 2)",
-      "color": "palette(0.02)",
-      "alpha": 1,
-      "color2": "palette(0.22)",
-      "alpha2": 1,
-      "blend": "max"
-    },
-    {
-      "type": "wave",
-      "shape": "custom",
-      "samples": 512,
-      "thickness": 4,
-      "blend": "max",
-      "color": "palette(0.4 + 0.3*min(pow(abs(sin(t*pi*18)), sh)*3, 1))",
-      "alpha": 1,
-      "point": "a = t*tau + spin\ns = pow(abs(sin(t*pi*18)), sh)\nrr = 0.36 + h*s*(0.6 + 0.4*noise(t*40, time))\nx = rr*cos(a)\ny = rr*sin(a)"
-    },
-    {
-      "type": "wave",
-      "shape": "custom",
-      "samples": 512,
-      "thickness": 2,
-      "blend": "max",
+      "radius": "1.9",
       "color": "palette(0.3)",
-      "alpha": 1,
-      "point": "a = t*tau - spin*0.7 + 0.08\ns = pow(abs(sin(t*pi*12)), sh*0.7)\nrr = 0.36 + 0.55*h*s\nx = rr*cos(a)\ny = rr*sin(a)"
-    },
-    {
-      "type": "shape",
-      "sides": 24,
-      "x": -0.09,
-      "y": 0.11,
-      "radius": 0.05,
-      "color": "palette(0.857)",
-      "alpha": "0.5 + 0.4*beat",
-      "color2": "palette(0.857)",
+      "alpha": "0.12 + 0.15*kick",
+      "color2": "palette(0.1)",
       "alpha2": 0,
-      "blend": "add"
+      "blend": "max"
     }
   ],
   "post": {
     "bloom": 0.45,
     "bloomThreshold": 0.65,
     "contrast": 1.1,
-    "vignette": 0.5
-  }
+    "vignette": 0.5,
+    "grain": 0.015
+  },
+  "shade": "cosA = cos(ang)\nsinA = sin(ang)\nnx = 0\nny = 0\nlift = 0\non = 0\ncone = 0\nq = (ang - (0.08 - spin*0.7))*1.909859\nf = fract(q) - 0.5\nc = floor(mod(q, 12))\nlen = tall*1.25*(0.65 + 0.35*noise(c*3.7 + 18, time*0.9))\nedge = pool*0.98 + len*pow(max(cos(f*pi), 0.001), sharp2)\nk = smoothstep(0.003, -0.003, rad - edge)\ng0 = clamp((rad - pool*0.98)/len, 0.0005, 0.999)\nhalf1 = max(acos(pow(g0, 1/sharp2))/pi, 0.004)\nc1 = clamp(f/half1, -1, 1)\nm = smoothstep(pool*0.98*0.5, pool*0.98*1.05, rad)\nnt = 0.93*c1*m\nnr = (0.3 + 0.25*g0)*m\nnx = mix(nx, nr*cosA - nt*sinA, k)\nny = mix(ny, nr*sinA + nt*cosA, k)\nlift = mix(lift, 0.55*(0.55 + 0.75*g0), k*m + (1 - m)*k*0.0)\non = max(on, k)\ncone = mix(cone, m, k)\nq = (ang - (spin))*2.864789\nf = fract(q) - 0.5\nc = floor(mod(q, 18))\nlen = tall*(0.65 + 0.35*noise(c*3.7 + 9, time*0.9))\nedge = pool + len*pow(max(cos(f*pi), 0.001), sharp1)\nk = smoothstep(0.003, -0.003, rad - edge)\ng0 = clamp((rad - pool)/len, 0.0005, 0.999)\nhalf1 = max(acos(pow(g0, 1/sharp1))/pi, 0.004)\nc1 = clamp(f/half1, -1, 1)\nm = smoothstep(pool*0.5, pool*1.05, rad)\nnt = 0.93*c1*m\nnr = (0.3 + 0.25*g0)*m\nnx = mix(nx, nr*cosA - nt*sinA, k)\nny = mix(ny, nr*sinA + nt*cosA, k)\nlift = mix(lift, 1*(0.55 + 0.75*g0), k*m + (1 - m)*k*0.0)\non = max(on, k)\ncone = mix(cone, m, k)\nq = (ang - (0.3 - spin*0.45))*1.432394\nf = fract(q) - 0.5\nc = floor(mod(q, 9))\nlen = tall*0.45*(0.65 + 0.35*noise(c*3.7 + 27, time*0.9))\nedge = pool*0.5 + len*pow(max(cos(f*pi), 0.001), sharp2)\nk = smoothstep(0.003, -0.003, rad - edge)\ng0 = clamp((rad - pool*0.5)/len, 0.0005, 0.999)\nhalf1 = max(acos(pow(g0, 1/sharp2))/pi, 0.004)\nc1 = clamp(f/half1, -1, 1)\nm = smoothstep(pool*0.5*0.5, pool*0.5*1.05, rad)\nnt = 0.93*c1*m\nnr = (0.3 + 0.25*g0)*m\nnx = mix(nx, nr*cosA - nt*sinA, k)\nny = mix(ny, nr*sinA + nt*cosA, k)\nlift = mix(lift, 0.9*(0.55 + 0.75*g0), k*m + (1 - m)*k*0.0)\non = max(on, k)\ncone = mix(cone, m, k)\nwave1 = (0.10*min(sub_att, 2) + 0.1*kick)*cos(rad*46 - rings)\nflat = on*(1 - cone)\nnx = nx + flat*((0.42*rad/pool + wave1)*cosA + 0.25*(noise(x*5 + room, y*5) - 0.5))\nny = ny + flat*((0.42*rad/pool + wave1)*sinA + 0.25*(noise(y*5 + 7, x*5 - room) - 0.5))\nnz = sqrt(max(1 - nx*nx - ny*ny, 0.03))\nrx = 2*nz*nx\nry = 2*nz*ny\nrz = 2*nz*nz - 1\nbox = smoothstep(0.1, 0.32, ry)*smoothstep(0.98, 0.8, ry)*smoothstep(-0.85, -0.6, rx)*smoothstep(0.35, 0.1, rx)\nstrip = smoothstep(0.5, 0.64, rx)*smoothstep(0.97, 0.84, rx)\nback1 = 0.45*smoothstep(-0.55, -0.72, ry)*smoothstep(-0.99, -0.88, ry)\nsheen = smoothstep(0.4, 0.85, noise(x*1.6 - room, y*1.6 + room*0.6))\nshine = (1.25*box + 0.95*strip + back1 + 0.14*sheen + 0.05)*mix(0.42, 1, cone)*mix(1, lift, cone)*(0.85 + 0.35*kick)\nfilm = 4*nz + room*2 + 3*lift\ntint = 0.14*cone\nred = exp(-sqr(length(x + 0.09, y - 0.11)/(0.045 + 0.02*kick)))*(0.6 + 0.6*kick)\nglint = cone*pow(clamp(0.6*rx - 0.5*ry + 0.35*rz, 0, 1), 10)*(0.5 + 0.6*kick)\nr = r*(1 - on) + on*(shine*(0.96 + tint*cos(film)) + 1.1*red + 0.8*glint)\ng = g*(1 - on) + on*(shine*(1 + 0.6*tint*cos(film + 2.1)) + 0.12*red + 0.08*glint)\nb = b*(1 - on) + on*(shine*(1.09 + tint*cos(film + 4.2)) + 0.12*red + 0.1*glint)\npit = smoothstep(pool*0.85, pool*1.35 + tall, length(x + 0.05, y + 0.07))\nring = pow(0.5 + 0.5*cos((rad - pool)*34 - rings), 6)*exp(-3.2*max(rad - pool, 0))*(0.25*kick + 0.1*min(bass_att, 2))\nhaze = (1 - on)*pit*(0.13*exp(-0.9*sqr(length(x + 0.55, y - 0.5)))*(0.85 + 0.3*noise(x*2 + room, y*2)) + 0.015 + ring)\nr = r + haze\ng = g + haze\nb = b + 1.25*haze"
 }

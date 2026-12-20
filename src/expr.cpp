@@ -346,7 +346,7 @@ QString GlslScope::ref(const QString &name, const Vars &vars) const {
 constexpr int MaxNesting = 64, MaxChain = 256;
 // How much one formula or block of code may do: it runs each frame, for
 // each point or copy, or for each pixel, and its cost grows with every
-// operation. The largest built-in block holds 202.
+// operation. The largest built-in block holds about 1430.
 constexpr int MaxOperations = 2048;
 
 class Parser {

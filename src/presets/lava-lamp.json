@@ -1,105 +1,53 @@
 {
   "name": "Lava Lamp",
   "author": "Trance",
-  "description": "Six blobs of wax rising and sinking, the largest and slowest for the rumble, the smallest and quickest for the cymbals. Each swells with its own range, and where they meet they melt together.",
-  "palette": "magma",
-  "init": "h0 = rand(6)\nh1 = rand(6)\nh2 = rand(6)\nh3 = rand(6)\nh4 = rand(6)\nh5 = rand(6)",
-  "frame": "h0 = h0 + dt*0.25*(0.3 + 0.7*sub_att)\nh1 = h1 + dt*0.32*(0.3 + 0.7*low_att)\nh2 = h2 + dt*0.4*(0.3 + 0.7*lowmid_att)\nh3 = h3 + dt*0.5*(0.3 + 0.7*highmid_att)\nh4 = h4 + dt*0.62*(0.3 + 0.7*presence_att)\nh5 = h5 + dt*0.78*(0.3 + 0.7*air_att)",
+  "description": "Six blobs of wax over a hot coil, the largest for the rumble, the smallest for the cymbals. Each warms with its own range, lets go of the pool, rises, cools at the top and sinks, and where two meet they melt together. The bass heats the coil, and the beat that finds it full throws up everything that lies in the pool.",
+  "palette": [
+    "#12041f",
+    "#5a0b4a",
+    "#c4123f",
+    "#ff5a1f",
+    "#ffb02e",
+    "#fff0b0"
+  ],
+  "init": "coil = 0.4\ny0 = -0.35\nt0 = 0.7\nx0 = -0.35\ny1 = 0.35\nt1 = 0.5\nx1 = 0.62\ny2 = 0.1\nt2 = 0.65\nx2 = -1.05\ny3 = -0.5\nt3 = 0.8\nx3 = 1.2\ny4 = 0.6\nt4 = 0.4\nx4 = 0.14\ny5 = -0.1\nt5 = 0.6\nx5 = -0.72",
+  "frame": "hit = above(beat, 0.85)*below(held, 0.5)\nheld = above(beat, 0.6)\ncoil = min(coil + dt*(0.03 + 0.24*min(bass_att, 2)), 1.3)\nblow = hit*above(coil, 1)\ncoil = coil*(1 - 0.75*blow)\nburst = max(burst - dt*0.9, blow)\npool = pool + (0.16 + 0.1*coil + 0.07*min(bass_att, 2) - pool)*min(1, dt*3)\nspin = spin + dt*(0.2 + 0.2*min(mid_att, 2))\nlow0 = smoothstep(-0.35, -0.85, y0)\nt0 = clamp(t0 + dt*(low0*(0.25 + 0.75*min(sub_att, 2)) - 0.11 - 0.22*smoothstep(0.2, 0.8, y0)), 0, 1.3)\ngo0 = go0 + dt*(1.50*(t0 - 0.45) - 1.5*go0 + 2.6*burst*low0 - 3*max(y0 - 0.75, 0) + 3*max(-0.95 - y0, 0))\ny0 = y0 + dt*go0\nx0 = -0.35 + 0.12*sin(spin*0.70 + 0)\nw0 = 0.33*(0.82 + 0.2*min(sub_att, 2))\ns0 = 1/(1 + 1.1*abs(go0))\nlow1 = smoothstep(-0.35, -0.85, y1)\nt1 = clamp(t1 + dt*(low1*(0.25 + 0.75*min(low_att, 2)) - 0.13 - 0.22*smoothstep(0.2, 0.8, y1)), 0, 1.3)\ngo1 = go1 + dt*(1.70*(t1 - 0.47) - 1.5*go1 + 2.6*burst*low1 - 3*max(y1 - 0.75, 0) + 3*max(-0.95 - y1, 0))\ny1 = y1 + dt*go1\nx1 = 0.62 + 0.12*sin(spin*0.87 + 2)\nw1 = 0.27*(0.82 + 0.2*min(low_att, 2))\ns1 = 1/(1 + 1.1*abs(go1))\nlow2 = smoothstep(-0.35, -0.85, y2)\nt2 = clamp(t2 + dt*(low2*(0.25 + 0.75*min(lowmid_att, 2)) - 0.15 - 0.22*smoothstep(0.2, 0.8, y2)), 0, 1.3)\ngo2 = go2 + dt*(1.90*(t2 - 0.49) - 1.5*go2 + 2.6*burst*low2 - 3*max(y2 - 0.75, 0) + 3*max(-0.95 - y2, 0))\ny2 = y2 + dt*go2\nx2 = -1.05 + 0.12*sin(spin*1.04 + 4)\nw2 = 0.22*(0.82 + 0.2*min(lowmid_att, 2))\ns2 = 1/(1 + 1.1*abs(go2))\nlow3 = smoothstep(-0.35, -0.85, y3)\nt3 = clamp(t3 + dt*(low3*(0.25 + 0.75*min(highmid_att, 2)) - 0.17 - 0.22*smoothstep(0.2, 0.8, y3)), 0, 1.3)\ngo3 = go3 + dt*(2.10*(t3 - 0.51) - 1.5*go3 + 2.6*burst*low3 - 3*max(y3 - 0.75, 0) + 3*max(-0.95 - y3, 0))\ny3 = y3 + dt*go3\nx3 = 1.2 + 0.12*sin(spin*1.21 + 6)\nw3 = 0.18*(0.82 + 0.2*min(highmid_att, 2))\ns3 = 1/(1 + 1.1*abs(go3))\nlow4 = smoothstep(-0.35, -0.85, y4)\nt4 = clamp(t4 + dt*(low4*(0.25 + 0.75*min(presence_att, 2)) - 0.19 - 0.22*smoothstep(0.2, 0.8, y4)), 0, 1.3)\ngo4 = go4 + dt*(2.30*(t4 - 0.53) - 1.5*go4 + 2.6*burst*low4 - 3*max(y4 - 0.75, 0) + 3*max(-0.95 - y4, 0))\ny4 = y4 + dt*go4\nx4 = 0.14 + 0.12*sin(spin*1.38 + 8)\nw4 = 0.15*(0.82 + 0.2*min(presence_att, 2))\ns4 = 1/(1 + 1.1*abs(go4))\nlow5 = smoothstep(-0.35, -0.85, y5)\nt5 = clamp(t5 + dt*(low5*(0.25 + 0.75*min(air_att, 2)) - 0.21 - 0.22*smoothstep(0.2, 0.8, y5)), 0, 1.3)\ngo5 = go5 + dt*(2.50*(t5 - 0.55) - 1.5*go5 + 2.6*burst*low5 - 3*max(y5 - 0.75, 0) + 3*max(-0.95 - y5, 0))\ny5 = y5 + dt*go5\nx5 = -0.72 + 0.12*sin(spin*1.55 + 10)\nw5 = 0.12*(0.82 + 0.2*min(air_att, 2))\ns5 = 1/(1 + 1.1*abs(go5))",
   "feedback": {
     "decay": 0.86,
-    "zoom": 1.002,
-    "warp": 0.8,
-    "warpScale": 2,
-    "blur": 0.9,
-    "edge": "clamp"
-  },
-  "background": {
-    "style": "gradient",
-    "intensity": 0.25,
-    "tint": 0.1,
-    "spread": 0.2,
-    "speed": 0.3
+    "edge": "black"
   },
   "layers": [
     {
-      "type": "shape",
-      "sides": 32,
-      "x": "-1.1 + 0.1*sin(h0*0.7 + 0)",
-      "y": "0.75*sin(h0 + 0)",
-      "radius": "0.2*(0.8 + 0.3*min(sub_att, 2))",
-      "color": "white",
-      "alpha": 0.9,
-      "color2": "white",
-      "alpha2": 0,
+      "type": "particles",
+      "emit": "edges",
+      "count": 160,
+      "rate": "8 + 22*min(air_att, 2)",
+      "speed": 0.05,
+      "gravity": -0.16,
+      "drag": 0.5,
+      "field": 0.3,
+      "life": 5,
+      "size": 2.2,
+      "color": "palette(0.75)",
+      "alpha": 0.35,
       "blend": "add"
     },
     {
-      "type": "shape",
-      "sides": 32,
-      "x": "-0.65 + 0.1*sin(h1*0.7 + 2)",
-      "y": "0.75*sin(h1 + 1)",
-      "radius": "0.17*(0.8 + 0.3*min(low_att, 2))",
-      "color": "white",
-      "alpha": 0.9,
-      "color2": "white",
-      "alpha2": 0,
-      "blend": "add"
-    },
-    {
-      "type": "shape",
-      "sides": 32,
-      "x": "-0.2 + 0.1*sin(h2*0.7 + 4)",
-      "y": "0.75*sin(h2 + 2)",
-      "radius": "0.15*(0.8 + 0.3*min(lowmid_att, 2))",
-      "color": "white",
-      "alpha": 0.9,
-      "color2": "white",
-      "alpha2": 0,
-      "blend": "add"
-    },
-    {
-      "type": "shape",
-      "sides": 32,
-      "x": "0.25 + 0.1*sin(h3*0.7 + 6)",
-      "y": "0.75*sin(h3 + 3)",
-      "radius": "0.13*(0.8 + 0.3*min(highmid_att, 2))",
-      "color": "white",
-      "alpha": 0.9,
-      "color2": "white",
-      "alpha2": 0,
-      "blend": "add"
-    },
-    {
-      "type": "shape",
-      "sides": 32,
-      "x": "0.7 + 0.1*sin(h4*0.7 + 8)",
-      "y": "0.75*sin(h4 + 4)",
-      "radius": "0.11*(0.8 + 0.3*min(presence_att, 2))",
-      "color": "white",
-      "alpha": 0.9,
-      "color2": "white",
-      "alpha2": 0,
-      "blend": "add"
-    },
-    {
-      "type": "shape",
-      "sides": 32,
-      "x": "1.1 + 0.1*sin(h5*0.7 + 10)",
-      "y": "0.75*sin(h5 + 5)",
-      "radius": "0.09*(0.8 + 0.3*min(air_att, 2))",
-      "color": "white",
-      "alpha": 0.9,
-      "color2": "white",
-      "alpha2": 0,
+      "type": "wave",
+      "shape": "line",
+      "y": -0.97,
+      "thickness": 6,
+      "samples": 200,
+      "color": "palette(0.8)",
+      "alpha": "0.3 + 0.6*coil",
       "blend": "add"
     }
   ],
   "post": {
-    "colorize": 1,
-    "colorCurve": 0.7,
-    "contrast": 1.6,
-    "brightness": 1.1,
     "bloom": 0.6,
-    "vignette": 0.5
-  }
+    "bloomThreshold": 0.65,
+    "vignette": 0.35,
+    "grain": 0.02
+  },
+  "shade": "f = 0\ngx = 0\ngy = 0\nhue = 0\nheat = 0\ndx = x - x0\ndy = (y - y0)*s0\no = exp(13*(w0 - length(dx, dy)))\nf = f + o\ngx = gx + o*dx/w0\ngy = gy + o*dy/w0\nhue = hue + o*0.00\nheat = heat + o*t0\ndx = x - x1\ndy = (y - y1)*s1\no = exp(13*(w1 - length(dx, dy)))\nf = f + o\ngx = gx + o*dx/w1\ngy = gy + o*dy/w1\nhue = hue + o*0.20\nheat = heat + o*t1\ndx = x - x2\ndy = (y - y2)*s2\no = exp(13*(w2 - length(dx, dy)))\nf = f + o\ngx = gx + o*dx/w2\ngy = gy + o*dy/w2\nhue = hue + o*0.40\nheat = heat + o*t2\ndx = x - x3\ndy = (y - y3)*s3\no = exp(13*(w3 - length(dx, dy)))\nf = f + o\ngx = gx + o*dx/w3\ngy = gy + o*dy/w3\nhue = hue + o*0.60\nheat = heat + o*t3\ndx = x - x4\ndy = (y - y4)*s4\no = exp(13*(w4 - length(dx, dy)))\nf = f + o\ngx = gx + o*dx/w4\ngy = gy + o*dy/w4\nhue = hue + o*0.80\nheat = heat + o*t4\ndx = x - x5\ndy = (y - y5)*s5\no = exp(13*(w5 - length(dx, dy)))\nf = f + o\ngx = gx + o*dx/w5\ngy = gy + o*dy/w5\nhue = hue + o*1.00\nheat = heat + o*t5\n\nwob = 0.05*sin(x*2.3 + spin*2) + 0.03*sin(x*5.1 - spin*3)\nd = y + 1 - pool*1.15 - wob\no = exp(min(-13*d, 40))\nf = f + o\ngx = gx - o*0.35*cos(x*2.3 + spin*2)*clamp(1 + d*3, 0, 1)\ngy = gy + o*clamp(1 + d*3, 0, 1)\nhue = hue + o*0.45\nheat = heat + o*(0.9 + 0.4*coil)\nd = 0.9 + wob - y\no = exp(min(-13*d, 40))\nf = f + o\ngy = gy - o*clamp(1 + d*5, 0, 1)\nhue = hue + o*0.1\nheat = heat + o*0.3\nhue = hue/f\nheat = heat/f\nnx = gx/f\nny = gy/f\nwax = smoothstep(0.96, 1.06, f)\nnz = sqrt(max(1 - nx*nx - ny*ny, 0))\nup = 0.5 - 0.5*y\nunder = clamp(0.45 - 0.6*ny + 0.12*nz, 0, 1.1)\nkey = pow(clamp(-0.45*nx + 0.6*ny + 0.66*nz, 0, 1), 60)\nsoft = smoothstep(0.35, 0.7, ny)*smoothstep(0.97, 0.75, ny)*smoothstep(0.5, 0.2, abs(nx - 0.15))\nrim = pow(1 - nz, 2.5)\nwarm = clamp(0.2 + 0.55*heat + 0.3*up, 0, 1.2)\nbulb = exp(-3.2*(y + 1))*(0.55 + 0.45*coil + 0.5*burst)\nunder = min(max(under, 0.2) + 0.8*bulb, 1.15)\nwr = (0.3 + 0.8*under)*(0.55 + 0.5*warm)\nwg = under*under*(0.08 + 0.42*hue + 0.4*warm*warm) + 0.02\nwr = wr + 0.25*bulb\nwg = min(wg, 0.6*wr)\nwb = 0.04 + 0.2*(1 - under)*(1 - 0.4*warm) + 0.1*hue*under + 0.3*rim*(1 - under)\ncaust = noise(x*2.2 + spin*0.5, y*1.6 - spin*0.6)\nglow = exp(-1.9*(y + 1))*(0.45 + 0.55*coil + 0.5*burst)\nnear = smoothstep(0, 1, f)\nbr = 0.07 + 0.5*glow*(0.7 + 0.5*caust) + 0.2*near + 0.05*caust\nbg = 0.008 + 0.1*glow*glow + 0.03*near\nbb = 0.14 + 0.16*glow + 0.1*near + 0.09*caust*(1 - glow)\nr = r*(1 - wax) + mix(br, wr + 0.85*key + 0.12*soft, wax)\ng = g*(1 - wax) + mix(bg, wg + 0.75*key + 0.07*soft, wax)\nb = b*(1 - wax) + mix(bb, wb + 0.6*key + 0.1*soft, wax)"
 }

@@ -1,77 +1,82 @@
 {
   "name": "Contrails",
   "author": "Trance",
-  "description": "Three jets loop over a city at dusk, each flying with its own part of the music. Their trails leave the engines lit by the setting sun and go grey as they age, the high wind shears them, and the wake of the next jet through curls them into vortices.",
-  "palette": "sunset",
-  "init": "ph = rand(6)",
-  "frame": "p0 = p0 + dt*(0.22 + 0.18*min(low_att, 2))\np1 = p1 + dt*(0.22 + 0.18*min(highmid_att, 2))\np2 = p2 + dt*(0.22 + 0.18*min(air_att, 2))",
+  "description": "Three flares chase each other over a city at dusk, each burning with its own part of the music: a hit in its range makes it sprint and throws its fire out behind it. As the music builds they close up and fly as one, and the beat that finds them together blows the formation apart. What they leave behind is lit by the setting sun, goes grey as it ages, shears in the high wind and curls where the next one tears through it.",
+  "palette": [
+    "#0a1630",
+    "#3a3f78",
+    "#b8577e",
+    "#ff8a5c",
+    "#ffd3a1",
+    "#ffffff"
+  ],
+  "init": "ph = rand(6)\nseed = rand(40)\np0 = rand(6)\np1 = rand(6)\np2 = rand(6)\nready = 0\ntight = 0",
+  "frame": "hit = above(beat, 0.85)*below(held, 0.5)\nheld = above(beat, 0.6)\ncharge = min(charge + dt*(0.03 + 0.12*min(vol_att, 2)), 1.35)\nsplit = hit*above(charge, 1.15)\ncharge = charge*(1 - split)\npuff = max(puff - dt*1.3, split)\ntight = tight + (smoothstep(0.35, 0.85, charge) - tight)*min(1, dt*(tight > charge ? 1.6 : 0.5))\nrush0 = max(rush0 - dt*1.9, above(low, 1.25)*min(low - 0.6, 1.6))\np0 = p0 + dt*(0.25 + 0.25*min(low_att, 2) + 1.3*rush0 + 0.7*puff)\nrush1 = max(rush1 - dt*1.9, above(highmid, 1.25)*min(highmid - 0.6, 1.6))\np1 = p1 + dt*(0.25 + 0.25*min(highmid_att, 2) + 1.3*rush1 + 0.7*puff)\nrush2 = max(rush2 - dt*1.9, above(air, 1.25)*min(air - 0.6, 1.6))\np2 = p2 + dt*(0.25 + 0.25*min(air_att, 2) + 1.3*rush2 + 0.7*puff)\njx0 = 0.8*aspect*sin(p0*0.71 + 0.0 + ph)\njy0 = 0.27 + 0.46*sin(p0*1.13 + 0.0)\njx1 = 0.8*aspect*sin(p1*0.71 + 2.1 + ph)\njy1 = 0.27 + 0.46*sin(p1*1.13 + 1.3)\njx2 = 0.8*aspect*sin(p2*0.71 + 4.2 + ph)\njy2 = 0.27 + 0.46*sin(p2*1.13 + 2.6)\n\ntx1 = jx0 - 0.13*ux0 - 0.1*uy0\nty1 = jy0 - 0.13*uy0 + 0.1*ux0\ntx2 = jx0 - 0.13*ux0 + 0.1*uy0\nty2 = jy0 - 0.13*uy0 - 0.1*ux0\njx1 = mix(jx1, tx1, tight)\njy1 = mix(jy1, ty1, tight)\njx2 = mix(jx2, tx2, tight)\njy2 = mix(jy2, ty2, tight)\nox0 = if(ready, nx0, jx0)\noy0 = if(ready, ny0, jy0)\nnx0 = jx0\nny0 = jy0\nfar0 = max(length(nx0 - ox0, ny0 - oy0), 0.00001)\nturn = min(1, dt*9)\nwx0 = wx0 + ((nx0 - ox0)/far0 - wx0)*turn\nwy0 = wy0 + ((ny0 - oy0)/far0 - wy0)*turn\nlen0 = max(length(wx0, wy0), 0.001)\nux0 = wx0/len0\nuy0 = wy0/len0\nox1 = if(ready, nx1, jx1)\noy1 = if(ready, ny1, jy1)\nnx1 = jx1\nny1 = jy1\nfar1 = max(length(nx1 - ox1, ny1 - oy1), 0.00001)\nturn = min(1, dt*9)\nwx1 = wx1 + ((nx1 - ox1)/far1 - wx1)*turn\nwy1 = wy1 + ((ny1 - oy1)/far1 - wy1)*turn\nlen1 = max(length(wx1, wy1), 0.001)\nux1 = wx1/len1\nuy1 = wy1/len1\nox2 = if(ready, nx2, jx2)\noy2 = if(ready, ny2, jy2)\nnx2 = jx2\nny2 = jy2\nfar2 = max(length(nx2 - ox2, ny2 - oy2), 0.00001)\nturn = min(1, dt*9)\nwx2 = wx2 + ((nx2 - ox2)/far2 - wx2)*turn\nwy2 = wy2 + ((ny2 - oy2)/far2 - wy2)*turn\nlen2 = max(length(wx2, wy2), 0.001)\nux2 = wx2/len2\nuy2 = wy2/len2\nready = 1\nburn0 = burn0 + (min(0.25*low_att*low_att + 0.9*rush0 + 0.6*puff, 2) - burn0)*min(1, dt*16)\nburn1 = burn1 + (min(0.25*highmid_att*highmid_att + 0.9*rush1 + 0.6*puff, 2) - burn1)*min(1, dt*16)\nburn2 = burn2 + (min(0.25*air_att*air_att + 0.9*rush2 + 0.6*puff, 2) - burn2)*min(1, dt*16)",
+  "pixel": "dx = 0.0011*(y + 0.3) + 0.0005*sin(y*3 + time*0.2)",
   "feedback": {
-    "decay": 0.995,
-    "drain": 0.0014,
-    "blur": 0.14,
-    "colorFade": 0.06,
+    "decay": 0.991,
+    "drain": 0.0006,
+    "blur": 0.09,
+    "colorFade": 0.02,
     "rippleFlow": 0.014,
     "edge": "black"
-  },
-  "pixel": "dx = 0.0011*(y + 0.3) + 0.0005*sin(y*3 + time*0.2)",
-  "background": {
-    "style": "gradient",
-    "intensity": 0.38,
-    "tint": 0.25,
-    "spread": 0.35,
-    "speed": 0.15
   },
   "layers": [
     {
       "type": "wave",
       "shape": "custom",
-      "samples": 96,
-      "thickness": "5 + 2*beat",
-      "color": "palette(0.6 + 0.12*floor(t*3))",
-      "alpha": 0.85,
-      "point": "jet = min(floor(t*3), 2)\nu = t*3 - jet\nq = if(equal(jet, 0), p0, if(equal(jet, 1), p1, p2)) - 0.08*u\nx = 0.78*aspect*sin(q*0.71 + jet*2.1 + ph)\ny = 0.18 + 0.5*sin(q*1.13 + jet*1.3)\na = a*(1 - u)*step(0.04, u)*step(u, 0.95)"
+      "source": "mix",
+      "samples": 24,
+      "smooth": 0.2,
+      "thickness": "7 + 17*burn0",
+      "color": "palette(0.44 + 0.2*min(burn0, 1.2) + 0.05*0)",
+      "alpha": "min(0.45 + 0.6*burn0, 1)",
+      "blend": "over",
+      "point": "u = t\nx = mix(ox0, nx0, u) - 0.02*ux0 - uy0*v*0.02*burn0\ny = mix(oy0, ny0, u) - 0.02*uy0 + ux0*v*0.02*burn0"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 24,
+      "smooth": 0.2,
+      "thickness": "7 + 17*burn1",
+      "color": "palette(0.44 + 0.2*min(burn1, 1.2) + 0.05*1)",
+      "alpha": "min(0.45 + 0.6*burn1, 1)",
+      "blend": "over",
+      "point": "u = t\nx = mix(ox1, nx1, u) - 0.02*ux1 - uy1*v*0.02*burn1\ny = mix(oy1, ny1, u) - 0.02*uy1 + ux1*v*0.02*burn1"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 24,
+      "smooth": 0.2,
+      "thickness": "7 + 17*burn2",
+      "color": "palette(0.44 + 0.2*min(burn2, 1.2) + 0.05*2)",
+      "alpha": "min(0.45 + 0.6*burn2, 1)",
+      "blend": "over",
+      "point": "u = t\nx = mix(ox2, nx2, u) - 0.02*ux2 - uy2*v*0.02*burn2\ny = mix(oy2, ny2, u) - 0.02*uy2 + ux2*v*0.02*burn2"
     },
     {
       "type": "particles",
       "emit": "wave",
-      "count": 500,
-      "rate": "40 + 350*beat",
-      "speed": 0.03,
+      "count": 900,
+      "rate": "10 + 130*(burn0 + burn1 + burn2) + 700*puff",
+      "speed": "0.04 + 0.2*puff + 0.1*rush0",
       "drag": 1,
       "flow": 1,
       "life": 2.5,
-      "size": 1.8,
+      "size": 2.2,
       "color": "palette(0.75 + 0.15*i)",
-      "alpha": 0.5
-    },
-    {
-      "type": "shape",
-      "sides": 16,
-      "instances": 3,
-      "code": "qq = if(equal(n, 0), p0, if(equal(n, 1), p1, p2))\nx = 0.78*aspect*sin(qq*0.71 + n*2.1 + ph)\ny = 0.18 + 0.5*sin(qq*1.13 + n*1.3)\na = 0.55 + 0.45*step(0.5, fract(time*1.3 + n*0.37))",
-      "radius": 0.022,
-      "color": "white",
-      "color2": "palette(0.8)",
-      "alpha2": 0,
-      "blend": "add"
-    },
-    {
-      "type": "bars",
-      "layout": "bottom",
-      "count": 64,
-      "width": 1,
-      "height": 0.3,
-      "gap": 0.05,
-      "fade": 0,
-      "peaks": false,
-      "point": "v = 0.15 + 0.5*v*v + 0.25*noise(t*31, 3)",
-      "color": "black",
-      "alpha": 1,
-      "blend": "over"
+      "alpha": 0.45
     }
   ],
   "post": {
-    "bloom": 0.7,
-    "vignette": 0.4
-  }
+    "bloom": 0.6,
+    "bloomThreshold": 0.6,
+    "vignette": 0.35,
+    "grain": 0.02
+  },
+  "shade": "e = 1.6/540\nsky = -0.72\nup = max(y - sky, 0)\ncir = noise(x*1.1 + time*0.02 + seed, y*6 - x*1.2)*0.6 + noise(x*3.1 + time*0.03, y*15 - x*3)*0.4\ncloud = smoothstep(0.42, 0.85, cir)*smoothstep(0.1, 0.5, up)*exp(-0.7*up)\nsun = exp(-sqr((x - 0.5)*0.75))\nlow = exp(-2.6*up)\nkr = 0.02 + 0.1*exp(-1.1*up) + low*(0.55 + 0.4*sun) + cloud*(0.2 + 0.12*sun)\nkg = 0.07 + 0.1*exp(-0.9*up) + low*low*(0.26 + 0.34*sun) + cloud*0.1\nkb = 0.17 + 0.2*exp(-1.2*up) - 0.16*low*low*sun + cloud*0.11\nt0 = clamp(max(r, max(g, b))*1.25, 0, 1)\nshadeT = 0.72 + 0.4*low\nr = kr*(1 - 0.85*t0) + r*(shadeT + 0.15)\ng = kg*(1 - 0.85*t0) + g*shadeT\nb = kb*(1 - 0.85*t0) + b*(shadeT - 0.1)\nqx = x - nx0\nqy = y - ny0\nal = qx*ux0 + qy*uy0\ncr = qy*ux0 - qx*uy0\nwide = 1/(0.011 + 0.009*burn0)\nfire = exp(-sqr(cr*wide) - sqr(al*(al > 0 ? wide : 1/(0.04 + 0.1*burn0))))*(0.25 + 0.95*burn0)\nhalo = exp(-length(qx, qy)*(13 - 4*burn0))*0.35*burn0\nr = r + fire*1.25 + halo\ng = g + fire*(0.5 + 0.4*burn0) + 0.45*halo\nb = b + fire*(0.2 + 0.35*burn0) + 0.28*halo\nqx = x - nx1\nqy = y - ny1\nal = qx*ux1 + qy*uy1\ncr = qy*ux1 - qx*uy1\nwide = 1/(0.011 + 0.009*burn1)\nfire = exp(-sqr(cr*wide) - sqr(al*(al > 0 ? wide : 1/(0.04 + 0.1*burn1))))*(0.25 + 0.95*burn1)\nhalo = exp(-length(qx, qy)*(13 - 4*burn1))*0.35*burn1\nr = r + fire*1.25 + halo\ng = g + fire*(0.5 + 0.4*burn1) + 0.45*halo\nb = b + fire*(0.2 + 0.35*burn1) + 0.28*halo\nqx = x - nx2\nqy = y - ny2\nal = qx*ux2 + qy*uy2\ncr = qy*ux2 - qx*uy2\nwide = 1/(0.011 + 0.009*burn2)\nfire = exp(-sqr(cr*wide) - sqr(al*(al > 0 ? wide : 1/(0.04 + 0.1*burn2))))*(0.25 + 0.95*burn2)\nhalo = exp(-length(qx, qy)*(13 - 4*burn2))*0.35*burn2\nr = r + fire*1.25 + halo\ng = g + fire*(0.5 + 0.4*burn2) + 0.45*halo\nb = b + fire*(0.2 + 0.35*burn2) + 0.28*halo\n\ncell = floor(x*17 + 100)\ntall = 0.04 + 0.24*pow(noise(cell*3.7 + seed), 2) + 0.12*exp(-sqr((cell/17 - 5.43)*2.3))*noise(cell*1.9 + seed + 7)\nmast = 0.36*smoothstep(0.005, 0.0015, abs(x + 0.43))\nroof = sky - 0.1 + max(tall, 0.0) + 0.0\ncity = max(smoothstep(e, -e, y - roof - 0.05), step(y, sky - 0.1 + mast)*step(0.1, mast))\nwx = fract(x*17*3 + 100)\nwy = fract(y*42)\npane = step(0.3, wx)*step(wx, 0.75)*step(0.3, wy)*step(wy, 0.7)\ndice = noise(floor(x*51)*3.3 + seed, floor(y*42)*5.7) + 0.5*noise(x*4 + 9, y*5 + seed) - 0.12\non = pane*step(dice, 0.26 + 0.12*min(mid_att, 2))*step(y, roof + 0.035)\nr = mix(r, 0.018 + 0.9*on, city)\ng = mix(g, 0.016 + 0.58*on, city)\nb = mix(b, 0.04 + 0.26*on, city)\nblink = exp(-sqr(length(x + 0.43, y - sky - 0.26)*60))*(0.3 + 0.7*smoothstep(0.5, 1, beat))\nr = r + blink\ng = g + 0.15*blink"
 }

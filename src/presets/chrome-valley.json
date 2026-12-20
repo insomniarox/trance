@@ -1,48 +1,46 @@
 {
   "name": "Chrome Valley",
   "author": "Trance",
-  "description": "A valley of polished chrome under a striped sun. The spectrum rolls toward you as hills whose ridges catch the light from the top left, so the whole grid shines like the lettering on an old cassette sleeve; the bass lifts the hills and the sun swells on the kick.",
-  "palette": "chrome",
-  "frame": "hy = 0.05\nsr = 0.3 + 0.025*min(bass_att, 1.5)\nsunY = hy + sr + 0.005",
-  "shade": "k = smoothstep(1, hy, y)^3*step(hy, y)\nd = sunY - y\ncut = step(length(x, d), sr + 0.01)*step(0, d)*step(fract(d*22), 0.1 + 2.2*d)\nq = 1 - cut\nr = r*q + (0.03 + 0.5*k)*(1 - lum*q)\ng = g*q + (0.05 + 0.6*k)*(1 - lum*q)\nb = b*q + (0.16 + 0.6*k)*(1 - lum*q)",
+  "description": "A valley of polished chrome under a striped sun. Twelve ridges roll toward you, each raised by one of the six ranges, with the sky along their crests and the sunset in their hollows. A kick sends a flash out of the sun and over the ridges to your feet. When the music goes quiet the hills sink until the valley is a lake with the sun in it.",
+  "palette": [
+    "#071a33",
+    "#2f6f9c",
+    "#a9dcf2",
+    "#ffffff",
+    "#ffd9b8",
+    "#ff9a6b"
+  ],
+  "init": "seed = rand(60)\nstand = 0.5\nrun = 9\nsky = 0.02",
+  "frame": "hit = above(beat, 0.85)*below(held, 0.5)\nheld = above(beat, 0.6)\nstand = clamp(stand + dt*(0.5*min(vol_att, 2) - 0.36), 0, 1)\npump = pump + (min(bass_att, 2) - pump)*min(1, dt*5)\nroad = road + dt*(0.25 + 0.5*pump*(0.3 + 0.7*stand))\nrun = if(hit*above(run, 0.9), 0, min(run + dt*1.1, 9))\nsunR = 0.36 + 0.03*pump\nsunY = sky + 0.3 + 0.1*(1 - stand)\nfr = fract(road)\nbase = int(road)\nl0 = l0 + (min(sub_att, 2) - l0)*min(1, dt*6)\nl1 = l1 + (min(low_att, 2) - l1)*min(1, dt*6)\nl2 = l2 + (min(lowmid_att, 2) - l2)*min(1, dt*6)\nl3 = l3 + (min(highmid_att, 2) - l3)*min(1, dt*6)\nl4 = l4 + (min(presence_att, 2) - l4)*min(1, dt*6)\nl5 = l5 + (min(air_att, 2) - l5)*min(1, dt*6)\ndrift = 0.35*sin(time*0.11)\nfront = 18*pow(0.04, run)\nz0 = 0.8*pow(1.33, 1 - fr)\nm0 = mod(base + 0, 6)\np0 = 40*noise((base + 0)*1.73 + seed)\nh0 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m0 < 0.5 ? l0 : m0 < 1.5 ? l1 : m0 < 2.5 ? l2 : m0 < 3.5 ? l3 : m0 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z0)*smoothstep(12 - fr, 9 - fr, 0)\nf0 = exp(-9*sqr(log(z0/front)))*below(run, 1.4)\nz1 = 0.8*pow(1.33, 2 - fr)\nm1 = mod(base + 1, 6)\np1 = 40*noise((base + 1)*1.73 + seed)\nh1 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m1 < 0.5 ? l0 : m1 < 1.5 ? l1 : m1 < 2.5 ? l2 : m1 < 3.5 ? l3 : m1 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z1)*smoothstep(12 - fr, 9 - fr, 1)\nf1 = exp(-9*sqr(log(z1/front)))*below(run, 1.4)\nz2 = 0.8*pow(1.33, 3 - fr)\nm2 = mod(base + 2, 6)\np2 = 40*noise((base + 2)*1.73 + seed)\nh2 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m2 < 0.5 ? l0 : m2 < 1.5 ? l1 : m2 < 2.5 ? l2 : m2 < 3.5 ? l3 : m2 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z2)*smoothstep(12 - fr, 9 - fr, 2)\nf2 = exp(-9*sqr(log(z2/front)))*below(run, 1.4)\nz3 = 0.8*pow(1.33, 4 - fr)\nm3 = mod(base + 3, 6)\np3 = 40*noise((base + 3)*1.73 + seed)\nh3 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m3 < 0.5 ? l0 : m3 < 1.5 ? l1 : m3 < 2.5 ? l2 : m3 < 3.5 ? l3 : m3 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z3)*smoothstep(12 - fr, 9 - fr, 3)\nf3 = exp(-9*sqr(log(z3/front)))*below(run, 1.4)\nz4 = 0.8*pow(1.33, 5 - fr)\nm4 = mod(base + 4, 6)\np4 = 40*noise((base + 4)*1.73 + seed)\nh4 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m4 < 0.5 ? l0 : m4 < 1.5 ? l1 : m4 < 2.5 ? l2 : m4 < 3.5 ? l3 : m4 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z4)*smoothstep(12 - fr, 9 - fr, 4)\nf4 = exp(-9*sqr(log(z4/front)))*below(run, 1.4)\nz5 = 0.8*pow(1.33, 6 - fr)\nm5 = mod(base + 5, 6)\np5 = 40*noise((base + 5)*1.73 + seed)\nh5 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m5 < 0.5 ? l0 : m5 < 1.5 ? l1 : m5 < 2.5 ? l2 : m5 < 3.5 ? l3 : m5 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z5)*smoothstep(12 - fr, 9 - fr, 5)\nf5 = exp(-9*sqr(log(z5/front)))*below(run, 1.4)\nz6 = 0.8*pow(1.33, 7 - fr)\nm6 = mod(base + 6, 6)\np6 = 40*noise((base + 6)*1.73 + seed)\nh6 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m6 < 0.5 ? l0 : m6 < 1.5 ? l1 : m6 < 2.5 ? l2 : m6 < 3.5 ? l3 : m6 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z6)*smoothstep(12 - fr, 9 - fr, 6)\nf6 = exp(-9*sqr(log(z6/front)))*below(run, 1.4)\nz7 = 0.8*pow(1.33, 8 - fr)\nm7 = mod(base + 7, 6)\np7 = 40*noise((base + 7)*1.73 + seed)\nh7 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m7 < 0.5 ? l0 : m7 < 1.5 ? l1 : m7 < 2.5 ? l2 : m7 < 3.5 ? l3 : m7 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z7)*smoothstep(12 - fr, 9 - fr, 7)\nf7 = exp(-9*sqr(log(z7/front)))*below(run, 1.4)\nz8 = 0.8*pow(1.33, 9 - fr)\nm8 = mod(base + 8, 6)\np8 = 40*noise((base + 8)*1.73 + seed)\nh8 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m8 < 0.5 ? l0 : m8 < 1.5 ? l1 : m8 < 2.5 ? l2 : m8 < 3.5 ? l3 : m8 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z8)*smoothstep(12 - fr, 9 - fr, 8)\nf8 = exp(-9*sqr(log(z8/front)))*below(run, 1.4)\nz9 = 0.8*pow(1.33, 10 - fr)\nm9 = mod(base + 9, 6)\np9 = 40*noise((base + 9)*1.73 + seed)\nh9 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m9 < 0.5 ? l0 : m9 < 1.5 ? l1 : m9 < 2.5 ? l2 : m9 < 3.5 ? l3 : m9 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z9)*smoothstep(12 - fr, 9 - fr, 9)\nf9 = exp(-9*sqr(log(z9/front)))*below(run, 1.4)\nz10 = 0.8*pow(1.33, 11 - fr)\nm10 = mod(base + 10, 6)\np10 = 40*noise((base + 10)*1.73 + seed)\nh10 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m10 < 0.5 ? l0 : m10 < 1.5 ? l1 : m10 < 2.5 ? l2 : m10 < 3.5 ? l3 : m10 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z10)*smoothstep(12 - fr, 9 - fr, 10)\nf10 = exp(-9*sqr(log(z10/front)))*below(run, 1.4)\nz11 = 0.8*pow(1.33, 12 - fr)\nm11 = mod(base + 11, 6)\np11 = 40*noise((base + 11)*1.73 + seed)\nh11 = (0.12 + 0.88*stand)*(0.35 + 0.65*(m11 < 0.5 ? l0 : m11 < 1.5 ? l1 : m11 < 2.5 ? l2 : m11 < 3.5 ? l3 : m11 < 4.5 ? l4 : l5))*smoothstep(0.8, 3, z11)*smoothstep(12 - fr, 9 - fr, 11)\nf11 = exp(-9*sqr(log(z11/front)))*below(run, 1.4)",
   "feedback": {
-    "decay": 0.72,
-    "blur": 0.1,
+    "decay": 0.5,
     "edge": "black"
   },
   "layers": [
     {
-      "type": "shape",
-      "sides": 64,
-      "y": "sunY",
-      "radius": "sr",
-      "color": "palette(0.89)",
-      "alpha": 1,
-      "color2": "palette(0.74)",
-      "alpha2": 1,
-      "blend": "over"
-    },
-    {
-      "type": "terrain",
-      "style": "mesh",
-      "rows": 40,
-      "cols": 72,
-      "speed": "12 + 10*min(bass_att, 1.5)",
-      "height": "0.4 + 0.2*min(bass_att, 1.5)",
-      "width": 7,
-      "y": -0.95,
-      "horizon": 0.25,
-      "depth": 5,
-      "thickness": 1.8,
-      "color": "palette(0.58 + 0.3*i + 0.12*min(v, 1))",
-      "alpha": 1,
-      "blend": "over"
+      "type": "particles",
+      "emit": "point",
+      "count": 260,
+      "rate": "20 + 60*min(air_att, 2)",
+      "speed": 0.5,
+      "gravity": 0,
+      "drag": 0,
+      "life": 2.2,
+      "size": 1.4,
+      "streak": 0.05,
+      "x": 0,
+      "y": "sky",
+      "color": "palette(0.4 + 0.2*i)",
+      "alpha": 0.8,
+      "blend": "add"
     }
   ],
   "post": {
-    "relief": 0.7,
-    "bloom": 0.6,
-    "bloomThreshold": 0.6,
-    "vignette": 0.4
-  }
+    "bloom": "0.55",
+    "bloomThreshold": 0.72,
+    "relief": 0,
+    "vignette": 0.35,
+    "grain": 0.02
+  },
+  "shade": "px = 1.6/540\nup = clamp(y - sky, 0, 1)\nyy = y - sunY\nd = length(x, yy)\nbar1 = yy*13 - 0.2*time\nmid1 = (floor(bar1) + 0.5 + 0.2*time)/13\ncut = smoothstep(-0.02, 0.02, abs(fract(bar1) - 0.5) - 0.5*clamp(-1.6*mid1 - 0.02, 0.2, 0.8))\ncut = mix(1, cut, smoothstep(-0.13, -0.2, mid1))\ndisc = smoothstep(sunR + px, sunR - px, d)*cut\nhalo = exp(-2.6*max(d - sunR, 0))\ncloud = smoothstep(0.5, 0.95, noise(x*1.2 + time*0.03, y*7 + seed))*exp(-2*up)\nkr = mix(0.5*exp(-5*up) + 0.02, 1, 0) + 0.42*halo*exp(-2*up) + 0.12*cloud\nkg = 0.42*exp(-2.6*up) + 0.05 + 0.16*halo + 0.1*cloud\nkb = 0.6*exp(-1.5*up) + 0.13 + 0.06*halo + 0.1*cloud\nkr = mix(kr, 1, disc)\nkg = mix(kg, 0.5 + 0.62*clamp(yy + 0.36, 0, 0.72), disc)\nkb = mix(kb, 0.4 + 0.62*clamp(yy + 0.36, 0, 0.72), disc)\nu = 0\nzz = 30\nfl = 0\non = 0\nw = (x - drift)*sqrt(z11)\nq = sin(w*1.5 + p11)\ne = smoothstep(0.15, 1.5, abs(w))*h11\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p11)) - 1)/z11\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z11 + 0.1*e*cos(w*1.5 + p11)*sign(w), k)\nzz = mix(zz, z11, k)\nfl = mix(fl, f11, k)\non = max(on, k)\nw = (x - drift)*sqrt(z10)\nq = sin(w*1.5 + p10)\ne = smoothstep(0.15, 1.5, abs(w))*h10\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p10)) - 1)/z10\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z10 + 0.1*e*cos(w*1.5 + p10)*sign(w), k)\nzz = mix(zz, z10, k)\nfl = mix(fl, f10, k)\non = max(on, k)\nw = (x - drift)*sqrt(z9)\nq = sin(w*1.5 + p9)\ne = smoothstep(0.15, 1.5, abs(w))*h9\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p9)) - 1)/z9\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z9 + 0.1*e*cos(w*1.5 + p9)*sign(w), k)\nzz = mix(zz, z9, k)\nfl = mix(fl, f9, k)\non = max(on, k)\nw = (x - drift)*sqrt(z8)\nq = sin(w*1.5 + p8)\ne = smoothstep(0.15, 1.5, abs(w))*h8\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p8)) - 1)/z8\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z8 + 0.1*e*cos(w*1.5 + p8)*sign(w), k)\nzz = mix(zz, z8, k)\nfl = mix(fl, f8, k)\non = max(on, k)\nw = (x - drift)*sqrt(z7)\nq = sin(w*1.5 + p7)\ne = smoothstep(0.15, 1.5, abs(w))*h7\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p7)) - 1)/z7\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z7 + 0.1*e*cos(w*1.5 + p7)*sign(w), k)\nzz = mix(zz, z7, k)\nfl = mix(fl, f7, k)\non = max(on, k)\nw = (x - drift)*sqrt(z6)\nq = sin(w*1.5 + p6)\ne = smoothstep(0.15, 1.5, abs(w))*h6\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p6)) - 1)/z6\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z6 + 0.1*e*cos(w*1.5 + p6)*sign(w), k)\nzz = mix(zz, z6, k)\nfl = mix(fl, f6, k)\non = max(on, k)\nw = (x - drift)*sqrt(z5)\nq = sin(w*1.5 + p5)\ne = smoothstep(0.15, 1.5, abs(w))*h5\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p5)) - 1)/z5\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z5 + 0.1*e*cos(w*1.5 + p5)*sign(w), k)\nzz = mix(zz, z5, k)\nfl = mix(fl, f5, k)\non = max(on, k)\nw = (x - drift)*sqrt(z4)\nq = sin(w*1.5 + p4)\ne = smoothstep(0.15, 1.5, abs(w))*h4\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p4)) - 1)/z4\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z4 + 0.1*e*cos(w*1.5 + p4)*sign(w), k)\nzz = mix(zz, z4, k)\nfl = mix(fl, f4, k)\non = max(on, k)\nw = (x - drift)*sqrt(z3)\nq = sin(w*1.5 + p3)\ne = smoothstep(0.15, 1.5, abs(w))*h3\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p3)) - 1)/z3\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z3 + 0.1*e*cos(w*1.5 + p3)*sign(w), k)\nzz = mix(zz, z3, k)\nfl = mix(fl, f3, k)\non = max(on, k)\nw = (x - drift)*sqrt(z2)\nq = sin(w*1.5 + p2)\ne = smoothstep(0.15, 1.5, abs(w))*h2\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p2)) - 1)/z2\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z2 + 0.1*e*cos(w*1.5 + p2)*sign(w), k)\nzz = mix(zz, z2, k)\nfl = mix(fl, f2, k)\non = max(on, k)\nw = (x - drift)*sqrt(z1)\nq = sin(w*1.5 + p1)\ne = smoothstep(0.15, 1.5, abs(w))*h1\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p1)) - 1)/z1\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z1 + 0.1*e*cos(w*1.5 + p1)*sign(w), k)\nzz = mix(zz, z1, k)\nfl = mix(fl, f1, k)\non = max(on, k)\nw = (x - drift)*sqrt(z0)\nq = sin(w*1.5 + p0)\ne = smoothstep(0.15, 1.5, abs(w))*h0\nt0 = sky - y + (e*(0.75 + 0.4*q + 0.2*sin(w*3.7 + 2*p0)) - 1)/z0\nk = smoothstep(-px, px, t0)\nu = mix(u, t0*z0 + 0.1*e*cos(w*1.5 + p0)*sign(w), k)\nzz = mix(zz, z0, k)\nfl = mix(fl, f0, k)\non = max(on, k)\n\nv0 = u + 0.012*sin(x*9 + zz*4 + 22*u)\ns1 = smoothstep(0, 0.2, v0)\ns2 = smoothstep(0.2, 0.225, v0)\ns3 = smoothstep(0.22, 0.42, v0)*smoothstep(0.95, 0.45, v0)\nfar = smoothstep(3, 20, zz)\nmy = sky + (sky - y)*1.0 - sunY + 0.05*sin(zz*9 + x*3)*(0.3 + stand)\nmx = x + 0.03*sin(u*40 + zz*7)\nglow = exp(-sqr(mx/(0.1 + 0.26*sqrt(u + 0.1))))\nmir = smoothstep(sunR + 0.16, sunR - 0.2, length(mx, my))*(1 - 0.75*stand)\ncr = mix(mix(0.86, 0.07, s1), mix(0.015, 0.46, s3), s2)\ncg = mix(mix(0.97, 0.27, s1), mix(0.02, 0.2, s3), s2)\ncb = mix(mix(1.05, 0.5, s1), mix(0.075, 0.36, s3), s2)\ncr = cr + glow*(0.15 + 0.5*(1 - s2)) + mir*0.7 + fl*0.8*(0.3 + 0.7*(1 - s1))\ncg = cg + glow*(0.06 + 0.28*(1 - s2)) + mir*0.38 + fl*0.55*(0.3 + 0.7*(1 - s1))\ncb = cb + glow*(0.04 + 0.12*(1 - s2)) + mir*0.24 + fl*0.42*(0.3 + 0.7*(1 - s1))\ncr = mix(cr, 0.95, 0.55*far)\ncg = mix(cg, 0.62, 0.45*far)\ncb = mix(cb, 0.6, 0.45*far)\nr = r*(1 - disc) + mix(kr, cr, on)\ng = g*(1 - disc) + mix(kg, cg, on)\nb = b*(1 - disc) + mix(kb, cb, on)"
 }
