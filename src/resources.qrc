@@ -30,6 +30,7 @@
         <file alias="presets/corolla.json">presets/corolla.json</file>
         <file alias="presets/corona.json">presets/corona.json</file>
         <file alias="presets/corridor.json">presets/corridor.json</file>
+        <file alias="presets/cotton-candy.json">presets/cotton-candy.json</file>
         <file alias="presets/counterpoint.json">presets/counterpoint.json</file>
         <file alias="presets/crosshatch.json">presets/crosshatch.json</file>
         <file alias="presets/crosswinds.json">presets/crosswinds.json</file>
