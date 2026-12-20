@@ -283,7 +283,5 @@ jobs:
         if: matrix.part == 'main' && always()
         with:
           name: trance-windows
-          path: |
-            dist/trance
-            render.png
+          path: dist/trance
           if-no-files-found: ignore
