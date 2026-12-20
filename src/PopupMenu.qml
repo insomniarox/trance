@@ -86,6 +86,9 @@ Popup {
                 HoverHandler { id: hover; enabled: !entry.modelData.line }
                 TapHandler {
                     enabled: !entry.modelData.line
+                    // Takes the press. By default a TapHandler only watches
+                    // it, and the preset's row under the menu is tapped too.
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: {
                         menu.pending = entry.modelData.run
                         menu.close()

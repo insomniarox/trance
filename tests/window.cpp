@@ -543,6 +543,51 @@ void TranceTests::windowLoadsEveryPanel()
     QVERIFY2(said.isEmpty(), qPrintable(said.join('\n')));
 }
 
+// A click on an entry of a row's list menu puts the preset in the list, and
+// is not also one on the row under the menu, which would show that preset.
+void TranceTests::listMenuKeepsThePreset()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    Catalog &catalog = test.app->catalog();
+    QVERIFY(catalog.newList("Late night", ""));
+    QVERIFY(test.app->show().select("Aurora"));
+    test.evaluate("win.toggleBrowser()");
+
+    // What says this, the topmost first: the menu before the browser, which
+    // has the list's name on a chip.
+    const std::function<QQuickItem *(QQuickItem *, const QString &)> saying = [&](QQuickItem *from, const QString &text) -> QQuickItem * {
+        if (!from->isVisible())
+            return nullptr;
+        if (from->property("text").toString() == text)
+            return from;
+        const QList<QQuickItem *> children = from->childItems();
+        for (auto child = children.rbegin(); child != children.rend(); ++child)
+            if (QQuickItem *found = saying(*child, text))
+                return found;
+        return nullptr;
+    };
+    QQuickItem *root = test.window->contentItem();
+    const auto click = [&](const QString &text, Qt::MouseButton button) {
+        QQuickItem *item = saying(root, text);
+        QVERIFY2(item, qPrintable(text));
+        QTest::mouseClick(test.window, button, {}, item->mapToScene(item->boundingRect().center()).toPoint());
+    };
+    const QString name = catalog.library().presets()[2].name;
+    QTRY_VERIFY(saying(root, name));
+    // Said for a pick of the one showing too, which may be the row there.
+    QSignalSpy picked(&test.app->editor(), &Editor::nameChanged);
+    click(name, Qt::RightButton);
+    QTRY_VERIFY(saying(root, "New list…"));
+    click("Late night", Qt::LeftButton);
+    QTRY_VERIFY(catalog.rotation().contains("Late night", name));
+    QVERIFY2(picked.isEmpty(), qPrintable("It showed " + test.app->editor().name()));
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
 // The debug overlay keeps its size while a preset runs, however its numbers
 // change, and whatever the window's width and the panels beside the picture.
 void TranceTests::overlayKeepsItsSize()
