@@ -16,7 +16,7 @@
       "form": "sheet",
       "style": "strands",
       "bins": 44,
-      "rows": 30,
+      "rows": 20,
       "speed": "count*0.9",
       "low": 80,
       "high": 7000,
@@ -51,29 +51,6 @@
     },
     {
       "type": "mesh",
-      "shape": "icosahedron",
-      "low": 40,
-      "high": 180,
-      "fade": 0.2,
-      "radius": 1,
-      "height": 0,
-      "yaw": "look",
-      "pitch": "lean",
-      "distance": 4.2,
-      "size": "fit",
-      "x": -0.07,
-      "y": -0.06,
-      "style": "edges",
-      "solid": true,
-      "blend": "over",
-      "thickness": 1.8,
-      "fog": 0.15,
-      "color": "palette(0.75)",
-      "alpha": 1,
-      "point": "m = spin\ny1 = y*cos(m) - z*sin(m)\nz1 = y*sin(m) + z*cos(m)\nbig = 0.1 + 0.05*min(swell, 2)\nx = -1.5 + 0.17*x\ny = big*y1\nz = big*z1"
-    },
-    {
-      "type": "mesh",
       "shape": "torus",
       "detail": 3,
       "map": "around",
@@ -98,7 +75,7 @@
       "fog": 0.15,
       "color": "palette(0.5 + 0.4*v)",
       "alpha": 1,
-      "point": "m = atan2(z, x) + 1*back*0.6\ntube = length(x, z) - 0.7\nfin = above(cos(atan2(z, x)*8), 0)\nrr = 0.36 + tube*0.42 + above(tube, 0.05)*(0.05*fin + 0.3*v)\npx = -1.3 + y*0.2\nx = px\ny = rr*cos(m)\nz = rr*sin(m)\nlit = 0.5 + 1.1*v + 0.3*kick + 0.25*fin\nr = r*lit\ng = g*lit\nb = b*lit"
+      "point": "th = atan2(z, x)\nm = th + 1*back*0.6\ntube = length(x, z) - 0.7\nfin = above(cos(th*8), 0)\nrr = 0.36 + tube*0.42 + above(tube, 0.05)*(0.05*fin + 0.3*v)\npx = -1.3 + y*0.2\nx = px\ny = rr*cos(m)\nz = rr*sin(m)\nlit = 0.5 + 1.1*v + 0.3*kick + 0.25*fin\nr = r*lit\ng = g*lit\nb = b*lit"
     },
     {
       "type": "wireframe",
@@ -106,8 +83,8 @@
       "style": "mesh",
       "solid": true,
       "blend": "over",
-      "bins": 20,
-      "rows": 28,
+      "bins": 16,
+      "rows": 18,
       "speed": "count*0.42",
       "low": 45,
       "high": 5200,
@@ -127,7 +104,7 @@
       "fog": 0.15,
       "color": "palette(0.42 + 0.33*min(v, 1.1))",
       "alpha": 1,
-      "point": "ring = t < 0.001 ? min(v, 1.4) : ring\nk = i*2 - 1\ntaper = cos(1.5708*k)\nbelly = pow(max(taper, 0), 0.8)\nrr = 0.085 + 0.4*belly*(1 + 0.5*ring) + 0.13*belly*v\nm = atan2(y, x) + spin + wring*k\nface = sin(m)*cosL*cosN - cos(m)*sinN\nx = 1.3*k\ny = rr*cos(m)\nz = rr*sin(m)\nweave = abs(fract(2*atan2(sin(m - spin - wring*k), cos(m - spin - wring*k))/tau + 1) - 0.5)*2\ngap = slit*smoothstep(0.12, 0.5, belly)\nlace = smoothstep(gap - 0.07, gap + 0.07, weave)\nlit = 0.16 + 0.3*v + 0.2*ring\nlit = min(lit, 1.5)*(0.7 + 0.35*above(gap + 0.25, weave))\nr = r*lit\ng = g*lit\nb = b*lit\na = lace*smoothstep(-0.02, 0.1, face)"
+      "point": "ring = t < 0.001 ? min(v, 1.4) : ring\nk = i*2 - 1\ntaper = cos(1.5708*k)\nbelly = pow(max(taper, 0), 0.8)\nrr = 0.085 + 0.4*belly*(1 + 0.5*ring) + 0.13*belly*v\nth = atan2(y, x)\nweave = tri(th/pi)\nm = th + spin + wring*k\nqx = cos(m)\nqy = sin(m)\nface = qy*cosL*cosN - qx*sinN\nx = 1.3*k\ny = rr*qx\nz = rr*qy\ngap = slit*smoothstep(0.12, 0.5, belly)\nlace = smoothstep(gap - 0.07, gap + 0.07, weave)\nlit = 0.16 + 0.3*v + 0.2*ring\nlit = min(lit, 1.5)*(0.7 + 0.35*above(gap + 0.25, weave))\nr = r*lit\ng = g*lit\nb = b*lit\na = lace*smoothstep(-0.02, 0.1, face)"
     },
     {
       "type": "wireframe",
@@ -135,8 +112,8 @@
       "style": "mesh",
       "solid": true,
       "blend": "over",
-      "bins": 26,
-      "rows": 34,
+      "bins": 22,
+      "rows": 26,
       "speed": "count*0.7",
       "low": 180,
       "high": 3600,
@@ -164,8 +141,8 @@
       "style": "mesh",
       "solid": true,
       "blend": "over",
-      "bins": 30,
-      "rows": 44,
+      "bins": 28,
+      "rows": 34,
       "speed": "count*0.42",
       "low": 45,
       "high": 5200,
@@ -185,7 +162,7 @@
       "fog": 0.15,
       "color": "palette(0.42 + 0.33*min(v, 1.1))",
       "alpha": 1,
-      "point": "ring = t < 0.001 ? min(v, 1.4) : ring\nk = i*2 - 1\ntaper = cos(1.5708*k)\nbelly = pow(max(taper, 0), 0.8)\nrr = 0.085 + 0.4*belly*(1 + 0.5*ring) + 0.13*belly*v\nm = atan2(y, x) + spin + wring*k\nface = sin(m)*cosL*cosN - cos(m)*sinN\nx = 1.3*k\ny = rr*cos(m)\nz = rr*sin(m)\nweave = abs(fract(2*atan2(sin(m - spin - wring*k), cos(m - spin - wring*k))/tau + 1) - 0.5)*2\ngap = slit*smoothstep(0.12, 0.5, belly)\nlace = smoothstep(gap - 0.07, gap + 0.07, weave)\nlit = 0.5 + 1.1*v + 0.8*ring*belly + 0.25*kick\nlit = min(lit, 1.5)*(0.7 + 0.35*above(gap + 0.25, weave))\nr = r*lit\ng = g*lit\nb = b*lit\na = lace*smoothstep(0.14, 0.02, face)"
+      "point": "ring = t < 0.001 ? min(v, 1.4) : ring\nk = i*2 - 1\ntaper = cos(1.5708*k)\nbelly = pow(max(taper, 0), 0.8)\nrr = 0.085 + 0.4*belly*(1 + 0.5*ring) + 0.13*belly*v\nth = atan2(y, x)\nweave = tri(th/pi)\nm = th + spin + wring*k\nqx = cos(m)\nqy = sin(m)\nface = qy*cosL*cosN - qx*sinN\nx = 1.3*k\ny = rr*qx\nz = rr*qy\ngap = slit*smoothstep(0.12, 0.5, belly)\nlace = smoothstep(gap - 0.07, gap + 0.07, weave)\nlit = 0.5 + 1.1*v + 0.8*ring*belly + 0.25*kick\nlit = min(lit, 1.5)*(0.7 + 0.35*above(gap + 0.25, weave))\nr = r*lit\ng = g*lit\nb = b*lit\na = lace*smoothstep(0.14, 0.02, face)"
     },
     {
       "type": "mesh",
@@ -213,30 +190,7 @@
       "fog": 0.15,
       "color": "palette(0.5 + 0.4*v)",
       "alpha": 1,
-      "point": "m = atan2(z, x) + -1*back*0.6\ntube = length(x, z) - 0.7\nfin = above(cos(atan2(z, x)*8), 0)\nrr = 0.36 + tube*0.42 + above(tube, 0.05)*(0.05*fin + 0.3*v)\npx = 1.3 + y*0.2\nx = px\ny = rr*cos(m)\nz = rr*sin(m)\nlit = 0.5 + 1.1*v + 0.3*kick + 0.25*fin\nr = r*lit\ng = g*lit\nb = b*lit"
-    },
-    {
-      "type": "mesh",
-      "shape": "icosahedron",
-      "low": 40,
-      "high": 180,
-      "fade": 0.2,
-      "radius": 1,
-      "height": 0,
-      "yaw": "look",
-      "pitch": "lean",
-      "distance": 4.2,
-      "size": "fit",
-      "x": -0.07,
-      "y": -0.06,
-      "style": "edges",
-      "solid": true,
-      "blend": "over",
-      "thickness": 1.8,
-      "fog": 0.15,
-      "color": "palette(0.75)",
-      "alpha": 1,
-      "point": "m = spin\ny1 = y*cos(m) - z*sin(m)\nz1 = y*sin(m) + z*cos(m)\nbig = 0.1 + 0.05*min(swell, 2)\nx = 1.46 + 0.17*x\ny = big*y1\nz = big*z1"
+      "point": "th = atan2(z, x)\nm = th + -1*back*0.6\ntube = length(x, z) - 0.7\nfin = above(cos(th*8), 0)\nrr = 0.36 + tube*0.42 + above(tube, 0.05)*(0.05*fin + 0.3*v)\npx = 1.3 + y*0.2\nx = px\ny = rr*cos(m)\nz = rr*sin(m)\nlit = 0.5 + 1.1*v + 0.3*kick + 0.25*fin\nr = r*lit\ng = g*lit\nb = b*lit"
     },
     {
       "type": "wave",

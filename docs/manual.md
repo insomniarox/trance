@@ -1420,7 +1420,7 @@ one layer for each of the six ranges.
 | What you see | Why | What to do |
 |---|---|---|
 | It burns out into flat patches | `add` light piling up on a long decay | Give the dense layers `"blend": "max"`, or lower `decay`, the layers' `alpha` or `bloom`; turn on `darkenCenter` if it is the middle. `trance render --json` reports `clipped`, the share at the top |
-| It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 60000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time. Point code run for thousands of points costs as well. To find what is slow, take out one layer at a time |
+| It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 65000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time. Point code run for thousands of points costs as well. To find what is slow, take out one layer at a time |
 | It is nearly black | Decay too low for thin lines, or opacity tied to a range that is silent | Raise `decay` or `thickness`; give the opacity a resting value (`0.3 + 0.5*x`) |
 | It jitters | Motion driven by a plain loudness | Use the `_att` one |
 | It hardly reacts | The amounts are too small beside the resting values | Double the number in front of the loudness |
