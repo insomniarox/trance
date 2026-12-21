@@ -307,8 +307,6 @@ void TranceTests::engineHoldsLineWidths()
     QCOMPARE(border("'500 + 0*time'"), border("40"));
 }
 
-// A solid wireframe paints black under its lines, so what is behind it
-// (here a white layer drawn first) is hidden, in every style.
 // A spark's color code reads r, g, b as the color drawn where it was born:
 // sparks shed by a red wave with rgb(r, g, b) are red, and the same code on
 // sparks born where nothing is drawn gives white.
@@ -351,6 +349,8 @@ void TranceTests::sparksTakeTheColorWhereTheyAreBorn()
     QVERIFY(green("screen", "rgb(r, g, b)") > 0);   // born where nothing is drawn: white
 }
 
+// A solid wireframe paints black under its lines, so what is behind it
+// (here a white layer drawn first) is hidden, in every style.
 void TranceTests::solidWireframeHidesWhatIsBehindIt()
 {
     QSurfaceFormat format;

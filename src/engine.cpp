@@ -1854,8 +1854,7 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
             V[m_s.g] = rgb[1];
             V[m_s.b] = rgb[2];
             V[m_s.a] = alpha;
-            if (sized)
-                V[m_s.size] = thickness;
+            V[m_s.size] = thickness;
             code->run(V);
             point = Point{float(V[m_s.x]), float(V[m_s.y]), float(V[m_s.r]), float(V[m_s.g]), float(V[m_s.b]),
                           float(V[m_s.a])};
