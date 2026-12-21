@@ -1,0 +1,72 @@
+{
+  "name": "Trefoil",
+  "author": "Trance",
+  "description": "A knot of beads turning in space, the near ones large and the far ones small, cut into six colors along the thread, one for each part of the sound: whichever part stands out swells its stretch of the knot, and every hard beat sends a swelling along the whole thread. While the music plays it winds itself tighter; a hard beat then reties it, from a trefoil to a cinquefoil and on through four knots, each melting into the next.",
+  "palette": "carnival",
+  "init": "P0 = 2\nQ0 = 3\nP1 = 2\nQ1 = 3\nmixk = 1\nfront = 2",
+  "frame": "hard = above(beat, 0.8)*below(held, 0.5)\nheld = above(beat, 0.4)\nwind = go > 0.5 ? 0 : min(wind + dt*(0.04 + 0.07*min(vol_att, 2)), 1)\ngo = hard*above(wind, 0.99)\nP0 = go > 0.5 ? P1 : P0\nQ0 = go > 0.5 ? Q1 : Q0\nst = go > 0.5 ? (st < 2.5 ? st + 1 : 0) : st\nP1 = st < 1.5 ? 2 : 3\nQ1 = st < 0.5 ? 3 : st < 1.5 ? 5 : st < 2.5 ? 4 : 5\nmixk = go > 0.5 ? 0 : min(mixk + dt*0.5, 1)\nfront = hard*above(front, 1.1) > 0.5 ? 0 : front + dt*0.8\nglow = max(glow - dt*0.8, hard)\nl0 = l0 + (min(sub, 2.5) - l0)*min(1, dt*12)\nl1 = l1 + (min(low, 2.5) - l1)*min(1, dt*12)\nl2 = l2 + (min(lowmid, 2.5) - l2)*min(1, dt*12)\nl3 = l3 + (min(highmid, 2.5) - l3)*min(1, dt*12)\nl4 = l4 + (min(presence, 2.5) - l4)*min(1, dt*12)\nl5 = l5 + (min(air, 2.5) - l5)*min(1, dt*12)\nlmean = (l0 + l1 + l2 + l3 + l4 + l5)/6\nturn = turn + dt*(0.15 + 0.25*min(bass_att, 2))\ntilt = 0.5 + 0.25*sin(time*0.13) + 0.3*wind",
+  "feedback": {
+    "decay": 0.72,
+    "blur": 0.1,
+    "edge": "black"
+  },
+  "background": {
+    "style": "nebula",
+    "intensity": "0.025 + 0.05*glow",
+    "tint": 0.25,
+    "spread": 0.3,
+    "scale": 1.4,
+    "speed": 0.12
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 48,
+      "radius": "0.35 + 0.25*glow",
+      "color": "palette(0.34)",
+      "alpha": 0.12,
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 400,
+      "smooth": 0,
+      "thickness": 1.6,
+      "blend": "max",
+      "color": "palette(floor(t*6)/6)",
+      "alpha": 0.45,
+      "point": "u = t*tau\nra = 0.62 + 0.26*cos(Q0*u)\nxa = ra*cos(P0*u); ya = ra*sin(P0*u); za = 0.26*sin(Q0*u)\nrb = 0.62 + 0.26*cos(Q1*u)\nxb = rb*cos(P1*u); yb = rb*sin(P1*u); zb = 0.26*sin(Q1*u)\ne = smoothstep(0, 1, mixk)\nxk = xa + (xb - xa)*e; yk = ya + (yb - ya)*e; zk = za + (zb - za)*e\nx1 = xk*cos(turn) + zk*sin(turn); z1 = zk*cos(turn) - xk*sin(turn)\ny1 = yk*cos(tilt) - z1*sin(tilt); z2 = yk*sin(tilt) + z1*cos(tilt)\nw = 3/(3 + z2)\nx = x1*w*1.15; y = y1*w*1.15\nd = t - front; bump = exp(-d*d*700)*below(front, 1.1)\ns = t*6; k = floor(s); f = s - k\nla = k < 0.5 ? l0 : k < 1.5 ? l1 : k < 2.5 ? l2 : k < 3.5 ? l3 : k < 4.5 ? l4 : l5\nlb = k < 0.5 ? l1 : k < 1.5 ? l2 : k < 2.5 ? l3 : k < 3.5 ? l4 : k < 4.5 ? l5 : l0\nlvp = la + (lb - la)*smoothstep(0.75, 1, f)\ne = clamp(lvp/max(lmean, 0.2) - 0.7, 0, 1.5)\nsize = size*w*(0.4 + 2.5*e*e + 1.5*bump)\na = a*(0.35 + 0.45*w)*(0.55 + 0.45*min(e, 1))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 260,
+      "smooth": 0,
+      "thickness": 8,
+      "dots": true,
+      "blend": "max",
+      "color": "palette(floor(t*6)/6)",
+      "alpha": 1,
+      "point": "u = t*tau\nra = 0.62 + 0.26*cos(Q0*u)\nxa = ra*cos(P0*u); ya = ra*sin(P0*u); za = 0.26*sin(Q0*u)\nrb = 0.62 + 0.26*cos(Q1*u)\nxb = rb*cos(P1*u); yb = rb*sin(P1*u); zb = 0.26*sin(Q1*u)\ne = smoothstep(0, 1, mixk)\nxk = xa + (xb - xa)*e; yk = ya + (yb - ya)*e; zk = za + (zb - za)*e\nx1 = xk*cos(turn) + zk*sin(turn); z1 = zk*cos(turn) - xk*sin(turn)\ny1 = yk*cos(tilt) - z1*sin(tilt); z2 = yk*sin(tilt) + z1*cos(tilt)\nw = 3/(3 + z2)\nx = x1*w*1.15; y = y1*w*1.15\nd = t - front; bump = exp(-d*d*700)*below(front, 1.1)\ns = t*6; k = floor(s); f = s - k\nla = k < 0.5 ? l0 : k < 1.5 ? l1 : k < 2.5 ? l2 : k < 3.5 ? l3 : k < 4.5 ? l4 : l5\nlb = k < 0.5 ? l1 : k < 1.5 ? l2 : k < 2.5 ? l3 : k < 3.5 ? l4 : k < 4.5 ? l5 : l0\nlvp = la + (lb - la)*smoothstep(0.75, 1, f)\ne = clamp(lvp/max(lmean, 0.2) - 0.7, 0, 1.5)\nsize = size*w*w*(0.3 + 3*e*e + 2.5*bump)\na = a*(0.35 + 0.45*w)*(0.55 + 0.45*min(e, 1))"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 500,
+      "rate": "3 + 400*glow",
+      "speed": 0.25,
+      "drag": 1.5,
+      "life": 1.5,
+      "size": 2.4,
+      "color": "rgb(r, g, b)",
+      "alpha": 0.8,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": 0.7,
+    "vignette": 0.45
+  }
+}

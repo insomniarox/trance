@@ -2699,12 +2699,34 @@
             "name": "Subwoofer"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "terrain",
+                "particles",
+                "stages"
+            ],
+            "name": "Sumi"
+        },
+        {
             "family": "red",
             "features": [
                 "bars",
                 "shape"
             ],
             "name": "Sunburst"
+        },
+        {
+            "family": "red",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Swell"
         },
         {
             "family": "many",
@@ -2814,6 +2836,17 @@
                 "vectors"
             ],
             "name": "Torrent"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Trefoil"
         },
         {
             "family": "theme",

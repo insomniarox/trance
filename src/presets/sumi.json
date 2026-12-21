@@ -1,0 +1,148 @@
+{
+  "name": "Sumi",
+  "author": "Trance",
+  "description": "Two brushes write side by side below far mountains, one in indigo and gold that inks with the low end, one in gold and indigo that inks with the top: a circle, a mountain line or a spiral each, never the same, heavy where they land and dry at the tail, swelling with the sound under them. While the music plays the strokes are written out and left to dry; then a hard beat lifts the brushes, the ink washes away and the next pair begins.",
+  "palette": [
+    "#0b0704",
+    "#2e1c10",
+    "#5e3f25",
+    "#93683f",
+    "#c79f6e",
+    "#2f55b5",
+    "#e8b84a",
+    "#d4a017",
+    "#6f8ee0",
+    "#c8322a"
+  ],
+  "init": "glyph0 = int(rand(3))\nglyph1 = glyph0 < 1.5 ? glyph0 + 1 : 0\nseed0 = rand(6)\nseed1 = rand(6)",
+  "frame": "hard = above(beat, 0.8)*below(held, 0.5)\nheld = above(beat, 0.4)\ndry = min(ink0, ink1) > 0.999 ? min(dry + dt*(0.06 + 0.06*min(vol_att, 2)), 1) : 0\nlift = hard*above(dry, 0.99)\ndry = lift > 0.5 ? 0 : dry\nink0 = lift > 0.5 ? 0 : min(ink0 + dt*(0.05 + 0.1*min(bass_att, 2)), 1)\nink1 = lift > 0.5 ? 0 : min(ink1 + dt*(0.05 + 0.1*min(treb_att, 2)), 1)\nglyph0 = lift > 0.5 ? (glyph0 < 1.5 ? glyph0 + 1 : 0) : glyph0\nglyph1 = glyph0 < 1.5 ? glyph0 + 1 : 0\nseed0 = lift > 0.5 ? seed0 + 1.7 : seed0\nseed1 = lift > 0.5 ? seed1 + 2.3 : seed1\nwet = max(wet - dt*0.7, lift)\nkick = max(kick - dt*3, hard)\npress0 = press0 + (min(bass_att, 2) - press0)*min(1, dt*6)\npress1 = press1 + (min(treb_att, 2) - press1)*min(1, dt*6)\ndrift = drift + dt*(0.05 + 0.1*min(mid_att, 2))\nstamp = stamp + (above(dry, 0.5) - stamp)*min(1, dt*4)",
+  "pixel": "dx = 0.0012*sin(y*7 + drift)\ndy = 0.0012*cos(x*6 - drift)",
+  "feedback": {
+    "decay": 0.965,
+    "blur": 0.25,
+    "edge": "black"
+  },
+  "background": {
+    "style": "nebula",
+    "intensity": "0.07 + 0.12*wet",
+    "tint": 0.2,
+    "spread": 0.3,
+    "scale": 1.3,
+    "speed": 0.1
+  },
+  "layers": [
+    {
+      "type": "terrain",
+      "style": "lines",
+      "rows": 10,
+      "cols": 64,
+      "speed": 2,
+      "height": 0.5,
+      "width": 2.2,
+      "y": -0.55,
+      "horizon": 0.15,
+      "depth": 3,
+      "thickness": 1.5,
+      "blend": "max",
+      "color": "palette(0.2 + 0.2*v)",
+      "alpha": 0.6
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 400,
+      "smooth": 0.5,
+      "thickness": 20,
+      "blend": "max",
+      "color": "palette(0.5)",
+      "alpha": 0.95,
+      "point": "p = t*ink0\nea = seed0 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed0)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed0) - 0.1*p\nspa = seed0 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\npy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\nea = seed0 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed0)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed0) - 0.1*(p + 0.004)\nspa = seed0 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = -0.62 + 0.72*(px + 0*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + 0*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press0 + 4*abs(v))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 300,
+      "smooth": 0.5,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.6)",
+      "alpha": 0.8,
+      "point": "p = t*ink0\nea = seed0 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed0)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed0) - 0.1*p\nspa = seed0 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\npy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\nea = seed0 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed0)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed0) - 0.1*(p + 0.004)\nspa = seed0 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = -0.62 + 0.72*(px + 0.02*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + 0.02*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press0 + 4*abs(v))\na = a*smoothstep(0.3, 0.55, noise(p*40 + 3, seed0))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 300,
+      "smooth": 0.5,
+      "thickness": 3.5,
+      "blend": "max",
+      "color": "palette(0.6)",
+      "alpha": 0.7,
+      "point": "p = t*ink0\nea = seed0 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed0)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed0) - 0.1*p\nspa = seed0 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\npy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\nea = seed0 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed0)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed0) - 0.1*(p + 0.004)\nspa = seed0 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = -0.62 + 0.72*(px + -0.022*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + -0.022*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press0 + 4*abs(v))\na = a*smoothstep(0.3, 0.55, noise(p*40 + 11, seed0))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 400,
+      "smooth": 0.5,
+      "thickness": 20,
+      "blend": "max",
+      "color": "palette(0.7)",
+      "alpha": 0.95,
+      "point": "p = t*ink1\nea = seed1 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed1)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed1) - 0.1*p\nspa = seed1 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\npy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\nea = seed1 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed1)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed1) - 0.1*(p + 0.004)\nspa = seed1 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = 0.62 + 0.72*(px + 0*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + 0*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press1 + 4*abs(v))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 300,
+      "smooth": 0.5,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.8)",
+      "alpha": 0.8,
+      "point": "p = t*ink1\nea = seed1 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed1)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed1) - 0.1*p\nspa = seed1 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\npy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\nea = seed1 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed1)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed1) - 0.1*(p + 0.004)\nspa = seed1 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = 0.62 + 0.72*(px + 0.02*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + 0.02*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press1 + 4*abs(v))\na = a*smoothstep(0.3, 0.55, noise(p*40 + 4, seed1))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 300,
+      "smooth": 0.5,
+      "thickness": 3.5,
+      "blend": "max",
+      "color": "palette(0.8)",
+      "alpha": 0.7,
+      "point": "p = t*ink1\nea = seed1 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed1)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed1) - 0.1*p\nspa = seed1 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\npy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\nea = seed1 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed1)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed1) - 0.1*(p + 0.004)\nspa = seed1 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = 0.62 + 0.72*(px + -0.022*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + -0.022*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press1 + 4*abs(v))\na = a*smoothstep(0.3, 0.55, noise(p*40 + 12, seed1))"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 400,
+      "rate": "6 + 500*kick",
+      "speed": "0.15 + 0.4*kick",
+      "drag": 2.2,
+      "life": 1.6,
+      "size": 2.2,
+      "color": "rgb(r, g, b)",
+      "alpha": 0.8,
+      "blend": "max"
+    },
+    {
+      "type": "shape",
+      "sides": 4,
+      "x": 1.45,
+      "y": -0.72,
+      "radius": 0.07,
+      "color": "palette(0.9)",
+      "alpha": "0.85*stamp",
+      "color2": "palette(0.9)",
+      "alpha2": "0.6*stamp",
+      "border": "palette(0.9)",
+      "borderAlpha": "stamp",
+      "borderWidth": 2
+    }
+  ],
+  "post": {
+    "bloom": 0.3,
+    "vignette": 0.45
+  }
+}

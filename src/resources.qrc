@@ -197,7 +197,9 @@
         <file alias="presets/stipple.json">presets/stipple.json</file>
         <file alias="presets/strata.json">presets/strata.json</file>
         <file alias="presets/subwoofer.json">presets/subwoofer.json</file>
+        <file alias="presets/sumi.json">presets/sumi.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
+        <file alias="presets/swell.json">presets/swell.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>
         <file alias="presets/taffy.json">presets/taffy.json</file>
         <file alias="presets/tally.json">presets/tally.json</file>
@@ -210,6 +212,7 @@
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
         <file alias="presets/tintype.json">presets/tintype.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
+        <file alias="presets/trefoil.json">presets/trefoil.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
         <file alias="presets/twister.json">presets/twister.json</file>
         <file alias="presets/uncanny.json">presets/uncanny.json</file>

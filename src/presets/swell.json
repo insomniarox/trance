@@ -1,0 +1,116 @@
+{
+  "name": "Swell",
+  "author": "Trance",
+  "description": "Six strings, one for each part of the sound, from the rumble at the top to the hiss at the bottom. Each thickens wherever its sound pushes it, so the music shows as weight as much as shape. While it plays the strings tighten; a hard beat then winds them into rings round the middle, and the next one lets them out straight again.",
+  "palette": "dusk",
+  "frame": "hard = above(beat, 0.8)*below(held, 0.5)\nheld = above(beat, 0.4)\ntense = flip > 0.5 ? 0 : min(tense + dt*(0.05 + 0.07*min(vol_att, 2)), 1)\nflip = hard*above(tense, 0.99)\nmode = flip > 0.5 ? 1 - mode : mode\nform = form + (mode - form)*min(1, dt*0.8)\nkick = max(kick - dt*3, hard)\nspin = spin + dt*(0.1 + 0.2*min(bass_att, 2))\nlv0 = lv0 + (min(sub_att, 2.2) - lv0)*min(1, dt*8)\nlv1 = lv1 + (min(low_att, 2.2) - lv1)*min(1, dt*8)\nlv2 = lv2 + (min(lowmid_att, 2.2) - lv2)*min(1, dt*8)\nlv3 = lv3 + (min(highmid_att, 2.2) - lv3)*min(1, dt*8)\nlv4 = lv4 + (min(presence_att, 2.2) - lv4)*min(1, dt*8)\nlv5 = lv5 + (min(air_att, 2.2) - lv5)*min(1, dt*8)",
+  "pixel": "zoom = 0.997 + 0.004*form\nrot = 0.002*form*sin(time*0.2)",
+  "feedback": {
+    "decay": 0.82,
+    "blur": 0.15,
+    "edge": "black"
+  },
+  "background": {
+    "style": "nebula",
+    "intensity": "0.05 + 0.05*tense",
+    "tint": 0.3,
+    "spread": 0.3,
+    "scale": 1.5,
+    "speed": 0.15
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 48,
+      "radius": "0.16 + 0.05*min(sub_att, 2)",
+      "color": "palette(0.9)",
+      "alpha": "0.28*form",
+      "color2": "palette(0.7)",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 360,
+      "smooth": 0.85,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.12)",
+      "alpha": 0.95,
+      "point": "e = max(lv0 - 0.4, 0)\nlx = (t*2 - 1)*0.92*aspect; ly = 0.62 + 0.16*v*e\nra = t*tau + 1*spin; rr = 0.14 + 0.1*v*e\nx = lx + (rr*cos(ra) - lx)*form\ny = ly + (rr*sin(ra) - ly)*form\ntp = mix(sqrt(max(sin(pi*t), 0)), 1, form)\nsize = size*tp*(0.15 + 0.6*e + 12*abs(v)*e)\na = a*(0.5 + 0.3*min(lv0, 1.6))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 360,
+      "smooth": 0.71,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.26)",
+      "alpha": 0.95,
+      "point": "e = max(lv1 - 0.4, 0)\nlx = (t*2 - 1)*0.92*aspect; ly = 0.372 + 0.16*v*e\nra = t*tau + -1*spin; rr = 0.255 + 0.1*v*e\nx = lx + (rr*cos(ra) - lx)*form\ny = ly + (rr*sin(ra) - ly)*form\ntp = mix(sqrt(max(sin(pi*t), 0)), 1, form)\nsize = size*tp*(0.15 + 0.6*e + 12*abs(v)*e)\na = a*(0.5 + 0.3*min(lv1, 1.6))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 360,
+      "smooth": 0.57,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.4)",
+      "alpha": 0.95,
+      "point": "e = max(lv2 - 0.4, 0)\nlx = (t*2 - 1)*0.92*aspect; ly = 0.124 + 0.16*v*e\nra = t*tau + 1*spin; rr = 0.37 + 0.1*v*e\nx = lx + (rr*cos(ra) - lx)*form\ny = ly + (rr*sin(ra) - ly)*form\ntp = mix(sqrt(max(sin(pi*t), 0)), 1, form)\nsize = size*tp*(0.15 + 0.6*e + 12*abs(v)*e)\na = a*(0.5 + 0.3*min(lv2, 1.6))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 360,
+      "smooth": 0.43,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.54)",
+      "alpha": 0.95,
+      "point": "e = max(lv3 - 0.4, 0)\nlx = (t*2 - 1)*0.92*aspect; ly = -0.124 + 0.16*v*e\nra = t*tau + -1*spin; rr = 0.485 + 0.1*v*e\nx = lx + (rr*cos(ra) - lx)*form\ny = ly + (rr*sin(ra) - ly)*form\ntp = mix(sqrt(max(sin(pi*t), 0)), 1, form)\nsize = size*tp*(0.15 + 0.6*e + 12*abs(v)*e)\na = a*(0.5 + 0.3*min(lv3, 1.6))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 360,
+      "smooth": 0.29,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.68)",
+      "alpha": 0.95,
+      "point": "e = max(lv4 - 0.4, 0)\nlx = (t*2 - 1)*0.92*aspect; ly = -0.372 + 0.16*v*e\nra = t*tau + 1*spin; rr = 0.6 + 0.1*v*e\nx = lx + (rr*cos(ra) - lx)*form\ny = ly + (rr*sin(ra) - ly)*form\ntp = mix(sqrt(max(sin(pi*t), 0)), 1, form)\nsize = size*tp*(0.15 + 0.6*e + 12*abs(v)*e)\na = a*(0.5 + 0.3*min(lv4, 1.6))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 360,
+      "smooth": 0.15,
+      "thickness": 4,
+      "blend": "max",
+      "color": "palette(0.82)",
+      "alpha": 0.95,
+      "point": "e = max(lv5 - 0.4, 0)\nlx = (t*2 - 1)*0.92*aspect; ly = -0.62 + 0.16*v*e\nra = t*tau + -1*spin; rr = 0.715 + 0.1*v*e\nx = lx + (rr*cos(ra) - lx)*form\ny = ly + (rr*sin(ra) - ly)*form\ntp = mix(sqrt(max(sin(pi*t), 0)), 1, form)\nsize = size*tp*(0.15 + 0.6*e + 12*abs(v)*e)\na = a*(0.5 + 0.3*min(lv5, 1.6))"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 700,
+      "rate": "15 + 40*min(treb_att, 2) + 500*kick",
+      "speed": "0.25 + 0.6*kick",
+      "drag": 1.6,
+      "life": 1.6,
+      "size": 3.2,
+      "color": "rgb(r, g, b)",
+      "alpha": 0.95,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": 0.45,
+    "vignette": 0.4
+  }
+}
