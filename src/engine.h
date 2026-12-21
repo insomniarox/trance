@@ -179,6 +179,8 @@ private:
         bool closed = false, dots = false;
         Blend blend = Blend::Add;
         float halfWidth = 0;
+        // Each point's own half width, when the point code sets size; else empty.
+        std::vector<float> widths;
         QString mirror;
     };
     // Where something loud is on screen, for particles to be born at.
@@ -318,7 +320,9 @@ private:
         into[9] = v;
         m_used += 10;
     }
-    void polyline(const std::vector<Point> &points, bool closed, float halfWidth);
+    // widths, when given, holds each point's own half width in place of halfWidth.
+    void polyline(const std::vector<Point> &points, bool closed, float halfWidth,
+                  const std::vector<float> *widths = nullptr);
     float lineHalf(float halfWidth) const;
     static void mitre(const Point &before, const Point &here, const Point &after, float halfWidth, float out[2]);
     void segment(const Point &a, const Point &b, const float aOffset[2], const float bOffset[2]);

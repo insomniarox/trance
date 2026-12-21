@@ -252,7 +252,8 @@ void TranceTests::maxBlendNeverGrowsPastTheLayer()
 }
 
 // A line's width held by check is held where it is drawn too, so a
-// formula that swings past the hold draws no wider than the hold.
+// formula that swings past the hold draws no wider than the hold. A wave's point
+// code may set each point's own width, which is held the same way.
 void TranceTests::engineHoldsLineWidths()
 {
     QSurfaceFormat format;
@@ -288,6 +289,16 @@ void TranceTests::engineHoldsLineWidths()
     };
     QVERIFY2(wave("40") < wave("80"), qPrintable(QString("%1 %2").arg(wave("40")).arg(wave("80"))));
     QCOMPARE(wave("'500 + 0*time'"), wave("80"));
+    // A point code that sets size gives each point its own thickness,
+    // starting from the layer's, and held the same way.
+    const auto sized = [&](const char *thickness, const char *code) {
+        return lit(QString("{ 'type': 'wave', 'color': '#ffffff', 'thickness': %1, 'point': '%2' }")
+                       .arg(thickness, code));
+    };
+    QCOMPARE(sized("10", "size = size*4"), wave("40"));
+    QCOMPARE(sized("40", "y = y"), wave("40"));
+    QCOMPARE(sized("10", "size = 500"), wave("80"));
+    QVERIFY(sized("10", "size = t < 0.6 ? 10 : 40") < wave("40"));
     const auto border = [&](const char *width) {
         return lit(QString("{ 'type': 'shape', 'alpha': 0, 'radius': 0.5, 'border': '#ffffff', "
                            "'borderAlpha': 1, 'borderWidth': %1 }").arg(width));

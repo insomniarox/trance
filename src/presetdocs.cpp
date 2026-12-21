@@ -144,8 +144,9 @@ const QHash<QString, Entry> &entries() {
                                  "sound there, so palette(t) spreads the palette along it."}},
         {"wave.point", {"Point code", "Runs for every point. Reads t (0 to 1 along the line), i (the point's "
                                       "number), v (the sound there) and v2 (the other channel), and may change x, y, "
-                                      "r, g, b and a. Your own variables from init and frame can be read; a name it "
-                                      "makes is for this point only."}},
+                                      "r, g, b, a and size (the thickness there in pixels, which starts at Thickness). "
+                                      "Your own variables from init and frame can be read; a name it makes is for "
+                                      "this point only."}},
 
         // ----------------------------------------------------------- bars
         {"bars.layout", {"Layout", "Where the bars stand: bottom, top (hanging down), center (growing both ways from "

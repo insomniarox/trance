@@ -1434,30 +1434,40 @@ void Engine::drawLayers(Scene &scene, float alpha, bool stashWaves, bool morphWa
                 // A ring and a line meet as two open curves, so the ring
                 // unrolls instead of snapping open halfway.
                 static thread_local std::vector<float> a, b;
+                // Each point's width goes with it, as a seventh value.
                 const auto flatten = [](const WaveShape &shape, bool close, std::vector<float> &into) {
                     into.clear();
-                    for (const Point &p : shape.points)
-                        into.insert(into.end(), {p.x, p.y, p.r, p.g, p.b, p.a});
+                    const auto width = [&shape](size_t k) {
+                        return shape.widths.empty() ? shape.halfWidth : shape.widths[k];
+                    };
+                    for (size_t k = 0; k < shape.points.size(); ++k) {
+                        const Point &p = shape.points[k];
+                        into.insert(into.end(), {p.x, p.y, p.r, p.g, p.b, p.a, width(k)});
+                    }
                     if (close && !shape.points.empty()) {
                         const Point &p = shape.points.front();
-                        into.insert(into.end(), {p.x, p.y, p.r, p.g, p.b, p.a});
+                        into.insert(into.end(), {p.x, p.y, p.r, p.g, p.b, p.a, width(0)});
                     }
                 };
                 const bool bothClosed = from.closed && m_wave.closed;
                 flatten(from, from.closed && !bothClosed, a);
                 flatten(m_wave, m_wave.closed && !bothClosed, b);
-                if (a.size() >= 12 && b.size() >= 12) {
-                    const int count = int(std::max(a.size(), b.size()) / 6);
+                if (a.size() >= 14 && b.size() >= 14) {
+                    const int count = int(std::max(a.size(), b.size()) / 7);
+                    const bool sized = !from.widths.empty() || !m_wave.widths.empty();
                     m_morph.points.resize(size_t(count));
+                    m_morph.widths.resize(sized ? size_t(count) : 0);
                     for (int k = 0; k < count; ++k) {
                         const double t = double(k) / double(count - 1);
-                        float pa[6], pb[6];
-                        sampleWave(a, 6, t * double(a.size() / 6 - 1), pa);
-                        sampleWave(b, 6, t * double(b.size() / 6 - 1), pb);
-                        float p[6];
-                        for (int c = 0; c < 6; ++c)
+                        float pa[7], pb[7];
+                        sampleWave(a, 7, t * double(a.size() / 7 - 1), pa);
+                        sampleWave(b, 7, t * double(b.size() / 7 - 1), pb);
+                        float p[7];
+                        for (int c = 0; c < 7; ++c)
                             p[c] = pa[c] + (pb[c] - pa[c]) * w;
                         m_morph.points[size_t(k)] = Point{p[0], p[1], p[2], p[3], p[4], p[5]};
+                        if (sized)
+                            m_morph.widths[size_t(k)] = p[6];
                     }
                     const WaveShape &lead = w < 0.5f ? from : m_wave;
                     m_morph.closed = bothClosed;
@@ -1690,7 +1700,7 @@ void Engine::flush(Blend blend) {
 // A line of even width with mitred corners, as triangles. Mitres mean no
 // segment overlaps its neighbour, so see-through and additive lines don't
 // get bright knots at every joint.
-void Engine::polyline(const std::vector<Point> &points, bool closed, float halfWidth) {
+void Engine::polyline(const std::vector<Point> &points, bool closed, float halfWidth, const std::vector<float> *widths) {
     const int n = int(points.size());
     if (n < 2)
         return;
@@ -1699,7 +1709,7 @@ void Engine::polyline(const std::vector<Point> &points, bool closed, float halfW
     offsets.resize(size_t(n) * 2);
     for (int i = 0; i < n; ++i)
         mitre(points[i > 0 ? i - 1 : (closed ? n - 1 : 0)], points[i], points[i < n - 1 ? i + 1 : (closed ? 0 : n - 1)],
-              halfWidth, &offsets[size_t(i) * 2]);
+              widths ? lineHalf((*widths)[size_t(i)]) : halfWidth, &offsets[size_t(i) * 2]);
     const int segments = closed ? n : n - 1;
     for (int i = 0; i < segments; ++i) {
         const int j = (i + 1) % n;
@@ -1763,7 +1773,12 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
     const float angle = float(layer.num("angle", V)), alpha = float(layer.num("alpha", V));
     const ColorSpec *color = layer.color("color");
     const expr::Program *code = layer.program("point");
-    out.halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 80.f) / 1080.f;
+    const float thickness = clampTo(float(layer.num("thickness", V)), 0.f, 80.f);
+    out.halfWidth = thickness / 1080.f;
+    // A point code that sets size gives every point a thickness of its own,
+    // in pixels like Thickness, which it starts from.
+    const bool sized = code && code->assigns(m_s.size);
+    out.widths.clear();
     out.dots = layer.flag("dots", V);
     out.mirror = layer.choice("mirror");
 
@@ -1839,9 +1854,13 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
             V[m_s.g] = rgb[1];
             V[m_s.b] = rgb[2];
             V[m_s.a] = alpha;
+            if (sized)
+                V[m_s.size] = thickness;
             code->run(V);
             point = Point{float(V[m_s.x]), float(V[m_s.y]), float(V[m_s.r]), float(V[m_s.g]), float(V[m_s.b]),
                           float(V[m_s.a])};
+            if (sized)
+                out.widths.push_back(clampTo(float(V[m_s.size]), 0.f, 80.f) / 1080.f);
         }
         out.points.push_back(point);
         out.levels.push_back(std::abs(value));
@@ -1868,11 +1887,12 @@ void Engine::emitWave(const WaveShape &shape) {
             }
             points = &flipped;
         }
+        const bool sized = !shape.widths.empty();
         if (shape.dots) {
-            for (const Point &p : *points)
-                dot(p, shape.halfWidth);
+            for (size_t k = 0; k < points->size(); ++k)
+                dot((*points)[k], sized ? shape.widths[k] : shape.halfWidth);
         } else {
-            polyline(*points, shape.closed, shape.halfWidth);
+            polyline(*points, shape.closed, shape.halfWidth, sized ? &shape.widths : nullptr);
         }
     };
     draw(1, 1);

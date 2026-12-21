@@ -725,7 +725,11 @@ line be any curve at all. It runs once for each point, with `t` going from
 Change the radius to `0.5*(0.7 + 0.3*cos(5*th))` and it is a flower with
 five petals; add `+ v*0.03` and the sound ripples along it. The point code
 may also change `r`, `g`, `b` and `a` to color or fade the line along its
-length.
+length, and `size`, the thickness in pixels at that point. It starts at
+Thickness, so `size = size*(1 - t)` tapers the line to a hairline, and in
+dots it sizes each dot: `size = 12/(2 + dz)` makes the near side of a ring
+turned in space bigger than the far side, where `dz` is a depth the code
+works out itself. Like Thickness it is held at 80.
 
 One wave can hold several separate pieces. Set `a = 0` on the last point of
 each and on the first of the next, or a faint line joins them. And a line
