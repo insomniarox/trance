@@ -666,6 +666,7 @@ spark. Those are what make one layer a rainbow rather than one color:
 | `v2` | the other channel | | the waveform at `t` | | | | | |
 | `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | `count`: how many corners it has | | |
 | `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | | |
+| `r` `g` `b` | | | | | | | the color where it was born, in its color only | |
 
 Only the color and the `point` code are worked out point by point, the
 color first, so it can't read a name the point code makes. Every
@@ -1131,7 +1132,12 @@ how busy the layer gets: once that many are alive no more are born. Each
 spark fades as it ages. *Streak* draws a line back along the way it came,
 which turns dots into rain or tracer fire. In the color, `t` is the spark's
 age and `i` a random number it keeps for life, so `palette(i)` gives each
-its own color and `palette(t)` changes all of them as they age.
+its own color and `palette(t)` changes all of them as they age. `r`, `g` and
+`b` hold the color drawn where it was born, so `"color": "rgb(r, g, b)"`
+gives sparks born at a wave the wave's own color at that point: a line in
+six colors sheds sparks in six colors. Born at bars they take the tip's
+color, at a wireframe or a mesh that of the point there; born at a point,
+the edges or anywhere on the screen they are white.
 
 ### Vectors
 

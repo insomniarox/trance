@@ -132,6 +132,7 @@ private:
     };
     struct Particle {
         float x, y, vx, vy, age, life, seed;
+        float r, g, b; // the color where it was born: its color code reads it as r, g, b
     };
     // A point of a wireframe's sheet as the camera sees it, before
     // perspective: x right, y up, z away, and its color.
@@ -186,6 +187,7 @@ private:
     // Where something loud is on screen, for particles to be born at.
     struct Spot {
         float x, y, level;
+        float r, g, b; // the color drawn there, for the sparks born at it
     };
     // One preset, running.
     struct Scene {

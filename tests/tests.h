@@ -153,6 +153,7 @@ private slots:
     void texturedShapesShowThePictureAtAnyZoom();
     void maxBlendNeverGrowsPastTheLayer();
     void engineHoldsLineWidths();
+    void sparksTakeTheColorWhereTheyAreBorn();
     void solidWireframeHidesWhatIsBehindIt();
     void meshShapesAreClosed();
     void solidMeshHidesWhatIsBehindIt();

@@ -309,6 +309,48 @@ void TranceTests::engineHoldsLineWidths()
 
 // A solid wireframe paints black under its lines, so what is behind it
 // (here a white layer drawn first) is hidden, in every style.
+// A spark's color code reads r, g, b as the color drawn where it was born:
+// sparks shed by a red wave with rgb(r, g, b) are red, and the same code on
+// sparks born where nothing is drawn gives white.
+void TranceTests::sparksTakeTheColorWhereTheyAreBorn()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // How many pixels have green in them, over a red wave and its sparks.
+    const auto green = [](const char *origin, const char *color) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ "
+                    "{ 'type': 'wave', 'color': '#ff0000', 'thickness': 4 }, "
+                    "{ 'type': 'particles', 'emit': '%1', 'rate': 2000, 'count': 400, 'speed': 0, 'size': 8, "
+                    "  'color': '%2', 'blend': 'over' } ] }")
+                .arg(QLatin1String(origin), QLatin1String(color)).toUtf8().constData()));
+        QOpenGLFramebufferObject target(256, 256);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 256, 256);
+        const QImage image = target.toImage();
+        int count = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                count += qGreen(image.pixel(x, y)) > 64;
+        return count;
+    };
+    QVERIFY(green("wave", "#ffffff") > 0);          // the sparks are there to see
+    QCOMPARE(green("wave", "rgb(r, g, b)"), 0);     // and take the wave's red
+    QVERIFY(green("screen", "rgb(r, g, b)") > 0);   // born where nothing is drawn: white
+}
+
 void TranceTests::solidWireframeHidesWhatIsBehindIt()
 {
     QSurfaceFormat format;

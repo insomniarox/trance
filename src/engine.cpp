@@ -1865,13 +1865,13 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
         out.points.push_back(point);
         out.levels.push_back(std::abs(value));
         // Particles born "at the wave" come from wherever it is right now.
-        m_on.scene->waveSpots.push_back(Spot{point.x, point.y, std::abs(value)});
+        m_on.scene->waveSpots.push_back(Spot{point.x, point.y, std::abs(value), point.r, point.g, point.b});
         if (mirrorX)
-            m_on.scene->waveSpots.push_back(Spot{-point.x, point.y, std::abs(value)});
+            m_on.scene->waveSpots.push_back(Spot{-point.x, point.y, std::abs(value), point.r, point.g, point.b});
         if (mirrorY)
-            m_on.scene->waveSpots.push_back(Spot{point.x, -point.y, std::abs(value)});
+            m_on.scene->waveSpots.push_back(Spot{point.x, -point.y, std::abs(value), point.r, point.g, point.b});
         if (mirrorBoth)
-            m_on.scene->waveSpots.push_back(Spot{-point.x, -point.y, std::abs(value)});
+            m_on.scene->waveSpots.push_back(Spot{-point.x, -point.y, std::abs(value), point.r, point.g, point.b});
     }
 }
 
@@ -1970,7 +1970,7 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
                      x0 + to * std::cos(a + half), y0 + to * std::sin(a + half), foot, head);
             };
             ring(inner, outer, base, tip);
-            m_on.scene->barSpots.push_back(Spot{x0 + outer * std::cos(a), y0 + outer * std::sin(a), value});
+            m_on.scene->barSpots.push_back(Spot{x0 + outer * std::cos(a), y0 + outer * std::sin(a), value, tip[0], tip[1], tip[2]});
             if (peaks)
                 ring(radius + held * height + pixel * 2, radius + held * height + pixel * 5, tip, tip);
         } else {
@@ -1985,7 +1985,7 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
                     quad(left, ground - from, right, ground - from, left, ground - to, right, ground - to, foot, head);
             };
             column(0, value * reach, base, tip);
-            m_on.scene->barSpots.push_back(Spot{(left + right) / 2, ground + value * reach * direction, value});
+            m_on.scene->barSpots.push_back(Spot{(left + right) / 2, ground + value * reach * direction, value, tip[0], tip[1], tip[2]});
             if (peaks)
                 column(held * reach + pixel * 2, held * reach + pixel * 5, tip, tip);
         }
@@ -2196,7 +2196,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         const Point on = view.project(p);
         const float s = float(col) / float(across - 1);
         const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
-        m_on.scene->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))]});
+        m_on.scene->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))], on.r, on.g, on.b});
     }
 }
 
@@ -2565,7 +2565,7 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
     for (size_t k = 0; k < points.size(); ++k)
         if (view.shows(points[k])) {
             const Point on = view.project(points[k]);
-            m_on.scene->waveSpots.push_back(Spot{on.x, on.y, levels[k]});
+            m_on.scene->waveSpots.push_back(Spot{on.x, on.y, levels[k], on.r, on.g, on.b});
         }
 }
 
@@ -2778,6 +2778,7 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
         if (state.particles.size() >= limit)
             continue;
         float x = x0, y = y0, direction = angle + (random() - 0.5f) * spread;
+        float red = 1, green = 1, blue = 1; // born where nothing is drawn: white
         if (fromSpots) {
             if (spots.empty())
                 continue;
@@ -2788,6 +2789,9 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
             const Spot &spot = a.level >= b.level ? a : b;
             x = spot.x;
             y = spot.y;
+            red = spot.r;
+            green = spot.g;
+            blue = spot.b;
         } else if (origin == "edges") {
             const float along = random() * 2 - 1;
             const int side = int(random() * 4) % 4;
@@ -2804,7 +2808,7 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
         }
         const float pace = speed * (0.55f + 0.9f * random());
         state.particles.push_back(Particle{x, y, pace * std::cos(direction), pace * std::sin(direction), 0.f,
-                                           life * (0.6f + 0.8f * random()), random()});
+                                           life * (0.6f + 0.8f * random()), random(), red, green, blue});
     }
     state.owed = std::min(state.owed, 400.0);
 
@@ -2851,6 +2855,9 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
         V[m_s.t] = t;
         V[m_s.i] = p.seed;
         V[m_s.v] = std::sqrt(p.vx * p.vx + p.vy * p.vy);
+        V[m_s.r] = p.r;
+        V[m_s.g] = p.g;
+        V[m_s.b] = p.b;
         float rgb[3];
         evalColor(color, rgb);
         const float shown = alpha * (1 - t * t);

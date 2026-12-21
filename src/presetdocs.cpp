@@ -330,7 +330,8 @@ const QHash<QString, Entry> &entries() {
         {"particles.streak", {"Streak", "Draws each as a line this many seconds long, back the way it came. 0 draws "
                                         "dots."}},
         {"particles.color", {"Color", "A color, worked out for every spark: t is its age from 0 to 1, i a random number "
-                                      "it keeps for life, v its speed."}},
+                                      "it keeps for life, v its speed, and r, g, b the color where it was born: "
+                                      "rgb(r, g, b) gives sparks the color of the wave they come from."}},
 
         // ------------------------------------------------- the four blocks
         {"code.init", {"init", "Runs once, when the preset starts. Give your own variables their starting values here; "
