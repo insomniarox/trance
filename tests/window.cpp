@@ -799,14 +799,14 @@ void TranceTests::problemsSayWhereTheyAre()
     QCOMPARE(test.evaluate("editor.item.findPath(editor.item, 'layers.0').problemLevel").toInt(), 0);
 
     test.evaluate("editor.item.reveal('layers.1.code')");
-    QTest::qWait(300);
     QCOMPARE(test.evaluate("win.editorTab").toInt(), 1);
     QCOMPARE(test.evaluate("editor.item.open[1] === true").toBool(), true);
     // The copy code sits at the foot of a card opened below the fold; it
     // is scrolled to where it shows.
-    const double top = test.evaluate("editor.item.findPath(editor.item, 'layers.1.code')"
-                                     ".mapToItem(editor.item, 0, 0).y").toDouble();
-    QVERIFY2(top > 0 && top < test.evaluate("editor.item.height").toDouble() - 60, qPrintable(QString::number(top)));
+    const auto top = [&] {
+        return test.evaluate("editor.item.findPath(editor.item, 'layers.1.code').mapToItem(editor.item, 0, 0).y").toDouble();
+    };
+    QTRY_VERIFY2(top() > 0 && top() < test.evaluate("editor.item.height").toDouble() - 60, qPrintable(QString::number(top())));
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
