@@ -1716,6 +1716,21 @@
             "name": "Horizon"
         },
         {
+            "family": "orange",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "House of Cards"
+        },
+        {
             "family": "blue",
             "features": [
                 "particles"
@@ -2227,6 +2242,20 @@
             "name": "Overprint"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Paper Boat"
+        },
+        {
             "family": "orange",
             "features": [
                 "wave",
@@ -2579,6 +2608,16 @@
                 "wireframe"
             ],
             "name": "Siphon"
+        },
+        {
+            "family": "red",
+            "features": [
+                "wave",
+                "particles",
+                "vectors",
+                "stages"
+            ],
+            "name": "Sketch"
         },
         {
             "family": "orange",
@@ -2996,6 +3035,20 @@
                 "vectors"
             ],
             "name": "Wind Tunnel"
+        },
+        {
+            "family": "red",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Wind-Up Dancer"
         },
         {
             "family": "orange",

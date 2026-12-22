@@ -1,0 +1,132 @@
+{
+  "name": "Sketch",
+  "author": "Trance",
+  "description": "A hand sketching too fast to follow, in glowing chalk on black. It has three ways of drawing and moves between them without lifting the pen: scratches along a turning axis, spirals and coils, loops thrown right across the sheet. How hard it presses is how loud the music is, and all it lays down piles up; when there is too much on the page, a hard beat drags a palm through it. The drawing smears round into dust, and the hand is already at work over it, in another place, at another slant and in another color.",
+  "palette": "nova",
+  "init": "wA = 1\npen1 = 1\npen2 = 1\nnib = 1.1\naimNib = 1.1\naimLean = rand(pi)\nlean = aimLean\ndrift = 0.5\naimDrift = 0.5\nlp = 2\ndue = 1\nneed = 1\nnowX = 0\nnowY = 0",
+  "frame": "kick = max(kick - dt*3, above(beat, 0.85))\nhit = above(beat, 0.8)*below(held, 0.5)\nheld = above(beat, 0.5)\npress = press + (min(vol, 2) - press)*min(1, dt*9)\nload = load + (min(lead, 1.5) - load)*min(1, dt*3)\nfull = min(full + dt*(0.03 + 0.05*min(vol_att, 2) + 0.05*load), 1.2)\ngo = hit*above(full, need)\nfull = full*(1 - go)\nneed = go > 0.5 ? 0.75 + rand(0.4) : need\nstage = go > 0.5 ? mod(stage + 1, 3) : stage\nsmudge = max(smudge - dt*0.42, go)\npalm = smoothstep(0, 0.35, smudge)*smoothstep(1.15, 0.55, smudge)\nwA = wA + (equal(stage, 0) - wA)*min(1, dt*1.6)\nwB = wB + (equal(stage, 1) - wB)*min(1, dt*1.6)\nwC = wC + (equal(stage, 2) - wC)*min(1, dt*1.6)\npalmX = go > 0.5 ? tipX*0.6 : palmX\npalmY = go > 0.5 ? tipY*0.6 : palmY\nturnTo = go > 0.5 ? 1 - 2*int(rand(2)) : turnTo\naimX = go > 0.5 ? rand(1) - 0.5 : aimX\naimY = go > 0.5 ? rand(0.4) - 0.2 : aimY\naimNib = go > 0.5 ? 0.8 + rand(0.7) : aimNib\naimLean = aimLean + go*(0.6 + rand(1.2))\naimHue = aimHue + 0.17*go\naimDrift = go > 0.5 ? turnTo*(0.3 + rand(0.9)) : aimDrift\nlp = go > 0.5 ? 2 + above(rand(), 0.5) : lp\nease = min(1, dt*1.4)\ncenX = cenX + (aimX - cenX)*ease\ncenY = cenY + (aimY - cenY)*ease\nnib = nib + (aimNib - nib)*ease\nlean = lean + (aimLean - lean)*ease\nhue = hue + (aimHue - hue)*ease + dt*0.02\ndrift = drift + (aimDrift - drift)*ease\naxis = axis + dt*drift*(0.6 + 0.6*press)\naxis2 = 1.2 - 0.6*axis\nwrite = dt*(0.9 + 0.8*min(vol_att, 2))*(1.5 - 0.5*wB)\npen1 = pen1 + write\npen2 = pen2 + 2.6*write\ngo1 = pen1 >= 1 || hit*above(pen1, 0.45)\ngo2 = pen2 >= 1\npen1 = go1 ? 0 : pen1\npen2 = go2 ? 0 : pen2\nseed1 = go1 ? rand(50) : seed1\nseed2 = go2 ? rand(50) : seed2\nforce = go1 ? 0.45 + 0.6*min(vol, 1.8) : force\nrow = go2 ? mod(row + 1, 14) : row\ndue = due + dt*30\nroll = above(due, 1)\ndue = due - roll\nspan = roll ? 0.55 + 0.7*min(vol_att, 1.8)*(0.4 + 0.6*rand()) : span\nbow = roll ? (rand(2) - 1)*(0.14 + 0.3*press) : bow\nhatch = roll ? 6 + rand(12) : hatch\nscr = roll ? (0.14 + 0.42*press)*(0.5 + rand()) : scr\nph1 = roll ? rand(tau) : ph1\nph2 = roll ? rand(tau) : ph2\ns = roll ? rand(50) : s\nwide = roll ? 0.6 + rand(0.6) : wide\ntall = roll ? 0.5 + rand(0.5) : tall\nox = roll ? rand(0.6) - 0.3 : ox\noy = roll ? rand(0.5) - 0.25 : oy\ntipX = nowX\ntipY = nowY\nlead = 0",
+  "pixel": "hx1 = x - palmX\nhy1 = y - palmY\nreach = exp(-0.9*(hx1*hx1 + 1.6*hy1*hy1))\nrot = rot + 0.05*palm*turnTo*reach\nzoom = zoom + 0.012*palm*reach\ncurl = noise(x*2.6 + seed1, y*2.6 + time*0.3) - 0.5\ndx = dx + 0.02*palm*curl\ndy = dy - 0.0015*(1 - palm) - 0.012*palm*(noise(x*3, y*3 + 7) - 0.4)\ndecay = decay + 0.032*palm*reach\nblur = blur + 0.5*palm*reach",
+  "feedback": {
+    "decay": "0.945 - 0.01*load",
+    "zoom": 1,
+    "rot": 0,
+    "dx": 0,
+    "dy": 0,
+    "warp": "0.02 + 0.2*palm",
+    "warpScale": 2.2,
+    "edge": "black",
+    "blur": 0.05,
+    "drain": "0.002 + 0.002*palm",
+    "colorFade": "0.01 + 0.03*palm"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 300,
+      "smooth": 0,
+      "thickness": 1.2,
+      "blend": "max",
+      "color": "palette(hue + 0.6)",
+      "alpha": "0.16*(1 - palm)*(0.6 + 0.4*kick)",
+      "point": "k = t*3\nm = int(k*0.9999)\nf = k - m\nu = f*2 - 1\nth = f*tau\ngr = 0.42 + 0.12*nib\nga = m < 1.5 ? axis : axis2\nx = 0.35*cenX + (m < 0.5 ? gr*cos(th) : 1.9*u*cos(ga))\ny = 0.35*cenY + (m < 0.5 ? gr*sin(th) : 1.9*u*sin(ga))\nx = x + 0.006*(noise(f*9, s) - 0.5)\na = a*above(f, 0.01)*below(f, 0.99)*(0.3 + 0.7*noise(f*24 + m*7, s*0.2))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 440,
+      "smooth": 0,
+      "thickness": "3*nib",
+      "blend": "add",
+      "color": "palette(0.55*t + hue + 0)",
+      "alpha": "(1 - 0.8*smudge)*1",
+      "point": "u = t*2 - 1\nnear = abs(u)\ne = tau*t\nhx = wA*u*span + wB*(ox + 0.85*(0.2 + 0.8*t)*wide*cos(e*(1.2 + wide) + ph1)) + wC*(ox + wide*sin(e*lp + ph1))\nhy = wA*near*(bow*sin(e*1.5 + ph1) + scr*(noise(t*hatch + s, s + 0) - 0.5)) + wB*(oy + 0.85*(0.2 + 0.8*t)*tall*sin(e*(1.2 + wide) + ph1)) + wC*(oy + tall*sin(e*(lp + 1) + ph2))\nx = 0.35*cenX + hx*cos(axis) - hy*sin(axis)\ny = 0.35*cenY + hx*sin(axis) + hy*cos(axis)\nsize = size*(0.5 + 0.5*near)*(0.4 + 1.2*noise(t*13, s + 0))\na = a*clamp(0.4 + 0.7*noise(t*21, s + 0 + 9), 0, 1)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 440,
+      "smooth": 0,
+      "thickness": "3*nib",
+      "blend": "add",
+      "color": "palette(0.55*t + hue + 0.3)",
+      "alpha": "(1 - 0.8*smudge)*(0.25 + 0.75*smoothstep(0.5, 1.3, press))",
+      "point": "u = t*2 - 1\nnear = abs(u)\ne = tau*t\nhx = wA*u*span + wB*(ox + 0.85*(0.2 + 0.8*t)*wide*cos(e*(1.2 + wide) + ph2)) + wC*(ox + wide*sin(e*lp + ph2))\nhy = wA*near*(bow*sin(e*1.5 + ph1) + scr*(noise(t*hatch + s, s + 3) - 0.5)) + wB*(oy + 0.85*(0.2 + 0.8*t)*tall*sin(e*(1.2 + wide) + ph2)) + wC*(oy + tall*sin(e*(lp + 1) + ph1))\nx = 0.35*cenX + hx*cos(axis2) - hy*sin(axis2)\ny = 0.35*cenY + hx*sin(axis2) + hy*cos(axis2)\nsize = size*(0.5 + 0.5*near)*(0.4 + 1.2*noise(t*13, s + 3))\na = a*clamp(0.4 + 0.7*noise(t*21, s + 3 + 9), 0, 1)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 400,
+      "smooth": 0,
+      "thickness": "4.5*nib",
+      "blend": "max",
+      "color": "palette(0.5*t + hue + 0.32)",
+      "alpha": 0.9,
+      "point": "p = t*min(pen2, 1)\nu = p*2 - 1\nk1 = fract(seed2*7.3)\nk2 = fract(seed2*3.7)\ne = tau*p\nhx = wA*u*(0.42 + 0.1*k1) + wB*(0.62*cos(tau*(p*0.4 + k1)) + (0.08 + 0.2*k2)*cos(e*9)) + wC*(k1 - 0.5 + 0.9*cos(3*p + tau*k2))\nhy = wA*(row*0.06 - 0.42 - 0.05*u*u) + wB*(0.45*sin(tau*(p*0.4 + k1)) + (0.28 - 0.2*p)*sin(e*9)) + wC*(k2 - 0.5 + 0.8*sin(3*p + tau*k2))\nwob = 0.06 + 0.3*(1 - wA)\nhx = hx + wob*(noise(p*3, seed2) - 0.5)\nhy = hy + wob*(noise(p*3, seed2 + 20) - 0.5) + 0.02*v*press\nga = lean + 1.3\nx = cenX + hx*cos(ga) - hy*sin(ga)\ny = cenY + hx*sin(ga) + hy*cos(ga)\nsize = size*smoothstep(0, 0.1, p)*(1.1 - p)*(0.35 + 1.2*noise(p*6, seed2))\nlead = lead + 0.0003*size"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 400,
+      "smooth": 0,
+      "thickness": "12*nib",
+      "blend": "max",
+      "color": "palette(0.55*t + hue)",
+      "alpha": 0.92,
+      "point": "p = t*min(pen1, 1)\nk1 = fract(seed1*7.3)\nk2 = fract(seed1*3.7)\nu = (p*2 - 1)*sign(k1 - 0.5)\nga = tau*(k1*9 + p*(1.4 + 1.5*k2))\ngr = 0.16 + (0.45 + 0.6*k1)*p\nbroad = below(k2, 0.3)\nhx = wA*u*(1 + 0.6*k2) + wB*gr*cos(ga) + wC*(0.9 + 0.5*k2)*sin(tau*(p*1.5 + k1))\nhy = wA*((k2 - 0.5)*0.5 + 0.15*(1 - u*u)) + wB*(0.6 + 0.4*k2)*gr*sin(ga) + wC*(0.4 + 0.4*k1)*sin(tau*(p*2.5 + k2))\nhx = hx + 0.35*(noise(p*2.5, seed1) - 0.5)\nhy = hy + 0.35*(noise(p*2.5, seed1 + 20) - 0.5)\nx = cenX + hx*cos(lean) - hy*sin(lean)\ny = cenY + hx*sin(lean) + hy*cos(lean)\nnowX = x\nnowY = y\nsize = size*force*(1 + 1.6*broad)*smoothstep(0, 0.12 - 0.04*broad, p)*(1.05 - p)*(0.35 + 1.25*noise(p*5, seed1 + 9))\na = (1 - 0.35*broad)*(0.6 + 0.4*noise(p*5, seed1 + 9))\nlead = lead + 0.0003*size"
+    },
+    {
+      "type": "vectors",
+      "cols": 44,
+      "rows": 26,
+      "length": "1.6*palm",
+      "thickness": 1.6,
+      "color": "palette(hue + 0.25 + 0.2*i)",
+      "alpha": "0.10*palm",
+      "blend": "max"
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "x": "tipX",
+      "y": "tipY",
+      "area": 0.02,
+      "count": 600,
+      "rate": "40 + 160*press*force",
+      "speed": 0.12,
+      "spread": 6.28,
+      "drag": 1.6,
+      "gravity": 0.22,
+      "flow": 1,
+      "life": 1.5,
+      "size": 1.6,
+      "color": "palette(hue + 0.4*i)",
+      "alpha": 0.55,
+      "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 900,
+      "rate": "1500*above(smudge, 0.75)",
+      "speed": 0.1,
+      "spread": 6.28,
+      "drag": 1.2,
+      "gravity": 0.05,
+      "flow": 1,
+      "life": 2.2,
+      "size": 1.5,
+      "color": "rgb(r, g, b)",
+      "alpha": 0.5,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": "1.2 + 0.25*kick - 0.3*palm",
+    "bloomThreshold": 0.5,
+    "grain": 0.02,
+    "vignette": 0.25,
+    "chroma": "0.02 + 0.12*palm"
+  },
+  "shade": "tooth = noise(x*260, y*260)\nweave = noise(x*95 + 3, y*95)\nink = max(r, max(g, b))\nbite = 0.4 + 0.6*smoothstep(0, 0.34, ink - 0.45*tooth - 0.16*weave)\nr = r*bite + 0.012*weave\ng = g*bite + 0.012*weave\nb = b*bite + 0.016*weave"
+}

@@ -86,6 +86,7 @@
         <file alias="presets/hero.json">presets/hero.json</file>
         <file alias="presets/hibiscus.json">presets/hibiscus.json</file>
         <file alias="presets/horizon.json">presets/horizon.json</file>
+        <file alias="presets/house-of-cards.json">presets/house-of-cards.json</file>
         <file alias="presets/hyperdrive.json">presets/hyperdrive.json</file>
         <file alias="presets/ice-shelf.json">presets/ice-shelf.json</file>
         <file alias="presets/incense.json">presets/incense.json</file>
@@ -142,6 +143,7 @@
         <file alias="presets/overdrive.json">presets/overdrive.json</file>
         <file alias="presets/overpass.json">presets/overpass.json</file>
         <file alias="presets/overprint.json">presets/overprint.json</file>
+        <file alias="presets/paper-boat.json">presets/paper-boat.json</file>
         <file alias="presets/paranoia.json">presets/paranoia.json</file>
         <file alias="presets/passe-partout.json">presets/passe-partout.json</file>
         <file alias="presets/patina.json">presets/patina.json</file>
@@ -183,6 +185,7 @@
         <file alias="presets/signal-garden.json">presets/signal-garden.json</file>
         <file alias="presets/silver-gelatin.json">presets/silver-gelatin.json</file>
         <file alias="presets/siphon.json">presets/siphon.json</file>
+        <file alias="presets/sketch.json">presets/sketch.json</file>
         <file alias="presets/skyline-drive.json">presets/skyline-drive.json</file>
         <file alias="presets/skyline.json">presets/skyline.json</file>
         <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
@@ -231,6 +234,7 @@
         <file alias="presets/weathervane.json">presets/weathervane.json</file>
         <file alias="presets/whitecaps.json">presets/whitecaps.json</file>
         <file alias="presets/wind-tunnel.json">presets/wind-tunnel.json</file>
+        <file alias="presets/wind-up-dancer.json">presets/wind-up-dancer.json</file>
         <file alias="presets/windfall.json">presets/windfall.json</file>
         <file alias="presets/windmap.json">presets/windmap.json</file>
         <file alias="presets/wisteria.json">presets/wisteria.json</file>

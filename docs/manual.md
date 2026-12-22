@@ -955,6 +955,18 @@ nearly dark. The lines go on over that in their full color, so a thin
 or mesh looks rounder. It costs nothing to speak of, as the faces are painted
 either way.
 
+One sheet can also be many separate things, as one wave can. With `"speed": 0`
+the rows stand still, so the code can count the points (`pt = 0` in `frame`,
+`col = mod(pt, bins)`, `row = int(pt/bins)` and `pt = pt + 1` in the point code)
+and give each block of them to another object. Set `a = 0` on the points round
+the edge of a block and put them on top of the block's own outer points, or a
+faded face joins it to the next. The twenty-six cards of House of Cards are
+one sheet, and so are the head, the arms and the body of Wind-Up Dancer. For the
+faces alone, without their lines, use *Fill* with `"style": "dots"` and
+`"thickness": 0`: Paper Boat's paper is drawn that way. Faces are painted by the
+depth of their middles, so where a near wall and a far one almost meet, give each
+wall a layer of its own.
+
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with
 its rows closer together than they are thick, and set `r`, `g` and `b` in the
 point code. That code runs on the processor for every point, so keep it light:
