@@ -344,6 +344,9 @@ void TranceTests::windowLoadsEveryPanel()
         return expression.evaluate();
     };
     run("nameDialog.close(); confirmDialog.close(); win.sidePanel = 'settings'");
+    // A question that has closed gives the keyboard back to the picture, which
+    // would take it from one opened before that.
+    QTRY_VERIFY(!value("nameDialog.visible || confirmDialog.visible").toBool());
     if (QTest::qWaitForWindowActive(window)) {
         run("win.confirm('Delete list', 'Sure?', 'Delete', function () {})");
         QTest::keyClick(window, Qt::Key_E);
