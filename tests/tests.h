@@ -173,6 +173,7 @@ private slots:
     void countsFarPastTheTopDrawTheMost();
     void layersLayDownTheSameLightAtAnyFrameRate_data();
     void layersLayDownTheSameLightAtAnyFrameRate();
+    void leavingSparksKeepTheirFlow();
     void lightThatPilesUpKeepsItsHue();
     void additiveBecomesBlend();
     void engineRunsThePresetsOwnCode();

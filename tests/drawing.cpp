@@ -919,6 +919,53 @@ void TranceTests::layersLayDownTheSameLightAtAnyFrameRate()
     }
 }
 
+// While presets change over, the leaving one's sparks and strokes ride its
+// own flow to the end, not the arriving one's.
+void TranceTests::leavingSparksKeepTheirFlow()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    // Sparks that stay in the middle, as nothing carries them, then a preset
+    // that draws nothing and slides to the right.
+    const CompiledPreset still = presets::compile(fixture(
+        "{ 'name': 'Still', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+        "{ 'type': 'particles', 'emit': 'point', 'area': 0, 'speed': 0, 'gravity': 0, 'flow': 1, 'life': 30,"
+        " 'rate': 600, 'count': 16, 'size': 60, 'color': '#ffffff' } ] }"));
+    const CompiledPreset slides = presets::compile(
+        fixture("{ 'name': 'Slides', 'feedback': { 'decay': 0, 'dx': 0.02 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [] }"));
+    QVERIFY(still.ok() && slides.ok());
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    engine.setPreset(still, 0);
+    for (int frame = 0; frame < 10; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QVERIFY(qGray(target.toImage().pixel(32, 32)) > 100);
+    engine.setPreset(slides, 4);
+    // The arriving one is built while the leaving one runs on.
+    for (int frame = 0; frame < 400 && engine.vertexCount() > 0; ++frame) {
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        QImage image = target.toImage();
+        int brightest = 0, at = 32;
+        for (int x = 0; x < 64; ++x)
+            if (const int gray = qGray(image.pixel(x, 32)); gray > brightest) {
+                brightest = gray;
+                at = x;
+            }
+        QVERIFY2(brightest < 20 || std::abs(at - 32) <= 6,
+                 qPrintable(QString("frame %1: the sparks are at %2 of 64, %3 bright").arg(frame).arg(at).arg(brightest)));
+    }
+}
+
 // Light that piles up keeps its hue: held by its brightest channel, an
 // orange added over and over on a picture that never fades stays
 // orange at full strength. Held channel by channel it turned white.

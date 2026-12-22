@@ -353,6 +353,9 @@ private:
         float alpha = 1;
     } m_on;
     void drawFor(Scene *scene, float alpha);
+    // The scene whose flow carries what is being drawn: its own, the leaving
+    // preset's too, or the showing preset's for a visitor, which has none.
+    Scene &flowing();
     CompiledPreset m_pending;
     bool m_hasPending = false;
     double m_pendingBlend = 0;

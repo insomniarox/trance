@@ -825,6 +825,8 @@ void Engine::drawFor(Scene *scene, float alpha) {
     m_on.alpha = alpha;
 }
 
+Engine::Scene &Engine::flowing() { return m_on.scene->warp || !m_scene ? *m_on.scene : *m_scene; }
+
 void Engine::sampleAt(double t, float out[3]) const {
     if (!m_on.colors) {
         out[0] = out[1] = out[2] = 1;
@@ -2775,9 +2777,9 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
     const ColorSpec *color = layer.color("color");
     const float dt = float(m_dt);
 
-    // A visitor has no wave or bars of its own to be born at, and no flow:
-    // it borrows the preset's.
-    Scene &host = m_scene ? *m_scene : *m_on.scene;
+    // A visitor may have no wave or bars of its own to be born at: it
+    // borrows the preset's.
+    Scene &host = flowing();
     const std::vector<Spot> &ownSpots = origin == "bars" ? m_on.scene->barSpots : m_on.scene->waveSpots;
     const std::vector<Spot> &spots = !ownSpots.empty() ? ownSpots : origin == "bars" ? host.barSpots : host.waveSpots;
     const bool fromSpots = origin == "wave" || origin == "bars";
@@ -2896,7 +2898,7 @@ void Engine::drawVectors(const Block &layer) {
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 24.f) / 1080.f;
     const bool dots = layer.flag("dots", V);
     const ColorSpec *color = layer.color("color");
-    Scene &host = m_scene ? *m_scene : *m_on.scene;
+    Scene &host = flowing();
     const float cellX = 2 * m_aspect / float(cols), cellY = 2.f / float(rows);
     const float longest = 1.6f * std::max(cellX, cellY);
     for (int row = 0; row < rows; ++row) {
