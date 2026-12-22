@@ -100,7 +100,9 @@ private:
     Draw draw(const QString &current) const;
     int indexOfList(const QString &name) const;
     bool skipping(const PresetInfo &preset) const;
-    bool write(QString *error);
+    // Written first, and only then the lists: one that can't be kept isn't made.
+    bool keep(const QList<List> &lists, QString *error);
+    bool write(const QList<List> &lists, QString *error) const;
 
     const Library &m_library;
     QString m_listsFile;

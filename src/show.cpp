@@ -271,7 +271,16 @@ void Show::documentChanged(Editor::Kind kind) {
 }
 
 bool Show::open(const QString &nameOrPath, QString *error) {
-    const int index = m_catalog.library().indexOf(nameOrPath);
+    const Library &library = m_catalog.library();
+    int index = library.indexOf(nameOrPath);
+    // A file in the user's own folder is their preset, as if picked in the
+    // list, so saving goes back to it. Perhaps it is newer than the list.
+    if (index < 0)
+        index = library.indexOfFile(nameOrPath);
+    if (index < 0 && QFileInfo(QFileInfo(nameOrPath).absolutePath()) == QFileInfo(library.userDirectory())) {
+        m_catalog.reload();
+        index = library.indexOfFile(nameOrPath);
+    }
     if (index >= 0) {
         load(index, 0);
         return true;

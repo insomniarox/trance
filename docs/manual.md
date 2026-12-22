@@ -71,7 +71,8 @@ stop typing; Esc puts back what was there. JSON with a mistake in it stays as
 you typed it while the preset runs on, and has to be put right, or undone,
 before the preset can be saved. Saving one of your presets under a name you
 have changed renames it; Save as (`Ctrl+Shift+S`) leaves it as it was and
-saves a copy. Neither writes over another of your presets. A setting with a
+saves a copy. Neither writes over another of your presets, and a file changed
+on disk since you opened it is written over only if you save twice. A setting with a
 bar beside its name has been changed since the last save; a dot on a tab, a
 layer or a code box says something inside it has.
 Double-click a name to put that setting back to its default. Problems are

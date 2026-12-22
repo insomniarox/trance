@@ -78,6 +78,34 @@ void TranceTests::featuresAreReadFromThePreset()
 // Lists of presets: Favorites always there, more of the user's own,
 // picked like a filter and kept to like one, by name, so a preset keeps
 // its places when it is renamed and leaves them when it is deleted.
+// A list is changed on disk first: where it can't be, it isn't changed here
+// either, or a star would show until a restart and then be gone.
+void TranceTests::listsThatCantBeWrittenStayAsTheyWere()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Catalog &catalog = app.catalog();
+    QVERIFY(catalog.newList("Late night", "Borehole"));
+    catalog.setFilterList("Late night");
+    const QVariantList before = catalog.presetLists();
+    QSignalSpy notices(&app, &App::notice);
+    // A folder where the file was, which nothing can be written over.
+    const QString file = dir.filePath("lists.json");
+    QVERIFY(QFile::remove(file) && QDir().mkpath(file));
+    QVERIFY(!catalog.toggleFavorite("Aurora"));
+    QVERIFY(!catalog.newList("Early"));
+    QVERIFY(!catalog.renameList("Late night", "Later"));
+    QVERIFY(!catalog.deleteList("Late night"));
+    QCOMPARE(notices.size(), 4);
+    QVERIFY(notices.last().first().toString().startsWith("Could not write"));
+    QCOMPARE(catalog.presetLists(), before);
+    QCOMPARE(catalog.filterList(), QString("Late night"));
+    // Once it can be written again, so can the lists.
+    QVERIFY(QDir().rmdir(file));
+    QVERIFY(catalog.toggleFavorite("Aurora"));
+    QVERIFY(QFileInfo(file).isFile());
+}
+
 void TranceTests::listsGatherPresetsByName()
 {
     QTemporaryDir dir;
@@ -757,6 +785,119 @@ void TranceTests::editorRenamesAndNeverWritesOverAnother()
     QVERIFY(!app.editor().deletePreset(app.editor().name()));
     QCOMPARE(notices.last().first().toString(),
              QString("%1 isn't one of your presets, so there is nothing to delete").arg(app.editor().name()));
+}
+
+// A preset's file changed by something else while it is open here, by hand
+// or by a script, isn't written over unasked: the first save says so, the
+// second does it.
+void TranceTests::saveMindsAFileChangedOnDisk()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    const QString path = dir.filePath("presets/mine.json");
+    const auto decay = [&] { return Library::readFile(path, nullptr).value("feedback").toObject().value("decay").toDouble(); };
+    const auto changeOutside = [&](double value) {
+        QJsonObject preset = Library::readFile(path, nullptr);
+        QJsonObject feedback = preset.value("feedback").toObject();
+        feedback["decay"] = value;
+        preset["feedback"] = feedback;
+        write(path, QJsonDocument(preset).toJson());
+    };
+    QVERIFY(editor.newPreset("Mine"));
+    QVERIFY(editor.save());
+    // Its own saves are no change by something else.
+    editor.setParam("feedback.decay", 0.5);
+    QVERIFY(editor.save());
+
+    QSignalSpy notices(&app, &App::notice);
+    changeOutside(0.6);
+    editor.setParam("feedback.decay", 0.7);
+    QVERIFY(!editor.save());
+    QVERIFY(notices.last().first().toString().contains("changed on disk"));
+    QCOMPARE(decay(), 0.6);
+    QVERIFY(editor.dirty());
+    // Changed again meanwhile, it is said again.
+    changeOutside(0.65);
+    QVERIFY(!editor.save());
+    QCOMPARE(decay(), 0.65);
+    QVERIFY(editor.save());
+    QCOMPARE(decay(), 0.7);
+    QVERIFY(!editor.dirty());
+
+    // Renamed, the file would go, so the same is asked first.
+    changeOutside(0.8);
+    editor.setParam("name", "Mine Two");
+    QVERIFY(!editor.save());
+    QCOMPARE(decay(), 0.8);
+    // A copy leaves it alone, and needs no asking.
+    QVERIFY(editor.saveAs("Mine Three"));
+    QCOMPARE(decay(), 0.8);
+    // Opened again, it is as it is on disk, and saves at once.
+    QVERIFY(app.show().select("Mine"));
+    editor.setParam("feedback.decay", 0.9);
+    QVERIFY(editor.save());
+    QCOMPARE(decay(), 0.9);
+    // Gone from the disk, there is nothing to write over.
+    QVERIFY(QFile::remove(path));
+    editor.setParam("feedback.decay", 0.4);
+    QVERIFY(editor.save());
+    QCOMPARE(decay(), 0.4);
+}
+
+// `trance ~/.config/trance/presets/mine.json` is the preset Mine, not a
+// stranger of the same name that can't be saved.
+void TranceTests::ownPresetOpenedByItsPathIsYours()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QVERIFY(editor.newPreset("Mine"));
+    QVERIFY(editor.save());
+    QVERIFY(app.show().select("Aurora"));
+    QVERIFY(app.show().open(dir.filePath("presets/../presets/mine.json")));
+    QCOMPARE(editor.name(), QString("Mine"));
+    QVERIFY(editor.yours());
+    editor.setParam("feedback.decay", 0.5);
+    QVERIFY(editor.save());
+    QCOMPARE(Library::readFile(dir.filePath("presets/mine.json"), nullptr).value("feedback").toObject().value("decay").toDouble(),
+             0.5);
+    // One put there since the folder was read.
+    QJsonObject late = Library::readFile(":/presets/aurora.json", nullptr);
+    late["name"] = "Late";
+    write(dir.filePath("presets/late.json"), QJsonDocument(late).toJson());
+    QVERIFY(app.show().open(dir.filePath("presets/late.json")));
+    QCOMPARE(editor.name(), QString("Late"));
+    QVERIFY(editor.yours());
+}
+
+// A copy that couldn't be written leaves the preset under its own name, so
+// the next save goes to its own file rather than rename it.
+void TranceTests::failedSaveAsChangesNothing()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QVERIFY(editor.newPreset("Mine"));
+    QVERIFY(editor.save());
+    const QString text = editor.presetText();
+    // A file where the folder was.
+    QVERIFY(QDir(dir.path()).rename("presets", "away"));
+    write(dir.filePath("presets"), "");
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(!editor.saveAs("Other"));
+    QVERIFY(notices.last().first().toString().startsWith("Could not write"));
+    QCOMPARE(editor.presetText(), text);
+    QVERIFY(!editor.canUndo());
+    QVERIFY(QFile::remove(dir.filePath("presets")) && QDir(dir.path()).rename("away", "presets"));
+    app.catalog().reload();
+    QVERIFY(editor.save());
+    QCOMPARE(QDir(dir.filePath("presets")).entryList(QDir::Files), QStringList{"mine.json"});
+    QCOMPARE(editor.name(), QString("Mine"));
+    // One that is written is a step undo takes back, as it was.
+    QVERIFY(editor.saveAs("Other"));
+    QCOMPARE(editor.name(), QString("Other"));
+    QVERIFY(editor.canUndo());
 }
 
 void TranceTests::showMovesThroughPresets()

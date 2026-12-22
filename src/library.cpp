@@ -75,6 +75,14 @@ void Library::reload() {
 
 int Library::indexOf(const QString &name) const { return m_index.value(key(name), -1); }
 
+int Library::indexOfFile(const QString &path) const {
+    const QFileInfo file(path);
+    const auto found = std::find_if(m_presets.begin(), m_presets.end(), [&](const PresetInfo &preset) {
+        return !preset.builtin && QFileInfo(preset.path) == file;
+    });
+    return file.exists() && found != m_presets.end() ? int(found - m_presets.begin()) : -1;
+}
+
 QJsonObject Library::readFile(const QString &path, QString *error) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {

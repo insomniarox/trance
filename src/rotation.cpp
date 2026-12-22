@@ -95,10 +95,11 @@ bool Rotation::toggle(const QString &list, const QString &preset, QString *error
         return false;
     }
     const QString name = m_library.presets()[found].name;
-    QStringList &presets = m_lists[index].presets;
+    QList<List> lists = m_lists;
+    QStringList &presets = lists[index].presets;
     if (!presets.removeIf([&](const QString &in) { return same(in, name); }))
         presets << name;
-    return write(error);
+    return keep(lists, error);
 }
 
 bool Rotation::addList(const QString &name, QString *error) {
@@ -108,8 +109,7 @@ bool Rotation::addList(const QString &name, QString *error) {
             *error = wanted.isEmpty() ? QString("A list needs a name") : QString("There is already a list called %1").arg(wanted);
         return false;
     }
-    m_lists << List{wanted, {}};
-    return write(error);
+    return keep(m_lists + QList<List>{{wanted, {}}}, error);
 }
 
 bool Rotation::renameList(const QString &from, const QString &to, QString *error) {
@@ -129,10 +129,14 @@ bool Rotation::renameList(const QString &from, const QString &to, QString *error
             *error = problem;
         return false;
     }
-    if (same(m_list, m_lists[index].name))
+    const bool picked = same(m_list, m_lists[index].name);
+    QList<List> lists = m_lists;
+    lists[index].name = wanted;
+    if (!keep(lists, error))
+        return false;
+    if (picked)
         m_list = wanted;
-    m_lists[index].name = wanted;
-    return write(error);
+    return true;
 }
 
 bool Rotation::removeList(const QString &name, QString *error) {
@@ -143,10 +147,14 @@ bool Rotation::removeList(const QString &name, QString *error) {
                                : QString("%1 is always there").arg(m_lists[index].name);
         return false;
     }
-    if (same(m_list, m_lists[index].name))
+    const bool picked = same(m_list, m_lists[index].name);
+    QList<List> lists = m_lists;
+    lists.removeAt(index);
+    if (!keep(lists, error))
+        return false;
+    if (picked)
         m_list.clear();
-    m_lists.removeAt(index);
-    return write(error);
+    return true;
 }
 
 void Rotation::renamed(const QString &from, const QString &to) {
@@ -169,8 +177,10 @@ void Rotation::renamed(const QString &from, const QString &to) {
                     entry = name;
         changed = true;
     }
+    // The preset has gone from the name already, so the list follows whether
+    // or not it can be written.
     if (changed)
-        write(nullptr);
+        write(m_lists, nullptr);
 }
 
 void Rotation::removed(const QString &preset) {
@@ -181,10 +191,17 @@ void Rotation::removed(const QString &preset) {
     for (List &list : m_lists)
         changed = list.presets.removeIf([&](const QString &name) { return same(name, preset); }) > 0 || changed;
     if (changed)
-        write(nullptr);
+        write(m_lists, nullptr);
 }
 
-bool Rotation::write(QString *error) {
+bool Rotation::keep(const QList<List> &lists, QString *error) {
+    if (!write(lists, error))
+        return false;
+    m_lists = lists;
+    return true;
+}
+
+bool Rotation::write(const QList<List> &all, QString *error) const {
     if (m_listsFile.isEmpty())
         return true;
     if (m_unreadable) {
@@ -193,7 +210,7 @@ bool Rotation::write(QString *error) {
         return false;
     }
     QJsonArray lists;
-    for (const List &list : m_lists)
+    for (const List &list : all)
         lists.append(QJsonObject{{"name", list.name}, {"presets", QJsonArray::fromStringList(list.presets)}});
     const QByteArray text = QJsonDocument(QJsonObject{{"lists", lists}}).toJson(QJsonDocument::Indented);
     QSaveFile file(m_listsFile);

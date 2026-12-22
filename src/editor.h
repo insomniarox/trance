@@ -240,7 +240,10 @@ private:
     // Compiles the document, and says the problems that changed.
     void compile();
     void setProblems(const QList<Problem> &problems);
-    bool write(bool rename);
+    bool write(const QJsonObject &preset, bool rename);
+    // The file the preset showing came from, as it is now; null if it isn't
+    // one of the user's.
+    QByteArray fileNow() const;
     // Whether a preset of the user's other than the one showing has this name.
     bool takenByAnother(const QString &name) const;
     const Field *fieldAt(const QStringList &parts) const;
@@ -255,6 +258,8 @@ private:
     // The JSON tab's text while it doesn't parse, null when it does; and that
     // of a file that doesn't, as it is on disk, null for a preset.
     QString m_raw, m_rawSaved;
+    // Its file as it was opened, saved, or last warned about.
+    QByteArray m_file;
     bool m_typed = false;
     bool m_secret = false;
     bool m_fromLibrary = false;

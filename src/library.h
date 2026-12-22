@@ -34,6 +34,8 @@ public:
     void reload();
     const QList<PresetInfo> &presets() const { return m_presets; }
     int indexOf(const QString &name) const;
+    // The preset a file is listed as, or -1 for one from elsewhere.
+    int indexOfFile(const QString &path) const;
     QString userDirectory() const { return m_userDirectory; }
 
     QJsonObject load(int index, QString *error = nullptr) const;

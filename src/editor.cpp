@@ -113,6 +113,7 @@ void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bo
     m_name = name;
     m_secret = secret;
     m_fromLibrary = fromLibrary;
+    m_file = fileNow();
     m_undo.clear();
     m_redo.clear();
     m_lastEditKey.clear();
@@ -135,6 +136,7 @@ void Editor::openBroken(const QString &path, const QString &name) {
     m_name = name;
     m_secret = false;
     m_fromLibrary = true;
+    m_file = fileNow();
     m_undo.clear();
     m_redo.clear();
     m_lastEditKey.clear();
@@ -652,7 +654,7 @@ void Editor::revert() {
 
 // ------------------------------------------------------------- keeping it
 
-bool Editor::save() { return write(true); }
+bool Editor::save() { return write(m_json, true); }
 
 bool Editor::saveAs(const QString &name) {
     const QString wanted = name.trimmed();
@@ -662,13 +664,20 @@ bool Editor::saveAs(const QString &name) {
         emit notice(tr("There is already a preset called %1").arg(wanted));
         return false;
     }
-    if (m_json.value("name").toString() != wanted) {
-        pushUndo({});
-        m_json["name"] = wanted;
-        m_json.remove("author");
-        changed(Edited, false);
+    QJsonObject copy = m_json;
+    if (copy.value("name").toString() != wanted) {
+        copy["name"] = wanted;
+        copy.remove("author");
     }
-    return write(false);
+    return write(copy, false);
+}
+
+QByteArray Editor::fileNow() const {
+    if (!yours())
+        return {};
+    const Library &library = m_catalog.library();
+    QFile file(library.presets()[library.indexOf(m_name)].path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
 bool Editor::takenByAnother(const QString &name) const {
@@ -693,10 +702,10 @@ bool Editor::unfinished() {
     return true;
 }
 
-bool Editor::write(bool rename) {
+bool Editor::write(const QJsonObject &preset, bool rename) {
     if (unfinished())
         return false;
-    const QString name = m_json.value("name").toString().trimmed();
+    const QString name = preset.value("name").toString().trimmed();
     if (name.isEmpty()) {
         emit notice(tr("Give the preset a name first"));
         return false;
@@ -707,12 +716,22 @@ bool Editor::write(bool rename) {
         emit notice(tr("There is already a preset called %1").arg(name));
         return false;
     }
+    // Its own file, changed by something else since it was opened, is written
+    // over only by saving once more.
+    if (rename || name.compare(m_name, Qt::CaseInsensitive) == 0) {
+        const QByteArray now = fileNow();
+        if (!now.isEmpty() && now != m_file) {
+            m_file = now;
+            emit notice(tr("%1 was changed on disk since you opened it: save again to write over that").arg(m_name));
+            return false;
+        }
+    }
     // One of the user's own presets under a new name: once it is written
     // under that, the file it was in goes, and a built-in it stood in for
     // comes back.
     const QString was = rename && yours() && name.compare(m_name, Qt::CaseInsensitive) != 0 ? m_name : QString();
     QString error;
-    if (m_catalog.save(m_json, was, &error).isEmpty()) {
+    if (m_catalog.save(preset, was, &error).isEmpty()) {
         emit notice(error);
         return false;
     }
@@ -720,6 +739,11 @@ bool Editor::write(bool rename) {
                             : error.isEmpty() ? tr("Renamed %1 to %2").arg(was, name)
                                               : tr("Saved %1 (%2)").arg(name, error);
     const bool renamed = name != m_name;
+    if (preset != m_json) {
+        pushUndo({});
+        m_json = preset;
+        changed(Edited, false);
+    }
     m_saved = m_json;
     // A drag that goes on after the save is a step of its own, so undo
     // comes back to what was saved rather than past it.
@@ -727,6 +751,7 @@ bool Editor::write(bool rename) {
     m_name = name;
     // Saved, it is in the library now, whatever it was opened from.
     m_fromLibrary = true;
+    m_file = fileNow();
     // What differs from the saved preset is nothing now.
     refreshFields();
     if (renamed)

@@ -134,6 +134,7 @@ private slots:
     void colorFamiliesComeFromTheColors();
     void featuresAreReadFromThePreset();
     void listsGatherPresetsByName();
+    void listsThatCantBeWrittenStayAsTheyWere();
     void customFilterGathersTheUsersPresets();
     void secretPresetStaysSecret();
     void skippedPresetsNeverComeByThemselves();
@@ -145,6 +146,9 @@ private slots:
     void editorManagesLayersAndText();
     void editorFollowsEachLayer();
     void editorRenamesAndNeverWritesOverAnother();
+    void saveMindsAFileChangedOnDisk();
+    void ownPresetOpenedByItsPathIsYours();
+    void failedSaveAsChangesNothing();
     void showMovesThroughPresets();
 
     // drawing.cpp
