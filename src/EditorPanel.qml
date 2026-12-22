@@ -126,6 +126,8 @@ SidePanel {
     // Which tab shows. The window keeps it, so it is asked to change it.
     property int tab: 0
     signal tabPicked(int index)
+    // The whole preset as text (typedTextIsKept looks at it).
+    readonly property alias jsonBox: jsonEdit
 
     // A heading, with a hairline above it that sets it off from the section
     // before; the first thing on a page needs none.
@@ -172,8 +174,8 @@ SidePanel {
     }
 
     tools: [
-        IconButton { glyph: "undo"; tip: qsTr("Undo"); enabled: Editor.canUndo; onClicked: Editor.undo() },
-        IconButton { glyph: "redo"; tip: qsTr("Redo"); enabled: Editor.canRedo; onClicked: Editor.redo() }
+        IconButton { glyph: "undo"; tip: qsTr("Undo"); enabled: Editor.canUndo; onClicked: { Ui.window.leaveBox(); Editor.undo() } },
+        IconButton { glyph: "redo"; tip: qsTr("Redo"); enabled: Editor.canRedo; onClicked: { Ui.window.leaveBox(); Editor.redo() } }
     ]
 
     Connections {
@@ -205,24 +207,14 @@ SidePanel {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                CompactField {
-                    id: nameBox
+                SettingBox {
                     Layout.fillWidth: true
+                    path: "name"
                     mono: false
                     placeholder: qsTr("Name")
                     textSize: 14
                     textWeight: Font.DemiBold
                     implicitHeight: 34
-                    readonly property var current: Editor.field("name").value
-                    onCurrentChanged: if (!editing) text = current
-                    // Another preset: what was typed for the one before isn't for it.
-                    Connections {
-                        target: Editor
-                        function onDocumentChanged(kind) { if (kind === Editor.Replaced) nameBox.text = nameBox.current }
-                    }
-                    Component.onCompleted: text = current
-                    onCommitted: function (text) { Editor.setParam("name", text) }
-                    onCancelled: text = current
                 }
                 LevelMeter { barHeight: 30 }
             }
@@ -232,7 +224,7 @@ SidePanel {
                 TextButton { text: qsTr("Save"); primary: true; enabled: Editor.dirty; onClicked: Ui.window.save() }
                 TextButton { text: qsTr("Save as"); onClicked: Ui.window.saveAs() }
                 Item { Layout.fillWidth: true }
-                TextButton { text: qsTr("Revert"); enabled: Editor.dirty; onClicked: Editor.revert() }
+                TextButton { text: qsTr("Revert"); enabled: Editor.dirty; onClicked: { Ui.window.leaveBox(); Editor.revert() } }
             }
         }
 
@@ -359,7 +351,7 @@ SidePanel {
                             leftPadding: 22
                             onHoveredChanged: hovered ? Ui.window.showHelp(addButton, kind.label, kind.help, "") : Ui.window.hideHelp(addButton)
                             implicitWidth: implicitContentWidth + 40
-                            onClicked: Editor.addLayer(modelData)
+                            onClicked: { Ui.window.leaveBox(); Editor.addLayer(modelData) }
                             Glyph { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 12; color: Ui.textDim }
                         }
                     }
@@ -380,6 +372,7 @@ SidePanel {
                         total: Editor.layers.length
                         expanded: panel.open[index] === true
                         onToggled: {
+                            Ui.window.leaveBox()
                             const next = Object.assign({}, panel.open)
                             next[index] = !expanded
                             panel.open = next
@@ -407,19 +400,9 @@ SidePanel {
                         displayText: currentIndex < 0 ? qsTr("Custom") : currentText
                         onActivated: Editor.setParam("palette", currentText)
                     }
-                    CompactField {
-                        id: stopsBox
+                    SettingBox {
                         Layout.fillWidth: true
-                        readonly property var current: Editor.field("palette").value
-                        invalid: Editor.field("palette").error
-                        onCurrentChanged: if (!editing) text = current
-                        Connections {
-                            target: Editor
-                            function onDocumentChanged(kind) { if (kind === Editor.Replaced) stopsBox.text = stopsBox.current }
-                        }
-                        Component.onCompleted: text = current
-                        onCommitted: function (text) { Editor.setParam("palette", text) }
-                        onCancelled: text = current
+                        path: "palette"
                     }
                 }
                 Row {
@@ -524,49 +507,16 @@ SidePanel {
                         contentHeight: jsonEdit.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
                         ScrollBar.vertical: ScrollBar {}
-                        TextEdit {
+                        LiveText {
                             id: jsonEdit
                             width: jsonView.width - 12
-                            color: Ui.text
-                            selectionColor: Theme.accent
-                            selectedTextColor: Theme.accentForeground
-                            selectByMouse: true
-                            wrapMode: TextEdit.Wrap
-                            font.family: Ui.mono
                             font.pixelSize: Ui.small
                             // Only while its tab shows: set to the preset's
                             // text, the box lays all of it out again, and the
                             // tabs all exist at once.
-                            readonly property string current: panel.tab === 3 ? Editor.presetText : ""
-                            onCurrentChanged: if (!activeFocus) text = current
-                            Component.onCompleted: text = current
-                            onTextChanged: if (activeFocus) jsonApply.restart()
-                            // Leaving the box applies what was typed, as the
-                            // code boxes do, before it shows the preset again.
-                            onActiveFocusChanged: {
-                                if (activeFocus)
-                                    return
-                                if (jsonApply.running) {
-                                    jsonApply.stop()
-                                    Editor.setPresetText(text)
-                                }
-                                text = current
-                            }
-                            // Esc puts back what was there, rather than applying what was typed.
-                            Keys.onEscapePressed: {
-                                text = current
-                                jsonApply.stop()
-                                focus = false
-                            }
-                            Connections {
-                                target: Editor
-                                function onDocumentChanged(kind) {
-                                    if (kind !== Editor.Replaced)
-                                        return
-                                    jsonApply.stop()
-                                    jsonEdit.text = jsonEdit.current
-                                }
-                            }
+                            current: panel.tab === 3 ? Editor.presetText : ""
+                            pause: 700
+                            onApplied: function (text) { Editor.setPresetText(text) }
                             // Keep the cursor in view while typing.
                             onCursorRectangleChanged: {
                                 if (cursorRectangle.y < jsonView.contentY)
@@ -574,7 +524,6 @@ SidePanel {
                                 else if (cursorRectangle.y + cursorRectangle.height > jsonView.contentY + jsonView.height)
                                     jsonView.contentY = cursorRectangle.y + cursorRectangle.height - jsonView.height
                             }
-                            Timer { id: jsonApply; interval: 700; onTriggered: Editor.setPresetText(jsonEdit.text) }
                         }
                     }
                 }
@@ -593,7 +542,7 @@ SidePanel {
             }
         }
 
-        // Everything wrong with the preset as it stands.
+        // What is wrong with the preset as it stands, the errors first.
         Rectangle {
             Layout.fillWidth: true
             visible: Editor.problems.length > 0
@@ -602,10 +551,11 @@ SidePanel {
             Rectangle { width: parent.width; height: 1; color: Ui.line }
             ColumnLayout {
                 id: problemList
+                readonly property int most: 4
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Ui.pad }
                 spacing: 3
                 Repeater {
-                    model: Editor.problems.slice(0, 4)
+                    model: Editor.problems.slice(0, problemList.most)
                     Label {
                         id: problemLine
                         required property var modelData
@@ -629,6 +579,12 @@ SidePanel {
                             onTapped: panel.reveal(problemLine.modelData.path)
                         }
                     }
+                }
+                Label {
+                    visible: Editor.problems.length > problemList.most
+                    text: qsTr("and %1 more").arg(Editor.problems.length - problemList.most)
+                    color: Ui.textDim
+                    font.pixelSize: Ui.small
                 }
             }
         }

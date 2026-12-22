@@ -1,6 +1,8 @@
 #include "editor.h"
 
+#include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 #include <QColor>
@@ -107,6 +109,7 @@ void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bo
     m_json = preset;
     m_saved = saved ? preset : QJsonObject();
     m_raw = m_rawSaved = QString();
+    m_typed = false;
     m_name = name;
     m_secret = secret;
     m_fromLibrary = fromLibrary;
@@ -126,6 +129,7 @@ void Editor::openBroken(const QString &path, const QString &name) {
     if (text.isNull())
         text = QString("");
     m_raw = m_rawSaved = text;
+    m_typed = false;
     m_json = m_saved = QJsonObject();
     m_shownLayers = QJsonArray();
     m_name = name;
@@ -159,12 +163,22 @@ bool Editor::shadowsBuiltin() const {
     return index >= 0 && m_catalog.library().presets()[index].shadowsBuiltin;
 }
 
-bool Editor::dirty() const { return broken() ? m_raw != m_rawSaved : m_json != m_saved; }
+bool Editor::dirty() const { return m_typed || (broken() ? m_raw != m_rawSaved : refused() || m_json != m_saved); }
+
+void Editor::setTyped(bool typed) {
+    if (typed == m_typed)
+        return;
+    m_typed = typed;
+    emit revisionChanged();
+}
 
 void Editor::setEditing(bool editing) {
     if (editing == m_editing)
         return;
     m_editing = editing;
+    // Its boxes go with it.
+    if (!editing)
+        setTyped(false);
     emit editingChanged();
 }
 
@@ -191,9 +205,31 @@ void Editor::setProblems(const QList<Problem> &problems) {
     }
 }
 
+namespace {
+// What keeps a text from being a preset, if anything; the preset, if nothing.
+std::optional<Problem> mistakeIn(const QString &text, QJsonObject *preset = nullptr) {
+    QJsonParseError error;
+    const QByteArray bytes = text.toUtf8();
+    const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
+    if (error.error != QJsonParseError::NoError)
+        return Problem{"json",
+                       Editor::tr("%1 (line %2)").arg(error.errorString()).arg(bytes.left(error.offset).count('\n') + 1),
+                       true};
+    if (!document.isObject())
+        return Problem{"json", Editor::tr("A preset is a JSON object"), true};
+    if (preset)
+        *preset = document.object();
+    return {};
+}
+} // namespace
+
 void Editor::compile() {
     CompiledPreset result = presets::compile(m_json);
-    setProblems(result.problems);
+    QList<Problem> problems = result.problems;
+    if (refused())
+        if (const auto mistake = mistakeIn(m_raw))
+            problems.prepend(*mistake);
+    setProblems(problems);
     // A preset with a mistake in it keeps showing its last good version, so
     // typing a formula never blanks the screen.
     if (result.ok()) {
@@ -262,6 +298,10 @@ QVariantList Editor::problems() const {
         list << QVariantMap{{"path", problem.path}, {"message", problem.message}, {"error", problem.error}};
     if (!m_engineError.isEmpty())
         list << QVariantMap{{"path", QString()}, {"message", m_engineError}, {"error", true}};
+    // The errors first: the list shows only so many, and a warning stops
+    // nothing.
+    std::stable_partition(list.begin(), list.end(),
+                          [](const QVariant &problem) { return problem.toMap().value("error").toBool(); });
     return list;
 }
 
@@ -531,22 +571,16 @@ void Editor::duplicateLayer(int index) {
 }
 
 QString Editor::presetText() const {
-    return broken() ? m_raw : QString::fromUtf8(QJsonDocument(m_json).toJson(QJsonDocument::Indented));
+    return m_raw.isNull() ? QString::fromUtf8(QJsonDocument(m_json).toJson(QJsonDocument::Indented)) : m_raw;
 }
 
 bool Editor::setPresetText(const QString &text) {
-    QJsonParseError error;
-    const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        const int line = int(text.toUtf8().left(error.offset).count('\n')) + 1;
-        setProblems({Problem{"json",
-                             error.error != QJsonParseError::NoError
-                                 ? tr("%1 (line %2)").arg(error.errorString()).arg(line)
-                                 : tr("A preset is a JSON object"),
-                             true}});
-        // A broken file keeps what was typed into it, which is unsaved.
-        if (broken() && text != m_raw) {
-            m_raw = text;
+    QJsonObject preset;
+    if (const auto mistake = mistakeIn(text, &preset)) {
+        setProblems({*mistake});
+        // What was typed is kept, unsaved, to be put right.
+        if (text != m_raw || m_raw.isNull()) {
+            m_raw = text.isNull() ? QString("") : text;
             emit revisionChanged();
         }
         emit problemsChanged();
@@ -556,23 +590,34 @@ bool Editor::setPresetText(const QString &text) {
     // It isn't saved until it is, so the changes wait for it.
     if (broken()) {
         m_raw = m_rawSaved = QString();
-        m_json = document.object();
+        m_json = preset;
         m_saved = QJsonObject();
         ++m_document;
         changed(Replaced, true);
         return true;
     }
-    if (document.object() == m_json) {
+    const bool wasRefused = refused();
+    m_raw = QString();
+    if (preset == m_json) {
         compile();
+        if (wasRefused)
+            emit revisionChanged();
         return true;
     }
     pushUndo("json");
-    m_json = document.object();
+    m_json = preset;
     changed(Edited, true);
     return true;
 }
 
 void Editor::undo() {
+    // Text that was never the preset is taken back first.
+    if (refused()) {
+        m_raw = QString();
+        compile();
+        emit revisionChanged();
+        return;
+    }
     if (m_undo.isEmpty())
         return;
     m_redo.append(m_json);
@@ -596,7 +641,9 @@ void Editor::revert() {
             setPresetText(m_rawSaved);
         return;
     }
-    if (!dirty() || m_saved.isEmpty())
+    if (refused())
+        undo();
+    if (m_json == m_saved || m_saved.isEmpty())
         return;
     pushUndo({});
     m_json = m_saved;
@@ -609,16 +656,8 @@ bool Editor::save() { return write(true); }
 
 bool Editor::saveAs(const QString &name) {
     const QString wanted = name.trimmed();
-    if (wanted.isEmpty())
+    if (wanted.isEmpty() || unfinished())
         return false;
-    if (m_secret) {
-        emit notice(tr("%1 can't be saved").arg(m_name));
-        return false;
-    }
-    if (broken()) {
-        emit notice(tr("Fix the mistake in %1 first").arg(m_name));
-        return false;
-    }
     if (takenByAnother(wanted)) {
         emit notice(tr("There is already a preset called %1").arg(wanted));
         return false;
@@ -639,18 +678,24 @@ bool Editor::takenByAnother(const QString &name) const {
            (!m_fromLibrary || name.trimmed().compare(m_name, Qt::CaseInsensitive) != 0);
 }
 
-bool Editor::write(bool rename) {
+bool Editor::unfinished() {
     // Saved, the secret preset would be one of the user's: listed, and
     // in the changes.
-    if (m_secret) {
+    if (m_secret)
         emit notice(tr("%1 can't be saved").arg(m_name));
-        return false;
-    }
     // Only ever written as a preset, so the file is never left broken by it.
-    if (broken()) {
+    else if (broken())
         emit notice(tr("Fix the mistake in %1 first").arg(m_name));
+    else if (refused())
+        emit notice(tr("Fix the mistake in the JSON first, or undo it"));
+    else
         return false;
-    }
+    return true;
+}
+
+bool Editor::write(bool rename) {
+    if (unfinished())
+        return false;
     const QString name = m_json.value("name").toString().trimmed();
     if (name.isEmpty()) {
         emit notice(tr("Give the preset a name first"));

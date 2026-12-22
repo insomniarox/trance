@@ -83,7 +83,12 @@ class Editor : public QObject {
     // One more each time the desktop theme's colors change, for the color
     // previews to pass to colorPreview().
     Q_PROPERTY(int themeRevision READ themeRevision NOTIFY themeRevisionChanged)
+    // Changed since it was saved, what is typed in a box and not yet applied
+    // included: whatever asks before the preset goes asks this.
     Q_PROPERTY(bool dirty READ dirty NOTIFY revisionChanged)
+    // Said by the box with the cursor: something is typed in it that isn't
+    // in the document yet. Leaving the box applies it.
+    Q_PROPERTY(bool typed READ typed WRITE setTyped NOTIFY revisionChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY revisionChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY revisionChanged)
     Q_PROPERTY(QString presetText READ presetText NOTIFY revisionChanged)
@@ -125,7 +130,9 @@ public:
     bool shadowsBuiltin() const;
     int themeRevision() const { return m_themeRevision; }
     bool dirty() const;
-    bool canUndo() const { return !m_undo.isEmpty(); }
+    bool typed() const { return m_typed; }
+    void setTyped(bool typed);
+    bool canUndo() const { return refused() || !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }
     QString presetText() const;
     QVariantList layers() const;
@@ -134,8 +141,8 @@ public:
     bool editing() const { return m_editing; }
     void setEditing(bool editing);
     bool secret() const { return m_secret; }
-    // Still text that doesn't parse.
-    bool broken() const { return !m_raw.isNull(); }
+    // Opened from a file that doesn't parse, and still only that text.
+    bool broken() const { return !m_rawSaved.isNull(); }
 
     QJsonObject json() const { return m_json; }
     const QList<Problem> &problemList() const { return m_problems; }
@@ -216,6 +223,12 @@ signals:
     void notice(const QString &message);
 
 private:
+    // The JSON tab holds text that doesn't parse, beside the preset it was
+    // typed from, which goes on as it is until the text is put right, undone
+    // or reverted.
+    bool refused() const { return !m_raw.isNull() && !broken(); }
+    // Whether it can't be written as it stands, said if so.
+    bool unfinished();
     // Snapshots the document before a change. Changes to the same setting
     // in quick succession (dragging a slider, typing) share one undo step.
     void pushUndo(const QString &key);
@@ -239,9 +252,10 @@ private:
     QJsonObject m_json, m_saved;
     // The layers as they were at the last change, for layersRearranged.
     QJsonArray m_shownLayers;
-    // A file that doesn't parse, as typed so far and as it is on disk; null
-    // for a preset.
+    // The JSON tab's text while it doesn't parse, null when it does; and that
+    // of a file that doesn't, as it is on disk, null for a preset.
     QString m_raw, m_rawSaved;
+    bool m_typed = false;
     bool m_secret = false;
     bool m_fromLibrary = false;
     QList<QJsonObject> m_undo, m_redo;

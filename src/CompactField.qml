@@ -15,6 +15,8 @@ Rectangle {
     property int textSize: Ui.body
     property int textWeight: Font.Normal
     readonly property bool editing: input.activeFocus
+    // Something was typed since the box was last left or Enter pressed.
+    property bool typed: false
     signal committed(string text)
     signal cancelled()
     // Enter, and the arrow keys a list beside the box may want.
@@ -61,7 +63,8 @@ Rectangle {
         font.family: box.mono ? Ui.mono : Application.font.family
         font.pixelSize: box.textSize
         font.weight: box.textWeight
-        onEditingFinished: box.committed(text)
+        onTextEdited: box.typed = true
+        onEditingFinished: { box.committed(text); box.typed = false }
         onAccepted: box.accepted()
         Keys.onDownPressed: box.stepped(1)
         Keys.onUpPressed: box.stepped(-1)

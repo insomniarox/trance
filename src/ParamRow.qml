@@ -43,11 +43,6 @@ ColumnLayout {
         return parts.join("  ·  ")
     }
 
-    function display(value) {
-        if (typeof value === "number")
-            return String(Number(value.toFixed(5)))
-        return value === undefined || value === null ? "" : String(value)
-    }
     function rounded(value) {
         if (field.type === "integer")
             return Math.round(value)
@@ -88,7 +83,7 @@ ColumnLayout {
                 color: Theme.accent
             }
             // Double-click a name to put the setting back to its default.
-            TapHandler { onDoubleTapped: Editor.resetParam(row.path) }
+            TapHandler { onDoubleTapped: { Ui.window.leaveBox(); Editor.resetParam(row.path) } }
             HoverHandler {
                 onHoveredChanged: hovered ? Ui.window.showHelp(name, row.field.label, row.field.help, row.detail)
                                           : Ui.window.hideHelp(name)
@@ -119,16 +114,9 @@ ColumnLayout {
             function sync() {
                 if (!slider.pressed)
                     slider.value = row.formula ? row.field.def : Number(row.current)
-                if (!box.editing)
-                    box.text = row.display(row.current)
             }
             Component.onCompleted: sync()
             Connections { target: row; function onCurrentChanged() { numberRow.sync() } }
-            // Another preset: what was typed for the one before isn't for it.
-            Connections {
-                target: Editor
-                function onDocumentChanged(kind) { if (kind === Editor.Replaced) box.text = row.display(row.current) }
-            }
             ValueSlider {
                 id: slider
                 visible: !row.formula && row.field.type !== "toggle"
@@ -138,15 +126,10 @@ ColumnLayout {
                 stepSize: row.field.type === "integer" ? 1 : 0
                 onMoved: Editor.setParam(row.path, row.rounded(value))
             }
-            CompactField {
-                id: box
+            SettingBox {
                 Layout.fillWidth: row.formula || row.field.type === "toggle"
                 Layout.preferredWidth: 78
-                invalid: row.problemStops
-                // Clicked into and out of, it would write back the value
-                // as shown, rounded to 5 places: only what was typed goes.
-                onCommitted: function (text) { if (text !== row.display(row.current)) Editor.setParam(row.path, text) }
-                onCancelled: text = row.display(row.current)
+                path: row.path
             }
         }
     }
@@ -177,24 +160,12 @@ ColumnLayout {
     Component {
         id: colorControl
         RowLayout {
-            id: colorRow
             spacing: 8
-            function sync() {
-                if (!box.editing)
-                    box.text = row.display(row.current)
-            }
-            Component.onCompleted: sync()
-            Connections { target: row; function onCurrentChanged() { colorRow.sync() } }
-            // Another preset: what was typed for the one before isn't for it.
-            Connections {
-                target: Editor
-                function onDocumentChanged(kind) { if (kind === Editor.Replaced) box.text = row.display(row.current) }
-            }
             // A fixed color shows as itself; one that moves with the music
             // or the palette shows the palette it draws from.
             Rectangle {
                 id: swatch
-                readonly property string fixed: Editor.colorPreview(row.display(row.current), Editor.themeRevision)
+                readonly property string fixed: Editor.colorPreview(box.shown, Editor.themeRevision)
                 readonly property var stops: Show.paletteColors
                 Layout.preferredWidth: Ui.control
                 Layout.preferredHeight: Ui.control
@@ -211,14 +182,10 @@ ColumnLayout {
                     GradientStop { position: 1; color: swatch.stops.length > 1 ? swatch.stops[swatch.stops.length - 1] : "black" }
                 }
             }
-            CompactField {
+            SettingBox {
                 id: box
                 Layout.fillWidth: true
-                invalid: row.problemStops
-                // Clicked into and out of, it would write back the value
-                // as shown, rounded to 5 places: only what was typed goes.
-                onCommitted: function (text) { if (text !== row.display(row.current)) Editor.setParam(row.path, text) }
-                onCancelled: text = row.display(row.current)
+                path: row.path
             }
         }
     }

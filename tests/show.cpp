@@ -374,11 +374,12 @@ void TranceTests::accentMeansOnChosenOrChanged()
     const QHash<QString, int> allowed{
         // A field's focus, and the colours of its selected text.
         {"CompactField.qml", 3},
-        // The same, and the mark of code changed since the save.
-        {"CodeField.qml", 4},
+        // The same of a box of code, and the mark of code changed since the
+        // save; its selected text is LiveText's.
+        {"CodeField.qml", 2}, {"LiveText.qml", 2},
         // The tab showing, and the mark of a tab with changes; the JSON
-        // box's focus and selected text.
-        {"EditorPanel.qml", 5},
+        // box's focus.
+        {"EditorPanel.qml", 3},
         // The mark of a layer changed since the save.
         {"LayerCard.qml", 1},
         // The music's ranges in the meter, on while sound comes in; the

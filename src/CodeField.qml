@@ -22,12 +22,9 @@ ColumnLayout {
     spacing: 4
     Layout.topMargin: 4
 
-    readonly property var current: setting.value
     readonly property string problem: setting.problem
     // An error stops the preset and shows red; a warning only says so, in yellow.
     readonly property bool problemStops: setting.error
-    onCurrentChanged: if (!edit.activeFocus) edit.text = current === undefined ? "" : String(current)
-    Component.onCompleted: edit.text = current === undefined ? "" : String(current)
 
     RowLayout {
         Layout.fillWidth: true
@@ -67,36 +64,13 @@ ColumnLayout {
         color: edit.activeFocus ? Ui.fieldActive : Ui.field
         border.width: 1
         border.color: block.problemStops ? Ui.danger : edit.activeFocus ? Theme.accent : "transparent"
-        TextEdit {
+        LiveText {
             id: edit
             anchors.fill: parent
             anchors.margins: 8
-            color: Ui.text
-            selectionColor: Theme.accent
-            selectedTextColor: Theme.accentForeground
-            selectByMouse: true
-            wrapMode: TextEdit.Wrap
-            font.family: Ui.mono
-            font.pixelSize: Ui.body
-            onTextChanged: if (activeFocus) apply.restart()
-            onActiveFocusChanged: if (!activeFocus && apply.running) { apply.stop(); Editor.setParam(block.path, text) }
-            // Esc puts back what was there, rather than applying what was typed.
-            Keys.onEscapePressed: {
-                edit.text = block.current === undefined ? "" : String(block.current)
-                apply.stop()
-                focus = false
-            }
-            Timer { id: apply; interval: 450; onTriggered: Editor.setParam(block.path, edit.text) }
-            // Another preset: what was typed for the one before isn't for it.
-            Connections {
-                target: Editor
-                function onDocumentChanged(kind) {
-                    if (kind !== Editor.Replaced)
-                        return
-                    apply.stop()
-                    edit.text = block.current === undefined ? "" : String(block.current)
-                }
-            }
+            current: block.setting.value === undefined ? "" : String(block.setting.value)
+            pause: 450
+            onApplied: function (text) { Editor.setParam(block.path, text) }
         }
     }
     Label {

@@ -47,14 +47,17 @@ ApplicationWindow {
     // The levels are only worth announcing while something shows them.
     Binding { target: Audio; property: "metering"; value: win.sidePanel.length > 0 || Settings.debug || startLogo.active }
 
-    // A box that still has the cursor gives up what was typed in it before
-    // its panel goes, so that it is in the preset rather than lost.
+    // A box that still has the cursor gives up what was typed in it, so that
+    // it is in the preset rather than lost: before its tab, its panel or its
+    // layer goes, and before anything is done with the preset as it stands.
+    function leaveBox() { stage.forceActiveFocus() }
+    onEditorTabChanged: leaveBox()
     function toggleSide(name) {
-        stage.forceActiveFocus()
+        leaveBox()
         sidePanel = sidePanel === name ? "" : name
     }
     function closeSide() {
-        stage.forceActiveFocus()
+        leaveBox()
         sidePanel = ""
     }
     // The list opens and closes without taking the keyboard, so the
@@ -92,11 +95,10 @@ ApplicationWindow {
     }
     function toggleFullScreen() { visibility = fullScreen ? Window.Windowed : Window.FullScreen }
 
-    // Runs the action now, or after asking what to do with unsaved changes;
-    // text typed in a box and not yet applied counts, once the box gives it
-    // up, rather than landing in the preset that comes next.
+    // Runs the action now, or after asking what to do with unsaved changes,
+    // with what is in a box still.
     function guarded(action) {
-        stage.forceActiveFocus()
+        leaveBox()
         if (Editor.dirty) {
             pendingAction = action
             discardDialog.open()
@@ -116,10 +118,8 @@ ApplicationWindow {
         nameDialog.open()
         nameField.take()
     }
-    // A box that still has the cursor gives up what was typed in it first,
-    // so that it is saved too.
     function save() {
-        stage.forceActiveFocus()
+        leaveBox()
         return Editor.save()
     }
     // The preset may change while the name is typed, on the timer or by
@@ -147,6 +147,7 @@ ApplicationWindow {
     }
 
     onClosing: function (close) {
+        leaveBox()
         if (Editor.dirty) {
             close.accepted = false
             quit()

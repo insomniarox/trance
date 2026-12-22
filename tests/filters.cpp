@@ -644,6 +644,53 @@ void TranceTests::editorManagesLayersAndText()
     QVERIFY(!app.editor().deletePreset(app.editor().name())); // back on a built-in
 }
 
+// The JSON tab's text stays while it doesn't parse, whatever else is done:
+// the preset runs on, isn't saved without it, and undo takes the text back.
+void TranceTests::textThatDoesNotParseIsKept()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(editor.newPreset("Typed") && editor.save());
+    const QString good = editor.presetText(), bad = good.chopped(3);
+    const int drawn = editor.compiledRevision();
+    QVERIFY(!editor.setPresetText(bad));
+    QCOMPARE(editor.presetText(), bad);
+    QCOMPARE(editor.compiledRevision(), drawn);
+    QVERIFY(!editor.broken() && editor.dirty());
+    QVERIFY(!editor.save() && !editor.saveAs("Other"));
+    QVERIFY(notices.last().first().toString().contains("mistake"));
+    // The rows still work, and the text and its mistake stay.
+    editor.setParam("feedback.zoom", 1.07);
+    QCOMPARE(editor.presetText(), bad);
+    QVERIFY(!editor.problemAt("json").isEmpty());
+    // Undo takes back the text, which came last, and then the row.
+    editor.undo();
+    QVERIFY(editor.presetText() != bad && editor.problemAt("json").isEmpty());
+    QCOMPARE(editor.param("feedback.zoom").toDouble(), 1.07);
+    editor.undo();
+    QCOMPARE(editor.presetText(), good);
+    QVERIFY(!editor.dirty());
+    // Put right, it is the preset; and neither a revert nor another preset
+    // leaves any of it behind.
+    QVERIFY(!editor.setPresetText(bad) && editor.setPresetText(good));
+    QVERIFY(!editor.dirty() && editor.problems().isEmpty());
+    QVERIFY(!editor.setPresetText(bad));
+    editor.revert();
+    QVERIFY(!editor.dirty() && editor.problems().isEmpty());
+    QCOMPARE(editor.presetText(), good);
+    QVERIFY(!editor.setPresetText(bad) && app.show().select("Aurora"));
+    QVERIFY(!editor.dirty() && editor.problems().isEmpty());
+
+    // The errors come first, for a list that shows only a few.
+    QVERIFY(editor.setPresetText(R"({ "name": "Many", "frame": "zoom = 1; rot = 1; warp = 1; cx = 1; cy = 1",
+        "feedback": { "zoom": 1.1, "rot": 0.1, "warp": 0.1, "cx": 0.4, "cy": 0.4 }, "post": { "bloom": "k +" }, "layers": [] })"));
+    const QVariantList problems = editor.problems();
+    QVERIFY(problems.size() > 4);
+    QVERIFY(problems.first().toMap().value("error").toBool());
+}
+
 // Saving under a new name renames one of your presets, in place of
 // leaving a copy behind; save as copies. Neither writes over another of
 // yours, however its name is typed.

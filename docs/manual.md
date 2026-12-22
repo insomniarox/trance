@@ -65,12 +65,15 @@ the picture, and one palette colors all of it.
 
 **In the window.** `E` opens the editor on the preset that is showing. Its
 tabs are the three parts above, plus the whole file as JSON. Every change
-shows at once and nothing is written until you save. Saving one of your
-presets under a name you have changed renames it; Save as (`Ctrl+Shift+S`)
-leaves it as it was and saves a copy. Neither writes over another of your
-presets. A setting with a bar beside its name has been changed since the
-last save; a dot on a tab, a layer or a code box says something inside it
-has.
+shows at once and nothing is written until you save. What you type in a box is
+applied when you leave it or press Enter, code and JSON a moment after you
+stop typing; Esc puts back what was there. JSON with a mistake in it stays as
+you typed it while the preset runs on, and has to be put right, or undone,
+before the preset can be saved. Saving one of your presets under a name you
+have changed renames it; Save as (`Ctrl+Shift+S`) leaves it as it was and
+saves a copy. Neither writes over another of your presets. A setting with a
+bar beside its name has been changed since the last save; a dot on a tab, a
+layer or a code box says something inside it has.
 Double-click a name to put that setting back to its default. Problems are
 listed at the foot of the editor, each with where it is, and clicking one
 goes there. A name in red has an error, which stops the preset loading; in

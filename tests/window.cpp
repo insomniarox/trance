@@ -375,7 +375,7 @@ void TranceTests::windowLoadsEveryPanel()
         const QString path = item->property("path").toString();
         if (!path.isEmpty())
             paths << path;
-        if (path == "feedback.decay")
+        if (path == "feedback.decay" && item->property("field").isValid()) // the row, not the box in it
             decay = item;
         for (QQuickItem *child : item->childItems())
             look(child);
@@ -545,7 +545,7 @@ void TranceTests::windowLoadsEveryPanel()
         QPointer<QQuickItem> box;
         const std::function<void(QQuickItem *, bool)> find = [&](QQuickItem *item, bool inFrame) {
             inFrame = inFrame || item->property("path").toString() == "frame";
-            if (inFrame && QByteArray(item->metaObject()->className()) == "QQuickTextEdit")
+            if (inFrame && item->inherits("QQuickTextEdit"))
                 box = item;
             for (QQuickItem *child : item->childItems())
                 find(child, inFrame);
@@ -665,6 +665,139 @@ void TranceTests::savingLeavesTheListInPlace()
     QVERIFY(editor.save());
     QTest::qWait(100);
     QCOMPARE(list->property("contentY").toDouble(), 320.0);
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
+// What is typed in a box is applied when the box is left, however that is
+// done, and only what was typed: a box clicked into never writes back what it
+// showed before the setting was changed some other way.
+void TranceTests::typedTextIsKept_data()
+{
+    QTest::addColumn<QString>("then"); // what is done with the text still in the box
+    QTest::addColumn<bool>("typed");
+    QTest::newRow("another tab") << "win.editorTab = 2" << true;
+    QTest::newRow("the panel closed") << "win.closeSide()" << true;
+    QTest::newRow("saved") << "win.save()" << true;
+    QTest::newRow("the window closed") << "win.close()" << true;
+    QTest::newRow("the slider moved") << "Editor.setParam('feedback.decay', 0.7); stage.forceActiveFocus()" << false;
+    QTest::newRow("undone") << "Editor.undo(); stage.forceActiveFocus()" << false;
+}
+
+void TranceTests::typedTextIsKept()
+{
+    QFETCH(QString, then);
+    QFETCH(bool, typed);
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    if (!QTest::qWaitForWindowActive(test.window))
+        QSKIP("The window never had the keyboard here");
+    Editor &editor = test.app->editor();
+    const std::function<QQuickItem *(QQuickItem *, const char *)> inside = [&](QQuickItem *from, const char *type) -> QQuickItem * {
+        if (from->inherits(type))
+            return from;
+        for (QQuickItem *child : from->childItems())
+            if (QQuickItem *found = inside(child, type))
+                return found;
+        return nullptr;
+    };
+    // The text box of a setting, with the cursor in it.
+    const auto enter = [&](const QString &path, const char *type) -> QQuickItem * {
+        auto *row = qvariant_cast<QQuickItem *>(test.evaluate("editor.item.findPath(editor.item, '" + path + "')"));
+        QQuickItem *box = row ? inside(row, type) : nullptr;
+        if (box)
+            box->forceActiveFocus();
+        return box && box->hasActiveFocus() ? box : nullptr;
+    };
+    const auto type = [&](const QString &text) {
+        QTest::keyClick(test.window, Qt::Key_A, Qt::ControlModifier);
+        for (const QChar letter : text)
+            QTest::keyClick(test.window, letter.toLatin1());
+    };
+    const auto open = [&] {
+        editor.revert();
+        QVERIFY(test.app->show().select("Aurora"));
+        test.evaluate("win.sidePanel = 'editor'; win.editorTab = 0");
+        QTest::qWait(150);
+    };
+
+    // A number: typed and left there, or typed, applied, and changed since.
+    open();
+    const double was = editor.param("feedback.decay").toDouble();
+    QQuickItem *box = enter("feedback.decay", "QQuickTextInput");
+    QVERIFY(box);
+    type("0.5");
+    if (typed)
+        QVERIFY(editor.dirty()); // for a key binding or a timer that asks
+    else
+        QTest::keyClick(test.window, Qt::Key_Return);
+    test.evaluate(then);
+    QTest::qWait(100);
+    if (typed)
+        QCOMPARE(editor.param("feedback.decay").toDouble(), 0.5);
+    else
+        QCOMPARE(editor.param("feedback.decay").toDouble(), then.contains("undo") ? was : 0.7);
+    QVERIFY(test.window->isVisible());
+    QVERIFY(!test.evaluate("win.typing").toBool());
+    test.evaluate("discardDialog.close()");
+    QTRY_VERIFY(!test.evaluate("discardDialog.visible").toBool());
+
+    // Code, left before it has applied itself.
+    if (typed) {
+        open();
+        QVERIFY(enter("pixel", "QQuickTextEdit"));
+        type("zoom=1.2");
+        QVERIFY(editor.dirty());
+        test.evaluate(then);
+        QTest::qWait(100);
+        QCOMPARE(editor.param("pixel").toString(), QString("zoom=1.2"));
+        test.evaluate("discardDialog.close()");
+        QTRY_VERIFY(!test.evaluate("discardDialog.visible").toBool());
+
+        // The whole file, with a mistake in it: the text is still there when
+        // its tab is opened again.
+        open();
+        test.evaluate("win.editorTab = 3");
+        QTest::qWait(100);
+        QQuickItem *text = qvariant_cast<QQuickItem *>(test.evaluate("editor.item.jsonBox"));
+        QVERIFY(text);
+        text->forceActiveFocus();
+        type("half of a preset");
+        test.evaluate(then);
+        QTest::qWait(100);
+        test.evaluate("discardDialog.close(); win.sidePanel = 'editor'; win.editorTab = 3");
+        QTRY_VERIFY(!test.evaluate("discardDialog.visible").toBool());
+        QTRY_COMPARE(test.evaluate("editor.item.jsonBox.text").toString(), QString("half of a preset"));
+        QVERIFY(editor.dirty());
+    } else {
+        // Folded, moved, copied or removed, a layer keeps what was typed in it.
+        for (const QString &button : QStringList{"toggled()", "Move down", "Duplicate"}) {
+            open();
+            editor.addLayer("shape");
+            test.evaluate("win.editorTab = 1; editor.item.reveal('layers.0.blend')");
+            QTest::qWait(150);
+            const QString alpha = "layers.0.alpha";
+            QVERIFY2(enter(alpha, "QQuickTextInput"), qPrintable(button));
+            type("0.31");
+            auto *card = qvariant_cast<QQuickItem *>(test.evaluate("editor.item.findPath(editor.item, 'layers.0')"));
+            const std::function<QQuickItem *(QQuickItem *)> tipped = [&](QQuickItem *from) -> QQuickItem * {
+                if (from->property("tip").toString() == button)
+                    return from;
+                for (QQuickItem *child : from->childItems())
+                    if (QQuickItem *found = tipped(child))
+                        return found;
+                return nullptr;
+            };
+            if (button == "toggled()")
+                QMetaObject::invokeMethod(card, "toggled");
+            else
+                QMetaObject::invokeMethod(tipped(card), "clicked");
+            QTest::qWait(150);
+            QCOMPARE(editor.param(button == "Move down" ? "layers.1.alpha" : alpha).toDouble(), 0.31);
+        }
+    }
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 

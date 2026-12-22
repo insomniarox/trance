@@ -141,6 +141,7 @@ private slots:
     void editorShowsThePresetsOwnPalette();
     void editorEditsUndoesAndSaves();
     void editorKnowsWhatWasEdited();
+    void textThatDoesNotParseIsKept();
     void editorManagesLayersAndText();
     void editorFollowsEachLayer();
     void editorRenamesAndNeverWritesOverAnother();
@@ -276,6 +277,8 @@ private slots:
     void windowLoadsEveryPanel();
     void listMenuKeepsThePreset();
     void savingLeavesTheListInPlace();
+    void typedTextIsKept_data();
+    void typedTextIsKept();
     void overlayKeepsItsSize();
     void problemsSayWhereTheyAre();
     void browserStarCost();

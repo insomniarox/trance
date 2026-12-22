@@ -146,6 +146,7 @@ set(TRANCE_QML
     src/IconButton.qml
     src/LayerCard.qml
     src/LevelMeter.qml
+    src/LiveText.qml
     src/Logo.qml
     src/Main.qml
     src/ParamRow.qml
@@ -153,6 +154,7 @@ set(TRANCE_QML
     src/PopupDialog.qml
     src/PopupMenu.qml
     src/PresetBrowser.qml
+    src/SettingBox.qml
     src/SettingsPanel.qml
     src/SidePanel.qml
     src/TextButton.qml
