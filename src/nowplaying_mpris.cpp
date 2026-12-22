@@ -140,7 +140,11 @@ void Mpris::ask(const QStringList &players) {
             Answer &answer = round->answers[size_t(index)];
             answer = Not;
             if (!reply.isError() && reply.value().value("PlaybackStatus").toString() == "Playing") {
-                const QVariantMap metadata = qdbus_cast<QVariantMap>(reply.value().value("Metadata"));
+                // Read only as the map MPRIS has it: Qt takes the type on
+                // trust, and a player sending another would crash Trance.
+                const QVariant sent = reply.value().value("Metadata");
+                const QVariantMap metadata = sent.value<QDBusArgument>().currentSignature() == "a{sv}"
+                                                 ? qdbus_cast<QVariantMap>(sent) : QVariantMap();
                 const QString title = metadata.value("xesam:title").toString().trimmed();
                 if (!title.isEmpty()) {
                     answer = Playing;
