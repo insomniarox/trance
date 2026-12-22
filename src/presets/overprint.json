@@ -1,0 +1,65 @@
+{
+  "name": "Overprint",
+  "author": "Trance",
+  "description": "A print in two inks. Two sets of rings slide across each other, one as wide as the low end is loud and the other as the high mids are, and a square turns over both, larger on every beat; wherever two of them cross, the ink flips to paper and back, so the crossing draws a third pattern of its own. Its inks are its own: a palette doesn't change them.",
+  "palette": [
+    "#0f0d1f",
+    "#f5521d",
+    "#f5eddb"
+  ],
+  "frame": "turn = turn + dt*(0.15 + 0.35*min(mid_att, 2))\nwide1 = wide1 + (low_att - wide1)*min(1, dt*8)\nwide2 = wide2 + (highmid_att - wide2)*min(1, dt*8)",
+  "shade": "one = smoothstep(0.35, 0.65, r)\ntwo = smoothstep(0.35, 0.65, g)\nsquare = smoothstep(0.35, 0.65, b)\nrings = one + two - 2*one*two\npaper = rings + square - 2*rings*square\nr = mix(0.06, 0.96, paper)\ng = mix(0.05, 0.93, paper) - 0.62*square*paper\nb = mix(0.12, 0.86, paper) - 0.7*square*paper + 0.2*square*(1 - paper)",
+  "feedback": {
+    "decay": 0,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 64,
+      "instances": 14,
+      "blend": "add",
+      "color": "rgb(1, 0, 0)",
+      "color2": "rgb(1, 0, 0)",
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "rgb(1, 0, 0)",
+      "borderAlpha": 1,
+      "borderWidth": "20 + 8*min(low, 2)",
+      "x": "-0.32*cos(turn)",
+      "y": "-0.2*sin(turn*1.3)",
+      "radius": "0.06 + 0.115*n*(0.85 + 0.15*wide1)"
+    },
+    {
+      "type": "shape",
+      "sides": 64,
+      "instances": 14,
+      "blend": "add",
+      "color": "rgb(0, 1, 0)",
+      "color2": "rgb(0, 1, 0)",
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "rgb(0, 1, 0)",
+      "borderAlpha": 1,
+      "borderWidth": "20 + 8*min(highmid, 2)",
+      "x": "0.32*cos(turn)",
+      "y": "0.2*sin(turn*1.3)",
+      "radius": "0.06 + 0.115*n*(0.85 + 0.15*wide2)"
+    },
+    {
+      "type": "shape",
+      "sides": 4,
+      "blend": "add",
+      "color": "rgb(0, 0, 1)",
+      "color2": "rgb(0, 0, 1)",
+      "alpha": 1,
+      "alpha2": 1,
+      "radius": "0.5 + 0.12*beat",
+      "angle": "turn*0.7"
+    }
+  ],
+  "post": {
+    "bloom": 0,
+    "vignette": 0.2
+  }
+}

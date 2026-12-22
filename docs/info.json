@@ -2219,6 +2219,14 @@
             "name": "Overpass"
         },
         {
+            "family": "red",
+            "features": [
+                "shape",
+                "ranges"
+            ],
+            "name": "Overprint"
+        },
+        {
             "family": "orange",
             "features": [
                 "wave",

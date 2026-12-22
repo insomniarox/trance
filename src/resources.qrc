@@ -141,6 +141,7 @@
         <file alias="presets/oscilloscope.json">presets/oscilloscope.json</file>
         <file alias="presets/overdrive.json">presets/overdrive.json</file>
         <file alias="presets/overpass.json">presets/overpass.json</file>
+        <file alias="presets/overprint.json">presets/overprint.json</file>
         <file alias="presets/paranoia.json">presets/paranoia.json</file>
         <file alias="presets/passe-partout.json">presets/passe-partout.json</file>
         <file alias="presets/patina.json">presets/patina.json</file>
