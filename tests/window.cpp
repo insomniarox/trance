@@ -19,6 +19,19 @@ public:
 // The window's QML module, which is in a static library (see CMakeLists.txt).
 Q_IMPORT_QML_PLUGIN(TrancePlugin)
 
+// Windows draw as main() has them draw. Qt settles it with the first window
+// of the process, so every test that opens one asks for the same.
+static QSurfaceFormat drawWithOpenGL()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    format.setAlphaBufferSize(8);
+    QSurfaceFormat::setDefaultFormat(format);
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+    return format;
+}
+
 // The whole window, made as main() makes it, on a folder of its own: the
 // objects QML is handed, the engine and Main.qml. ok() is false where there
 // is no OpenGL to draw with.
@@ -42,12 +55,7 @@ struct TestWindow {
         if (!probe.create())
             return;
         hasOpenGL = true;
-        QSurfaceFormat format;
-        format.setVersion(3, 3);
-        format.setProfile(QSurfaceFormat::CoreProfile);
-        format.setAlphaBufferSize(8);
-        QSurfaceFormat::setDefaultFormat(format);
-        QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+        const QSurfaceFormat format = drawWithOpenGL();
         QQuickStyle::setStyle("Material");
 
         theme = std::make_unique<Theme>(dir.path(), nullptr, dir.path());
@@ -219,6 +227,34 @@ void TranceTests::themeFollowsHyprlandRounding()
 #else
     QSKIP("Hyprland is not on this system");
 #endif
+}
+
+// Every frame has to ask for the next, however the picture came into its
+// window: placed there once it is made, as QML does it, or made there, as the
+// desktop modes do it, which stood still after two frames in 0.5.1. Nothing is
+// drawn here without a display, but the window's frames still come and go, and
+// the picture is all there is to ask for them.
+void TranceTests::pictureNeverStopsAsking_data()
+{
+    QTest::addColumn<bool>("madeThere");
+    QTest::newRow("placed in the window") << false;
+    QTest::newRow("made in the window") << true;
+}
+
+void TranceTests::pictureNeverStopsAsking()
+{
+    QFETCH(bool, madeThere);
+    drawWithOpenGL();
+    QQuickWindow window;
+    window.resize(64, 64);
+    auto *picture = new VisualizerItem(madeThere ? window.contentItem() : nullptr);
+    if (!madeThere)
+        picture->setParentItem(window.contentItem());
+    picture->setSize(window.size());
+    QSignalSpy frames(&window, &QQuickWindow::afterAnimating);
+    window.show();
+    QTRY_VERIFY2_WITH_TIMEOUT(frames.count() > 20, qPrintable(QString("%1 frames").arg(frames.count())), 5000);
+    delete picture;
 }
 
 // Every QML file builds, and the window opens every panel and overlay

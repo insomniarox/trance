@@ -269,7 +269,6 @@ void Session::cover(QScreen *screen) {
         layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
         window->setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput);
     }
-    // Given its window once it is made, which it has to see happen to draw.
     // Made as the content's child, not only placed in it (a parent item
     // alone doesn't own it), so it goes with its window.
     auto *picture = new VisualizerItem(window->contentItem());

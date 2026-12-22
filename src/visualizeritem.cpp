@@ -219,7 +219,11 @@ VisualizerItem::VisualizerItem(QQuickItem *parent) : QQuickFramebufferObject(par
     // frame, as it is after a resize (a panel opening or closing), and then
     // nothing asks for the next frame and the picture stands still. After
     // the sync the item is never waiting, so the update always asks.
-    connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow *window) {
+    //
+    // Made with a parent that is in a window already, as the desktop modes
+    // make it, the item was given its window before this could listen for
+    // one, so it is asked for here too.
+    const auto follow = [this](QQuickWindow *window) {
         if (!window)
             return;
         connect(window, &QQuickWindow::afterAnimating, this, &QQuickItem::update,
@@ -227,7 +231,9 @@ VisualizerItem::VisualizerItem(QQuickItem *parent) : QQuickFramebufferObject(par
         if (tsan::annotating)
             connect(window, &QQuickWindow::afterAnimating, this, [this] { tsan::release(this); },
                     Qt::DirectConnection);
-    });
+    };
+    connect(this, &QQuickItem::windowChanged, this, follow);
+    follow(window());
     if (tsan::annotating)
         syncTokens.push_back(this);
     static bool taking = false;

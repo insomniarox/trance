@@ -269,6 +269,8 @@ private slots:
     void themeFallsBack();
     void themeReadsEveryColor();
     void themeFollowsHyprlandRounding();
+    void pictureNeverStopsAsking_data();
+    void pictureNeverStopsAsking();
     void windowLoadsEveryPanel();
     void listMenuKeepsThePreset();
     void overlayKeepsItsSize();
