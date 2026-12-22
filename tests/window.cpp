@@ -622,6 +622,52 @@ void TranceTests::listMenuKeepsThePreset()
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
+// Saved, a preset stays where it was in the list, and the list with it; one
+// that has a row for the first time is shown, unless the list was scrolled
+// away.
+void TranceTests::savingLeavesTheListInPlace()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    Editor &editor = test.app->editor();
+    auto *list = test.window->findChild<QQuickItem *>("presetList");
+    QVERIFY(list && QTest::qWaitForWindowExposed(test.window));
+    QVERIFY(test.app->show().select("Koi"));
+    QTest::qWait(300);
+    test.evaluate("win.toggleBrowser()");
+    const auto inSight = [&](const QString &name) {
+        const double height = list->property("rowHeight").toDouble(), y = list->property("contentY").toDouble();
+        int row = 0;
+        while (row < 1000 && test.app->catalog().presets()->nameAt(row) != name)
+            ++row;
+        return row * height >= y && (row + 1) * height <= y + list->height();
+    };
+    QTRY_VERIFY(inSight("Koi"));
+    const double place = list->property("contentY").toDouble();
+    // A copy of the built-in, and then that copy again.
+    for (const double decay : {0.5, 0.6}) {
+        editor.setParam("feedback.decay", decay);
+        QVERIFY(editor.save());
+        QTest::qWait(100);
+        QCOMPARE(list->property("contentY").toDouble(), place);
+    }
+    // A new preset has no row until it is saved.
+    QVERIFY(editor.newPreset("Zebra"));
+    QTest::qWait(50);
+    QVERIFY(editor.save());
+    QTRY_VERIFY(inSight("Zebra"));
+    // Scrolled away to look for another, the list stays there.
+    list->setProperty("contentY", 320);
+    editor.setParam("feedback.decay", 0.5);
+    QVERIFY(editor.save());
+    QTest::qWait(100);
+    QCOMPARE(list->property("contentY").toDouble(), 320.0);
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
 // The debug overlay keeps its size while a preset runs, however its numbers
 // change, and whatever the window's width and the panels beside the picture.
 void TranceTests::overlayKeepsItsSize()

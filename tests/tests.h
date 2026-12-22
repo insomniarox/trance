@@ -275,6 +275,7 @@ private slots:
     void pictureNeverStopsAsking();
     void windowLoadsEveryPanel();
     void listMenuKeepsThePreset();
+    void savingLeavesTheListInPlace();
     void overlayKeepsItsSize();
     void problemsSayWhereTheyAre();
     void browserStarCost();

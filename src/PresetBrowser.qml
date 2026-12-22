@@ -403,7 +403,12 @@ SidePanel {
             objectName: "presetList"
             readonly property int rowHeight: 32
             property string shownFor
+            // While the rows start over: where the list was, and whether the
+            // row it last showed was in sight, or there was none to be
+            // scrolled away from.
+            property bool startingOver
             property real keptY
+            property bool following
             // The preset the list last showed as the one on screen.
             property string followed
             function rowOf(name) {
@@ -434,19 +439,32 @@ SidePanel {
             Component.onCompleted: shownFor = browser.query()
             Connections {
                 target: Catalog.presets
-                function onModelAboutToBeReset() { list.keptY = list.contentY }
-                function onModelReset() {
-                    const same = list.shownFor === browser.query()
-                    list.shownFor = browser.query()
-                    list.contentY = same ? Math.min(list.keptY, Math.max(0, list.count * list.rowHeight - list.height)) : 0
-                    // Back to every preset, from a filter or a search, the
-                    // list shows the preset on screen, as it does when opened.
-                    // Left at the top, the preset's row would be out of sight,
-                    // which reads as scrolled away, and the list would stop
-                    // following it.
-                    if (!same && browser.visible && !Catalog.filtering && Catalog.search.trim() === "")
-                        Qt.callLater(list.showCurrent)
+                function onModelAboutToBeReset() {
+                    if (list.startingOver)
+                        return
+                    list.startingOver = true
+                    list.keptY = list.contentY
+                    const row = list.rowOf(list.followed)
+                    list.following = row < 0 || list.inSight(row)
+                    Qt.callLater(list.settle)
                 }
+            }
+            // The rows started over, and the list has taken them in, which it
+            // does after it hears of it, and from the top: it is put back.
+            function settle() {
+                startingOver = false
+                const same = shownFor === browser.query()
+                shownFor = browser.query()
+                forceLayout()
+                contentY = same ? Math.min(keptY, Math.max(0, count * rowHeight - height)) : 0
+                // Saved, the preset on screen may have a row for the first
+                // time, or in another place: the list shows it, unless it was
+                // scrolled away from. Back to every preset, from a filter or a
+                // search, it shows it too, as when opened: left at the top,
+                // the row would be out of sight, which reads as scrolled away,
+                // and the list would stop following it.
+                if (browser.visible && (same ? following : !Catalog.filtering && Catalog.search.trim() === ""))
+                    showCurrent()
             }
             // No rows made ahead, out of sight: a search that starts the
             // rows over while one is being made has Qt warn that it is gone
