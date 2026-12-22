@@ -1180,7 +1180,9 @@ A color is text, one of:
 
 The theme's colors are `accent`, `foreground`, `background`, `selection`,
 `muted`, `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `magenta`,
-`brown`, and `bright_red` to `bright_magenta`.
+`brown`, `bright_red` to `bright_magenta`, `dark_foreground`, `light_foreground`,
+`bright_foreground`, `dark_background`, `darker_background` and
+`lighter_background`.
 
 **The palette** is the top-level `"palette"`: a name or your own list,
 `["#000000", "accent", "#ffffff"]`. The names are:
@@ -1463,7 +1465,9 @@ reported as warnings rather than ignored. So is a number past what the engine
 draws: `decay` and the opacities are held to 0 to 1, `zoom` and the
 stretches to at least 0.01, and the counts (samples, bars, copies, rows,
 particles) to the largest the editor offers, and a line's `thickness`, a
-border's `borderWidth` and a particle's `size` to twice the editor's top. So
+border's `borderWidth` and a particle's `size` to twice the editor's top. A
+camera's `distance` is held to at least 0.2, and a particle's `life`, a
+terrain's `depth` and a shape's `texZoom` to at least 0.05. So
 `"decay": 1.2` warns that it draws as 1. The editor's other ranges are only
 where its sliders stop; a number past them does what it says.
 

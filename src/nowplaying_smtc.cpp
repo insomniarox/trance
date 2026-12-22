@@ -209,34 +209,44 @@ void Smtc::look(const Manager &manager) {
     }
     m_players = std::move(players);
 
-    Session chosen = nullptr;
+    std::vector<Session> candidates;
+    const auto consider = [&](const Session &session) {
+        if (session && playing(session))
+            candidates.push_back(session);
+    };
     for (const Player &player : m_players)
-        if (idOf(player.session) == m_player && playing(player.session)) {
-            chosen = player.session;
-            break;
+        if (idOf(player.session) == m_player)
+            consider(player.session);
+    consider(manager.GetCurrentSession());
+    for (const Player &player : m_players)
+        consider(player.session);
+
+    // A browser tab or a game can be playing without a title, which would
+    // hide the player that has one: the first with a title is taken, or the
+    // first of all if none has.
+    bool found = false;
+    QString title, artist;
+    for (const Session &session : candidates) {
+        try {
+            const auto track = answer(session.TryGetMediaPropertiesAsync(), *m_bell);
+            if (!track)
+                continue;
+            const QString itsTitle = text(track.Title());
+            if (found && itsTitle.isEmpty())
+                continue;
+            const winrt::hstring id = session.SourceAppUserModelId();
+            title = itsTitle;
+            artist = text(track.Artist());
+            m_player = id;
+            found = true;
+            if (!title.isEmpty())
+                break;
+        } catch (const winrt::hresult_error &) {
+            // gone since it was chosen: its going rings again
         }
-    if (!chosen) {
-        const Session current = manager.GetCurrentSession();
-        if (playing(current))
-            chosen = current;
     }
-    for (auto player = m_players.begin(); !chosen && player != m_players.end(); ++player)
-        if (playing(player->session))
-            chosen = player->session;
-    if (!chosen)
-        return;
-    try {
-        const auto track = answer(chosen.TryGetMediaPropertiesAsync(), *m_bell);
-        if (!track)
-            return;
-        QString title = text(track.Title()), artist = text(track.Artist());
-        m_player = chosen.SourceAppUserModelId();
-        QMetaObject::invokeMethod(this, [this, title = std::move(title), artist = std::move(artist)] {
-            m_found(title, artist);
-        }, Qt::QueuedConnection);
-    } catch (const winrt::hresult_error &) {
-        // gone since it was chosen: its going rings again
-    }
+    if (found)
+        QMetaObject::invokeMethod(this, [this, title, artist] { m_found(title, artist); }, Qt::QueuedConnection);
 }
 
 } // namespace

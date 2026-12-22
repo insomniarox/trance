@@ -332,8 +332,9 @@ void TranceTests::analyzerOutlivesABrokenSample()
     Analyzer analyzer;
     const int before =
         play(analyzer, 1.0, [](float *out, int frames, qint64 start) { synthesize(out, frames, start, 48000); }).beats;
-    const float broken[] = {INFINITY, NAN, -INFINITY, NAN};
-    analyzer.push(broken, 2);
+    // Finite, but far past any sound, does as much harm as infinity.
+    const float broken[] = {INFINITY, NAN, -INFINITY, NAN, 1e30f, 1e30f};
+    analyzer.push(broken, 3);
     analyzer.analyze(1.0 / 60);
     const AudioFrame frame = play(analyzer, 4.0, [](float *out, int frames, qint64 start) {
         synthesize(out, frames, start, 48000);
@@ -344,6 +345,25 @@ void TranceTests::analyzerOutlivesABrokenSample()
     QVERIFY2(frame.beats - before >= 4, qPrintable(QString::number(frame.beats - before)));
     for (float sample : frame.wave[0])
         QVERIFY(std::isfinite(sample));
+}
+
+// The kicks of a loop at 120 beats a minute are found whatever the frame
+// rate: at 25 frames a second half of them were missed, and at 20 all.
+void TranceTests::beatsAreFoundAtAnyFrameRate()
+{
+    const int seconds = 20;
+    std::vector<float> loop(size_t(seconds) * 48000 * 2);
+    synthesize(loop.data(), seconds * 48000, 0, 48000);
+    for (const double rate : {20.0, 25.0, 30.0, 60.0, 144.0, 240.0}) {
+        Analyzer analyzer(48000);
+        int beats = 0;
+        for (int frame = 0; frame < int(seconds * rate); ++frame) {
+            const int from = int(frame * 48000 / rate), to = int((frame + 1) * 48000 / rate);
+            analyzer.push(&loop[size_t(from) * 2], to - from);
+            beats = analyzer.analyze(1.0 / rate).beats;
+        }
+        QVERIFY2(beats >= 38 && beats <= 41, qPrintable(QString("%1 beats at %2 fps").arg(beats).arg(rate)));
+    }
 }
 
 // Music that starts after a long silence, as when a player is started

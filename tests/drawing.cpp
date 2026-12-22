@@ -966,6 +966,71 @@ void TranceTests::leavingSparksKeepTheirFlow()
     }
 }
 
+// Vectors show where the picture is being carried, so they must work from
+// what the feedback pass worked from: the variables as frame left them, not
+// as a layer's code has changed them since, and rad as pixel sets it.
+void TranceTests::vectorsFollowThePicturesFlow()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    const auto draw = [](const QString &pixel, const QString &wave) {
+        QJsonObject json = fixture(
+            "{ 'name': 'Flow', 'frame': 'total = 0', 'feedback': { 'decay': 0, 'zoom': 1.05, 'zoomexp': 3 },"
+            " 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'wave', 'samples': 64, 'alpha': 0 }, { 'type': 'vectors', 'color': '#ffffff' } ] }");
+        json["pixel"] = pixel;
+        QJsonArray layers = json["layers"].toArray();
+        QJsonObject first = layers[0].toObject();
+        first["point"] = wave;
+        layers[0] = first;
+        json["layers"] = layers;
+        const CompiledPreset preset = presets::compile(json);
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 4; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        return preset.ok() ? target.toImage() : QImage();
+    };
+    const QImage plain = draw("dx = 0.01*total", "x = x");
+    QVERIFY(!plain.isNull());
+    QVERIFY(plain == draw("dx = 0.01*total", "total = total + 1"));
+    // rad at 0.5 everywhere takes the zoom curve away: any curve draws alike.
+    QVERIFY(draw("rad = 0.5", "x = x") == draw("zoomexp = 1", "x = x"));
+    QVERIFY(plain != draw("zoomexp = 1", "x = x"));
+}
+
+// A layer's number past what the engine draws is told by check, and draws
+// as the end it is held to.
+void TranceTests::layerLimitsAreToldAndHeld()
+{
+    const std::pair<const char *, const char *> held[] = {
+        {"shape", "texZoom"}, {"terrain", "depth"}, {"wireframe", "distance"}, {"mesh", "distance"}, {"particles", "life"}};
+    for (const auto &[type, key] : held) {
+        const auto problems = [type = type, key = key](double value) {
+            const QJsonObject layer{{"type", type}, {key, value}};
+            return presets::compile(QJsonObject{{"name", "Held"}, {"layers", QJsonArray{layer}}}).problems;
+        };
+        const QString path = QString("layers.0.%1").arg(key);
+        const auto told = [&](double value) {
+            const auto list = problems(value);
+            return std::any_of(list.begin(), list.end(), [&](const auto &problem) { return problem.path == path; });
+        };
+        QVERIFY2(told(0.01), qPrintable(QString("%1.%2 is held without a word").arg(type, key)));
+        QVERIFY2(!told(0.2), qPrintable(QString("%1.%2 is told where it isn't held").arg(type, key)));
+    }
+}
+
 // Light that piles up keeps its hue: held by its brightest channel, an
 // orange added over and over on a picture that never fades stays
 // orange at full strength. Held channel by channel it turned white.

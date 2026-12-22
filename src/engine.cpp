@@ -942,6 +942,7 @@ void Engine::updateScene(Scene &scene, double progress) {
         V[slot] = program->run(V);
     scene.warpTime += m_dt * V[s.warpSpeed];
     scene.backgroundTime += m_dt * V[s.bgSpeed];
+    scene.warpValues = V;
     scene.waveSpots.clear();
     scene.barSpots.clear();
 }
@@ -1623,9 +1624,9 @@ void Engine::overlayText(GLuint fbo, int width, int height) {
 // distance the other way. Particles that follow it ride the picture.
 void Engine::flowAt(Scene &scene, float x, float y, float *toX, float *toY) {
     const Slots &s = scene.s;
-    const std::vector<double> *V = &scene.p.vars.values;
+    const std::vector<double> *V = &scene.warpValues;
     double px = x, py = y;
-    const double rad = std::hypot(double(x), double(y));
+    double rad = std::hypot(double(x), double(y));
     if (!scene.p.pixel.isEmpty()) {
         scene.scratch = *V;
         scene.scratch[size_t(s.x)] = x;
@@ -1637,6 +1638,7 @@ void Engine::flowAt(Scene &scene, float x, float y, float *toX, float *toY) {
         V = &scene.scratch;
         px = (*V)[size_t(s.x)];
         py = (*V)[size_t(s.y)];
+        rad = (*V)[size_t(s.rad)];
     }
     const auto value = [&](int slot) { return (*V)[size_t(slot)]; };
     const double k = m_dt * 60.0;

@@ -87,6 +87,7 @@ private slots:
     void binsReadTheSpectrumTheirOwnWay();
     void analyzerKnowsSilence();
     void analyzerOutlivesABrokenSample();
+    void beatsAreFoundAtAnyFrameRate();
     void analyzerSettlesAfterSilence();
     void analyzerDropsAStoppedListening();
     void analyzerFallsSilentWhenNothingArrives();
@@ -174,6 +175,8 @@ private slots:
     void layersLayDownTheSameLightAtAnyFrameRate_data();
     void layersLayDownTheSameLightAtAnyFrameRate();
     void leavingSparksKeepTheirFlow();
+    void vectorsFollowThePicturesFlow();
+    void layerLimitsAreToldAndHeld();
     void lightThatPilesUpKeepsItsHue();
     void additiveBecomesBlend();
     void engineRunsThePresetsOwnCode();

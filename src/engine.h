@@ -198,6 +198,10 @@ private:
         // The motion boxes' values this frame, stored only once all are
         // worked out.
         std::vector<double> motion;
+        // The variables as the feedback pass gets them. The layers' code goes
+        // on changing the preset's own while it draws, and what follows the
+        // picture's flow must follow the one the picture was moved by.
+        std::vector<double> warpValues;
         std::vector<LayerState> layers;
         bool ranInit = false, colorsDirty = true, hasColors = false;
         // Its clocks: `time` and `frame` as its code sees them, and how far

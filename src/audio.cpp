@@ -71,7 +71,10 @@ void Analyzer::push(const float *samples, int frames, quint64 generation) {
 // until Trance restarts. PipeWire's mixer and Windows' loopback pass such
 // samples on as a broken player sends them.
 void Analyzer::append(const float *samples, int frames) {
-    const auto sound = [](float sample) { return std::isfinite(sample) ? sample : 0.f; };
+    // Sound is -1 to 1. A program with a fault can send anything: one sample
+    // of 1e30 would hold the averages for minutes, so what is far past the
+    // range is held near it.
+    const auto sound = [](float sample) { return std::isfinite(sample) ? std::clamp(sample, -8.f, 8.f) : 0.f; };
     for (int i = 0; i < frames; ++i) {
         const int at = int((m_arrived + i) % RingSize);
         m_incoming[0][at] = sound(samples[i * 2]);
@@ -238,6 +241,7 @@ const AudioFrame &Analyzer::analyze(double dt) {
     // Bass, mid and treble relative to the track's own long-running average,
     // and then the six narrow ranges the same way.
     double levels[3 + AudioFrame::Bands];
+    double recentBass = 0;
     for (int range = 0; range < 3 + AudioFrame::Bands; ++range) {
         const double from = range < 3 ? BandEdges[range] : BandTable[range - 3].low;
         const double to = range < 3 ? BandEdges[range + 1] : BandTable[range - 3].high;
@@ -249,6 +253,7 @@ const AudioFrame &Analyzer::analyze(double dt) {
         const int last = std::min(FftSize / 2, std::max(first + 1, int(to / width)));
         for (int bin = first; bin < last; ++bin)
             sum += magnitude[size_t(bin)];
+        const double before = m_average[range];
         const double rate = rateFor(sum > m_average[range] ? 0.2 : 0.5, dt);
         m_average[range] = m_average[range] * rate + sum * (1 - rate);
         // The long average settles fast at the start of a song, then drifts.
@@ -260,6 +265,15 @@ const AudioFrame &Analyzer::analyze(double dt) {
         const bool audible = m_longAverage[range] > 1e-5 && !m_frame.silent;
         levels[range] = std::min(audible ? sensitivity * sum / m_longAverage[range] : 0, 8.0);
         const double smooth = std::min(audible ? sensitivity * m_average[range] / m_longAverage[range] : 0, 8.0);
+        // What a beat has to clear is this average with the frame in it, and
+        // the longer the frame, the more of the average it is: at 30 frames
+        // a second bass had to be twice what it was, and at 20 nothing was
+        // enough. So for this the frame counts for a 60th of a second at most.
+        if (range == 0 && audible) {
+            const double kept = rateFor(0.2, std::min(dt, 1.0 / 60));
+            recentBass = std::min(sensitivity * (before * kept + sum * (1 - kept)) / m_longAverage[0], 8.0) /
+                         std::max(sensitivity, 1e-6);
+        }
         if (range < 3) {
             (range == 0 ? m_frame.bassAtt : range == 1 ? m_frame.midAtt : m_frame.trebAtt) = float(smooth);
         } else {
@@ -276,9 +290,8 @@ const AudioFrame &Analyzer::analyze(double dt) {
     // A beat is bass that jumps well clear of where it has just been.
     m_sinceBeat += dt;
     const double bass = levels[0] / std::max(sensitivity, 1e-6);
-    const double smoothBass = m_frame.bassAtt / std::max(sensitivity, 1e-6);
     m_frame.beat *= float(std::exp(-dt * 5.0));
-    if (!m_frame.silent && m_sinceBeat > 0.22 && bass > 1.25 && bass > smoothBass * 1.12 && bass > m_lastBass) {
+    if (!m_frame.silent && m_sinceBeat > 0.22 && bass > 1.25 && bass > recentBass * 1.12 && bass > m_lastBass) {
         m_frame.beat = 1;
         ++m_frame.beats;
         m_sinceBeat = 0;
