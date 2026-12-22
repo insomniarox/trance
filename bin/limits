@@ -42,7 +42,7 @@ What each one tests, and what it should look like:
                        particles at the force limits.
     Limit Code         The 384-variable limit, spread over every code block.
                        Compiles, runs, and costs little more than it draws.
-    Limit Beyond       Past the ranges the engine holds: 22 warnings, each a
+    Limit Beyond       Past the ranges the engine holds: 23 warnings, each a
                        setting drawn at the end it passed ("decay 1.2 draws
                        as 1", grain 3 as 1, the counts at their caps), and
                        nothing worse. Grainy by design, at grain 1.
@@ -87,7 +87,7 @@ ms is this machine's and only compares with itself.
     Limit Reach        clipped 0.032  mean 0.324  ms 2.7    vertices 44647
     Limit Code         clipped 0.001  mean 0.035  ms 2.2    vertices 12282
     Limit Beyond       clipped 0.138  mean 0.149  ms 59.3   vertices 274160
-                       22 warnings
+                       23 warnings
     Limit Killer       clipped 0.15   mean 0.231  ms 1022   vertices 5259737
                        with --seconds 2 --fps 10, as the defaults take six
                        minutes; at 1920x1080 about 3.4 s; 17 shape
