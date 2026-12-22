@@ -594,6 +594,7 @@ void TranceTests::partsUseEachOtherOneWay()
     QVERIFY(!src.exists("backend.h"));
     const QHash<QString, QStringList> mayNot{
         {"brush", {"engine.h", "preset.h", "audio.h"}},
+        {"shadertext", {"engine.h"}},
         {"settings", {"catalog.h", "editor.h", "show.h", "app.h"}},
         {"library", {"catalog.h", "editor.h", "show.h", "app.h"}},
         {"rotation", {"catalog.h", "editor.h", "show.h", "app.h"}},

@@ -490,7 +490,8 @@ titles, and `theme_hyprland.cpp` for the corners.
 `src/engine.cpp` is the renderer (plain OpenGL 3.3, no window needed),
 `src/brush.cpp` turns its lines, sheets and meshes into triangles,
 `src/expr.cpp` the formula language (it runs formulas on the CPU and turns
-the per-pixel ones into GLSL), `src/preset.cpp` the preset format, and
+the per-pixel ones into GLSL), `src/preset.cpp` the preset format,
+`src/shadertext.cpp` the GLSL a preset's settings and code go into, and
 `src/audio.cpp` the analysis. The window is Qt Quick, in `src/*.qml`.
 
 The Linux run tries the tests under AddressSanitizer and

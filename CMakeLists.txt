@@ -90,6 +90,7 @@ add_library(trance_core STATIC
     src/requirements.h
     src/rotation.cpp src/rotation.h
     src/settings.cpp src/settings.h
+    src/shadertext.cpp src/shadertext.h
     src/shaderworker.cpp src/shaderworker.h
     src/show.cpp src/show.h
     src/theme.cpp src/theme.h
