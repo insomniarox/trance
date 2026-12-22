@@ -1390,11 +1390,11 @@ The cymbals' range is often empty and then leaps, hence the `min`.
 up, so it goes in `frame`:
 
 ```json
-"frame": "a = a + dt*(0.1 + 0.5*low_att)\nb = b - dt*(0.2 + 0.7*highmid_att)"
+"frame": "turn1 = turn1 + dt*(0.1 + 0.5*low_att)\nturn2 = turn2 - dt*(0.2 + 0.7*highmid_att)"
 ```
 
-and the rings take `"angle": "a"` and `"angle": "b"`. Now each ring turns
-faster while its instrument plays and coasts when it rests.
+and the rings take `"angle": "turn1"` and `"angle": "turn2"`. Now each ring
+turns faster while its instrument plays and coasts when it rests.
 
 **Bend the motion.** A flat zoom is a plain tunnel. One line of `pixel`
 makes rings at different distances turn against each other:

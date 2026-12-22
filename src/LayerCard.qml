@@ -133,7 +133,9 @@ Rectangle {
                         label: modelData.key
                         help: modelData.help
                         hint: card.type === "shape" ? qsTr("runs for every copy: n, count, x, y, radius, angle, r g b a")
-                                                    : qsTr("runs for every point: t, i, v, x, y, r g b a")
+                            : card.type === "bars" ? qsTr("runs for every bar: t, i, v, r g b a")
+                            : card.type === "wave" ? qsTr("runs for every point: t, i, v, x, y, size, r g b a")
+                                                   : qsTr("runs for every point: t, i, v, x, y, z, r g b a")
                     }
                 }
             }

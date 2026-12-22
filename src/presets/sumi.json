@@ -56,7 +56,7 @@
       "blend": "max",
       "color": "palette(0.5)",
       "alpha": 0.95,
-      "point": "p = t*ink0\nea = seed0 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed0)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed0) - 0.1*p\nspa = seed0 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\npy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\nea = seed0 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed0)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed0) - 0.1*(p + 0.004)\nspa = seed0 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = -0.62 + 0.72*(px + 0*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + 0*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press0 + 4*abs(v))"
+      "point": "p = t*ink0\nea = seed0 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed0)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed0) - 0.1*p\nspa = seed0 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph0 < 0.5 ? er*cos(ea) : glyph0 < 1.5 ? wvx : spr*cos(spa)\npy = glyph0 < 0.5 ? 0.96*er*sin(ea) : glyph0 < 1.5 ? wvy : spr*sin(spa)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = -0.62 + 0.72*px + 0.015*sin(drift)\ny = 0.72*py + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press0 + 4*abs(v))"
     },
     {
       "type": "wave",
@@ -89,7 +89,7 @@
       "blend": "max",
       "color": "palette(0.7)",
       "alpha": 0.95,
-      "point": "p = t*ink1\nea = seed1 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed1)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed1) - 0.1*p\nspa = seed1 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\npy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\nea = seed1 + (p + 0.004)*5.8; er = 0.55 + 0.03*sin((p + 0.004)*9 + seed1)\nwvx = ((p + 0.004)*2 - 1)*1.15; wvy = 0.22*sin((p + 0.004)*6.3 + seed1) - 0.1*(p + 0.004)\nspa = seed1 + (p + 0.004)*13; spr = 0.62*(1 - 0.78*(p + 0.004))\nqx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\nqy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\ndl = max(length(qx - px, qy - py), 0.00001)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = 0.62 + 0.72*(px + 0*(py - qy)/dl*pr) + 0.015*sin(drift)\ny = 0.72*(py + 0*(qx - px)/dl*pr) + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press1 + 4*abs(v))"
+      "point": "p = t*ink1\nea = seed1 + p*5.8; er = 0.55 + 0.03*sin(p*9 + seed1)\nwvx = (p*2 - 1)*1.15; wvy = 0.22*sin(p*6.3 + seed1) - 0.1*p\nspa = seed1 + p*13; spr = 0.62*(1 - 0.78*p)\npx = glyph1 < 0.5 ? er*cos(ea) : glyph1 < 1.5 ? wvx : spr*cos(spa)\npy = glyph1 < 0.5 ? 0.96*er*sin(ea) : glyph1 < 1.5 ? wvy : spr*sin(spa)\npr = smoothstep(0, 0.06, p)*(1.2 - 0.9*p)\nx = 0.62 + 0.72*px + 0.015*sin(drift)\ny = 0.72*py + 0.015*cos(drift*0.8)\nsize = size*pr*(0.6 + 0.25*press1 + 4*abs(v))"
     },
     {
       "type": "wave",
