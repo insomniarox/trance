@@ -429,6 +429,36 @@ void TranceTests::pointNamesOutsideLayersAreWarned()
     QVERIFY2(!byPath.contains("shade"), qPrintable(byPath.value("shade")));
 }
 
+// Names the engine works from, set or read where it doesn't look, are said:
+// music names kept in init or frame, a point name another kind of layer
+// draws by, a color that only sparks have, a motion setting set too late.
+// Used as the code's own scratch, or by the layer that has them, they aren't.
+void TranceTests::namesSetInVainAreWarned()
+{
+    const auto warned = [](const char *json) {
+        QStringList paths;
+        const CompiledPreset compiled = presets::compile(fixture(json));
+        for (const auto &problem : compiled.problems)
+            paths << problem.path + " " + problem.message.section('\'', 1, 1);
+        paths.sort();
+        return paths;
+    };
+    QCOMPARE(warned("{ 'name': 'Music', 'init': 'low = 2', 'frame': 'mid = mid + dt; vol = 1', 'layers': ["
+                    "{ 'type': 'wave', 'angle': 'mid + low + vol' } ] }"),
+             QStringList({"frame mid", "init low"}));
+    QCOMPARE(warned("{ 'name': 'Points', 'layers': [ { 'type': 'mesh', 'point': 'size = 8*v' },"
+                    "{ 'type': 'bars', 'point': 'x = 0.1' }, { 'type': 'wave', 'color': 'rgb(r, g, b)' } ] }"),
+             QStringList({"layers.0.point size", "layers.1.point x", "layers.2.color r"}));
+    QCOMPARE(warned("{ 'name': 'Late', 'pixel': 'darkenCenter = 1; q = size; dx = 0.01*q', 'shade': 'zoom = 2; r = r*n',"
+                    "'layers': [ { 'type': 'wave', 'point': 'rot = 1' } ] }"),
+             QStringList({"layers.0.point rot", "pixel darkenCenter", "pixel size", "shade n", "shade zoom"}));
+    QCOMPARE(warned("{ 'name': 'Fine', 'pixel': 'zoom = 1.02', 'shade': 'r = r*0.5', 'layers': ["
+                    "{ 'type': 'wave', 'point': 'radius = 0.3 + v; x = radius*cos(t); size = 4' },"
+                    "{ 'type': 'particles', 'color': 'rgb(r, g, b)' },"
+                    "{ 'type': 'shape', 'color': 'palette(n/count)', 'code': 'radius = 0.1; r2 = 1' } ] }"),
+             QStringList());
+}
+
 // Code that doesn't parse sets nothing, so the names it would have set
 // were unknown wherever they are read: one mistake in frame gave four
 // errors. Only its own is said until it parses.

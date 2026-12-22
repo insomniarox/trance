@@ -371,8 +371,11 @@ after the Motion boxes, so it may change a feedback setting (`zoom = 1.05`),
 and a variable made in `frame` is ready for every layer. It changes one
 whether you meant it or not: a variable called `sy`, `cx` or `decay` *is* that
 setting, so a sun's height kept in `sy` squashes the trail. Give your own
-variables names the feedback table doesn't use. Two kinds of name don't keep
-what `init` or `frame` puts in them, and `check` says so: the point names
+variables names the feedback table doesn't use. Three kinds of name don't keep
+what `init` or `frame` puts in them, and `check` says so: the music and clock
+names (`mid`, `low`, `vol`, `beat`, `progress` and the rest of section 3),
+which are set anew every frame, so `mid = mid + dt` never builds up, though
+`bass = 0.5*bass` does scale it for the rest of the frame; the point names
 (`t` `i` `v` `v2` `n` `count` `x` `y` `z` `r` `g` `b` `a` `radius` `angle`
 `size` `r2` `g2` `b2` `a2` `travel`), which every layer sets again for each
 point, and a feedback setting set in `init`, which is worked out again every
@@ -667,6 +670,10 @@ spark. Those are what make one layer a rainbow rather than one color:
 | `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | `count`: how many corners it has | | |
 | `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | | |
 | `r` `g` `b` | | | | | | | the color where it was born, in its color only | |
+
+`check` warns when a layer's color reads one its column doesn't have, such as
+`rgb(r, g, b)` on a wave, and when a layer's code sets a name nothing draws
+by, such as `size` in a mesh or `zoom` in any layer.
 
 Only the color and the `point` code are worked out point by point, the
 color first, so it can't read a name the point code makes. Every

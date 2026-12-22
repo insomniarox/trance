@@ -19,6 +19,31 @@ namespace {
 const char *const PointNames[] = {"t",     "i",      "v",     "v2",   "n",  "count", "x",  "y",  "z",  "r", "g",
                                   "b",     "a",      "radius", "angle", "size", "r2",  "g2", "b2", "a2", "travel"};
 
+// Which of them each kind of layer works from: what holds a value of its own
+// when a color is worked out, and what its point, bar or copy code may set
+// and have drawn. Any other holds what some other point left, and set, goes
+// nowhere.
+struct PointUse {
+    QStringList known, drawn;
+};
+const PointUse &pointUse(const QString &type) {
+    static const QHash<QString, PointUse> uses{
+        {"wave", {{"t", "i", "v", "v2"}, {"x", "y", "r", "g", "b", "a", "size"}}},
+        {"bars", {{"t", "i", "v", "v2"}, {"v", "r", "g", "b", "a"}}},
+        {"shape",
+         {{"t", "i", "v", "v2", "n", "count", "x", "y", "radius", "angle"},
+          {"x", "y", "radius", "angle", "r", "g", "b", "a", "r2", "g2", "b2", "a2"}}},
+        {"terrain", {{"t", "i", "v"}, {}}},
+        {"wireframe", {{"t", "i", "v", "count", "travel"}, {"x", "y", "z", "r", "g", "b", "a"}}},
+        {"mesh", {{"t", "i", "v", "count"}, {"x", "y", "z", "r", "g", "b", "a"}}},
+        {"particles", {{"t", "i", "v", "r", "g", "b"}, {}}},
+        {"vectors", {{"t", "i", "v", "x", "y"}, {}}},
+    };
+    static const PointUse none;
+    const auto found = uses.constFind(type);
+    return found == uses.constEnd() ? none : *found;
+}
+
 Field number(const char *key, double def, double min, double max) {
     return Field{key, Field::Number, def, min, max, {}, {}};
 }
@@ -612,15 +637,18 @@ public:
     // whatever the last point drawn left: for a wave t is 1 there, so a sway
     // that reads it never moves. lum is the shade code's alone.
     void reportPointNamesOutside(const expr::Program &pixel, const expr::Program &shade) {
-        for (const char *name : {"t", "i", "v", "v2", "travel", "x", "y"}) {
+        // The pixel and shade code have an x and y of their own, and shade
+        // the color.
+        static const QStringList inPixel{"x", "y"}, inShade{"x", "y", "r", "g", "b"};
+        for (const char *name : PointNames) {
             const int slot = p.vars.find(name);
-            if (slot < 0)
+            // Set in init, frame or a box, that is what is wrong, and it is
+            // said there.
+            if (slot < 0 || setOutsidePointCode(slot))
                 continue;
-            // The pixel and shade code have an x and y of their own.
-            const bool perPixel = qstrcmp(name, "x") == 0 || qstrcmp(name, "y") == 0;
             for (const QString &path : readersOf(slot, pixel, shade))
-                if (path != "init" && !path.startsWith("layers.") &&
-                    !(perPixel && (path == "pixel" || path == "shade")))
+                if (path != "init" && !path.startsWith("layers.") && !(path == "pixel" && inPixel.contains(name)) &&
+                    !(path == "shade" && inShade.contains(name)))
                     problem(path, QString("'%1' is worked out only while a layer draws, point by point, so here "
                                           "it holds what the last point drawn left")
                                       .arg(name),
@@ -685,6 +713,36 @@ public:
             }
             problem(path, message, false);
         }
+    }
+
+    // Setting a name the engine works from does nothing where it doesn't
+    // look: a point name this kind of layer doesn't draw by, or a motion
+    // setting once the picture has moved. Kept for a value of the code's own
+    // it is read again, and nothing is said.
+    void reportSetInVain(const expr::Program &pixel, const expr::Program &shade) {
+        const QString feedback("feedback");
+        const auto report = [&](const expr::Program &program, const QString &path, const QString &name,
+                                const QString &why) {
+            const int slot = p.vars.find(name);
+            if (slot >= 0 && program.assigns(slot) && !readAnywhere(slot, pixel, shade))
+                problem(path, QString("'%1' %2, so setting it here does nothing").arg(name, why), false);
+        };
+        for (int i = 0; i < p.layers.size(); ++i) {
+            const Block &layer = p.layers.at(i);
+            for (auto it = layer.code.cbegin(); it != layer.code.cend(); ++it) {
+                const QString path = QString("layers.%1.%2").arg(i).arg(QString::fromLatin1(it.key()));
+                for (const char *name : PointNames)
+                    if (!pointUse(layer.type).drawn.contains(name))
+                        report(it.value(), path, name, QString("is not drawn by in a %1 layer").arg(layer.type));
+                for (const Field &field : presets::fields(feedback))
+                    report(it.value(), path, QString::fromLatin1(field.key),
+                           "is a feedback setting, used before the layers draw");
+            }
+        }
+        for (const Field &field : presets::fields(feedback))
+            report(shade, "shade", QString::fromLatin1(field.key), "is a feedback setting, used before this code runs");
+        for (const char *name : {"warpSpeed", "darkenCenter"})
+            report(pixel, "pixel", name, "is one value for the whole picture");
     }
 
     // frame runs after the motion boxes, so it may start from a box's value
@@ -785,6 +843,20 @@ public:
                                    .arg(name, why, block),
                         false);
         };
+        // frame may scale what the engine hands it, bass = 0.5*bass, for the
+        // rest of the frame; what it can't do is build on it.
+        for (const QString &name : presets::variableNames()) {
+            if (name == "pi" || name == "tau")
+                continue;
+            lost(p.init, "init", name, "is set by the engine every frame");
+            const int slot = p.vars.find(name);
+            if (p.frame.assigns(slot) && p.frame.readsBeforeSetting(slot))
+                problem("frame", QString("'%1' is set by the engine every frame, so it never builds up: what frame "
+                                         "makes of it lasts only that frame. To keep a value, give it a name of "
+                                         "your own")
+                                     .arg(name),
+                        false);
+        }
         for (const char *name : PointNames) {
             lost(p.init, "init", name, "is set by every layer for each point");
             lost(p.frame, "frame", name, "is set by every layer for each point");
@@ -1847,6 +1919,20 @@ void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &la
 // out point by point; the engine sets these names to 0 for everything
 // else, which is never what was meant.
 void lintPointNames(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
+    for (auto it = layer.colors.cbegin(); it != layer.colors.cend(); ++it) {
+        QStringList names;
+        for (const char *name : PointNames) {
+            const int slot = p.vars.find(name);
+            if (!pointUse(layer.type).known.contains(name) &&
+                (it->a.reads(slot) || it->b.reads(slot) || it->c.reads(slot)))
+                names << name;
+        }
+        if (!names.isEmpty())
+            compiler.problem(path + "." + QString::fromLatin1(it.key()),
+                             QString("'%1' %2 not known to a %3 layer's color: here it holds what some other point left")
+                                 .arg(names.join("', '"), names.size() > 1 ? "are" : "is", layer.type),
+                             false);
+    }
     if (layer.type == "shape")
         return;
     const int own[] = {p.vars.find("t"), p.vars.find("i"), p.vars.find("v"), p.vars.find("v2"), p.vars.find("travel")};
@@ -2019,6 +2105,7 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     compiler.reportPointScratch(pixel, shade, firstOwn);
     compiler.reportPointNamesOutside(pixel, shade);
+    compiler.reportSetInVain(pixel, shade);
     if (!compiler.unparsed())
         compiler.reportUnread(pixel, shade, firstOwn);
     compiler.reportFrameOverrides();

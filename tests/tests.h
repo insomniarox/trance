@@ -105,6 +105,7 @@ private slots:
     void presetProblemsPointAtTheField();
     void pointNamesInLayerSettingsAreWarned();
     void pointNamesOutsideLayersAreWarned();
+    void namesSetInVainAreWarned();
     void oneMistakeIsSaidOnce();
     void namesTheEngineSetsAgainAreWarned();
     void pointCodeNamesStayWithThePoint();
