@@ -40,7 +40,9 @@ export QTEST_FUNCTION_TIMEOUT=900000
 cd "$build/tests"
 tests=$(./trance_tests -functions | sed 's/()$//' |
   grep -vxF -e engineDrawsEveryPreset -e blurSpreadsTheSameAtAnyRateAndSize -e onlyDrawingMovesTheWater)
-# A run with reports exits 66; the test results decide here.
+# A run with reports exits 66; the test results decide here. An earlier
+# run's would do so for one that crashed.
+rm -f results.txt
 QT_QPA_PLATFORM=offscreen ./trance_tests -o results.txt,txt $tests >/dev/null 2>&1 || true
 grep -E '^Totals' results.txt
 grep -qE '^Totals: [0-9]+ passed, 0 failed' results.txt || { grep -E '^FAIL' results.txt; exit 1; }
@@ -84,6 +86,8 @@ for source in demo system demo system; do
   if [ -n "${TRANCE_PIPEWIRE_SANDBOX:-}" ] && listening; then heard="$heard $source"; fi
 done
 remote current
+# Still there after its minute, or it crashed, whatever its reports say.
+kill -0 "$window" 2>/dev/null || { echo "The window ended before its minute was up:"; tail -40 "$logs/window.log"; crashed=1; }
 kill "$window" 2>/dev/null || true
 wait "$window" 2>/dev/null || true
 rm -rf "$config"
@@ -98,3 +102,4 @@ if [ -n "${TRANCE_PIPEWIRE_SANDBOX:-}" ]; then
 fi
 
 python3 "$ROOT/tests/tsan_check.py" "$logs"/tsan.*
+exit "${crashed:-0}"

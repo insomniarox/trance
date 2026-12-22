@@ -56,9 +56,9 @@ What each one tests, and what it should look like:
                        background and post setting at its top: line widths
                        and dot sizes at twice the editor's, where the engine
                        holds them, and pixel code at 2048 operations, the
-                       most a block holds. One color at a time glowing in
-                       the middle, dark at the corners, under grain and
-                       scanlines, its hue turning as it goes. About a second a frame at
+                       most a block holds. Two or three colors glowing
+                       in the middle, dark at the corners, under grain and
+                       scanlines, their hues turning as they go. About a second a frame at
                        720p and several at 1080p, the window's controls as
                        slow to answer; never a crash, a black frame or a
                        warning. Its layers keep the cost in a mash-up.
@@ -68,28 +68,29 @@ Reference on the dev iGPU (Mesa, Intel ADL), `trance render NAME -o NAME.png
 Clipped, mean and vertices should match on another card to within a little;
 ms is this machine's and only compares with itself.
 
-    Limit Burn         clipped 1      mean 0.514  ms 17.5   vertices 153629
-    Limit Ceiling      clipped 0.162  mean 0.778  ms 18.0   vertices 153629
-    Limit Max Solid    clipped 0      mean 0.045  ms 4.2    vertices 1152
+    Limit Burn         clipped 1      mean 0.514  ms 5.6    vertices 153629
+    Limit Ceiling      clipped 0.162  mean 0.778  ms 6.3    vertices 153629
+    Limit Max Solid    clipped 0      mean 0.045  ms 1.6    vertices 1152
                        brightest R G B 192 160 176; top row #c00000 #00a000
                        #0000b0, overlaps #c0a000 #c000b0 #00a0b0 #c0a0b0,
                        bottom row exactly half
-    Limit Max Trails   clipped 0      mean 0.624  ms 5.8    vertices 44543
+    Limit Max Trails   clipped 0      mean 0.624  ms 2.3    vertices 44543
                        brightest R G B 192 192 192
-    Limit Max Switch   clipped 0.073  mean 0.177  ms 4.5    vertices 4608
+    Limit Max Switch   clipped 0.073  mean 0.177  ms 1.7    vertices 4608
                        rows top down: 255, 160, 48, 160, then again (grays)
-    Limit Void         clipped 0      mean 0.174  ms 4.1    vertices 1623
-    Limit Bare         clipped 0.852  mean 0.819  ms 2.4    vertices 0
-    Limit Crowd        clipped 0.223  mean 0.677  ms 62.7   vertices 1427052
-    Limit Torrent      clipped 0.001  mean 0.085  ms 8.3    vertices 10221
-    Limit Self Fade    clipped 0.023  mean 0.097  ms 4.6    vertices 4596
-    Limit Post         clipped 0.038  mean 0.156  ms 4.9    vertices 4506
-    Limit Reach        clipped 0.079  mean 0.351  ms 8.6    vertices 44647
-    Limit Code         clipped 0.001  mean 0.035  ms 6.8    vertices 12282
-    Limit Beyond       clipped 0.29   mean 0.337  ms 47.9   vertices 274160
+    Limit Void         clipped 0      mean 0.174  ms 1.6    vertices 1623
+    Limit Bare         clipped 0.852  mean 0.819  ms 1.2    vertices 0
+    Limit Crowd        clipped 0.223  mean 0.676  ms 30.9   vertices 1427052
+    Limit Torrent      clipped 0      mean 0.025  ms 3.7    vertices 10269
+    Limit Self Fade    clipped 0.023  mean 0.097  ms 1.4    vertices 4596
+    Limit Post         clipped 0.026  mean 0.117  ms 1.9    vertices 4506
+    Limit Reach        clipped 0.032  mean 0.324  ms 2.7    vertices 44647
+    Limit Code         clipped 0.001  mean 0.035  ms 2.2    vertices 12282
+    Limit Beyond       clipped 0.138  mean 0.149  ms 59.3   vertices 274160
                        22 warnings
-    Limit Killer       clipped 0.007  mean 0.085  ms 874    vertices 5267756
-                       at 1920x1080 3.4 s; 17 shape
+    Limit Killer       clipped 0.15   mean 0.231  ms 1022   vertices 5259737
+                       with --seconds 2 --fps 10, as the defaults take six
+                       minutes; at 1920x1080 about 3.4 s; 17 shape
                        layers are 90% of it, and fill is: shrunk to radius
                        0.02 the same vertices cost a sixth
 
@@ -314,7 +315,9 @@ def make():
         "feedback": {"decay": 0.92, "zoom": "1 + 0.2*sin(time*0.9)", "zoomexp": 4, "rot": "0.2*sin(time*0.37)",
                      "warp": 5, "warpScale": 0.1, "warpSpeed": 5, "cx": "0.9*sin(time*0.2)",
                      "cy": "0.9*cos(time*0.23)", "dx": "0.05*cos(time*0.5)", "dy": "0.05*sin(time*0.6)",
-                     "sx": 1.2, "sy": 0.8, "blur": 1, "hueshift": 0.2, "edge": "mirror"},
+                     "sx": 1.2, "sy": 0.8, "blur": 1, "hueshift": 0.2, "lightFlow": "0.01*sin(time*0.6)", "rippleFlow": "0.02*cos(time*0.4)", "drain": 0.01,
+                     "sharpen": 0.2, "colorFade": 0.2, "darkenCenter": True,
+                     "edge": "mirror"},
         "pixel": "zoom = zoom + 0.1*sin(rad*12 - time*3)\nrot = rot + 0.1*cos(ang*5 + time)\n"
                  "dx = dx + 0.02*sin(y*20 + time*4)\ndy = dy + 0.02*cos(x*20 + time*3)",
         "layers": [
@@ -365,7 +368,8 @@ def make():
         "post": {"colorize": 1, "colorShift": "sin(time*0.2)", "colorCurve": 4, "bloom": 3, "bloomThreshold": 1.2,
                  "brightness": 3, "contrast": 2, "saturation": 2, "gamma": 0.3, "hue": "3.1416*sin(time*0.3)",
                  "invert": 1, "mirror": "quad", "kaleido": 16, "kaleidoAngle": "time", "echoAlpha": 1,
-                 "echoZoom": 4, "echoFlip": "xy", "chroma": 3, "vignette": 1.5, "grain": 0.5, "scanlines": 1},
+                 "echoZoom": 4, "echoFlip": "xy", "chroma": 3, "vignette": 1.5, "grain": 0.5, "scanlines": 1,
+                 "rippleBend": 1, "relief": 1, "reliefAngle": "3.1416*sin(time*0.25)", "edges": 1, "solarize": 1},
     })
 
     # Reach: geometry at its extents, partly off screen.
@@ -547,14 +551,29 @@ def killer():
         "feedback": {"decay": 0.95, "zoom": "1 + 0.2*sin(time*0.7)", "zoomexp": 4, "rot": "0.2*sin(time*0.3)",
                      "warp": 5, "warpScale": 0.1, "warpSpeed": 5, "cx": "0.9*sin(time*0.2)",
                      "cy": "0.9*cos(time*0.23)", "dx": "0.05*cos(time*0.5)", "dy": "0.05*sin(time*0.6)",
-                     "sx": 1.2, "sy": 0.8, "blur": 1, "hueshift": 0.2, "edge": "black", "darkenCenter": True},
+                     "sx": 1.2, "sy": 0.8, "blur": 1, "hueshift": 0.2, "lightFlow": "0.01*sin(time*0.6)", "rippleFlow": "0.02*cos(time*0.4)", "drain": 0.01,
+                     "sharpen": 0.2, "colorFade": 0.2, "edge": "black", "darkenCenter": True},
         "background": {"style": "plasma", "intensity": 2, "tint": 1, "spread": 1, "scale": 0.2, "speed": 5},
         "layers": layers,
         "post": {"colorize": 1, "colorShift": "sin(time*0.2)", "colorCurve": 4, "bloom": 3, "bloomThreshold": 0,
                  "brightness": 3, "contrast": 2, "saturation": 2, "gamma": 0.3, "hue": "3.1416*sin(time*0.3)",
-                 "invert": 1, "mirror": "quad", "kaleido": 16, "kaleidoAngle": "time", "echoAlpha": 1,
-                 "echoZoom": 4, "echoFlip": "xy", "chroma": 3, "vignette": 1.5, "grain": 0.5, "scanlines": 1},
+                 "invert": 1, "mirror": "quad", "kaleido": 16, "kaleidoAngle": "spin", "echoAlpha": 1,
+                 "echoZoom": 4, "echoFlip": "xy", "chroma": 3, "vignette": 1.5, "grain": 0.5, "scanlines": 1,
+                 "rippleBend": 1, "relief": 1, "reliefAngle": "3.1416*sin(time*0.25)", "edges": 1, "solarize": 1},
     }
+
+
+def check(presets):
+    """These three claim every setting of a kind, so one the format gains
+    since is missed here, rather than left out of the stress unnoticed."""
+    info = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "info.json")
+    with open(info, encoding="utf-8") as f:
+        schema = json.load(f)["schema"]
+    named = {p["name"]: p for p in presets}
+    for name, part in (("Torrent", "feedback"), ("Post", "post"), ("Killer", "feedback"), ("Killer", "post")):
+        missing = [s["key"] for s in schema[part] if s["key"] not in named["Limit " + name][part]]
+        if missing:
+            sys.exit(f"Limit {name} has every {part} setting at its end, but not {', '.join(missing)}: add it.")
 
 
 def main():
@@ -564,6 +583,7 @@ def main():
     args = parser.parse_args()
     folder = args.to or presets_folder()
     presets = make()
+    check(presets)
     if args.remove:
         removed = 0
         for p in presets:

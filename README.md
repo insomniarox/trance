@@ -434,7 +434,7 @@ code, the post effects, and what to do when a preset looks wrong.
 
 ## Command line
 
-These need no window; `list`, `new`, `check`, `render` and `info` take `--json`.
+These need no window; `list`, `new`, `check`, `render`, `sources` and `info` take `--json`.
 
 ```sh
 trance list                         # every preset

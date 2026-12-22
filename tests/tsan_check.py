@@ -52,6 +52,10 @@ def main(paths):
         if "CHECK failed" in text:
             print(f"{path}: ThreadSanitizer itself failed a check; see the log.")
             ours.append(text[text.index("CHECK failed") - 200:][:2000])
+        # A crash is Trance's to look at, wherever it happened.
+        crash = re.search(r"ERROR: ThreadSanitizer: .*", text)
+        if crash:
+            ours.append("\n" + text[crash.start():][:4000])
         for report in text.split("=================="):
             match = re.search(r"WARNING: ThreadSanitizer: ([a-z -]+)", report)
             if not match:
