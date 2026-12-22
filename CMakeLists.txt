@@ -73,6 +73,7 @@ add_library(trance_core STATIC
     src/audiocapture.cpp src/audiocapture.h
     src/app.cpp src/app.h
     src/audioinput.cpp src/audioinput.h
+    src/brush.cpp src/brush.h
     src/catalog.cpp src/catalog.h
     src/desktop.cpp src/desktop.h
     src/editor.cpp src/editor.h

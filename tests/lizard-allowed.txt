@@ -8,12 +8,12 @@ src/audiocapture_pipewire.cpp:AudioCapture::parseNodes
 src/audiocapture_wasapi.cpp:AudioCapture::Platform::listen
 src/audiocapture_wasapi.cpp:playing
 src/audio.cpp:Analyzer::analyze
+src/brush.cpp:Brush::drawSolidSheet
 src/cli.cpp:render
 src/editor.cpp:Editor::setParam
 src/engine.cpp:Engine::buildWave
 src/engine.cpp:Engine::drawLayers
 src/engine.cpp:Engine::drawParticles
-src/engine.cpp:Engine::drawSolidSheet
 src/expr.cpp:expr::callFunction
 src/expr.cpp:expr::Parser::primary
 src/expr.cpp:expr::Program::glslNode

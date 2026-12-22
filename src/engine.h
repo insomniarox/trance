@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "audio.h"
+#include "brush.h"
 #include "mesh.h"
 #include "preset.h"
 #include "wake.h"
@@ -127,25 +128,12 @@ private:
         GLuint fbo = 0, texture = 0;
         int width = 0, height = 0;
     };
-    struct Point {
-        float x, y, r, g, b, a;
-    };
+    using Point = Brush::Point;
+    using SheetPoint = Brush::SheetPoint;
+    using SheetView = Brush::SheetView;
     struct Particle {
         float x, y, vx, vy, age, life, seed;
         float r, g, b; // the color where it was born: its color code reads it as r, g, b
-    };
-    // A point of a wireframe's sheet as the camera sees it, before
-    // perspective: x right, y up, z away, and its color.
-    struct SheetPoint {
-        float x, y, z, r, g, b, a;
-    };
-    // The camera that puts a wireframe's sheet, or a mesh, on the screen.
-    struct SheetView {
-        float distance, size, x, y, fog, nearest, span;
-        static constexpr float lens = 0.05f; // nearer than this is cut off
-        bool shows(const SheetPoint &p) const { return distance + p.z >= lens; }
-        Point project(const SheetPoint &p) const;
-        SheetPoint cut(const SheetPoint &a, const SheetPoint &b) const;
     };
     struct LayerState {
         std::vector<Particle> particles;
@@ -273,66 +261,14 @@ private:
     const std::vector<float> &takeSamples(const Block &layer, LayerState &state, int rows, int bins);
     SheetView buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live, int rows,
                          int across, bool folded, std::vector<SheetPoint> &grid);
-    void drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
-                        const QString &style, float halfWidth);
-    void sheetLine(const std::vector<SheetPoint> &grid, const SheetView &view, int first, int step, int count,
-                   float half);
-    struct SolidSheet;
-    void drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
-                        const QString &style, float halfWidth);
-    void drawCellEdges(const SolidSheet &sheet, int n, int r, int c);
-    void solidPiece(const SolidSheet &sheet, int a, int step);
-    void solidDot(const SolidSheet &sheet, int k);
-    static void orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, int rows, int across,
-                           std::vector<int> &order, std::vector<int> &rank);
-    static void sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, int rows, int across,
-                            int step, float half, std::vector<float> &mitres);
     void drawMesh(const Block &layer, LayerState &state);
     SheetView placeMesh(const Block &layer, LayerState &state, std::vector<SheetPoint> &points,
                         std::vector<float> &levels);
-    void drawMeshLines(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
-                       bool dots, float halfWidth);
-    void drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
-                       bool dots, float halfWidth);
-    void meshEdge(const SheetPoint &a, const SheetPoint &b, const SheetView &view, float half);
-    void meshDot(const SheetPoint &p, const SheetView &view, float halfWidth);
-    static void orderFaces(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
-                           std::vector<int> &order, std::vector<int> &rank);
-    static void nearestFaces(const mesh::Geometry &shape, const std::vector<int> &rank, bool dots,
-                             std::vector<int> &after);
     void drawParticles(const Block &layer, LayerState &state);
     void drawVectors(const Block &layer);
     void darkenCenter();
 
-    // The u of a vertex with no texture: far below anything a textured
-    // shape reaches, whose rim goes well under 0 at a small texZoom.
-    static constexpr float NoTexture = -1e6f;
-    // Tens of thousands of times a frame, so kept to plain stores, here
-    // where every caller can have it inlined. rgba must not point into
-    // m_vertices, which may move.
-    void vertex(float x, float y, const float *rgba, float ex, float ey, float u = NoTexture, float v = 0) {
-        if (m_used + 10 > m_vertices.size())
-            m_vertices.resize(std::max<size_t>(2 * m_vertices.size(), size_t(1) << 16));
-        float *const into = m_vertices.data() + m_used;
-        into[0] = x;
-        into[1] = y;
-        into[2] = rgba[0];
-        into[3] = rgba[1];
-        into[4] = rgba[2];
-        into[5] = rgba[3] * m_on.alpha;
-        into[6] = ex;
-        into[7] = ey;
-        into[8] = u;
-        into[9] = v;
-        m_used += 10;
-    }
-    // widths, when given, holds each point's own half width in place of halfWidth.
-    void polyline(const std::vector<Point> &points, bool closed, float halfWidth,
-                  const std::vector<float> *widths = nullptr);
-    float lineHalf(float halfWidth) const;
-    static void mitre(const Point &before, const Point &here, const Point &after, float halfWidth, float out[2]);
-    void segment(const Point &a, const Point &b, const float aOffset[2], const float bOffset[2]);
-    void dot(const Point &point, float halfSize);
+    void drawTriangles();
     void flush(Blend blend);
     float random();
 
@@ -348,13 +284,13 @@ private:
     int m_retiredFrames = 0; // frames until m_retired is deleted
     // What is being drawn: the scene whose settings, code and spots the
     // layers use, whose palette palette(...) reads (its own, or the showing
-    // preset's when it has none of its own), and how much of it shows: all
-    // of it normally, part of it while presets change over or a visitor
-    // fades. Set together, by drawFor(), so that the three always agree.
+    // preset's when it has none of its own). How much of it shows is
+    // m_brush.alpha: all of it normally, part of it while presets change over
+    // or a visitor fades. Set together, by drawFor(), so that the three
+    // always agree.
     struct Drawing {
         Scene *scene = nullptr;
         const Scene *colors = nullptr;
-        float alpha = 1;
     } m_on;
     void drawFor(Scene *scene, float alpha);
     // The scene whose flow carries what is being drawn: its own, the leaving
@@ -425,10 +361,8 @@ private:
     int m_width = 0, m_height = 0;
     float m_aspect = 1;
 
-    // The triangles waiting to be drawn, ten floats a corner: the first
-    // m_used of m_vertices, which only grows.
-    std::vector<float> m_vertices, m_uniforms;
-    size_t m_used = 0;
+    Brush m_brush;
+    std::vector<float> m_uniforms;
     int m_frameVertices = 0, m_lastVertices = 0;
     std::vector<Point> m_points;
     AudioFrame m_audio;
