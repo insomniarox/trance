@@ -166,6 +166,7 @@ private slots:
     void solidWireframeHidesWhatIsBehindIt();
     void meshShapesAreClosed();
     void solidMeshHidesWhatIsBehindIt();
+    void filledFacesAreLitFromTheTopLeft();
     void meshFollowsItsPitch();
     void clocksStartWithThePreset();
     void solidNeedsBlendOver();

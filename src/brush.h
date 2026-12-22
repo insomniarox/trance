@@ -72,13 +72,15 @@ public:
     // first; style is mesh, lines, strands or dots.
     void drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
                         const QString &style, float halfWidth);
+    // Solid, its faces are painted black, or with fill above 0 in that much
+    // of their own color, as a light at the top left falls on them.
     void drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
-                        const QString &style, float halfWidth);
+                        const QString &style, float halfWidth, float fill);
     // A mesh, its corners as the camera sees them.
     void drawMeshLines(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
                        bool dots, float halfWidth);
     void drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
-                       bool dots, float halfWidth);
+                       bool dots, float halfWidth, float fill);
 
 private:
     struct SolidSheet;

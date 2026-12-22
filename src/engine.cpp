@@ -2135,11 +2135,12 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     const QString style = layer.choice("style");
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
     const bool solid = layer.flag("solid", V);
+    const float fill = clampTo(float(layer.num("fill", V)), 0.f, 1.f);
 
     static thread_local std::vector<SheetPoint> grid;
     const SheetView view = buildSheet(layer, state, live, rows, across, folded, grid);
     if (solid)
-        m_brush.drawSolidSheet(grid, rows, across, view, style, halfWidth);
+        m_brush.drawSolidSheet(grid, rows, across, view, style, halfWidth, fill);
     else
         m_brush.drawSheetLines(grid, rows, across, view, style, halfWidth);
 
@@ -2282,12 +2283,13 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
     const bool dots = layer.choice("style") == "dots";
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
     const bool solid = layer.flag("solid", V);
+    const float fill = clampTo(float(layer.num("fill", V)), 0.f, 1.f);
 
     static thread_local std::vector<SheetPoint> points;
     static thread_local std::vector<float> levels;
     const SheetView view = placeMesh(layer, state, points, levels);
     if (solid)
-        m_brush.drawSolidMesh(state.mesh, points, view, dots, halfWidth);
+        m_brush.drawSolidMesh(state.mesh, points, view, dots, halfWidth, fill);
     else
         m_brush.drawMeshLines(state.mesh, points, view, dots, halfWidth);
 

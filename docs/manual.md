@@ -923,6 +923,7 @@ kept* then only changes how fine the ground is:
 | Thickness | `thickness` | 1.4 | 0.5 to 10 | Line width in pixels |
 | Fog | `fog` | 0.6 | 0 to 1 | How much the far side is dimmed |
 | Solid | `solid` | off | | Hides what is behind the sheet |
+| Fill | `fill` | 0 | 0 to 1 | Colors the faces of a solid sheet, lit from the top left; 0 leaves them black |
 
 A formula in *Turn* (`"time*0.2"`) is what shows that the thing is solid;
 held still, a wireframe reads as a flat drawing. *Distance* sets how strong
@@ -945,6 +946,14 @@ the black fades too, but it stays whole until they are down to a sixth. Two
 solid layers on the same form hide each other's lines, so give a dots layer
 drawn over a solid mesh no *Solid* of its own. Hero draws the website's
 hills this way.
+
+*Fill* gives the faces of a solid layer their own color in place of black,
+each lit by how it is turned: a light at the top left, which stays there as
+the thing turns, brightens the faces toward it and leaves those turned away
+nearly dark. The lines go on over that in their full color, so a thin
+*Thickness* lets the faces do the work. The faces are flat, so a finer sheet
+or mesh looks rounder. It costs nothing to speak of, as the faces are painted
+either way.
 
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with
 its rows closer together than they are thick, and set `r`, `g` and `b` in the
@@ -1066,6 +1075,7 @@ bass alone; `"low": 1000, "high": 8000` makes it bristle with the hi-hats.
 | Opacity | `alpha` | 0.9 | 0 to 1 | How strongly it is drawn |
 | Fog | `fog` | 0.5 | 0 to 1 | How much the far side is dimmed |
 | Solid | `solid` | off | | Hides what is behind its faces |
+| Fill | `fill` | 0 | 0 to 1 | Colors its faces when solid, lit from the top left; 0 leaves them black |
 | Point code | `point` | | | Moves and colors every corner |
 
 The camera is the wireframe's: *Turn* with a formula (`"time*0.3"`) is
@@ -1083,7 +1093,8 @@ far to near, each face's own edges going on after it, so the near side
 hides the far side and every layer drawn before this one. It needs
 `"blend": "over"`, which turning it on in the editor sets. A solid shape
 lets a sphere's dots or a cube's edges read as a surface rather than a
-cage.
+cage. With *Fill* the faces are lit in the mesh's own color, as on a
+wireframe, so a cube is a block and a sphere a cut stone.
 
 A light in front of a solid layer, such as a flame in a lantern, needs
 `"blend": "max"`. The black is painted again every frame, so light that is

@@ -32,8 +32,8 @@ Every preset can be changed while it runs. See them move on
   turns round it, or shaped by its own code into hills and a road running
   to the horizon. 63 presets are built on it. Beside it, a mesh:
   a cube, an octahedron, an icosahedron, a ball or a ring whose corners
-  the sound pushes out as it plays, solid or see-through, shedding sparks
-  from its corners.
+  the sound pushes out as it plays, see-through, solid, or lit in color,
+  shedding sparks from its corners.
 - **Everything works on everything else.** Flow fields bend the picture,
   waves and bars throw particles, the particles ride the flow, and one
   palette colors all of it.

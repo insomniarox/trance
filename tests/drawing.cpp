@@ -466,6 +466,65 @@ void TranceTests::solidMeshHidesWhatIsBehindIt()
     }
 }
 
+// Filled, the faces of a solid mesh or wireframe take its color, the more the
+// further they are turned to the light, at the top left; at 0 they are black.
+void TranceTests::filledFacesAreLitFromTheTopLeft()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // How red the picture is left and right of the middle.
+    const auto sides = [](const QString &layer, double fill) {
+        const CompiledPreset preset = presets::compile(fixture(QString(
+            "{ 'name': 'Lit', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ %1, 'solid': true, 'fill': %2, 'blend': 'over', 'height': 0, 'radius': 0.8, 'thickness': 0.5,"
+            "  'fog': 0, 'alpha': 1, 'color': '#ff0000' } ] }").arg(layer).arg(fill).toUtf8().constData()));
+        if (!preset.ok())
+            return std::pair(-1, -1);
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 4; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        const QImage image = target.toImage();
+        int left = 0, right = 0;
+        for (int y = 58; y < 70; ++y)
+            for (int x = 50; x < 60; ++x) {
+                left += qRed(image.pixel(x, y));
+                right += qRed(image.pixel(127 - x, y));
+            }
+        return std::pair(left / 120, right / 120);
+    };
+    // A cube with an edge towards the camera, a face either side of it.
+    const QString cube = "'type': 'mesh', 'shape': 'cube', 'pitch': 0, 'yaw': 0.7854";
+    const auto black = sides(cube, 0), lit = sides(cube, 1), half = sides(cube, 0.5);
+    QVERIFY2(black.first >= 0 && black.first < 10 && black.second < 10,
+             qPrintable(QString("%1 and %2 without fill").arg(black.first).arg(black.second)));
+    QVERIFY2(lit.first > 150 && lit.second > 15 && lit.first > lit.second * 2,
+             qPrintable(QString("%1 left, %2 right").arg(lit.first).arg(lit.second)));
+    QVERIFY(half.first < lit.first && half.first > black.first + 40);
+    // A tube seen from the side is lit from its left too. Its middle faces the
+    // camera, so there the two sides are only a little apart.
+    const auto tube = sides("'type': 'wireframe', 'form': 'tube', 'pitch': 1.5708, 'depth': 2, 'bins': 32", 1);
+    QVERIFY2(tube.first > tube.second + 20 && tube.second > 60,
+             qPrintable(QString("tube: %1 left, %2 right").arg(tube.first).arg(tube.second)));
+    // Without Solid there are no faces to fill, and check says so.
+    const CompiledPreset seeThrough = presets::compile(fixture(
+        "{ 'name': 'Lit', 'layers': [ { 'type': 'mesh', 'fill': 0.5 } ] }"));
+    QVERIFY(std::any_of(seeThrough.problems.begin(), seeThrough.problems.end(),
+                        [](const auto &problem) { return problem.path == "layers.0.fill" && !problem.error; }));
+}
+
 // A mesh is pushed out where it reads the sound: seen from the side,
 // with bass at the bottom, a low tone stretches it down and a high one up.
 void TranceTests::meshFollowsItsPitch()

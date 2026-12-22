@@ -195,7 +195,8 @@ const QHash<QString, QList<Field>> &allFields() {
             number("roll", 0, -3.1416, 3.1416), held(number("distance", 3, 0.5, 20), 0.2), number("size", 1, 0.1, 4),
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"mesh", "lines", "strands", "dots"}),
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
-            held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
+            held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false),
+            held(number("fill", 0, 0, 1), 0, 1), blend("add"), code("point"),
         }},
         // A solid, or a torus, pushed out where it reads the spectrum: the
         // sound now, all over it at once, where a wireframe shows the last
@@ -210,7 +211,8 @@ const QHash<QString, QList<Field>> &allFields() {
             number("roll", 0, -3.1416, 3.1416), held(number("distance", 3, 0.5, 20), 0.2), number("size", 1, 0.1, 4),
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"edges", "dots"}),
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
-            held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false), blend("add"), code("point"),
+            held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false),
+            held(number("fill", 0, 0, 1), 0, 1), blend("add"), code("point"),
         }},
         // Motion vectors: a grid of short strokes showing which way the
         // picture is flowing at each place.
@@ -1336,6 +1338,8 @@ void lintSolid(Compiler &compiler, const Block &layer, const QJsonObject &object
     if ((layer.type == "wireframe" || layer.type == "mesh") && (solid.toBool() || solid.toDouble() != 0 || solid.isString()) &&
         object.value("blend").toString("add") != "over")
         compiler.problem(path + ".blend", "Solid hides what is behind it only with blend over", false);
+    if ((layer.type == "wireframe" || layer.type == "mesh") && object.contains("fill") && !object.contains("solid"))
+        compiler.problem(path + ".fill", "Fill colors the faces of a solid layer: turn on Solid", false);
 }
 
 // Particles born at the wave or the bars take their places from the layers

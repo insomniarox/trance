@@ -244,6 +244,9 @@ const QHash<QString, Entry> &entries() {
         {"wireframe.solid", {"Solid", "Hides what is behind the sheet, as if it were a surface: its own far side "
                                       "and the layers drawn before it. It paints black, so it needs blend over, "
                                       "which turning it on sets."}},
+        {"wireframe.fill", {"Fill", "Colors the faces of a solid layer instead of painting them black: how much of its "
+                          "color each takes, brighter turned to the light, at the top left, and darker turned "
+                          "away. 0 is black."}},
         {"wireframe.color", {"Color", "A color, worked out for every point: t runs 0 to 1 from the lowest pitch to "
                                       "the highest, i 0 to 1 from the newest sample to the oldest, v is the "
                                       "height there, and travel is where the sample lies on the ground."}},
@@ -284,6 +287,9 @@ const QHash<QString, Entry> &entries() {
                              "alike."}},
         {"mesh.solid", {"Solid", "Hides what is behind its faces: its own far side and the layers drawn before it. It "
                                  "paints black, so it needs blend over, which turning it on sets."}},
+        {"mesh.fill", {"Fill", "Colors the faces of a solid layer instead of painting them black: how much of its "
+                          "color each takes, brighter turned to the light, at the top left, and darker turned "
+                          "away. 0 is black."}},
         {"mesh.color", {"Color", "A color, worked out for every corner: t runs 0 to 1 from the lowest pitch to the "
                                  "highest as Pitch runs says, i 0 to 1 through the corners, and v is the level of "
                                  "the sound it reads."}},
