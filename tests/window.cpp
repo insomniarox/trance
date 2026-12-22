@@ -341,14 +341,12 @@ void TranceTests::windowLoadsEveryPanel()
         run("win.confirm('Delete list', 'Sure?', 'Delete', function () {})");
         QTest::keyClick(window, Qt::Key_E);
         QTest::keyClick(window, Qt::Key_Escape);
-        QTest::qWait(300);
-        QCOMPARE(value("confirmDialog.visible").toBool(), false);
+        QTRY_COMPARE(value("confirmDialog.visible").toBool(), false);
         QCOMPARE(value("win.sidePanel").toString(), QString("settings"));
         run("win.askName('New list', '', function (name) {})");
         QTest::keyClick(window, '?');
         QTest::keyClick(window, Qt::Key_Escape);
-        QTest::qWait(300);
-        QCOMPARE(value("nameDialog.visible").toBool(), false);
+        QTRY_COMPARE(value("nameDialog.visible").toBool(), false);
         QCOMPARE(value("win.helpVisible").toBool(), false);
         QTest::keyClick(window, Qt::Key_Escape);
         QTest::qWait(150);
