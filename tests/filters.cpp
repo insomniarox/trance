@@ -917,3 +917,65 @@ void TranceTests::showMovesThroughPresets()
     app.settings().setPaletteOverride("fire");
     QCOMPARE(app.show().paletteColors().first(), QString("#000000"));
 }
+
+// Backspace goes back through what was showing, a mash-up as it was, and
+// from the start of that through the list.
+void TranceTests::previousGoesBackToWhatWasShowing()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Show &show = app.show();
+    const auto name = [&] { return app.editor().name(); };
+    const QString first = name();
+    QVERIFY(show.select("Aurora"));
+    QVERIFY(show.select("Interstate"));
+    QVERIFY(show.mashup());
+    const QString mix = name();
+    const QStringList parts = show.mashupParts();
+    const QJsonObject json = app.editor().json();
+    QVERIFY(show.select("Crystal"));
+    // The one showing, picked again, is not something before itself.
+    QVERIFY(show.select("Crystal"));
+
+    show.previous();
+    QCOMPARE(name(), mix);
+    QCOMPARE(app.editor().json(), json);
+    QCOMPARE(show.mashupParts(), parts);
+    QVERIFY(!app.editor().dirty());
+    show.previous();
+    QCOMPARE(name(), QString("Interstate"));
+    QVERIFY(show.mashupParts().isEmpty());
+    // Moving on from there, that is what comes before.
+    QVERIFY(show.select("Prism"));
+    show.previous();
+    QCOMPARE(name(), QString("Interstate"));
+    show.previous();
+    show.previous();
+    QCOMPARE(name(), first);
+    // Nothing is left: back through the list, one row at a time.
+    const auto &rotation = app.catalog().rotation();
+    for (int i = 0; i < 3; ++i) {
+        const QString before = app.library().presets()[rotation.step(name(), -1)].name;
+        show.previous();
+        QCOMPARE(name(), before);
+    }
+
+    // Passed over: one skipped since, a new one thrown away, the secret one.
+    QVERIFY(show.select("Aurora"));
+    QVERIFY(show.select("Interstate"));
+    QVERIFY(show.toggleSkipped());
+    show.showSecret();
+    QVERIFY(app.editor().secret());
+    QVERIFY(app.editor().newPreset("Thrown away"));
+    QVERIFY(show.select("Crystal"));
+    show.previous();
+    QCOMPARE(name(), QString("Aurora"));
+
+    // A new one that was saved is gone back to, as saved.
+    QVERIFY(app.editor().newPreset("Kept"));
+    QVERIFY(app.editor().save());
+    QVERIFY(show.select("Crystal"));
+    show.previous();
+    QCOMPARE(name(), QString("Kept"));
+    QVERIFY(app.editor().yours());
+}

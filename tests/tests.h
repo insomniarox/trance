@@ -152,6 +152,7 @@ private slots:
     void ownPresetOpenedByItsPathIsYours();
     void failedSaveAsChangesNothing();
     void showMovesThroughPresets();
+    void previousGoesBackToWhatWasShowing();
 
     // drawing.cpp
     void engineDrawsEveryPreset_data();

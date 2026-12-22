@@ -67,7 +67,9 @@ public:
     // color drift moves; let go, the time to the next change starts over.
     void setHeld(bool held);
 
-    // Changing preset.
+    // Changing preset. Previous goes back to what was showing before, a
+    // mash-up never saved included, passing over what the changes leave out;
+    // with nothing left to go back to it steps back through the list.
     Q_INVOKABLE void next();
     Q_INVOKABLE void previous();
     Q_INVOKABLE void random();
@@ -130,6 +132,15 @@ signals:
     void notice(const QString &message);
 
 private:
+    // Something that was showing. A preset of the library is kept by name, so
+    // it comes back as it is saved now; anything else, a mash-up or a file
+    // opened from elsewhere, as it was opened, with the mash-up's parts. An
+    // empty name is nothing to go back to.
+    struct Shown {
+        QString name;
+        QJsonObject json;
+        QStringList parts;
+    };
     // Shows that preset of the library; false when it can't be shown.
     bool load(int index, double blend);
     // The one showing in the list or out of it, saying which.
@@ -146,6 +157,11 @@ private:
     // The note under Blend time in the settings, and the README, say 1.2 s.
     double quickBlend() const { return qMin(m_settings.blendSeconds(), 1.2); }
     QString listedName() const;
+    // Shows that one again; false when it can't be, or the changes leave it out.
+    bool goBackTo(const Shown &shown);
+    // Another document is open: what was showing is something to go back to.
+    void keepPast();
+    void setMashupParts(const QStringList &parts);
     void tick();
     QString waitingFor() const;
     QVariantMap upNext() const;
@@ -169,6 +185,11 @@ private:
     // Where the mash-up showing took each part from: motion, layers, look
     // and background. Empty for anything else.
     QStringList m_mashupParts;
+    // What previous() goes back to, the newest last.
+    static constexpr int PastKept = 64;
+    QList<Shown> m_past;
+    Shown m_showing;
+    bool m_goingBack = false;
     QString m_driftPalette; // null until the drift first moves
     QElapsedTimer m_sinceDrift, m_sinceSources;
     double m_driftAfter = 30;

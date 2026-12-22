@@ -214,7 +214,7 @@ PowerShell or the Command Prompt: `trance.exe next`, `trance.exe sources`,
 | Key | |
 |---|---|
 | `Space` | Next preset |
-| `Backspace` | Previous preset |
+| `Backspace` | Back to what was showing before, an unsaved mash-up included |
 | `R` | Random preset |
 | `X` | Mash up a new preset from parts of others |
 | `L` | Hold this preset, or let it change again |

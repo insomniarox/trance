@@ -13,7 +13,7 @@ Rectangle {
     readonly property var groups: [
         { title: qsTr("Presets"), keys: [
             [["Space"], qsTr("Next preset")],
-            [["Backspace"], qsTr("Previous preset")],
+            [["Backspace"], qsTr("Back to the preset before")],
             [["R"], qsTr("Random preset")],
             [["X"], qsTr("Mash up a new preset from parts of others")],
             [["L"], qsTr("Hold this preset, or let it change again")],

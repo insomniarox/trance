@@ -47,10 +47,8 @@ Show::Show(Settings &settings, Catalog &catalog, Editor &editor, AudioInput &aud
     // mash-up saved is a preset of its own, with its own row, and no parts.
     connect(&m_editor, &Editor::saved, this, [this](const QString &name) {
         store("lastPreset", name);
-        if (!m_mashupParts.isEmpty()) {
-            m_mashupParts.clear();
-            emit mashupPartsChanged();
-        }
+        m_showing = {name, {}, {}};
+        setMashupParts({});
     });
     // Deleted while showing, it makes way for what is now in its place.
     connect(&m_editor, &Editor::showingDeleted, this, [this](int place) { load(place, m_settings.blendSeconds()); });
@@ -255,10 +253,8 @@ void Show::adopt(const QJsonObject &json, const QString &name, bool saved, doubl
 
 void Show::documentChanged(Editor::Kind kind) {
     if (kind == Editor::Replaced) {
-        if (!m_mashupParts.isEmpty()) {
-            m_mashupParts.clear();
-            emit mashupPartsChanged();
-        }
+        keepPast();
+        setMashupParts({});
         m_sinceChange.restart();
     }
     // Only a version that compiled is drawn, and only that one's change is
@@ -300,13 +296,59 @@ bool Show::open(const QString &nameOrPath, QString *error) {
 
 // A change asked for by hand is quick; one that comes round by itself takes
 // its time.
-// Next and previous go on from the row the list lights: for a mash-up, its
-// first part's, as it has no place in the list of its own.
+// Next goes on from the row the list lights, and previous when there is
+// nothing to go back to: for a mash-up, its first part's, as it has no place
+// in the list of its own.
 QString Show::listedName() const { return m_mashupParts.isEmpty() ? m_editor.name() : m_mashupParts.first(); }
 
 void Show::next() { load(m_catalog.rotation().step(listedName(), 1), quickBlend()); }
 
-void Show::previous() { load(m_catalog.rotation().step(listedName(), -1), quickBlend()); }
+void Show::previous() {
+    // Gone back from, a preset is not gone back to: Backspace twice is two
+    // steps back, not there and back again.
+    m_goingBack = true;
+    bool back = false;
+    while (!back && !m_past.isEmpty())
+        back = goBackTo(m_past.takeLast());
+    if (!back)
+        load(m_catalog.rotation().step(listedName(), -1), quickBlend());
+    m_goingBack = false;
+}
+
+bool Show::goBackTo(const Shown &shown) {
+    if (shown.json.isEmpty()) {
+        const int index = m_catalog.library().indexOf(shown.name);
+        return index >= 0 && shown.name != m_editor.name() && m_catalog.rotation().pool().contains(index) &&
+               load(index, quickBlend());
+    }
+    adopt(shown.json, shown.name, true, quickBlend(), false);
+    setMashupParts(shown.parts);
+    return true;
+}
+
+void Show::keepPast() {
+    // Opened once more, it isn't something before itself.
+    const bool again = m_showing.json.isEmpty() && m_editor.inLibrary() && m_showing.name == m_editor.name();
+    if (!m_goingBack && !again && !m_showing.name.isEmpty()) {
+        m_past.append(m_showing);
+        if (m_past.size() > PastKept)
+            m_past.removeFirst();
+    }
+    // The secret preset stays one, and a new one not saved yet is only kept
+    // once it is (see saved, above).
+    if (m_editor.secret() || m_editor.dirty())
+        m_showing = {};
+    else
+        m_showing = {m_editor.name(), m_editor.inLibrary() ? QJsonObject() : m_editor.json(), {}};
+}
+
+void Show::setMashupParts(const QStringList &parts) {
+    m_showing.parts = parts;
+    if (parts == m_mashupParts)
+        return;
+    m_mashupParts = parts;
+    emit mashupPartsChanged();
+}
 
 void Show::random() { load(m_catalog.rotation().random(m_editor.name()), quickBlend()); }
 
@@ -422,8 +464,7 @@ bool Show::mashup(double blend) {
         if (compiled.pixel.assigns(compiled.vars.find("decay")))
             continue;
         adopt(json, name, true, blend, false);
-        m_mashupParts = {all[motionIndex].name, all[layersIndex].name, all[lookIndex].name, all[backIndex].name};
-        emit mashupPartsChanged();
+        setMashupParts({all[motionIndex].name, all[layersIndex].name, all[lookIndex].name, all[backIndex].name});
         return true;
     }
     return false;
