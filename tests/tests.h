@@ -283,6 +283,9 @@ private slots:
     void windowLoadsEveryPanel();
     void listMenuKeepsThePreset();
     void savingLeavesTheListInPlace();
+    void keysAnswerListsAndQuestions();
+    void arrowsGoOnFromThePreset();
+    void longMenuFitsTheWindow();
     void typedTextIsKept_data();
     void typedTextIsKept();
     void overlayKeepsItsSize();

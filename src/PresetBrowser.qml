@@ -285,6 +285,9 @@ SidePanel {
                 Catalog.search = text
                 list.currentIndex = 0
             }
+            // With nothing typed, the arrows go on from the preset on screen.
+            onEditingChanged: if (editing && text.length === 0)
+                                  list.currentIndex = list.rowOf(browser.shownName)
             Component.onCompleted: Catalog.search = text
             onStepped: function (direction) {
                 if (direction > 0)
@@ -470,6 +473,8 @@ SidePanel {
             // rows over while one is being made has Qt warn that it is gone
             // (DelegateModel::cancel). A row is light to make as it scrolls in.
             cacheBuffer: 0
+            // The arrows, held, are never ahead of the view.
+            highlightMoveDuration: 0
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
             Label {

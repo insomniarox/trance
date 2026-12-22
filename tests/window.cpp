@@ -668,6 +668,149 @@ void TranceTests::savingLeavesTheListInPlace()
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
+// An open pick list takes the arrows and Enter, and a question Enter for the
+// thing it asks for first, but not for a delete, nor for an Enter still held
+// from what brought it up.
+void TranceTests::keysAnswerListsAndQuestions()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    if (!QTest::qWaitForWindowActive(test.window))
+        QSKIP("The window never had the keyboard here");
+    const auto value = [&](const char *script) { return test.evaluate(script); };
+    test.evaluate("win.toggleSide('settings')");
+    const std::function<QQuickItem *(QQuickItem *)> transitions = [&](QQuickItem *from) -> QQuickItem * {
+        if (from->inherits("QQuickComboBox") && from->isVisible() && from->property("displayText").toString() == "Mixed")
+            return from;
+        for (QQuickItem *child : from->childItems())
+            if (QQuickItem *found = transitions(child))
+                return found;
+        return nullptr;
+    };
+    QQuickItem *picker = nullptr;
+    QTRY_VERIFY((picker = transitions(test.window->contentItem())));
+    QObject *popup = picker->property("popup").value<QObject *>();
+    QVERIFY(popup && QMetaObject::invokeMethod(popup, "open"));
+    QTRY_VERIFY(popup->property("opened").toBool());
+    const QStringList styles = presets::transitionStyles();
+    const int at = int(styles.indexOf(test.app->settings().transition()));
+    for (const Qt::Key key : {Qt::Key_Down, Qt::Key_Down, Qt::Key_Down, Qt::Key_Up})
+        QTest::keyClick(test.window, key);
+    QCOMPARE(test.app->settings().transition(), styles[at]); // nothing until Enter
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTRY_VERIFY(!popup->property("visible").toBool());
+    QCOMPARE(test.app->settings().transition(), styles[at + 2]);
+    // The setting still leads the list, rather than what was picked in it.
+    test.app->settings().setTransition(styles[at + 1]);
+    QCOMPARE(picker->property("currentIndex").toInt(), at + 1);
+
+    test.evaluate("win.confirm('Sure?', 'A question.', 'Yes', function () { win.editorTab = 2 })");
+    QTRY_VERIFY(value("confirmDialog.opened").toBool());
+    QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, "\r", true);
+    QCoreApplication::sendEvent(test.window, &held);
+    QVERIFY(value("confirmDialog.opened").toBool());
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTRY_VERIFY(!value("confirmDialog.visible").toBool());
+    QCOMPARE(value("win.editorTab").toInt(), 2);
+    // A name is typed at once, and Enter is its own box's.
+    test.evaluate("win.askName('Name', 'one', function (name) { win.title = name })");
+    QTRY_VERIFY(value("nameDialog.opened").toBool());
+    QTest::keyClick(test.window, Qt::Key_B);
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTRY_VERIFY(!value("nameDialog.visible").toBool());
+    QCOMPARE(test.window->title(), QString("b"));
+
+    QVERIFY(test.app->editor().newPreset("Mine"));
+    QVERIFY(test.app->editor().save());
+    test.evaluate("win.askDelete('Mine', false)");
+    QTRY_VERIFY(value("deleteDialog.opened").toBool());
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTest::qWait(150);
+    QVERIFY(value("deleteDialog.opened").toBool());
+    QVERIFY(test.app->library().indexOf("Mine") >= 0);
+    QTest::keyClick(test.window, Qt::Key_Escape);
+    QTRY_VERIFY(!value("deleteDialog.visible").toBool());
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
+// In the search box with nothing typed, the arrows go on from the preset on
+// screen, and the list keeps up with one held down.
+void TranceTests::arrowsGoOnFromThePreset()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    if (!QTest::qWaitForWindowActive(test.window))
+        QSKIP("The window never had the keyboard here");
+    auto *list = test.window->findChild<QQuickItem *>("presetList");
+    QVERIFY(list);
+    QVERIFY(test.app->show().select("Koi"));
+    const Library &library = test.app->library();
+    const int koi = library.indexOf("Koi");
+    test.evaluate("win.searchPresets()");
+    QTRY_COMPARE(list->property("currentIndex").toInt(), koi);
+    QTest::keyClick(test.window, Qt::Key_Down);
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTRY_COMPARE(test.app->editor().name(), library.presets()[koi + 1].name);
+    // Held, thirty a second: the row is in sight at every step.
+    const double height = list->property("rowHeight").toDouble();
+    test.evaluate("win.searchPresets()");
+    for (int step = 0; step < 40; ++step) {
+        QTest::keyClick(test.window, Qt::Key_Down);
+        QTest::qWait(33);
+        const double y = list->property("contentY").toDouble(), row = list->property("currentIndex").toInt() * height;
+        QVERIFY2(row >= y && row + height <= y + list->height(), qPrintable(QString("step %1: row at %2, view from %3").arg(step).arg(row).arg(y)));
+    }
+    // A search starts from its first match.
+    for (const Qt::Key key : {Qt::Key_A, Qt::Key_U, Qt::Key_R, Qt::Key_O})
+        QTest::keyClick(test.window, key);
+    QTRY_VERIFY(test.app->catalog().search() == "auro");
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTRY_COMPARE(test.app->editor().name(), QString("Aurora"));
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
+// The menu of lists, with more of them than the window is high, stays inside
+// it and scrolls to its last entry.
+void TranceTests::longMenuFitsTheWindow()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    for (int i = 1; i <= 40; ++i)
+        QVERIFY(test.app->catalog().newList(QString("List %1").arg(i), ""));
+    auto *list = test.window->findChild<QQuickItem *>("presetList");
+    test.evaluate("win.toggleBrowser()");
+    QVERIFY(list);
+    test.window->resize(1280, 800);
+    QTest::qWait(200);
+    QObject *menu = nullptr;
+    for (QObject *popup : test.window->findChildren<QObject *>())
+        if (popup->inherits("QQuickPopup") && popup->property("entries").isValid())
+            menu = popup;
+    QVERIFY(menu);
+    // As a right click in the list opens it, below the middle.
+    QQmlExpression open(qmlContext(menu), menu,
+                        "show(parent, 100, 500, Catalog.presetLists.map(function (l) { return { text: l.name } }))");
+    open.evaluate();
+    QVERIFY2(!open.hasError(), qPrintable(open.error().toString()));
+    QTRY_VERIFY(menu->property("opened").toBool());
+    const double top = menu->property("y").toDouble(), high = menu->property("height").toDouble();
+    QVERIFY2(top >= 0 && top + high <= test.window->height() && high > 100,
+             qPrintable(QString("from %1, %2 high").arg(top).arg(high)));
+    auto *flick = menu->property("contentItem").value<QQuickItem *>();
+    QVERIFY(flick && flick->property("interactive").toBool());
+    QCOMPARE(flick->property("contentHeight").toDouble(), 42 * 30.0);
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
 // What is typed in a box is applied when the box is left, however that is
 // done, and only what was typed: a box clicked into never writes back what it
 // showed before the setting was changed some other way.

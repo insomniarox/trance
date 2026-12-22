@@ -6,7 +6,8 @@ import QtQuick.Layouts
 // A question in the middle of the window, drawn like the menus and the
 // pickers' lists. The picture stays in full view behind it: nothing is
 // dimmed, though the rest of the window waits for an answer. The buttons go
-// in `buttons`, the one it asks for first.
+// in `buttons`, the one it asks for first. Enter is that one, unless it is
+// for something that can't be undone; Esc is none of them.
 Dialog {
     id: dialog
     default property alias content: body.data
@@ -41,7 +42,20 @@ Dialog {
         color: Ui.text
         elide: Text.ElideRight
     }
-    contentItem: Column { id: body }
+    // Takes the keys while it is up.
+    focus: true
+    contentItem: Column {
+        id: body
+        focus: true
+        Keys.onReturnPressed: event => dialog.answer(event)
+        Keys.onEnterPressed: event => dialog.answer(event)
+    }
+    // Not for an Enter still held from what brought the question up.
+    function answer(event: KeyEvent) {
+        const first = buttonRow.children[0] as TextButton
+        if (first && first.primary && !first.danger && !event.isAutoRepeat)
+            first.click()
+    }
     footer: Item {
         implicitHeight: buttonRow.implicitHeight + Ui.pad
         RowLayout {

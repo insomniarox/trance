@@ -12,7 +12,7 @@ SidePanel {
     id: panel
     title: qsTr("Preset")
     scope: Editor.dirty ? qsTr("Unsaved changes")
-         : Editor.shadowsBuiltin ? qsTr("Your copy, in place of the built-in. Delete it to get the built-in back.")
+         : Editor.shadowsBuiltin ? qsTr("Your copy. Delete it to get the built-in back.")
          : Editor.yours ? qsTr("Yours, saved") : qsTr("Built-in. Changes are saved as your own copy.")
 
     // Which layer cards are folded open, by position. A layer takes its

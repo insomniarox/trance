@@ -45,53 +45,65 @@ Popup {
         border.width: 1
         border.color: Ui.line
     }
-    contentItem: Column {
-        Repeater {
-            model: menu.entries
-            delegate: Item {
-                id: entry
-                required property var modelData
-                width: menu.availableWidth
-                height: modelData.line ? 9 : 30
-                Rectangle {
-                    visible: !!entry.modelData.line
-                    y: 4
-                    width: parent.width
-                    height: 1
-                    color: Ui.line
-                }
-                Rectangle {
-                    visible: !entry.modelData.line
-                    anchors.fill: parent
-                    radius: Math.min(4, Theme.radius)
-                    color: entry.modelData.danger ? (hover.hovered ? Qt.lighter(Ui.dangerFill, 1.15) : Ui.dangerFill)
-                         : hover.hovered ? Ui.fieldHover : "transparent"
-                    Label {
-                        anchors { left: parent.left; right: tick.left; leftMargin: 10; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                        text: entry.modelData.text || ""
-                        font.pixelSize: Ui.body
-                        font.weight: entry.modelData.danger ? Font.DemiBold : Font.Normal
-                        color: Ui.text
-                        elide: Text.ElideRight
+    // One longer than the window scrolls.
+    height: Math.min(implicitHeight, (parent ? parent.height : 0) - 2 * margins)
+    contentItem: Flickable {
+        implicitHeight: column.height
+        contentHeight: column.height
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+        Column {
+            id: column
+            width: parent.width
+            Repeater {
+                model: menu.entries
+                delegate: Item {
+                    id: entry
+                    required property var modelData
+                    width: menu.availableWidth
+                    height: modelData.line ? 9 : 30
+                    Rectangle {
+                        visible: !!entry.modelData.line
+                        y: 4
+                        width: parent.width
+                        height: 1
+                        color: Ui.line
                     }
-                    Glyph {
-                        id: tick
-                        anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
-                        name: "check"
-                        size: 14
-                        color: Theme.accent
-                        visible: !!entry.modelData.ticked
+                    Rectangle {
+                        visible: !entry.modelData.line
+                        anchors.fill: parent
+                        radius: Math.min(4, Theme.radius)
+                        color: entry.modelData.danger ? (hover.hovered ? Qt.lighter(Ui.dangerFill, 1.15) : Ui.dangerFill)
+                             : hover.hovered ? Ui.fieldHover : "transparent"
+                        Label {
+                            anchors { left: parent.left; right: tick.left; leftMargin: 10; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                            text: entry.modelData.text || ""
+                            font.pixelSize: Ui.body
+                            font.weight: entry.modelData.danger ? Font.DemiBold : Font.Normal
+                            color: Ui.text
+                            elide: Text.ElideRight
+                        }
+                        Glyph {
+                            id: tick
+                            anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                            name: "check"
+                            size: 14
+                            color: Theme.accent
+                            visible: !!entry.modelData.ticked
+                        }
                     }
-                }
-                HoverHandler { id: hover; enabled: !entry.modelData.line }
-                TapHandler {
-                    enabled: !entry.modelData.line
-                    // Takes the press. By default a TapHandler only watches
-                    // it, and the preset's row under the menu is tapped too.
-                    gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: {
-                        menu.pending = entry.modelData.run
-                        menu.close()
+                    HoverHandler { id: hover; enabled: !entry.modelData.line }
+                    TapHandler {
+                        enabled: !entry.modelData.line
+                        // Takes the press. By default a TapHandler only watches
+                        // it, and the preset's row under the menu is tapped too.
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
+                        onTapped: {
+                            menu.pending = entry.modelData.run
+                            menu.close()
+                        }
                     }
                 }
             }

@@ -115,7 +115,20 @@ ComboBox {
             border.width: 1
             border.color: Ui.line
         }
+        // The arrows move through it, and Enter picks, as a click would.
         contentItem: ListView {
+            focus: true
+            keyNavigationEnabled: false
+            Keys.onUpPressed: picker.decrementCurrentIndex()
+            Keys.onDownPressed: picker.incrementCurrentIndex()
+            Keys.onReturnPressed: event => pick(event)
+            Keys.onEnterPressed: event => pick(event)
+            function pick(event: KeyEvent) {
+                const entry = currentItem as ItemDelegate
+                if (entry && !event.isAutoRepeat)
+                    entry.click()
+            }
+            highlightMoveDuration: 0
             clip: true
             implicitHeight: contentHeight
             model: picker.delegateModel

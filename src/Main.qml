@@ -409,31 +409,6 @@ ApplicationWindow {
                 }
             }
 
-            // Short messages, and preset names when those are wanted.
-            Rectangle {
-                id: toastBox
-                // Under the debug overlay when that is up, not across it.
-                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: debug.visible ? debug.height + 28 : 20 }
-                width: Math.min(toastLabel.implicitWidth + 32, parent.width - 48)
-                height: toastLabel.implicitHeight + 16
-                radius: Math.min(height / 2, Theme.radius)
-                color: "#d0101014"
-                border.color: Ui.line
-                opacity: 0
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 250 } }
-                Label {
-                    id: toastLabel
-                    anchors.centerIn: parent
-                    width: Math.min(implicitWidth, parent.width - 32)
-                    elide: Text.ElideRight
-                    font.pixelSize: Ui.body
-                    font.weight: Font.DemiBold
-                    color: Ui.text
-                }
-                Timer { id: toastTimer; interval: 2200; onTriggered: toastBox.opacity = 0 }
-            }
-
             // The track that just started.
             Column {
                 id: titleBox
@@ -533,6 +508,32 @@ ApplicationWindow {
             view: picture
             onDismissed: win.aboutVisible = false
             onCopied: win.toast(qsTr("Details copied"))
+        }
+
+        // Short messages, and preset names when those are wanted: over the
+        // picture, and over help and About, which have some of their own.
+        Rectangle {
+            id: toastBox
+            // Under the debug overlay when that is up, not across it.
+            anchors { horizontalCenter: picture.horizontalCenter; top: picture.top; topMargin: debug.visible ? debug.height + 28 : 20 }
+            width: Math.min(toastLabel.implicitWidth + 32, picture.width - 48)
+            height: toastLabel.implicitHeight + 16
+            radius: Math.min(height / 2, Theme.radius)
+            color: "#d0101014"
+            border.color: Ui.line
+            opacity: 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Label {
+                id: toastLabel
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - 32)
+                elide: Text.ElideRight
+                font.pixelSize: Ui.body
+                font.weight: Font.DemiBold
+                color: Ui.text
+            }
+            Timer { id: toastTimer; interval: 2200; onTriggered: toastBox.opacity = 0 }
         }
     }
 
