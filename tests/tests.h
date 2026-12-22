@@ -48,6 +48,7 @@
 #include "audio.h"
 #include "audiocapture.h"
 #include "app.h"
+#include "awake.h"
 #include "cli.h"
 #include "desktop.h"
 #include "editor.h"
@@ -294,6 +295,8 @@ private slots:
     void typedTextIsKept_data();
     void typedTextIsKept();
     void overlayKeepsItsSize();
+    void screenStaysOnWhileThereIsSomethingToWatch();
+    void askingToStayOnIsTakenBack();
     void problemsSayWhereTheyAre();
     void browserStarCost();
     void editorTickCost();

@@ -73,6 +73,7 @@ add_library(trance_core STATIC
     src/audiocapture.cpp src/audiocapture.h
     src/app.cpp src/app.h
     src/audioinput.cpp src/audioinput.h
+    src/awake.h
     src/brush.cpp src/brush.h
     src/catalog.cpp src/catalog.h
     src/desktop.cpp src/desktop.h
@@ -105,7 +106,7 @@ target_link_libraries(trance_core PUBLIC
 # What differs by system: how the music is heard, who says what is playing,
 # and the desktop the corners are taken from.
 if(WIN32)
-    target_sources(trance_core PRIVATE src/audiocapture_wasapi.cpp src/nowplaying_smtc.cpp)
+    target_sources(trance_core PRIVATE src/audiocapture_wasapi.cpp src/awake_windows.cpp src/nowplaying_smtc.cpp)
     # What Windows' sound is reached through, and its media controls.
     target_link_libraries(trance_core PUBLIC ole32 mmdevapi avrt oleaut32 runtimeobject user32 shell32)
     # M_PI and its like, which Microsoft's <cmath> keeps back unless asked,
@@ -113,7 +114,7 @@ if(WIN32)
     target_compile_definitions(trance_core PUBLIC _USE_MATH_DEFINES NOMINMAX)
 else()
     target_sources(trance_core PRIVATE
-        src/audiocapture_pipewire.cpp src/nowplaying_mpris.cpp src/theme_hyprland.cpp)
+        src/audiocapture_pipewire.cpp src/awake_freedesktop.cpp src/nowplaying_mpris.cpp src/theme_hyprland.cpp)
     # PipeWire itself, which Trance listens and plays the demo track through.
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)

@@ -2,6 +2,13 @@
 #include "tests.h"
 
 #include <QFontMetricsF>
+#ifdef Q_OS_UNIX
+#include <QDBusConnection>
+#include <QDBusContext>
+#include <QDBusMessage>
+#else
+#include <qt_windows.h>
+#endif
 
 
 // What the window reads of the track playing: always the same one, as QML's
@@ -1042,6 +1049,133 @@ void TranceTests::overlayKeepsItsSize()
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
+// The screen is kept on in full screen only, only while the picture is
+// drawn, and for a while after the last sound; never in a window.
+void TranceTests::screenStaysOnWhileThereIsSomethingToWatch()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    const auto wanted = [&] { return test.evaluate("awake.wanted").toBool(); };
+    // Nothing has been playing.
+    test.evaluate("win.visibility = Window.FullScreen; drawn.restart()");
+    QTRY_VERIFY(test.evaluate("win.fullScreen").toBool());
+    QVERIFY(!wanted());
+    // The pause after a song.
+    test.evaluate("lately.restart(); drawn.restart()");
+    QVERIFY(wanted());
+    // On a workspace out of sight, where nothing is drawn.
+    test.evaluate("drawn.stop()");
+    QVERIFY(!wanted());
+    test.evaluate("drawn.restart()");
+    QVERIFY(wanted());
+    test.evaluate("lately.stop()");
+    QVERIFY(!wanted());
+    test.evaluate("lately.restart(); drawn.restart(); win.visibility = Window.Windowed");
+    QTRY_VERIFY(!wanted());
+    QVERIFY(!test.evaluate("win.fullScreen").toBool());
+    QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
+}
+
+#ifdef Q_OS_UNIX
+// A stand-in for the desktop's service, which answers when told to and
+// keeps what it was asked.
+class FakeScreenSaver : public QObject, protected QDBusContext {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.ScreenSaver")
+
+public:
+    QDBusConnection bus;
+    explicit FakeScreenSaver(const QDBusConnection &connection) : bus(connection) {}
+    int asked = 0;
+    QList<uint> held;
+    QList<QDBusMessage> waiting;
+    void answer()
+    {
+        const QDBusMessage message = waiting.takeFirst();
+        held << ++m_cookie;
+        bus.send(message.createReply(m_cookie));
+    }
+
+public slots:
+    uint Inhibit(const QString &, const QString &)
+    {
+        ++asked;
+        setDelayedReply(true);
+        waiting << message();
+        return 0;
+    }
+    void UnInhibit(uint cookie) { held.removeOne(cookie); }
+
+private:
+    uint m_cookie = 40;
+};
+#endif
+
+// Each asking is taken back once, by the number its own answer gave, though
+// the answer may come after it is no longer wanted.
+void TranceTests::askingToStayOnIsTakenBack()
+{
+#ifdef Q_OS_UNIX
+    if (!QDBusConnection::sessionBus().isConnected())
+        QSKIP("No session bus here");
+    // On a connection and by a name of its own, so that the desktop's own
+    // service is neither asked nor stood in for.
+    QDBusConnection bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "fake-screensaver");
+    const QString service = "io.github.insomniarox.trance.FakeScreenSaver";
+    FakeScreenSaver desktop(bus);
+    QVERIFY(bus.registerService(service));
+    QVERIFY(bus.registerObject("/org/freedesktop/ScreenSaver", &desktop, QDBusConnection::ExportAllSlots));
+    {
+        Awake awake(service, nullptr);
+        awake.setWanted(true);
+        QTRY_COMPARE(desktop.waiting.size(), 1);
+        desktop.answer();
+        QTest::qWait(50);
+        QCOMPARE(desktop.held.size(), 1);
+        awake.setWanted(false);
+        QTRY_VERIFY(desktop.held.isEmpty());
+
+        // Off again, and on and off, before the answer is in: asked once,
+        // and what the answer gave is taken back.
+        awake.setWanted(true);
+        QTRY_COMPARE(desktop.waiting.size(), 1);
+        awake.setWanted(false);
+        awake.setWanted(true);
+        awake.setWanted(false);
+        desktop.answer();
+        QTRY_VERIFY(desktop.held.isEmpty());
+        QCOMPARE(desktop.asked, 2);
+
+        // Refused, it is asked again the next time.
+        awake.setWanted(true);
+        QTRY_COMPARE(desktop.waiting.size(), 1);
+        bus.send(desktop.waiting.takeFirst().createErrorReply(QDBusError::Failed, "no"));
+        QTest::qWait(50);
+        awake.setWanted(false);
+        awake.setWanted(true);
+        QTRY_COMPARE(desktop.waiting.size(), 1);
+        desktop.answer();
+        QTest::qWait(50);
+        QCOMPARE(desktop.held.size(), 1);
+    }
+    // Gone with the window, it holds nothing.
+    QTRY_VERIFY(desktop.held.isEmpty());
+    QDBusConnection::disconnectFromBus("fake-screensaver");
+#else
+    // Windows answers with the state that was set before.
+    {
+        Awake awake;
+        awake.setWanted(true);
+        QCOMPARE(SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED),
+                 EXECUTION_STATE(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED));
+    }
+    QCOMPARE(SetThreadExecutionState(ES_CONTINUOUS), EXECUTION_STATE(ES_CONTINUOUS));
+#endif
+}
+
 // Not a check but a tool, run when asked: TRANCE_BENCH=N stars a preset
 // N times with the browser open, and says how much longer a frame takes
 // for it, everything the window does for the change included (the
@@ -1170,3 +1304,4 @@ void TranceTests::editorTickCost()
 }
 
 QTEST_MAIN(TranceTests)
+#include "window.moc"

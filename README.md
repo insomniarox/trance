@@ -242,6 +242,12 @@ PowerShell or the Command Prompt: `trance.exe next`, `trance.exe sources`,
 
 In the editor, double-click a setting's name to put it back to its default.
 
+In full screen with music playing, the screen stays on: no blanking, no
+screensaver, and no lock by itself. A minute after the music stops, your
+desktop's own timers count again. On Linux this takes a desktop that answers
+to `org.freedesktop.ScreenSaver`, as Omarchy, KDE Plasma and GNOME do. On
+Windows, a screensaver you have set still starts.
+
 ## Settings and presets
 
 There are two panels, and they don't overlap:

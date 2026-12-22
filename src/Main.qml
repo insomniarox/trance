@@ -282,6 +282,24 @@ ApplicationWindow {
                 win.toast(Editor.name)
         }
     }
+    // In full screen with music playing there is something to watch and often
+    // nobody at the keyboard, so the screen stays on. The pause between two
+    // songs counts as playing: let go in it, a desktop that has been waiting
+    // would blank at once. A window on a workspace out of sight isn't drawn,
+    // and doesn't keep an unattended computer from locking.
+    Awake {
+        id: awake
+        wanted: win.fullScreen && drawn.running && (!Audio.silent || lately.running)
+    }
+    Timer { id: lately; interval: 60000 }
+    Timer { id: drawn; interval: 5000 }
+    Connections {
+        target: Audio
+        function onSilentChanged() {
+            if (Audio.silent)
+                lately.restart()
+        }
+    }
     Connections {
         target: NowPlaying
         function onChanged() {
@@ -338,6 +356,7 @@ ApplicationWindow {
 
         Visualizer {
             id: picture
+            onStatsChanged: drawn.restart()
             anchors {
                 left: win.browserVisible ? browser.right : parent.left
                 right: win.editorVisible ? editor.left : win.settingsVisible ? settings.left : parent.right
