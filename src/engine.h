@@ -365,9 +365,9 @@ private:
     // must not take up what the picture's alpha held before it.
     bool m_freshChange = false;
     float m_mix = 1;
-    // How a frame's layers make up for its length; see render().
-    float m_coverPower = 1, m_addGain = 1;
-    GLint m_primCover = -1, m_primGain = -1, m_primTexAlpha = -1;
+    // How a frame's layers make up for its length; see drawLayerPass().
+    float m_rateGain = 1;
+    GLint m_primCover = -1, m_primGain = -1, m_primKeep = -1, m_primTexAlpha = -1;
     std::vector<WaveShape> m_stash;
     size_t m_stashUsed = 0;
     WaveShape m_wave, m_morph;

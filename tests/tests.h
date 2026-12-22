@@ -171,6 +171,7 @@ private slots:
     void engineReportsTheSettingsInEffect();
     void motionBoxesReadTheLastFrame();
     void countsFarPastTheTopDrawTheMost();
+    void layersLayDownTheSameLightAtAnyFrameRate_data();
     void layersLayDownTheSameLightAtAnyFrameRate();
     void lightThatPilesUpKeepsItsHue();
     void additiveBecomesBlend();

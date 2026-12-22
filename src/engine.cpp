@@ -44,9 +44,12 @@ void main() {
 const char *const PrimFragment = R"(
 uniform sampler2D u_tex;
 // What makes a layer lay down the same light a second at any frame rate:
-// the share of what it covers, as a power, and how much of its light adds.
+// the share of what it covers, as a power, and how much of its light adds;
+// and what the picture keeps of itself over a 60th of a second and over this
+// frame. See Engine::drawLayerPass.
 uniform float u_cover;
 uniform float u_gain;
+uniform vec2 u_keep;
 // 1 for text, which brings its own transparency. The picture's alpha is
 // how far a change of preset has come, not how solid it is.
 uniform float u_texAlpha;
@@ -65,16 +68,20 @@ void main() {
   // picture is kept in half floats, and to take away what was under it
   // when covering, but not in 8 bits.
   c.a = clamp(c.a, 0.0, 1.0) * clamp((1.0 - e) / w - 0.5, 0.0, 1.0);
-  if (u_cover != 1.0) c.a = 1.0 - pow(1.0 - c.a, u_cover);
-  c.a *= u_gain;
   if (v_tex.x > -1e5) { // see Engine::NoTexture
     vec4 t = texture(u_tex, v_tex);
     c.rgb *= t.rgb;
     c.a *= mix(1.0, t.a, u_texAlpha);
   }
+  float light = c.a * u_gain;
+  if (u_cover != 1.0) {
+    float cover = 1.0 - pow(1.0 - c.a, u_cover);
+    light = c.a * (1.0 - (1.0 - cover) * u_keep.y) / (1.0 - (1.0 - c.a) * u_keep.x);
+    c.a = cover;
+  }
   // Premultiplied, so the brighter-of-two blend, which takes no factors,
   // weighs the color by its alpha too.
-  o_color = vec4(c.rgb * c.a, c.a);
+  o_color = vec4(c.rgb * light, c.a);
 }
 )";
 
@@ -400,6 +407,7 @@ void Engine::initialize() {
     m_prim = build(PrimVertex, PrimFragment, &error);
     m_primCover = glGetUniformLocation(m_prim, "u_cover");
     m_primGain = glGetUniformLocation(m_prim, "u_gain");
+    m_primKeep = glGetUniformLocation(m_prim, "u_keep");
     m_primTexAlpha = glGetUniformLocation(m_prim, "u_texAlpha");
     m_bright = build(ScreenVertex, BrightFragment, &error);
     m_wake.create(this, {build(ScreenVertex, Wake::followShader(), &error),
@@ -1196,18 +1204,22 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     glEnable(GL_BLEND);
     // The picture fades by the second, but the layers are drawn every
     // frame, so at 120 frames a second they would lay down twice the light
-    // of 60 and settle twice as bright. Covering twice over a frame half as
-    // long is covering 1 - (1 - a)^k, where k is the frame's length in 60ths
-    // of a second; and light added every frame onto a picture that keeps
-    // decay^k of itself settles where it does at 60 when each frame adds
-    // (1 - decay^k)/(1 - decay) of it. The brighter of two settles at the
-    // layer's own color at any rate. At 60 frames a second both are 1.
+    // of 60 and settle twice as bright. Light added every frame onto a
+    // picture that keeps decay^k of itself, where k is the frame's length in
+    // 60ths of a second, settles where it does at 60 when each frame adds
+    // g = (1 - decay^k)/(1 - decay) of it. A layer that covers a of the
+    // picture covers 1 - (1 - a)^g: a itself where nothing is kept from frame
+    // to frame, and twice over two frames half as long where all of it is.
+    // The light it lays down is set apart from what it covers, to what
+    // settles where it does at 60. The brighter of two settles at the layer's
+    // own color at any rate. At 60 frames a second g is 1.
     {
         const double k = m_dt * 60.0;
         const int slot = m_scene->p.vars.find("decay");
         const double decay = slot >= 0 ? clampTo(m_scene->p.vars.values[size_t(slot)], 0.0, 1.0) : 0.96;
-        m_coverPower = float(k);
-        m_addGain = float(decay < 0.9999 ? (1 - std::pow(decay, k)) / (1 - decay) : k);
+        m_rateGain = float(decay < 0.9999 ? (1 - std::pow(decay, k)) / (1 - decay) : k);
+        const double kept = std::min(decay, 0.9999);
+        glUniform2f(m_primKeep, float(kept), float(std::pow(kept, k)));
     }
     m_stash.clear();
     m_stashUsed = 0;
@@ -1688,8 +1700,8 @@ void Engine::flush(Blend blend) {
     // has come. Anything else that draws onto the picture must leave it too;
     // changesThatRememberKeepTheirPlace fails if something doesn't.
     glBlendEquationSeparate(blend == Blend::Max ? GL_MAX : GL_FUNC_ADD, GL_FUNC_ADD);
-    glUniform1f(m_primCover, blend == Blend::Over ? m_coverPower : 1.f);
-    glUniform1f(m_primGain, blend == Blend::Add ? m_addGain : 1.f);
+    glUniform1f(m_primCover, blend == Blend::Over ? m_rateGain : 1.f);
+    glUniform1f(m_primGain, blend == Blend::Add ? m_rateGain : 1.f);
     glBlendFuncSeparate(GL_ONE, blend == Blend::Over ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE, GL_ZERO, GL_ONE);
     m_frameVertices += int(m_used / 10);
     glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(m_used * sizeof(float)), m_vertices.data(), GL_STREAM_DRAW);

@@ -855,9 +855,32 @@ void TranceTests::countsFarPastTheTopDrawTheMost()
 // The picture fades by the second and the layers are drawn every frame,
 // so a layer lays down the same light a second at any frame rate: at
 // 120 Hz each frame adds and covers less, and the picture settles where
-// it does at 60.
+// it does at 60, however long its trail, and under a layer that covers too.
+void TranceTests::layersLayDownTheSameLightAtAnyFrameRate_data()
+{
+    QTest::addColumn<double>("decay");
+    QTest::addColumn<QString>("layers"); // color, opacity and blend of each
+    QTest::addColumn<int>("settles");    // at 60, or -1 where it is only compared
+    QTest::addColumn<int>("within");
+    // Added light settles at color/(1 - decay): 0.063/0.1, about 160.
+    QTest::newRow("added") << 0.9 << "#101010 1 add" << 160 << 5;
+    // White covering a fifth a frame settles at 0.2/(1 - decay*0.8).
+    QTest::newRow("covering, no trail") << 0.0 << "#ffffff 0.2 over" << 51 << 3;
+    QTest::newRow("covering, short trail") << 0.5 << "#ffffff 0.2 over" << 85 << 3;
+    QTest::newRow("covering, long trail") << 0.9 << "#ffffff 0.2 over" << 182 << 3;
+    QTest::newRow("covering half, long trail") << 0.97 << "#808080 0.5 over" << -1 << 3;
+    // Near, not exact: a cover hides the trail and the light laid down under
+    // it this frame by one share, and each would want its own.
+    QTest::newRow("black covering added light") << 0.9 << "#202020 1 add;#000000 0.3 over" << -1 << 8;
+    QTest::newRow("a cover on a cover, no trail") << 0.0 << "#ffffff 0.5 over;#000000 0.4 over" << 77 << 3;
+}
+
 void TranceTests::layersLayDownTheSameLightAtAnyFrameRate()
 {
+    QFETCH(double, decay);
+    QFETCH(QString, layers);
+    QFETCH(int, settles);
+    QFETCH(int, within);
     QSurfaceFormat format;
     format.setVersion(3, 3);
     format.setProfile(QSurfaceFormat::CoreProfile);
@@ -870,11 +893,16 @@ void TranceTests::layersLayDownTheSameLightAtAnyFrameRate()
     surface.create();
     if (!context.makeCurrent(&surface))
         QSKIP("No OpenGL context here");
-    const auto middle = [](const char *blend, const char *color, double alpha, int fps) {
-        const CompiledPreset preset = presets::compile(fixture(QString(
-            "{ 'name': 'Rate', 'feedback': { 'decay': 0.9 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
-            "{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '%1', 'alpha': %2, 'blend': '%3' } ] }")
-            .arg(color).arg(alpha).arg(blend).toUtf8().constData()));
+    QStringList drawn;
+    for (const QString &layer : layers.split(';')) {
+        const QStringList is = layer.split(' ');
+        drawn << QString("{ 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '%1', 'alpha': %2, 'blend': '%3' }")
+                     .arg(is[0], is[1], is[2]);
+    }
+    const CompiledPreset preset = presets::compile(fixture(
+        QString("{ 'name': 'Rate', 'feedback': { 'decay': %1 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [%2] }")
+            .arg(decay).arg(drawn.join(',')).toUtf8().constData()));
+    const auto middle = [&](int fps) {
         QOpenGLFramebufferObject target(64, 64);
         Engine engine;
         engine.setPreset(preset, 0);
@@ -882,14 +910,13 @@ void TranceTests::layersLayDownTheSameLightAtAnyFrameRate()
             engine.render(AudioFrame(), 1.0 / fps, target.handle(), 64, 64);
         return qGray(target.toImage().pixel(32, 32));
     };
-    // Added light settles at color/(1 - decay): 0.063/0.1, about 160.
-    const int add60 = middle("add", "#101010", 1, 60), add120 = middle("add", "#101010", 1, 120);
-    QVERIFY2(std::abs(add60 - 160) <= 8 && std::abs(add120 - add60) <= 6,
-             qPrintable(QString("%1 at 60, %2 at 120").arg(add60).arg(add120)));
-    // White covering a fifth a frame settles at 0.2/(1 - 0.9*0.8), about 0.71.
-    const int over60 = middle("over", "#ffffff", 0.2, 60), over120 = middle("over", "#ffffff", 0.2, 120);
-    QVERIFY2(std::abs(over60 - 182) <= 8 && std::abs(over120 - over60) <= 8,
-             qPrintable(QString("%1 at 60, %2 at 120").arg(over60).arg(over120)));
+    const int at60 = middle(60);
+    if (settles >= 0)
+        QVERIFY2(std::abs(at60 - settles) <= 8, qPrintable(QString("%1 at 60, not %2").arg(at60).arg(settles)));
+    for (const int fps : {30, 120, 240}) {
+        const int seen = middle(fps);
+        QVERIFY2(std::abs(seen - at60) <= within, qPrintable(QString("%1 at 60, %2 at %3").arg(at60).arg(seen).arg(fps)));
+    }
 }
 
 // Light that piles up keeps its hue: held by its brightest channel, an
