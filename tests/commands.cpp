@@ -223,6 +223,10 @@ void TranceTests::remoteSteersTheWindow()
     write(dir.filePath("presets/cracked.json"), QJsonDocument(cracked).toJson());
     QCOMPARE(ask("Select Cracked"), QString("broken"));
     QCOMPARE(app.settings().file().value("lastPreset").toString(), QString("Whitecaps"));
+    // Nor one that isn't JSON, which opens as its text to be fixed.
+    write(dir.filePath("presets/torn.json"), "{ not json");
+    app.catalog().reload();
+    QCOMPARE(ask("Select torn"), QString("broken"));
     QVERIFY(app.show().select("Whitecaps"));
     const bool locked = app.settings().locked();
     QCOMPARE(state(), (QJsonObject{{"preset", "Whitecaps"}, {"source", app.settings().source()},
@@ -400,6 +404,40 @@ void TranceTests::cliTalksToTheWindow()
     qputenv("USERNAME", user);
 }
 
+// A window that is closing still takes a request for a moment, and then
+// goes without a word. That is no window, so a new start waits its turn
+// rather than give up; one that stays and says nothing is still there.
+void TranceTests::closingWindowIsNoWindow()
+{
+    QTemporaryDir dir;
+#ifdef Q_OS_WIN
+    const QString name = "trance-test-" + QFileInfo(dir.path()).fileName();
+#else
+    const QString name = dir.filePath("closing.sock");
+#endif
+    const auto ask = [&](int timeout, const std::function<void()> &meanwhile) {
+        std::atomic<bool> done{false};
+        remote::Sent sent = remote::Sent::Answered;
+        std::thread asking([&] {
+            QString reply;
+            sent = remote::send("Current", &reply, name, timeout);
+            done = true;
+        });
+        meanwhile();
+        while (!done)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        asking.join();
+        return sent;
+    };
+    auto closing = std::make_unique<QLocalServer>();
+    QVERIFY(closing->listen(name));
+    QCOMPARE(ask(300, [] {}), remote::Sent::NoAnswer);
+    QCOMPARE(ask(5000, [&] {
+        QTest::qWait(200);
+        closing.reset();
+    }), remote::Sent::NoWindow);
+}
+
 // A second `trance open` while a window is open: what it asks for goes to
 // that window, which stays the only one (main.cpp holds remote::lockPath()
 // while a window is open). The place is the test's own, so a Trance that is
@@ -478,6 +516,41 @@ void TranceTests::secondStartHandsOver()
 
     qputenv("XDG_RUNTIME_DIR", runtime);
     qputenv("USERNAME", user);
+}
+
+// What render --json prints, name by name: the site's captures and the
+// census read these, so one renamed or dropped is a change to say.
+void TranceTests::renderJsonKeepsItsFields()
+{
+    QOpenGLContext context; // only to know whether there is OpenGL here
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    QTemporaryDir dir;
+    const auto fields = [&](const QStringList &more) {
+        int code = -1;
+        const QByteArray out = printed(QStringList{"trance", "render", "Whitecaps", "--size", "64x36", "--fps", "10",
+                                                   "--seconds", "1", "--json"} + more, &code);
+        QJsonObject object = QJsonDocument::fromJson(out).object();
+        object.insert("exit", code);
+        return object;
+    };
+    const QJsonObject picture = fields({"-o", dir.filePath("one.png")});
+    QCOMPARE(picture.keys(), (QStringList{"clipped", "exit", "height", "mean", "ms", "output", "preset", "problems",
+                                          "vertices", "width"}));
+    QCOMPARE(picture["exit"].toInt(), 0);
+    QCOMPARE(picture["preset"].toString(), QString("Whitecaps"));
+    QCOMPARE(QFileInfo(picture["output"].toString()), QFileInfo(dir.filePath("one.png")));
+    QCOMPARE(picture["width"].toInt(), 64);
+    QCOMPARE(picture["height"].toInt(), 36);
+    for (const char *number : {"clipped", "mean", "ms", "vertices"})
+        QVERIFY2(picture[number].isDouble() && picture[number].toDouble() >= 0, number);
+    QVERIFY(picture["mean"].toDouble() > 0 && picture["vertices"].toInt() > 0);
+    QVERIFY(picture["problems"].isArray());
+
+    const QJsonObject frames = fields({"--frames", dir.filePath("frames")});
+    QCOMPARE(frames.keys(), (QStringList{"count", "exit", "fps", "frames", "height", "preset", "problems", "width"}));
+    QCOMPARE(frames["count"].toInt(), 10);
+    QCOMPARE(frames["fps"].toInt(), 10);
 }
 
 // render --frames: every frame from --start on, numbered from one, for

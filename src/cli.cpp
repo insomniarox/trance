@@ -58,6 +58,12 @@ struct Command {
         QStringList rest = arguments;
         rest[0] = rest[0] + " " + m_name;
         rest.removeAt(1);
+        // Qt's usage line has only the program's name in it, not the command.
+        if (parser.parse(rest) && parser.isSet("help")) {
+            const QString program = QCoreApplication::arguments().constFirst();
+            print(stdout, parser.helpText().replace("Usage: " + program, "Usage: trance " + m_name).trimmed());
+            std::exit(0);
+        }
         parser.process(rest);
     }
     QString argument(int index) const { return parser.positionalArguments().value(index); }

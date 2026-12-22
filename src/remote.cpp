@@ -128,10 +128,11 @@ QString Server::showPreset(const QString &word, const QString &argument) {
             return "no";
         return m_editor.drawn() ? "ok" : "broken";
     }
-    // Listed, but it couldn't be shown (it doesn't compile, or its file
-    // went), which the window says in a notice: not "no such preset".
+    // Listed, but it couldn't be shown (it doesn't parse or compile, or its
+    // file went), which the window says in a notice: not "no such preset".
     bool found = false;
-    return m_show.select(argument, &found) ? QString("ok") : found ? QString("broken") : QString("no");
+    const bool shown = m_show.select(argument, &found) && m_editor.drawn();
+    return shown ? QString("ok") : found ? QString("broken") : QString("no");
 }
 
 Sent send(const QString &request, QString *reply, const QString &name, int timeoutMs) {
@@ -147,8 +148,10 @@ Sent send(const QString &request, QString *reply, const QString &name, int timeo
         if (left <= 0 || !socket.waitForReadyRead(int(left)))
             break;
     }
+    // Let go of without a word, the window was closing: it is gone, or will
+    // be in a moment.
     if (!socket.canReadLine())
-        return Sent::NoAnswer;
+        return socket.state() == QLocalSocket::ConnectedState ? Sent::NoAnswer : Sent::NoWindow;
     *reply = QString::fromUtf8(socket.readLine()).trimmed();
     return Sent::Answered;
 }

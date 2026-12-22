@@ -261,8 +261,10 @@ private slots:
     void wallpaperHearsHideAndShow();
     void remoteSteersTheWindow();
     void cliTalksToTheWindow();
+    void closingWindowIsNoWindow();
     void secondStartHandsOver();
     void renderWritesFrames();
+    void renderJsonKeepsItsFields();
     void renderDecodesOnlyWhatItPlays();
     void smallThingsHoldUp();
     void commandsDoWhatTheySay();
