@@ -6,7 +6,8 @@
 #                       in its own colors
 #   clips/<slug>.webm   eight seconds of fifteen presets at 1280x720 and 30 fps,
 #   clips/<slug>.mp4    no sound, the colors drifting as they do in the window
-#   stills/<slug>.png   the same fifteen at 2560x1440
+#   stills/<slug>.png   the same fifteen at 2560x1440, in their own colors: the
+#                       drift is random, and one is the shared links' picture
 #
 # They react to the track given, or else to the built-in test loop. Needs a
 # built trance (bin/build), ffmpeg, jq and git.
@@ -150,7 +151,7 @@ echo "$CLIPS" | {
   count=0
   while IFS= read -r name; do
     wanted "$(slug "$name")" || continue
-    render "$name" -o "$OUT/stills/$(slug "$name").png" --size 2560x1440 --seconds 12 --drift
+    render "$name" -o "$OUT/stills/$(slug "$name").png" --size 2560x1440 --seconds 12
     clip "$(slug "$name")" "$name" --seconds 12 --start 4
     count=$((count + 1))
   done
