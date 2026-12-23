@@ -623,6 +623,39 @@ void TranceTests::partsUseEachOtherOneWay()
     QVERIFY(files > 20);
 }
 
+// The graphics engine knows nothing of the window (ADR 27). Its files include
+// each other, the standard library, and from Qt only what is listed here: a
+// new one is a decision, not a detail.
+void TranceTests::engineKnowsNothingOfTheWindow()
+{
+    const QStringList engine{"audio", "brush", "engine", "expr", "mesh",
+                             "preset", "presetdocs", "shadertext", "wake"};
+    const QStringList qt{"QByteArray", "QColor", "QHash", "QImage", "QJsonArray", "QJsonObject",
+                         "QList", "QOpenGLContext", "QOpenGLExtraFunctions", "QRandomGenerator",
+                         "QRegularExpression", "QSet", "QString", "QStringList", "QVariant",
+                         "QtGlobal"};
+    static const QRegularExpression line("^\\s*#\\s*include\\s*([<\"])([^>\"]+)",
+                                         QRegularExpression::MultilineOption);
+    QStringList read;
+    for (const QFileInfo &file : QDir(TRANCE_ROOT "/src").entryInfoList({"*.h", "*.cpp"}, QDir::Files)) {
+        if (!engine.contains(file.completeBaseName()))
+            continue;
+        QFile source(file.filePath());
+        QVERIFY(source.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(source.readAll());
+        for (const QRegularExpressionMatch &include : line.globalMatch(text)) {
+            const QString header = include.captured(2);
+            const bool ours = include.captured(1) == "\"";
+            const bool allowed = ours ? header.endsWith(".h") && engine.contains(header.chopped(2))
+                                      : !header.startsWith('Q') || qt.contains(header);
+            QVERIFY2(allowed, qPrintable(file.fileName() + " includes " + header));
+        }
+        read << file.completeBaseName();
+    }
+    read.removeDuplicates();
+    QCOMPARE(read, engine);
+}
+
 // B4: your copy of a built-in, deleted with the change-over at 0, makes
 // way for the built-in as another document, so nothing of your copy's
 // (its particles, the values it built up) carries over into it.

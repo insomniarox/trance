@@ -257,6 +257,7 @@ private slots:
     void eachCatalogChangeSaysOnlyItsOwn();
     void showAndAppShowQmlOnlyTheirOwn();
     void partsUseEachOtherOneWay();
+    void engineKnowsNothingOfTheWindow();
     void deletedCopyMakesWayForAnotherDocument();
     void eachShowChangeSaysOnlyItsOwn();
     void eachDocumentChangeSaysOnlyItsOwn();
