@@ -77,6 +77,7 @@ private slots:
     void formulasNeverProduceInfinity();
     void statementsAssignAndCarryOver();
     void formulaMistakesAreExplained();
+    void manyPointsComeOutAsOneByOne();
     void formulasBecomeShaderCode();
 
     // music.cpp

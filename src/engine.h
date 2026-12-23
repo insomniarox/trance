@@ -41,6 +41,23 @@ public:
     virtual bool take(Result *result) = 0;
 };
 
+// Some of a layer's points on their way through its color and its point code:
+// a lane for each name that differs from point to point, in doubles as the
+// formulas have them.
+struct PointRun {
+    enum Lane { T, I, V, V2, X, Y, Z, R, G, B, A, Size, Lanes };
+    static constexpr int Most = expr::Plan::Most;
+    double lanes[Lanes][Most];
+    const ColorSpec *color = nullptr;
+    const expr::Program *code = nullptr;
+    std::vector<int> names; // their slots, those the color can read first
+    std::vector<int> given; // and only those
+    std::vector<double *> at; // each name's lane
+    // Whether the points can be worked out together, and how.
+    bool together = false;
+    const expr::Plan *codePlan = nullptr, *colorPlans[3] = {};
+};
+
 class Engine : protected QOpenGLExtraFunctions {
 public:
     Engine();
@@ -248,6 +265,12 @@ private:
     void overlayText(GLuint fbo, int width, int height);
     void sampleAt(double t, float out[3]) const;
     void evalColor(const ColorSpec *spec, float out[3]);
+    // A color from the numbers its formulas gave.
+    void toColor(const ColorSpec &spec, const double part[3], float out[3]) const;
+    void beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given,
+                     const std::vector<PointRun::Lane> &changed, const ColorSpec *color,
+                     const expr::Program *code) const;
+    void workOut(PointRun &run, int count);
     void uploadVariables(GLuint program, const Scene &scene);
     // Where the picture at (x, y) is carried to by this frame's feedback.
     void flowAt(Scene &scene, float x, float y, float *toX, float *toY);

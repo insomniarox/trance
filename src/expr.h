@@ -4,7 +4,9 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <array>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 // The little language every preset is written in. One syntax, two targets:
@@ -44,6 +46,8 @@ struct GlslScope {
     QString ref(const QString &name, const Vars &vars) const;
 };
 
+class Plan;
+
 class Program {
 public:
     static Program constant(double value);
@@ -51,7 +55,7 @@ public:
     // Statements are separated by ';' or a line break. Each is an assignment
     // (x = ..., x += ...) or a bare expression. Returns false with a message.
     bool parse(const QString &source, Vars &vars, QString *error);
-    bool isEmpty() const { return m_code.empty(); }
+    bool isEmpty() const { return m_statements.empty(); }
     bool isConstant() const { return m_constant; }
     int statementCount() const { return int(m_statements.size()); }
     // Whether any statement reads the variable in this slot.
@@ -76,6 +80,12 @@ public:
 
     // Runs every statement and returns the value of the last one.
     double run(std::vector<double> &values) const;
+    // The same for many points at once, when these are the slots that differ
+    // from point to point. Null when a point needs what the one before it
+    // left, or a random number; then run() goes point by point.
+    const Plan *together(const std::vector<int> &varying) const;
+    // Whether it assigns to anything the other reads.
+    bool feeds(const Program &other) const;
 
     // The statements as GLSL. An assigned name becomes a local, declared on
     // first use and seeded from the frame's value when it has one.
@@ -83,6 +93,7 @@ public:
 
 private:
     friend class Parser;
+    friend class Plan;
     struct Node {
         enum Kind : uint8_t { Number, Variable, Unary, Binary, Ternary, Call } kind = Number;
         int op = 0;         // operator, function, or variable slot
@@ -94,11 +105,6 @@ private:
         int root = -1;
         int position = -1; // where it begins in the source
     };
-    struct Instruction {
-        uint8_t op;
-        int32_t arg;
-        double number;
-    };
     bool nodeReads(int node, int slot) const;
     // What a name is worked out from: the slots read, and those of them
     // compared with something.
@@ -108,13 +114,70 @@ private:
     void gather(int node, bool compared, Sources *sources) const;
     // False with *error, and *where the statement that went wrong begins.
     bool compile(QString *error, int *where);
-    int generate(int node, int depth, int *maxDepth);
+    int held(int node) const;
     QString glslNode(int node, const GlslScope &scope, const Vars &vars, int *randCalls) const;
 
     std::vector<Node> m_nodes;
     std::vector<Statement> m_statements;
-    std::vector<Instruction> m_code;
+    std::shared_ptr<const Plan> m_plan;             // for one point
+    mutable std::shared_ptr<const Plan> m_together; // for many, once asked for
     bool m_constant = false;
+};
+
+// A program as the steps that work it out, for one point or for up to Most of
+// them. For many, each step is done for every point before the next, so
+// choosing what to do is paid for once, and what is the same for all the
+// points is worked out once. The results are those of one point after the
+// other, to the last bit.
+class Plan {
+public:
+    static constexpr int Most = 64;
+    Plan(const Program &program, const std::vector<int> &varying);
+    bool usable() const { return m_usable; }
+    const std::vector<int> &varying() const { return m_varying; }
+    // For a plan where nothing varies.
+    double run(std::vector<double> &values) const;
+    // lanes[k] holds the k-th varying slot's value at each point, and
+    // afterwards what the program left in it; the table is left as the last
+    // point leaves it. result, when given, gets each point's value.
+    void run(std::vector<double> &values, double *const *lanes, int count, double *result) const;
+
+private:
+    // Where a value is: in a lane, one for each point, or on its own.
+    struct Ref {
+        Ref() {}
+        Ref(bool inLane, int where) : lane(inLane), at(where) {}
+        bool lane = false;
+        int at = -1;
+    };
+    struct Step {
+        uint8_t op;
+        bool lane;
+        int to, a, b, c;
+    };
+    bool carries(const Program &program, QHash<int, int> *sums);
+    void compile(const Program &program, const QHash<int, int> &sums);
+    Ref node(const Program &program, int index);
+    Ref step(int op, Ref a, Ref b = Ref(), Ref c = Ref());
+    Ref constant(double value);
+    Ref carry(int op, int slot, int from);
+    int spread(Ref ref);
+    static std::array<int, 3> takes(const Step &step);
+    std::vector<int> lastUses() const;
+    void share();
+    void single(const Step &step, const std::vector<double> &values, double *at) const;
+
+    bool m_usable = true;
+    std::vector<Step> m_steps;
+    std::vector<double> m_constants; // the values on their own, as they begin
+    std::vector<int> m_varying;
+    std::vector<int> m_inputs;  // each varying slot's lane, -1 if not read
+    std::vector<int> m_outputs; // and the one it ends in, -1 if not assigned
+    std::vector<std::pair<int, Ref>> m_leave; // slots to store at the end
+    Ref m_result;
+    int m_lanes = 0;
+    QHash<int, Ref> m_now;    // while compiling: where a slot's value is
+    QHash<int, int> m_spread; // and which lane holds a value on its own
 };
 
 // Helper functions the emitted GLSL calls; goes in front of any shader that

@@ -169,25 +169,6 @@ struct Turn {
     }
 };
 
-// A wireframe's or a mesh's point code: it may move the point (x y z, before
-// the camera turns it) and change its color.
-void runPointCode(const expr::Program &code, std::vector<double> &V, int x, int y, int z, const int rgba[4],
-                  float p[3], float rgb[3], float &a) {
-    V[size_t(x)] = p[0];
-    V[size_t(y)] = p[1];
-    V[size_t(z)] = p[2];
-    for (int c = 0; c < 3; ++c)
-        V[size_t(rgba[c])] = rgb[c];
-    V[size_t(rgba[3])] = a;
-    code.run(V);
-    p[0] = float(V[size_t(x)]);
-    p[1] = float(V[size_t(y)]);
-    p[2] = float(V[size_t(z)]);
-    for (int c = 0; c < 3; ++c)
-        rgb[c] = float(V[size_t(rgba[c])]);
-    a = float(V[size_t(rgba[3])]);
-}
-
 // Where a form puts the point in this column `age` of the way back in time,
 // standing `h` high.
 void place(int form, const Column &c, const FormSize &size, float age, float h, float out[3]) {
@@ -838,26 +819,104 @@ void Engine::sampleAt(double t, float out[3]) const {
         out[c] = a[c] + (b[c] - a[c]) * f;
 }
 
+// How many numbers a color is worked out from.
+static int partsOf(const ColorSpec &spec) {
+    return spec.kind == ColorSpec::Palette ? 1 : spec.kind == ColorSpec::Hsv || spec.kind == ColorSpec::Rgb ? 3 : 0;
+}
+
+void Engine::toColor(const ColorSpec &spec, const double part[3], float out[3]) const {
+    if (spec.kind == ColorSpec::Palette)
+        sampleAt(part[0], out);
+    else if (spec.kind == ColorSpec::Hsv)
+        hsvToRgb(part[0], part[1], part[2], out);
+    else
+        for (int c = 0; c < 3; ++c)
+            out[c] = spec.kind == ColorSpec::Rgb ? float(part[c]) : spec.rgb[c];
+}
+
 void Engine::evalColor(const ColorSpec *spec, float out[3]) {
     auto &values = m_on.scene->p.vars.values;
-    switch (spec->kind) {
-    case ColorSpec::Constant:
-    case ColorSpec::Theme:
-        out[0] = spec->rgb[0];
-        out[1] = spec->rgb[1];
-        out[2] = spec->rgb[2];
-        break;
-    case ColorSpec::Palette:
-        sampleAt(spec->a.run(values), out);
-        break;
-    case ColorSpec::Hsv:
-        hsvToRgb(spec->a.run(values), spec->b.run(values), spec->c.run(values), out);
-        break;
-    case ColorSpec::Rgb:
-        out[0] = float(spec->a.run(values));
-        out[1] = float(spec->b.run(values));
-        out[2] = float(spec->c.run(values));
-        break;
+    const expr::Program *const programs[3] = {&spec->a, &spec->b, &spec->c};
+    double part[3] = {0, 0, 0};
+    for (int k = 0; k < partsOf(*spec); ++k)
+        part[k] = programs[k]->run(values);
+    toColor(*spec, part, out);
+}
+
+// Gets a layer's points ready to be worked out: which lanes it fills before
+// the color is asked for, and which others its code can change.
+void Engine::beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given,
+                         const std::vector<PointRun::Lane> &changed, const ColorSpec *color,
+                         const expr::Program *code) const {
+    const Slots &m_s = m_on.scene->s;
+    const int slotOf[PointRun::Lanes] = {m_s.t, m_s.i, m_s.v, m_s.v2, m_s.x, m_s.y, m_s.z, m_s.r, m_s.g, m_s.b, m_s.a, m_s.size};
+    run.color = color;
+    run.code = code;
+    run.names.clear();
+    run.at.clear();
+    const auto add = [&](PointRun::Lane lane) {
+        run.names.push_back(slotOf[lane]);
+        run.at.push_back(run.lanes[lane]);
+    };
+    for (const auto lane : given)
+        add(lane);
+    run.given = run.names;
+    for (const auto lane : changed)
+        add(lane);
+
+    run.codePlan = code ? code->together(run.names) : nullptr;
+    run.together = !code || run.codePlan;
+    const expr::Program *const programs[3] = {&color->a, &color->b, &color->c};
+    for (int k = 0; k < partsOf(*color) && run.together; ++k) {
+        // A color that sets a name, or reads what the code sets or the point's
+        // own place or color, has to come between one point's code and the
+        // next's.
+        bool late = programs[k]->firstAssigned() >= 0 || (code && code->feeds(*programs[k]));
+        for (size_t n = run.given.size(); n < run.names.size(); ++n)
+            late = late || programs[k]->reads(run.names[n]);
+        run.colorPlans[k] = late ? nullptr : programs[k]->together(run.given);
+        run.together = run.colorPlans[k];
+    }
+}
+
+// The color, then the code, of the first `count` points in the lanes.
+void Engine::workOut(PointRun &run, int count) {
+    auto &V = m_on.scene->p.vars.values;
+    const auto paint = [&](int k, const float rgb[3]) {
+        for (int c = 0; c < 3; ++c)
+            run.lanes[PointRun::R + c][k] = double(rgb[c]);
+    };
+    if (run.together) {
+        double parts[3][PointRun::Most];
+        for (int k = 0; k < partsOf(*run.color); ++k)
+            run.colorPlans[k]->run(V, run.at.data(), count, parts[k]);
+        for (int k = 0; k < count; ++k) {
+            const double part[3] = {parts[0][k], parts[1][k], parts[2][k]};
+            float rgb[3];
+            toColor(*run.color, part, rgb);
+            paint(k, rgb);
+        }
+        if (run.codePlan)
+            run.codePlan->run(V, run.at.data(), count, nullptr);
+        else
+            for (size_t n = 0; n < run.given.size(); ++n)
+                V[size_t(run.given[n])] = run.at[n][count - 1];
+        return;
+    }
+    // One after the other: a point needs what the one before it left.
+    for (int k = 0; k < count; ++k) {
+        for (size_t n = 0; n < run.given.size(); ++n)
+            V[size_t(run.names[n])] = run.at[n][k];
+        float rgb[3];
+        evalColor(run.color, rgb);
+        paint(k, rgb);
+        if (!run.code)
+            continue;
+        for (size_t n = run.given.size(); n < run.names.size(); ++n)
+            V[size_t(run.names[n])] = run.at[n][k];
+        run.code->run(V);
+        for (size_t n = 0; n < run.names.size(); ++n)
+            run.at[n][k] = V[size_t(run.names[n])];
     }
 }
 
@@ -1776,57 +1835,51 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
     const bool mirrorBoth = out.mirror == "quad";
     out.points.clear();
     out.levels.clear();
-    for (int i = 0; i < count; ++i) {
-        const float t = out.closed ? float(i) / float(count) : float(i) / float(count - 1);
-        const float value = first[size_t(i)];
-        float x = 0, y = 0;
-        if (form == Line) {
-            const float lx = (t * 2 - 1) * m_aspect * width, ly = value * scale;
-            x = x0 + lx * ca - ly * sa;
-            y = y0 + lx * sa + ly * ca;
-        } else if (form == Circle) {
-            const float r = radius + value * scale, a = angle + t * Tau;
-            x = x0 + r * std::cos(a);
-            y = y0 + r * std::sin(a);
-        } else if (form == Xy) {
-            const float lx = value * scale, ly = second[size_t(i)] * scale;
-            x = x0 + lx * ca - ly * sa;
-            y = y0 + lx * sa + ly * ca;
-        } else {
-            x = x0;
-            y = y0;
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V, L::V2}, {L::X, L::Y, L::R, L::G, L::B, L::A, L::Size}, color, code);
+    auto &spots = m_on.scene->waveSpots;
+    for (int from = 0; from < count; from += L::Most) {
+        const int points = std::min(count - from, int(L::Most));
+        for (int k = 0; k < points; ++k) {
+            const int i = from + k;
+            const float t = out.closed ? float(i) / float(count) : float(i) / float(count - 1);
+            const float value = first[size_t(i)];
+            float x = x0, y = y0;
+            if (form == Circle) {
+                const float r = radius + value * scale, a = angle + t * Tau;
+                x = x0 + r * std::cos(a);
+                y = y0 + r * std::sin(a);
+            } else if (form != Still) {
+                const float lx = form == Line ? (t * 2 - 1) * m_aspect * width : value * scale;
+                const float ly = form == Line ? value * scale : second[size_t(i)] * scale;
+                x = x0 + lx * ca - ly * sa;
+                y = y0 + lx * sa + ly * ca;
+            }
+            const double lanes[] = {t, double(i), value, second[size_t(i)], x, y};
+            for (int n = 0; n < 6; ++n)
+                run.lanes[n][k] = lanes[n];
+            run.lanes[L::A][k] = alpha;
+            run.lanes[L::Size][k] = thickness;
         }
-        V[m_s.t] = t;
-        V[m_s.i] = i;
-        V[m_s.v] = value;
-        V[m_s.v2] = second[size_t(i)];
-        float rgb[3];
-        evalColor(color, rgb);
-        Point point{x, y, rgb[0], rgb[1], rgb[2], alpha};
-        if (code) {
-            V[m_s.x] = x;
-            V[m_s.y] = y;
-            V[m_s.r] = rgb[0];
-            V[m_s.g] = rgb[1];
-            V[m_s.b] = rgb[2];
-            V[m_s.a] = alpha;
-            V[m_s.size] = thickness;
-            code->run(V);
-            point = Point{float(V[m_s.x]), float(V[m_s.y]), float(V[m_s.r]), float(V[m_s.g]), float(V[m_s.b]),
-                          float(V[m_s.a])};
+        workOut(run, points);
+        for (int k = 0; k < points; ++k) {
+            const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
+            const Point point{lane(L::X), lane(L::Y), lane(L::R), lane(L::G), lane(L::B), lane(L::A)};
+            const float level = std::abs(first[size_t(from + k)]);
             if (sized)
-                out.widths.push_back(clampTo(float(V[m_s.size]), 0.f, 80.f) / 1080.f);
+                out.widths.push_back(clampTo(lane(L::Size), 0.f, 80.f) / 1080.f);
+            out.points.push_back(point);
+            out.levels.push_back(level);
+            // Particles born "at the wave" come from wherever it is right now.
+            spots.push_back(Spot{point.x, point.y, level, point.r, point.g, point.b});
+            if (mirrorX)
+                spots.push_back(Spot{-point.x, point.y, level, point.r, point.g, point.b});
+            if (mirrorY)
+                spots.push_back(Spot{point.x, -point.y, level, point.r, point.g, point.b});
+            if (mirrorBoth)
+                spots.push_back(Spot{-point.x, -point.y, level, point.r, point.g, point.b});
         }
-        out.points.push_back(point);
-        out.levels.push_back(std::abs(value));
-        // Particles born "at the wave" come from wherever it is right now.
-        m_on.scene->waveSpots.push_back(Spot{point.x, point.y, std::abs(value), point.r, point.g, point.b});
-        if (mirrorX)
-            m_on.scene->waveSpots.push_back(Spot{-point.x, point.y, std::abs(value), point.r, point.g, point.b});
-        if (mirrorY)
-            m_on.scene->waveSpots.push_back(Spot{point.x, -point.y, std::abs(value), point.r, point.g, point.b});
-        if (mirrorBoth)
-            m_on.scene->waveSpots.push_back(Spot{-point.x, -point.y, std::abs(value), point.r, point.g, point.b});
     }
 }
 
@@ -2198,6 +2251,17 @@ const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &st
     return live;
 }
 
+// A point of a sheet or a mesh as it was worked out, once the camera has turned
+// it.
+static Brush::SheetPoint pointOf(const PointRun &run, int k, const Turn &turn) {
+    using L = PointRun;
+    const auto lane = [&](int n) { return float(run.lanes[n][k]); };
+    const float place[3] = {lane(L::X), lane(L::Y), lane(L::Z)};
+    float turned[3];
+    turn.apply(place, turned);
+    return Brush::SheetPoint{turned[0], turned[1], turned[2], lane(L::R), lane(L::G), lane(L::B), lane(L::A)};
+}
+
 // Every point of the sheet as the camera sees it, before perspective: x
 // right, y up, z away, a row of `across` points for the live reading and
 // one for each sample kept. Row 0 is the live reading; the kept rows slide
@@ -2229,8 +2293,13 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
 
     grid.resize(size_t(rows + 1) * size_t(across));
     const Turn turn(yaw, pitch, roll);
-    const int rgba[4] = {m_s.r, m_s.g, m_s.b, m_s.a};
     float nearest = 1e9f, farthest = -1e9f;
+    static thread_local PointRun run;
+    using L = PointRun;
+    // The age is a whole row's, unless the code changes it at a point.
+    const bool ownAge = code && code->assigns(m_s.i);
+    beginPoints(run, ownAge ? std::vector{L::T, L::V, L::I} : std::vector{L::T, L::V},
+                {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, color, code);
     for (int row = 0; row <= rows; ++row) {
         const float age = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
         const float *values = row == 0 ? live.data() : &state.history[size_t(row - 1) * size_t(bins)];
@@ -2240,31 +2309,35 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
         // samples taken so far less its age, so it keeps one value from the
         // moment it is taken until it leaves, however the speed changes.
         V[m_s.travel] = (state.taken + state.phase) / rows - age;
-        for (int col = 0; col < across; ++col) {
-            const Column &column = columns[size_t(col)];
-            const int below = column.below;
-            const float value = values[below] + (values[below + 1] - values[below]) * column.fraction;
-            V[m_s.t] = column.t;
-            V[m_s.i] = age;
-            V[m_s.v] = value;
-            float rgb[3], p[3];
-            evalColor(color, rgb);
-            place(form, column, sized, age, value * height, p);
-            if (morph > 0) {
-                float q[3];
-                place(form2, column, sized, age, value * height, q);
+        V[m_s.i] = age;
+        for (int from = 0; from < across; from += L::Most) {
+            const int points = std::min(across - from, int(L::Most));
+            for (int k = 0; k < points; ++k) {
+                const Column &column = columns[size_t(from + k)];
+                const int below = column.below;
+                const float value = values[below] + (values[below + 1] - values[below]) * column.fraction;
+                float p[3];
+                place(form, column, sized, age, value * height, p);
+                if (morph > 0) {
+                    float q[3];
+                    place(form2, column, sized, age, value * height, q);
+                    for (int c = 0; c < 3; ++c)
+                        p[c] += (q[c] - p[c]) * morph;
+                }
+                run.lanes[L::T][k] = column.t;
+                run.lanes[L::I][k] = age;
+                run.lanes[L::V][k] = value;
                 for (int c = 0; c < 3; ++c)
-                    p[c] += (q[c] - p[c]) * morph;
+                    run.lanes[L::X + c][k] = p[c];
+                run.lanes[L::A][k] = rowAlpha;
             }
-            float a = rowAlpha;
-            if (code)
-                runPointCode(*code, V, m_s.x, m_s.y, m_s.z, rgba, p, rgb, a);
-            float turned[3];
-            turn.apply(p, turned);
-            grid[size_t(row) * size_t(across) + size_t(col)] =
-                SheetPoint{turned[0], turned[1], turned[2], rgb[0], rgb[1], rgb[2], a};
-            nearest = std::min(nearest, turned[2]);
-            farthest = std::max(farthest, turned[2]);
+            workOut(run, points);
+            for (int k = 0; k < points; ++k) {
+                const SheetPoint point = pointOf(run, k, turn);
+                grid[size_t(row) * size_t(across) + size_t(from + k)] = point;
+                nearest = std::min(nearest, point.z);
+                farthest = std::max(farthest, point.z);
+            }
         }
     }
     view.nearest = nearest;
@@ -2312,7 +2385,6 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
 Brush::SheetView Engine::placeMesh(const Block &layer, LayerState &state, std::vector<SheetPoint> &points,
                                     std::vector<float> &levels) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     Bins::Settings reading;
     reading.count = countFrom(layer.num("bins", V), 8, 128);
     reading.low = layer.num("low", V);
@@ -2330,34 +2402,38 @@ Brush::SheetView Engine::placeMesh(const Block &layer, LayerState &state, std::v
     SheetView view{std::max(0.2f, float(layer.num("distance", V))), float(layer.num("size", V)),
                    float(layer.num("x", V)), float(layer.num("y", V)), clampTo(float(layer.num("fog", V)), 0.f, 1.f),
                    0, 0};
-    const int rgba[4] = {m_s.r, m_s.g, m_s.b, m_s.a};
 
     const mesh::Geometry &g = state.mesh;
     const int n = g.count(), bins = int(live.size());
     points.resize(size_t(n));
     levels.resize(size_t(n));
     float nearest = 1e9f, farthest = -1e9f;
-    for (int k = 0; k < n; ++k) {
-        const float t = around ? g.around[size_t(k)] : g.height[size_t(k)];
-        const float at = t * float(bins - 1);
-        const int below = std::min(int(at), bins - 2);
-        const float value = live[size_t(below)] + (live[size_t(below + 1)] - live[size_t(below)]) * (at - float(below));
-        V[m_s.t] = t;
-        V[m_s.i] = n > 1 ? double(k) / (n - 1) : 0.0;
-        V[m_s.v] = value;
-        float rgb[3], p[3];
-        evalColor(color, rgb);
-        for (int c = 0; c < 3; ++c)
-            p[c] = g.place[size_t(k * 3 + c)] * radius + g.normal[size_t(k * 3 + c)] * height * value;
-        float a = alpha;
-        if (code)
-            runPointCode(*code, V, m_s.x, m_s.y, m_s.z, rgba, p, rgb, a);
-        float turned[3];
-        turn.apply(p, turned);
-        points[size_t(k)] = SheetPoint{turned[0], turned[1], turned[2], rgb[0], rgb[1], rgb[2], a};
-        levels[size_t(k)] = value;
-        nearest = std::min(nearest, turned[2]);
-        farthest = std::max(farthest, turned[2]);
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V}, {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, color, code);
+    for (int from = 0; from < n; from += L::Most) {
+        const int count = std::min(n - from, int(L::Most));
+        for (int j = 0; j < count; ++j) {
+            const int k = from + j;
+            const float t = around ? g.around[size_t(k)] : g.height[size_t(k)];
+            const float at = t * float(bins - 1);
+            const int below = std::min(int(at), bins - 2);
+            const float value = live[size_t(below)] + (live[size_t(below + 1)] - live[size_t(below)]) * (at - float(below));
+            levels[size_t(k)] = value;
+            run.lanes[L::T][j] = t;
+            run.lanes[L::I][j] = n > 1 ? double(k) / (n - 1) : 0.0;
+            run.lanes[L::V][j] = value;
+            for (int c = 0; c < 3; ++c)
+                run.lanes[L::X + c][j] = g.place[size_t(k * 3 + c)] * radius + g.normal[size_t(k * 3 + c)] * height * value;
+            run.lanes[L::A][j] = alpha;
+        }
+        workOut(run, count);
+        for (int j = 0; j < count; ++j) {
+            const SheetPoint point = pointOf(run, j, turn);
+            points[size_t(from + j)] = point;
+            nearest = std::min(nearest, point.z);
+            farthest = std::max(farthest, point.z);
+        }
     }
     view.nearest = nearest;
     view.span = std::max(farthest - nearest, 1e-4f);

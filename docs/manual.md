@@ -990,7 +990,15 @@ layer of its own.
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with
 its rows closer together than they are thick, and set `r`, `g` and `b` in the
 point code. That code runs on the processor for every point, so keep it light:
-2900 points with a few `pow` and `noise` each cost over 2 ms a frame.
+the nearly 6000 points Matins works out for each frame take about 1.5 ms.
+
+The points of a wave, a wireframe or a mesh are worked out up to 64 at a time,
+which is what makes that many possible. Code that needs the point before it
+goes one by one instead, and takes up to twice as long: code that calls
+`rand()`, or reads a name before setting it in the same code. Two such names
+cost nothing extra: a counter (`pt = pt + 1`), and a sum that is only read after
+it is added to (`heard = heard + v`). `noise(i*50, time)` does for most of what
+`rand()` is wanted for.
 
 *How does it hear?*
 

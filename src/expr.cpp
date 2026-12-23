@@ -1,17 +1,20 @@
 #include "expr.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace expr {
 
 namespace {
 
 enum Op : uint8_t {
-    OpConst, OpLoad, OpStore, OpResult,
+    OpLoad, OpSpread, OpFinite, OpCount, OpSum, // steps only a plan has
     OpNeg, OpNot,
     OpAdd, OpSub, OpMul, OpDiv, OpMod, OpPow,
     OpLt, OpGt, OpLe, OpGe, OpEq, OpNe, OpAnd, OpOr,
-    OpSelect, OpCall
+    OpSelect,
+    OpCall // and the functions after it, in their order
 };
 
 enum Fn {
@@ -137,53 +140,6 @@ double safePow(double a, double b) {
     return (a < 0 && std::fmod(std::abs(b), 2.0) == 1.0) ? -r : r;
 }
 double finite(double v) { return std::isfinite(v) ? v : 0.0; }
-
-double callFunction(int fn, int argc, const double *a) {
-    switch (fn) {
-    case FnSin: return std::sin(a[0]);
-    case FnCos: return std::cos(a[0]);
-    case FnTan: return std::tan(a[0]);
-    case FnAsin: return std::asin(std::min(1.0, std::max(-1.0, a[0])));
-    case FnAcos: return std::acos(std::min(1.0, std::max(-1.0, a[0])));
-    case FnAtan: return argc == 2 ? std::atan2(a[0], a[1]) : std::atan(a[0]);
-    case FnAtan2: return std::atan2(a[0], a[1]);
-    case FnAbs: return std::abs(a[0]);
-    case FnSign: return a[0] > 0 ? 1.0 : a[0] < 0 ? -1.0 : 0.0;
-    case FnFloor: return std::floor(a[0]);
-    case FnCeil: return std::ceil(a[0]);
-    case FnFract: return a[0] - std::floor(a[0]);
-    case FnInt: return std::trunc(a[0]);
-    case FnSqrt: return std::sqrt(std::abs(a[0]));
-    case FnSqr: return a[0] * a[0];
-    case FnExp: return std::exp(std::min(a[0], 60.0));
-    case FnLog: return std::log(std::max(std::abs(a[0]), 1e-9));
-    case FnPow: return safePow(a[0], a[1]);
-    case FnMin: return std::min(a[0], a[1]);
-    case FnMax: return std::max(a[0], a[1]);
-    case FnMod: return safeMod(a[0], a[1]);
-    case FnClamp: return std::min(std::max(a[0], std::min(a[1], a[2])), std::max(a[1], a[2]));
-    case FnMix: return a[0] + (a[1] - a[0]) * a[2];
-    case FnStep: return a[1] >= a[0] ? 1.0 : 0.0;
-    case FnSmoothstep: {
-        if (a[0] == a[1])
-            return a[2] >= a[0] ? 1.0 : 0.0;
-        const double t = std::min(1.0, std::max(0.0, (a[2] - a[0]) / (a[1] - a[0])));
-        return t * t * (3 - 2 * t);
-    }
-    case FnIf: return a[0] != 0 ? a[1] : a[2];
-    case FnAbove: return a[0] > a[1] ? 1.0 : 0.0;
-    case FnBelow: return a[0] < a[1] ? 1.0 : 0.0;
-    case FnEqual: return a[0] == a[1] ? 1.0 : 0.0;
-    case FnBand: return a[0] != 0 && a[1] != 0 ? 1.0 : 0.0;
-    case FnBor: return a[0] != 0 || a[1] != 0 ? 1.0 : 0.0;
-    case FnBnot: return a[0] == 0 ? 1.0 : 0.0;
-    case FnRand: return random01() * (argc == 1 ? a[0] : 1.0);
-    case FnNoise: return noise(a[0], argc == 2 ? a[1] : 0.0);
-    case FnLength: return std::sqrt(a[0] * a[0] + a[1] * a[1]);
-    case FnTri: return std::abs((a[0] - std::floor(a[0])) * 2 - 1);
-    }
-    return 0;
-}
 
 QString glslNumber(double v) {
     if (!std::isfinite(v))
@@ -652,8 +608,7 @@ Program Program::constant(double value) {
     node.number = value;
     program.m_nodes.push_back(node);
     program.m_statements.push_back(Statement{-1, 0});
-    program.m_code.push_back(Instruction{OpConst, 0, value});
-    program.m_code.push_back(Instruction{OpResult, 0, 0});
+    program.m_plan = std::make_shared<Plan>(program, std::vector<int>());
     program.m_constant = true;
     return program;
 }
@@ -761,7 +716,8 @@ bool Program::keepsStages(int dt) const {
 bool Program::parse(const QString &source, Vars &vars, QString *error) {
     m_nodes.clear();
     m_statements.clear();
-    m_code.clear();
+    m_plan.reset();
+    m_together.reset();
     m_constant = false;
     QList<Token> tokens;
     QString message;
@@ -776,7 +732,6 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
     if (!ok || !compile(&message, &where)) {
         m_nodes.clear();
         m_statements.clear();
-        m_code.clear();
         // In code of more than one line, the line the mistake is on. The end
         // of the source counts as its last line with anything on it.
         const int last = int(source.trimmed().isEmpty() ? 0 : source.size() - 1);
@@ -808,109 +763,398 @@ bool Program::parse(const QString &source, Vars &vars, QString *error) {
     return true;
 }
 
-constexpr int StackSize = 48;
+// How many values a formula may hold at once while it is worked out from left
+// to right.
+constexpr int MaxHeld = 48;
+
+int Program::held(int index) const {
+    if (index < 0)
+        return 0;
+    const Node &node = m_nodes[size_t(index)];
+    return qMax(1, qMax(held(node.a), qMax(node.b < 0 ? 0 : held(node.b) + 1, node.c < 0 ? 0 : held(node.c) + 2)));
+}
 
 bool Program::compile(QString *error, int *where) {
-    for (const auto &statement : m_statements) {
-        int maxDepth = 0;
-        generate(statement.root, 0, &maxDepth);
-        if (maxDepth >= StackSize) {
+    for (const Statement &statement : m_statements)
+        if (held(statement.root) >= MaxHeld) {
             *error = "Expression is nested too deeply";
             *where = statement.position;
             return false;
         }
-        if (statement.target >= 0)
-            m_code.push_back(Instruction{OpStore, statement.target, 0});
+    m_plan = std::make_shared<Plan>(*this, std::vector<int>());
+    return true;
+}
+
+double Program::run(std::vector<double> &values) const { return m_plan ? m_plan->run(values) : 0; }
+
+bool Program::feeds(const Program &other) const {
+    for (const Statement &statement : m_statements)
+        if (statement.target >= 0 && other.reads(statement.target))
+            return true;
+    return false;
+}
+
+const Plan *Program::together(const std::vector<int> &varying) const {
+    if (!m_together || m_together->varying() != varying)
+        m_together = std::make_shared<Plan>(*this, varying);
+    return m_together->usable() ? m_together.get() : nullptr;
+}
+
+// --------------------------------------------------------------------- plan
+
+namespace {
+
+// What every operator and function does, for one point (Known is 1) or for
+// `count` of them (Known is 0). The only place the arithmetic is written on
+// the processor's side; glslPrelude() holds the shaders'.
+template <int Known>
+void apply(int op, double *__restrict to, const double *__restrict a, const double *__restrict b,
+           const double *__restrict c, int count) {
+    const int n = Known ? Known : count;
+    const auto one = [to, a, n](auto f) {
+        for (int k = 0; k < n; ++k)
+            to[k] = f(a[k]);
+    };
+    const auto two = [to, a, b, n](auto f) {
+        for (int k = 0; k < n; ++k)
+            to[k] = f(a[k], b[k]);
+    };
+    const auto three = [to, a, b, c, n](auto f) {
+        for (int k = 0; k < n; ++k)
+            to[k] = f(a[k], b[k], c[k]);
+    };
+    switch (op) {
+    case OpFinite: return one([](double x) { return finite(x); });
+    case OpNeg: return one([](double x) { return -x; });
+    case OpNot:
+    case OpCall + FnBnot: return one([](double x) { return x == 0 ? 1.0 : 0.0; });
+    case OpAdd: return two([](double x, double y) { return x + y; });
+    case OpSub: return two([](double x, double y) { return x - y; });
+    case OpMul: return two([](double x, double y) { return x * y; });
+    case OpDiv: return two(safeDiv);
+    case OpMod:
+    case OpCall + FnMod: return two(safeMod);
+    case OpPow:
+    case OpCall + FnPow: return two(safePow);
+    case OpLt:
+    case OpCall + FnBelow: return two([](double x, double y) { return x < y ? 1.0 : 0.0; });
+    case OpGt:
+    case OpCall + FnAbove: return two([](double x, double y) { return x > y ? 1.0 : 0.0; });
+    case OpLe:
+    case OpCall + FnStep: return two([](double x, double y) { return x <= y ? 1.0 : 0.0; });
+    case OpGe: return two([](double x, double y) { return x >= y ? 1.0 : 0.0; });
+    case OpEq:
+    case OpCall + FnEqual: return two([](double x, double y) { return x == y ? 1.0 : 0.0; });
+    case OpNe: return two([](double x, double y) { return x != y ? 1.0 : 0.0; });
+    case OpAnd:
+    case OpCall + FnBand: return two([](double x, double y) { return (x != 0) & (y != 0) ? 1.0 : 0.0; });
+    case OpOr:
+    case OpCall + FnBor: return two([](double x, double y) { return (x != 0) | (y != 0) ? 1.0 : 0.0; });
+    case OpSelect:
+    case OpCall + FnIf: return three([](double x, double y, double z) { return x != 0 ? y : z; });
+    case OpCall + FnSin: return one([](double x) { return std::sin(x); });
+    case OpCall + FnCos: return one([](double x) { return std::cos(x); });
+    case OpCall + FnTan: return one([](double x) { return std::tan(x); });
+    case OpCall + FnAsin: return one([](double x) { return std::asin(std::min(1.0, std::max(-1.0, x))); });
+    case OpCall + FnAcos: return one([](double x) { return std::acos(std::min(1.0, std::max(-1.0, x))); });
+    case OpCall + FnAtan: return one([](double x) { return std::atan(x); });
+    case OpCall + FnAtan2: return two([](double x, double y) { return std::atan2(x, y); });
+    case OpCall + FnAbs: return one([](double x) { return std::abs(x); });
+    case OpCall + FnSign: return one([](double x) { return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0; });
+    case OpCall + FnFloor: return one([](double x) { return std::floor(x); });
+    case OpCall + FnCeil: return one([](double x) { return std::ceil(x); });
+    case OpCall + FnFract: return one([](double x) { return x - std::floor(x); });
+    case OpCall + FnInt: return one([](double x) { return std::trunc(x); });
+    case OpCall + FnSqrt: return one([](double x) { return std::sqrt(std::abs(x)); });
+    case OpCall + FnSqr: return one([](double x) { return x * x; });
+    case OpCall + FnExp: return one([](double x) { return std::exp(std::min(x, 60.0)); });
+    case OpCall + FnLog: return one([](double x) { return std::log(std::max(std::abs(x), 1e-9)); });
+    case OpCall + FnMin: return two([](double x, double y) { return std::min(x, y); });
+    case OpCall + FnMax: return two([](double x, double y) { return std::max(x, y); });
+    case OpCall + FnClamp:
+        return three([](double x, double y, double z) { return std::min(std::max(x, std::min(y, z)), std::max(y, z)); });
+    case OpCall + FnMix: return three([](double x, double y, double z) { return x + (y - x) * z; });
+    case OpCall + FnSmoothstep:
+        return three([](double x, double y, double z) {
+            const double t = std::min(1.0, std::max(0.0, (z - x) / (y - x)));
+            return x == y ? (z >= x ? 1.0 : 0.0) : t * t * (3 - 2 * t);
+        });
+    case OpCall + FnRand: return one([](double x) { return random01() * x; });
+    case OpCall + FnNoise: return two(noise);
+    case OpCall + FnLength: return two([](double x, double y) { return std::sqrt(x * x + y * y); });
+    case OpCall + FnTri: return one([](double x) { return std::abs((x - std::floor(x)) * 2 - 1); });
+    }
+}
+
+} // namespace
+
+Plan::Plan(const Program &program, const std::vector<int> &varying) : m_varying(varying) {
+    if (varying.empty()) {
+        compile(program, {});
+    } else {
+        QHash<int, int> sums;
+        m_usable = carries(program, &sums);
+        if (m_usable)
+            compile(program, sums);
+        if (m_usable)
+            share();
+    }
+    m_now.clear();
+    m_spread.clear();
+}
+
+// A name read before it is set holds what the point before left there, so
+// points can't be worked out together. Two kinds are common and still can: a
+// counter, which goes up by a number at every point (pt = pt + 1), and a
+// running sum nothing reads before it is added to (heard = heard + v*0.1).
+bool Plan::carries(const Program &program, QHash<int, int> *sums) {
+    for (const int slot : m_varying)
+        m_now.insert(slot, Ref{true, m_lanes++});
+    for (const Program::Statement &statement : program.m_statements) {
+        const int slot = statement.target;
+        if (slot < 0 || std::find(m_varying.begin(), m_varying.end(), slot) != m_varying.end() ||
+            !program.readsBeforeSetting(slot))
+            continue;
+        int set = 0;
+        bool readEarlier = false;
+        for (const Program::Statement &other : program.m_statements) {
+            readEarlier = readEarlier || (set == 0 && other.target != slot && program.nodeReads(other.root, slot));
+            set += other.target == slot;
+        }
+        const Program::Node &root = program.m_nodes[size_t(statement.root)];
+        const bool adds = set == 1 && root.kind == Program::Node::Binary && root.op == OpAdd &&
+                          program.m_nodes[size_t(root.a)].kind == Program::Node::Variable &&
+                          program.m_nodes[size_t(root.a)].op == slot && !program.nodeReads(root.b, slot);
+        if (adds && program.m_nodes[size_t(root.b)].kind == Program::Node::Number)
+            m_now.insert(slot, carry(OpCount, slot, constant(program.m_nodes[size_t(root.b)].number).at));
+        else if (adds && !readEarlier)
+            sums->insert(slot, root.b);
         else
-            m_code.push_back(Instruction{OpResult, 0, 0});
+            return false;
     }
     return true;
 }
 
-int Program::generate(int index, int depth, int *maxDepth) {
-    const Node node = m_nodes[index];
-    *maxDepth = qMax(*maxDepth, depth + 1);
-    switch (node.kind) {
-    case Node::Number:
-        m_code.push_back(Instruction{OpConst, 0, node.number});
-        break;
-    case Node::Variable:
-        m_code.push_back(Instruction{OpLoad, node.op, 0});
-        break;
-    case Node::Unary:
-        generate(node.a, depth, maxDepth);
-        m_code.push_back(Instruction{uint8_t(node.op), 0, 0});
-        break;
-    case Node::Binary:
-        generate(node.a, depth, maxDepth);
-        generate(node.b, depth + 1, maxDepth);
-        m_code.push_back(Instruction{uint8_t(node.op), 0, 0});
-        break;
-    case Node::Ternary:
-        generate(node.a, depth, maxDepth);
-        generate(node.b, depth + 1, maxDepth);
-        generate(node.c, depth + 2, maxDepth);
-        m_code.push_back(Instruction{OpSelect, 0, 0});
-        break;
-    case Node::Call: {
-        const int argc = int(node.number);
-        const int args[3] = {node.a, node.b, node.c};
-        for (int i = 0; i < argc; ++i)
-            generate(args[i], depth + i, maxDepth);
-        // The function index and the argument count share the operand.
-        m_code.push_back(Instruction{OpCall, node.op * 4 + argc, 0});
-        break;
+void Plan::compile(const Program &program, const QHash<int, int> &sums) {
+    QSet<int> assigned;
+    for (const Program::Statement &statement : program.m_statements) {
+        const auto sum = sums.constFind(statement.target);
+        const Ref value = sum != sums.constEnd() ? carry(OpSum, statement.target, spread(node(program, *sum)))
+                                                 : step(OpFinite, node(program, statement.root));
+        if (statement.target >= 0) {
+            m_now.insert(statement.target, value);
+            assigned.insert(statement.target);
+        }
+        m_result = value;
     }
-    }
-    return depth + 1;
+    for (const int slot : std::as_const(assigned))
+        m_leave.push_back({slot, m_now.value(slot)});
+    if (m_varying.empty())
+        return;
+    for (const int slot : m_varying)
+        m_outputs.push_back(assigned.contains(slot) ? spread(m_now.value(slot)) : -1);
+    m_result = Ref{true, spread(m_result)};
 }
 
-double Program::run(std::vector<double> &values) const {
-    double stack[StackSize];
-    int top = 0;
-    double result = 0;
-    for (const Instruction &ins : m_code) {
-        switch (ins.op) {
-        case OpConst: stack[top++] = ins.number; break;
-        case OpLoad: stack[top++] = values[ins.arg]; break;
-        case OpStore: result = values[ins.arg] = finite(stack[--top]); break;
-        case OpResult: result = finite(stack[--top]); break;
-        case OpNeg: stack[top - 1] = -stack[top - 1]; break;
-        case OpNot: stack[top - 1] = stack[top - 1] == 0 ? 1.0 : 0.0; break;
-        case OpSelect:
-            top -= 2;
-            stack[top - 1] = stack[top - 1] != 0 ? stack[top] : stack[top + 1];
-            break;
-        case OpCall: {
-            const int argc = ins.arg & 3;
-            top -= argc;
-            const double value = callFunction(functions[ins.arg >> 2].id, argc, stack + top);
-            stack[top++] = value;
-            break;
+Plan::Ref Plan::constant(double value) {
+    m_constants.push_back(value);
+    return Ref{false, int(m_constants.size()) - 1};
+}
+
+Plan::Ref Plan::carry(int op, int slot, int from) {
+    m_steps.push_back(Step{uint8_t(op), true, m_lanes, from, slot, -1});
+    return Ref{true, m_lanes++};
+}
+
+// The lane that holds this value for every point.
+int Plan::spread(Ref ref) {
+    if (ref.lane)
+        return ref.at;
+    if (const auto it = m_spread.constFind(ref.at); it != m_spread.constEnd())
+        return *it;
+    m_steps.push_back(Step{OpSpread, true, m_lanes, ref.at, -1, -1});
+    m_spread.insert(ref.at, m_lanes);
+    return m_lanes++;
+}
+
+// One more step, worked out once when nothing it takes differs from point to
+// point.
+Plan::Ref Plan::step(int op, Ref a, Ref b, Ref c) {
+    const bool lane = a.lane || b.lane || c.lane;
+    const auto from = [&](Ref ref) { return lane ? (ref.at < 0 ? -1 : spread(ref)) : qMax(ref.at, 0); };
+    Step next{uint8_t(op), lane, -1, from(a), from(b), from(c)};
+    next.to = lane ? m_lanes++ : constant(0).at;
+    m_steps.push_back(next);
+    return Ref{lane, next.to};
+}
+
+Plan::Ref Plan::node(const Program &program, int index) {
+    if (index < 0)
+        return {};
+    const Program::Node &n = program.m_nodes[size_t(index)];
+    if (n.kind == Program::Node::Number)
+        return constant(n.number);
+    if (n.kind == Program::Node::Variable) {
+        if (const auto it = m_now.constFind(n.op); it != m_now.constEnd())
+            return *it;
+        const Ref value = constant(0);
+        m_steps.push_back(Step{OpLoad, false, value.at, n.op, -1, -1});
+        m_now.insert(n.op, value);
+        return value;
+    }
+    const Ref a = node(program, n.a);
+    Ref b = node(program, n.b);
+    const Ref c = node(program, n.c);
+    if (n.kind == Program::Node::Ternary)
+        return step(OpSelect, a, b, c);
+    if (n.kind != Program::Node::Call)
+        return step(n.op, a, b);
+    // The three functions that can go without an argument.
+    const int fn = functions[n.op].id;
+    if (fn == FnRand) {
+        m_usable = m_varying.empty(); // each point's comes after the last's
+        return step(OpCall + FnRand, n.a < 0 ? constant(1) : a);
+    }
+    if (fn == FnNoise && n.b < 0)
+        b = constant(0);
+    return step(OpCall + (fn == FnAtan && n.b >= 0 ? int(FnAtan2) : fn), a, b, c);
+}
+
+// The lanes a step takes from, -1 where it takes none.
+std::array<int, 3> Plan::takes(const Step &step) {
+    if (!step.lane || step.op == OpSpread || step.op == OpCount)
+        return {-1, -1, -1};
+    if (step.op == OpSum)
+        return {step.a, -1, -1};
+    return {step.a, step.b, step.c};
+}
+
+// For each lane the last step that takes from it: -1 for none, and past the
+// end for what the plan hands back.
+std::vector<int> Plan::lastUses() const {
+    std::vector<int> last(size_t(m_lanes), -1);
+    const auto use = [&last](int lane, size_t step) {
+        if (lane >= 0)
+            last[size_t(lane)] = int(step);
+    };
+    for (size_t s = 0; s < m_steps.size(); ++s)
+        for (const int lane : takes(m_steps[s]))
+            use(lane, s);
+    for (const int lane : m_outputs)
+        use(lane, m_steps.size());
+    for (const auto &[slot, ref] : m_leave)
+        use(ref.lane ? ref.at : -1, m_steps.size());
+    use(m_result.at, m_steps.size());
+    return last;
+}
+
+// Gives the lanes as few places as they need, each free again after its last
+// use, so that a long program's stay in the processor's cache.
+void Plan::share() {
+    const std::vector<int> last = lastUses();
+    std::vector<int> place(size_t(m_lanes), -1), free;
+    int used = 0;
+    const auto take = [&](int lane) {
+        if (free.empty())
+            free.push_back(used++);
+        place[size_t(lane)] = free.back();
+        free.pop_back();
+        return place[size_t(lane)];
+    };
+    const auto placeOf = [&place](int lane) { return lane < 0 ? -1 : place[size_t(lane)]; };
+    for (int lane = 0; lane < int(m_varying.size()); ++lane)
+        m_inputs.push_back(last[size_t(lane)] < 0 ? -1 : take(lane));
+    for (size_t s = 0; s < m_steps.size(); ++s) {
+        Step &step = m_steps[s];
+        if (!step.lane)
+            continue;
+        const std::array<int, 3> from = takes(step);
+        const int to = step.to;
+        step.to = take(to);
+        int *const at[3] = {&step.a, &step.b, &step.c};
+        for (size_t k = 0; k < 3; ++k) {
+            if (from[k] < 0)
+                continue;
+            *at[k] = placeOf(from[k]);
+            const bool again = std::find(from.begin(), from.begin() + k, from[k]) != from.begin() + k;
+            if (last[size_t(from[k])] == int(s) && !again)
+                free.push_back(*at[k]);
         }
-        default: {
-            const double b = stack[--top];
-            double &a = stack[top - 1];
-            switch (ins.op) {
-            case OpAdd: a += b; break;
-            case OpSub: a -= b; break;
-            case OpMul: a *= b; break;
-            case OpDiv: a = safeDiv(a, b); break;
-            case OpMod: a = safeMod(a, b); break;
-            case OpPow: a = safePow(a, b); break;
-            case OpLt: a = a < b; break;
-            case OpGt: a = a > b; break;
-            case OpLe: a = a <= b; break;
-            case OpGe: a = a >= b; break;
-            case OpEq: a = a == b; break;
-            case OpNe: a = a != b; break;
-            case OpAnd: a = a != 0 && b != 0; break;
-            case OpOr: a = a != 0 || b != 0; break;
-            }
-        }
+        if (last[size_t(to)] < 0) // worked out and never read
+            free.push_back(step.to);
+    }
+    for (int &lane : m_outputs)
+        lane = placeOf(lane);
+    for (auto &[slot, ref] : m_leave)
+        if (ref.lane)
+            ref.at = placeOf(ref.at);
+    m_result.at = placeOf(m_result.at);
+    m_lanes = used;
+}
+
+namespace {
+// The values a plan works in, kept from one run to the next.
+std::vector<double> &workspace(int which, size_t size) {
+    static thread_local std::vector<double> spaces[2];
+    if (spaces[which].size() < size)
+        spaces[which].resize(size);
+    return spaces[which];
+}
+} // namespace
+
+double Plan::run(std::vector<double> &values) const {
+    double *const at = workspace(0, m_constants.size()).data();
+    std::copy(m_constants.begin(), m_constants.end(), at);
+    for (const Step &step : m_steps)
+        single(step, values, at);
+    for (const auto &[slot, ref] : m_leave)
+        values[size_t(slot)] = at[ref.at];
+    return m_result.at < 0 ? 0 : at[m_result.at];
+}
+
+void Plan::single(const Step &step, const std::vector<double> &values, double *at) const {
+    if (step.op == OpLoad)
+        at[step.to] = values[size_t(step.a)];
+    else
+        apply<1>(step.op, at + step.to, at + step.a, at + step.b, at + step.c, 1);
+}
+
+void Plan::run(std::vector<double> &values, double *const *lanes, int count, double *result) const {
+    double *const at = workspace(0, m_constants.size()).data();
+    double *const places = workspace(1, size_t(m_lanes) * Most).data();
+    std::copy(m_constants.begin(), m_constants.end(), at);
+    const auto lane = [places](int k) { return k < 0 ? nullptr : places + size_t(k) * Most; };
+    const size_t bytes = size_t(count) * sizeof(double);
+    for (size_t k = 0; k < m_inputs.size(); ++k)
+        if (m_inputs[k] >= 0)
+            memcpy(lane(m_inputs[k]), lanes[k], bytes);
+    for (const Step &step : m_steps) {
+        double *const to = step.lane ? lane(step.to) : nullptr;
+        if (!step.lane) {
+            single(step, values, at);
+        } else if (step.op == OpSpread) {
+            std::fill(to, to + count, at[step.a]);
+        } else if (step.op == OpCount) {
+            double sum = values[size_t(step.b)];
+            for (int k = 0; k < count; ++k, sum = finite(sum + at[step.a]))
+                to[k] = sum;
+        } else if (step.op == OpSum) {
+            double sum = values[size_t(step.b)];
+            for (int k = 0; k < count; ++k)
+                to[k] = sum = finite(sum + lane(step.a)[k]);
+        } else {
+            apply<0>(step.op, to, lane(step.a), lane(step.b), lane(step.c), count);
         }
     }
-    return result;
+    for (size_t k = 0; k < m_outputs.size(); ++k) {
+        if (m_outputs[k] >= 0)
+            memcpy(lanes[k], lane(m_outputs[k]), bytes);
+        values[size_t(m_varying[k])] = lanes[k][count - 1];
+    }
+    for (const auto &[slot, ref] : m_leave)
+        values[size_t(slot)] = ref.lane ? lane(ref.at)[count - 1] : at[ref.at];
+    if (result)
+        memcpy(result, lane(m_result.at), bytes);
 }
 
 // --------------------------------------------------------------------- GLSL

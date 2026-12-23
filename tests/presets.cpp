@@ -124,6 +124,103 @@ void TranceTests::formulaMistakesAreExplained()
     QCOMPARE(vars.undefined(), QStringList{"speeed"});
 }
 
+// Points worked out together come out as they would one after the other, to
+// the last bit: in their lanes, and in what the last of them leaves behind.
+// Every built-in preset's point code, and the ways one point leans on the
+// one before it.
+void TranceTests::manyPointsComeOutAsOneByOne()
+{
+    QRandomGenerator random(1);
+    const auto number = [&random] {
+        const int kind = int(random.bounded(12));
+        return kind == 0 ? 0.0 : kind == 1 ? -0.0 : kind == 2 ? 1.0 : kind == 3 ? 1e12 : random.generateDouble() * 4 - 2;
+    };
+    // Whether it can be done together at all; when it can, whether it agrees.
+    const auto compare = [&](const expr::Program &program, const expr::Vars &vars, const QStringList &differ,
+                             const QString &where) {
+        std::vector<int> varying;
+        for (const QString &name : differ)
+            if (vars.find(name) >= 0)
+                varying.push_back(vars.find(name));
+        const expr::Plan *plan = varying.empty() ? nullptr : program.together(varying);
+        if (!plan)
+            return false;
+        std::vector<double> alone(size_t(vars.size()));
+        for (double &value : alone)
+            value = number();
+        std::vector<double> together = alone;
+        for (const int count : {expr::Plan::Most, 1, 5}) {
+            std::vector<std::vector<double>> lanes(varying.size(), std::vector<double>(size_t(count)));
+            for (auto &lane : lanes)
+                for (double &value : lane)
+                    value = number();
+            std::vector<std::vector<double>> expected = lanes;
+            std::vector<double> results(size_t(count), 0.0), wanted = results;
+            for (size_t k = 0; k < size_t(count); ++k) {
+                for (size_t n = 0; n < varying.size(); ++n)
+                    alone[size_t(varying[n])] = expected[n][k];
+                wanted[k] = program.run(alone);
+                for (size_t n = 0; n < varying.size(); ++n)
+                    expected[n][k] = alone[size_t(varying[n])];
+            }
+            std::vector<double *> at;
+            for (auto &lane : lanes)
+                at.push_back(lane.data());
+            plan->run(together, at.data(), count, results.data());
+            const auto same = [](const std::vector<double> &a, const std::vector<double> &b) {
+                return std::memcmp(a.data(), b.data(), a.size() * sizeof(double)) == 0;
+            };
+            bool agree = same(together, alone) && same(results, wanted);
+            for (size_t n = 0; n < lanes.size(); ++n)
+                agree = agree && same(lanes[n], expected[n]);
+            if (!agree)
+                QTest::qFail(qPrintable(where + QString(", %1 points").arg(count)), __FILE__, __LINE__);
+        }
+        return true;
+    };
+
+    const auto together = [&](const QString &code) {
+        expr::Vars vars;
+        expr::Program program;
+        QString error;
+        for (const char *name : {"x", "y", "t", "v"})
+            vars.declare(name);
+        return program.parse(code, vars, &error) && compare(program, vars, {"x", "y", "t", "v"}, code);
+    };
+    QVERIFY(together("x = x + bass; y = sin(x) * t"));
+    QVERIFY(together("k = k + 1; x = x + k; j = mod(k, 7)"));      // a counter, read before and after
+    QVERIFY(together("sum = sum + abs(v); y = sum / 9; w = sum")); // a running sum
+    QVERIFY(together("x = 2; x = x + t; q = x; x = 0; u = q"));
+    QVERIFY(together("3 + bass"));
+    // Every function, and every operator, on numbers of all kinds.
+    for (const QString &name : expr::functionNames())
+        if (name != "rand")
+            for (const QString &call : {name + "(x)", name + "(x, y)", name + "(x, y, t)"}) {
+                expr::Vars vars;
+                if (expr::Program().parse(call, vars, nullptr))
+                    QVERIFY2(together("v = " + call + "; bass = " + QString(call).replace("(x", "(treb")), qPrintable(call));
+            }
+    for (const char *op : {"+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "==", "!=", "&&", "||"})
+        QVERIFY2(together(QString("v = x %1 y; t = -x %1 !bass; y = x %1 y ? v : t").arg(op)), op);
+    // These need the point before, or a number of their own in turn.
+    QVERIFY(!together("x = x + 0.5*last; last = x"));
+    QVERIFY(!together("y = sum; sum = sum + v"));
+    QVERIFY(!together("k = k + 1; k = k*2"));
+    QVERIFY(!together("y = v + rand()"));
+
+    int done = 0, all = 0;
+    for (const QString &file : QDir(":/presets").entryList({"*.json"})) {
+        const CompiledPreset preset = presets::compile(Library::readFile(":/presets/" + file, nullptr));
+        for (const Block &layer : preset.layers)
+            if (const expr::Program *code = layer.program("point")) {
+                ++all;
+                done += compare(*code, preset.vars, {"t", "i", "v", "v2", "x", "y", "z", "r", "g", "b", "a", "size"}, file);
+            }
+    }
+    // What the whole thing is for: nearly every preset's points can go together.
+    QVERIFY2(done > all * 0.9, qPrintable(QString("%1 of %2").arg(done).arg(all)));
+}
+
 void TranceTests::formulasBecomeShaderCode()
 {
     expr::Vars vars;
