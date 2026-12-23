@@ -1,7 +1,7 @@
 {
   "name": "Paper Boat",
   "author": "Trance",
-  "description": "A letter folded into a boat, out at sea at night with nowhere to be. The waves are the music: the bass is the swell, and every sound rolls in from the horizon as a wave of its own and lifts the boat when it gets there. It wanders as it likes, idling in the quiet and running before the loud parts with its bow up and a wake behind it. The writing on its side is the waveform.",
+  "description": "A letter folded into a boat, out at sea at night with nowhere to be. The waves are the music: the bass is the swell, and every sound rolls in from the horizon as a wave of its own and lifts the boat when it gets there. It wanders as it likes, idling in the quiet and running before the loud parts with its bow up and a wake behind it. The moon wears the spectrum as rays, bass towards the sea. The writing on its side is the waveform.",
   "palette": [
     "#02050d",
     "#0c2440",
@@ -46,7 +46,7 @@
       "sides": 64,
       "x": "moonX",
       "y": "moonY",
-      "radius": "0.2 + 0.004*min(sub_att, 2)",
+      "radius": 0.186,
       "color": "palette(0.62)",
       "alpha": "0.35 + 0.6*min(moon, 1)",
       "color2": "palette(0.55)",
@@ -56,20 +56,20 @@
     {
       "type": "bars",
       "layout": "radial",
-      "count": 72,
+      "count": 64,
       "symmetric": true,
       "x": "moonX",
       "y": "moonY",
-      "radius": 0.26,
-      "height": "0.06 + 0.07*moon",
+      "radius": 0.225,
+      "height": "0.24 + 0.06*moon + 0.08*kick",
       "angle": 1.571,
-      "gap": 0.82,
-      "fade": 0.2,
+      "gap": 0.42,
+      "fade": 0.25,
       "peaks": false,
-      "color": "palette(0.5 + 0.1*v)",
-      "alpha": "0.4*moon",
+      "color": "palette(0.5 + 0.2*v)",
+      "alpha": "0.55 + 0.35*moon",
       "blend": "max",
-      "point": "v = 0.08 + 0.92*v\na = 0.2 + 0.8*v"
+      "point": "far = abs(2*t - 1)\nv = 0.07 + 0.14*min(vol_att, 2)*noise(far*7, time*1.2) + 0.95*v*(1 + 0.7*far)\nv = min(v, 1.1)\na = 0.45 + 0.55*min(v, 1)"
     },
     {
       "type": "wireframe",
@@ -212,5 +212,5 @@
     "rippleBend": 0.05,
     "relief": 0
   },
-  "shade": "px2 = x - moonX\npy2 = y - moonY\nd2 = px2*px2 + py2*py2\ndisc = smoothstep(0.0365, 0.034, d2)\nseas = 1 - 0.3*disc*smoothstep(0.42, 0.7, noise(x*9 + 3, y*9 - x*2))\nair = smoothstep(-0.06, 0.02, y)\nbank = noise(x*1.3 - side*tide*0.1 + seed, y*3.2)*0.65 + noise(x*3.1 - side*tide*0.17, y*7 + 4)*0.35\nveil = air*smoothstep(0.6, 0.85, bank)*0.5\nhalo = (0.16*exp(-9*d2) + 0.09*exp(-1.6*d2))*moon*air\nedge = veil*(1 - veil)*exp(-3*d2)*moon\nsky2 = air*0.07*exp(-2.6*max(y, 0))\nk0 = seas*(1 - 0.8*veil*(1 - 0.35*disc))\nr = r*k0 + 0.8*halo + 0.3*edge + 0.3*sky2 + 0.02*veil\ng = g*k0 + 0.92*halo + 0.36*edge + 0.75*sky2 + 0.03*veil\nb = b*k0 + 1.1*halo + 0.45*edge + 1.3*sky2 + 0.05*veil"
+  "shade": "px2 = x - moonX\npy2 = y - moonY\nd2 = px2*px2 + py2*py2\ndisc = smoothstep(0.0361, 0.0345, d2)\nmu = px2/0.188\nmv = py2/0.188\nmz = sqrt(max(1 - mu*mu - mv*mv, 0))\nbend = disc > 0 ? noise(mu*2.6 + 5, mv*2.6 + 1) - 0.5 : 0\nrough = disc > 0 ? noise(mu*8 + 2, mv*8 + 7) - 0.5 : 0\nsu = mu + 0.35*bend + 0.16*rough\nsv = mv - 0.3*bend + 0.16*rough\nseas = exp(-sqr((su + 0.3)/0.34) - sqr((sv - 0.38)/0.3)) + exp(-sqr((su - 0.2)/0.2) - sqr((sv - 0.38)/0.18))\nseas = seas + exp(-sqr((su - 0.42)/0.24) - sqr((sv - 0.1)/0.2)) + 0.9*exp(-sqr((su + 0.62)/0.2) - sqr((sv - 0.05)/0.42))\nseas = seas + 0.9*exp(-sqr((su + 0.22)/0.3) - sqr((sv + 0.24)/0.2)) + exp(-sqr((su - 0.72)/0.1) - sqr((sv - 0.32)/0.12))\nseas = 0.6*smoothstep(0.15, 0.6, seas) + 0.4*smoothstep(0.45, 1.1, seas + 0.8*rough)\ntu = mu + 0.1\ntv = mv + 0.66\ntd = length(tu, tv) + 0.001\nrays = disc > 0 ? exp(-2.4*td)*smoothstep(0.45, 0.8, noise(5*tu/td + 9, 5*tv/td + 4)) : 0\npits = exp(-sqr((td - 0.055)/0.02)) + 0.8*exp(-sqr(length(mu + 0.3, mv - 0.12)/0.05)) + 0.6*exp(-sqr(length(mu + 0.58, mv - 0.14)/0.035))\ncu = mu*5.5 + 2.6*bend + mv\ncv = mv*5.5 + 2*rough*0.3 - 0.8*mu\nhu = fract(sin(floor(cu)*12.9 + floor(cv)*78.2)*437.5)\nhv = fract(hu*91.7)\nfu = fract(cu) - 0.3 - 0.4*hu\nfv = fract(cv) - 0.3 - 0.4*hv\nrim = 0.06 + 0.24*sqr(fract(hu*37.3))\nbowl = smoothstep(rim, 0.6*rim, length(fu, fv))*(fu*-side + fv)/rim\nface = (1.05 - 0.5*seas + 0.26*rough)*(1 + 0.16*bowl) + 0.22*rays + 0.16*pits\nface = face*(0.62 + 0.38*pow(mz, 0.6))*(0.3 + 0.7*smoothstep(-0.25, 0.4, mz*0.75 - 0.6*side*mu + 0.3*mv))*(0.82 + 0.2*moon)\nr = mix(r, face, disc)\ng = mix(g, face*(0.96 - 0.01*seas), disc)\nb = mix(b, face*(0.87 + 0.07*seas), disc)\nair = smoothstep(-0.06, 0.02, y)\nbank = noise(x*1.3 - side*tide*0.1 + seed, y*3.2)*0.65 + noise(x*3.1 - side*tide*0.17, y*7 + 4)*0.35\nveil = air*smoothstep(0.6, 0.85, bank)*0.5\nhalo = (0.16*exp(-9*d2) + 0.09*exp(-1.6*d2))*moon*air*(1 - 0.75*disc)\nedge = veil*(1 - veil)*exp(-3*d2)*moon\nsky2 = air*0.07*exp(-2.6*max(y, 0))\nk0 = 1 - 0.8*veil*(1 - 0.35*disc)\nr = r*k0 + 0.8*halo + 0.3*edge + 0.3*sky2 + 0.02*veil\ng = g*k0 + 0.92*halo + 0.36*edge + 0.75*sky2 + 0.03*veil\nb = b*k0 + 1.1*halo + 0.45*edge + 1.3*sky2 + 0.05*veil"
 }

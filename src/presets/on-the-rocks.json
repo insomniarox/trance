@@ -1,7 +1,7 @@
 {
   "name": "On the Rocks",
   "author": "Trance",
-  "description": "Last orders. A glass on a bar under a neon sign, and the music is in the drink: the bass tips it from side to side and the waveform runs across the top. Every loud bar takes a sip and wears the ice down, and the drink goes pale as it melts. When a piece has gone, the next hard beat drops in a new one with a splash; when the glass is nearly empty, it is filled again.",
+  "description": "Last orders. A glass on a bar in the light of a neon sign outside, and the music is in the drink: the bass tips it from side to side and the waveform runs across the top. Every loud bar takes a sip and wears the ice down, and the drink goes pale as it melts. When a piece has gone, the next hard beat drops in a new one with a splash; when the glass is nearly empty, it is filled again.",
   "palette": [
     "#07040a",
     "#2a1024",
@@ -13,7 +13,7 @@
   ],
   "init": "seed = rand(40)\nside = 1 - 2*int(rand(2))\nlevel = 0.2\ndrop0 = 0\ndrop1 = 0.7\ndrop2 = 1.6\nmelt0 = 0.35\nmelt2 = 0.15\nsignY = 0.52\nswayTo = 1",
   "frame": "kick = max(kick - dt*3, above(beat, 0.85))\nsignX = 0.92*side\nneon = neon + (0.55 + 0.45*min(mid_att, 1.6) - 0.5*above(noise(time*6, seed), 0.78)*above(noise(time*0.5), 0.55) - neon)*min(1, dt*14)\ntiltV = tiltV + dt*(-60*tilt - 2.2*tiltV + 2.6*(noise(time*0.9, seed) - 0.5) + 9*kick*swayTo*min(bass, 2))\nrest = min(rest + dt*6, 1.2)\npush = above(beat, 0.85)*above(rest, 1)\nrest = rest*(1 - push)\nswayTo = push > 0.5 ? -swayTo : swayTo\ntilt = clamp(tilt + dt*tiltV, -0.35, 0.35)\npour = above(level, 0.24) ? 0 : max(pour, above(beat, 0.8)*below(level, -0.34))\nlevel = clamp(level + dt*(pour > 0.5 ? 0.42 : -0.006 - 0.011*min(vol_att, 2)), -0.5, 0.25)\nstream = stream + (pour - stream)*min(1, dt*(pour > 0.5 ? 9 : 6))\nwear = dt*(0.012 + 0.02*min(vol_att, 2) + 0.03*stream)\nmelt0 = min(melt0 + 1.1*wear, 1)\nmelt1 = min(melt1 + 0.9*wear, 1)\nmelt2 = min(melt2 + 1.3*wear, 1)\nthrow = above(beat, 0.85)*above(ready, 1)\nready = throw > 0.5 ? 0 : min(ready + dt*0.8, 1.2)\nnew0 = throw*above(melt0, 0.98)\nnew1 = throw*above(melt1, 0.98)*(1 - new0)\nnew2 = throw*above(melt2, 0.98)*(1 - new0)*(1 - new1)\nmelt0 = melt0*(1 - new0)\nmelt1 = melt1*(1 - new1)\nmelt2 = melt2*(1 - new2)\nfall0 = drop0 > 0 ? 1 : 0\nfall1 = drop1 > 0 ? 1 : 0\nfall2 = drop2 > 0 ? 1 : 0\nvel0 = new0 > 0.5 ? 0 : vel0 + dt*(fall0*-5 + (1 - fall0)*(-70*drop0 - 5*vel0))\nvel1 = new1 > 0.5 ? 0 : vel1 + dt*(fall1*-5 + (1 - fall1)*(-70*drop1 - 5*vel1))\nvel2 = new2 > 0.5 ? 0 : vel2 + dt*(fall2*-5 + (1 - fall2)*(-70*drop2 - 5*vel2))\ndrop0 = new0 > 0.5 ? 1.2 : drop0 + dt*vel0\ndrop1 = new1 > 0.5 ? 1.2 : drop1 + dt*vel1\ndrop2 = new2 > 0.5 ? 1.2 : drop2 + dt*vel2\nin0 = fall0*below(drop0, 0)*below(vel0, -1)\nin1 = fall1*below(drop1, 0)*below(vel1, -1)\nin2 = fall2*below(drop2, 0)*below(vel2, -1)\nhitX = in0 > 0.5 ? cx0 : in1 > 0.5 ? cx1 : in2 > 0.5 ? cx2 : hitX\nsplash = max(splash - dt*1.6, max(in0, max(in1, in2)))\ncrack = max(crack - dt*5, max(kick*above(treb, 1.4), splash*0.6)*above(kick, 0.9))\nthin = thin + ((melt0 + melt1 + melt2)/3*(1 - stream) - thin)*min(1, dt*0.4)\nsize0 = 0.175*sqrt(max(1 - melt0, 0))\nsize1 = 0.15*sqrt(max(1 - melt1, 0))\nsize2 = 0.16*sqrt(max(1 - melt2, 0))\nfloorY = -0.62\ncx0 = -0.2 + 0.25*tilt + 0.02*sin(time*0.7)\ncx1 = 0.2 + 0.25*tilt + 0.02*sin(time*0.6 + 2)\ncx2 = 0.01 + 0.35*tilt + 0.02*sin(time*0.5 + 4)\ncy0 = max(level - 0.03 + tilt*cx0 + drop0, floorY + 0.8*size0)\ncy1 = max(level - 0.06 + tilt*cx1 + drop1, floorY + 0.8*size1)\ncy2 = max(level - 0.24*min(1.4*(level + 0.62), 1) + tilt*cx2 + drop2, floorY + 0.8*size2)\nlean0 = lean0 + (1.6*tilt - lean0)*min(1, dt*3)\nlean1 = lean1 + (1.2*tilt + 0.3 - lean1)*min(1, dt*2.4)\nlean2 = lean2 + (0.8*tilt - 0.4 - lean2)*min(1, dt*2)\nspin0 = spin0 + dt*(0.12 + 0.6*abs(tiltV) + 2*fall0)\nspin1 = spin1 - dt*(0.1 + 0.5*abs(tiltV) + 2*fall1)\nspin2 = spin2 + dt*(0.15 + 0.4*abs(tiltV) + 2*fall2)\nhum = 0",
-  "pixel": "inside = smoothstep(0.46, 0.38, abs(x))*smoothstep(level + 0.02, level - 0.03, y)*above(y, -0.62)\ndx = dx + inside*(0.004*sin(y*21 + time*1.3) + 0.0025*tiltV)*(0.4 + thin)\ndy = dy - inside*0.0035*noise(x*8 + seed, y*3 + time*0.3)\ndecay = decay + 0.045*inside\ndecay = decay - 0.25*exp(-9*(sqr(x - signX) + sqr(y - signY)))",
+  "pixel": "inside = smoothstep(0.46, 0.38, abs(x))*smoothstep(level + 0.02, level - 0.03, y)*above(y, -0.62)\ndx = dx + inside*(0.004*sin(y*21 + time*1.3) + 0.0025*tiltV)*(0.4 + thin)\ndy = dy - inside*0.0035*noise(x*8 + seed, y*3 + time*0.3)\ndecay = decay + 0.045*inside",
   "feedback": {
     "decay": 0.86,
     "zoom": 1.0005,
@@ -62,29 +62,6 @@
       "borderWidth": 1.5,
       "blend": "max",
       "code": "x = (noise(n*7.7 + seed)*2 - 1)*1.9\ny = 0.95*noise(n*3.1, seed) - 0.12\nradius = 0.05 + 0.13*noise(n*9.7 + seed)\nlit = 0.3 + 1.3*min(v, 1.2)\na = a*lit\na2 = a2*lit"
-    },
-    {
-      "type": "wave",
-      "shape": "custom",
-      "source": "left",
-      "samples": 260,
-      "smooth": 0.7,
-      "thickness": 6,
-      "color": "palette(0.857)",
-      "alpha": "0.95*neon",
-      "blend": "max",
-      "point": "k = t*2.9999\nm = int(k)\nf = k - m\nu = f*2 - 1\nbend = 1 - abs(u)\nex = m < 0.5 ? 0.25*u : m < 1.5 ? 0.11*u : 0\ney = m < 0.5 ? 0.17 - 0.25*bend : m < 1.5 ? -0.27 : -0.08 - 0.19*f\nx = signX + ex + 0.012*v\ny = signY + ey + 0.02*v\na = a*above(f, 0.02)*below(f, 0.98)"
-    },
-    {
-      "type": "wave",
-      "shape": "custom",
-      "source": "spectrum",
-      "samples": 200,
-      "thickness": 4,
-      "color": "palette(0.72)",
-      "alpha": "0.9*neon",
-      "blend": "max",
-      "point": "k = t*1.9999\nm = int(k)\nf = k - m\nth = f*tau\nx = signX + (m < 0.5 ? 0.05 + 0.04*cos(th) : mix(-0.03, 0.2, f)) + (m < 0.5 ? 0.02*v*cos(th) : 0)\ny = signY + (m < 0.5 ? 0.09 + 0.04*sin(th) : mix(0.02, 0.24, f)) + (m < 0.5 ? 0.02*v*sin(th) : 0)\na = a*(m < 0.5 ? 1 : above(f, 0.02)*below(f, 0.98))"
     },
     {
       "type": "wave",
