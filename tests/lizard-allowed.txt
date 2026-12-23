@@ -2,8 +2,8 @@
 # CI (linux.yml, oldest-qt) fails on any other function over 20 cyclomatic
 # complexity or 260 lines, and on any function at all over 63. Take a line
 # out once its function is split; add one only on purpose, with a reason in
-# the commit. callFunction, run and glslNode are flat switches, and entries
-# a table: long by nature, not tangled.
+# the commit. applyOperator, applyFunction and glslNode are flat switches, and
+# entries a table: long by nature, not tangled.
 src/audiocapture_pipewire.cpp:AudioCapture::parseNodes
 src/audiocapture_wasapi.cpp:AudioCapture::Platform::listen
 src/audiocapture_wasapi.cpp:playing
@@ -14,7 +14,8 @@ src/editor.cpp:Editor::setParam
 src/engine.cpp:Engine::buildWave
 src/engine.cpp:Engine::drawLayers
 src/engine.cpp:Engine::drawParticles
-src/expr.cpp:expr::apply
+src/expr.cpp:expr::applyFunction
+src/expr.cpp:expr::applyOperator
 src/expr.cpp:expr::Parser::primary
 src/expr.cpp:expr::Program::glslNode
 src/expr.cpp:expr::tokenize

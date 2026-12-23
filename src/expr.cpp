@@ -804,86 +804,114 @@ const Plan *Program::together(const std::vector<int> &varying) const {
 
 namespace {
 
-// What every operator and function does, for one point (Known is 1) or for
-// `count` of them (Known is 0). The only place the arithmetic is written on
-// the processor's side; glslPrelude() holds the shaders'.
-template <int Known>
-void apply(int op, double *__restrict to, const double *__restrict a, const double *__restrict b,
-           const double *__restrict c, int count) {
-    const int n = Known ? Known : count;
-    const auto one = [to, a, n](auto f) {
+// Steps are done for one point (Known is 1) or for `count` of them (Known is
+// 0): f of what the lanes hold at each.
+template <int Known> struct Lanes {
+    double *__restrict to;
+    const double *__restrict a, *__restrict b, *__restrict c;
+    int count;
+
+    template <class F> void one(F f) const {
+        const int n = Known ? Known : count;
         for (int k = 0; k < n; ++k)
             to[k] = f(a[k]);
-    };
-    const auto two = [to, a, b, n](auto f) {
+    }
+    template <class F> void two(F f) const {
+        const int n = Known ? Known : count;
         for (int k = 0; k < n; ++k)
             to[k] = f(a[k], b[k]);
-    };
-    const auto three = [to, a, b, c, n](auto f) {
+    }
+    template <class F> void three(F f) const {
+        const int n = Known ? Known : count;
         for (int k = 0; k < n; ++k)
             to[k] = f(a[k], b[k], c[k]);
-    };
+    }
+};
+
+// The functions that are an operator by another name.
+int operatorOf(int fn) {
+    switch (fn) {
+    case FnBnot: return OpNot;
+    case FnMod: return OpMod;
+    case FnPow: return OpPow;
+    case FnBelow: return OpLt;
+    case FnAbove: return OpGt;
+    case FnStep: return OpLe;
+    case FnEqual: return OpEq;
+    case FnBand: return OpAnd;
+    case FnBor: return OpOr;
+    case FnIf: return OpSelect;
+    }
+    return -1;
+}
+
+// What every operator does, and below it every function: the only place the
+// arithmetic is written on the processor's side. glslPrelude() holds the
+// shaders'.
+template <int Known> void applyOperator(int op, const Lanes<Known> &on) {
     switch (op) {
-    case OpFinite: return one([](double x) { return finite(x); });
-    case OpNeg: return one([](double x) { return -x; });
-    case OpNot:
-    case OpCall + FnBnot: return one([](double x) { return x == 0 ? 1.0 : 0.0; });
-    case OpAdd: return two([](double x, double y) { return x + y; });
-    case OpSub: return two([](double x, double y) { return x - y; });
-    case OpMul: return two([](double x, double y) { return x * y; });
-    case OpDiv: return two(safeDiv);
-    case OpMod:
-    case OpCall + FnMod: return two(safeMod);
-    case OpPow:
-    case OpCall + FnPow: return two(safePow);
-    case OpLt:
-    case OpCall + FnBelow: return two([](double x, double y) { return x < y ? 1.0 : 0.0; });
-    case OpGt:
-    case OpCall + FnAbove: return two([](double x, double y) { return x > y ? 1.0 : 0.0; });
-    case OpLe:
-    case OpCall + FnStep: return two([](double x, double y) { return x <= y ? 1.0 : 0.0; });
-    case OpGe: return two([](double x, double y) { return x >= y ? 1.0 : 0.0; });
-    case OpEq:
-    case OpCall + FnEqual: return two([](double x, double y) { return x == y ? 1.0 : 0.0; });
-    case OpNe: return two([](double x, double y) { return x != y ? 1.0 : 0.0; });
-    case OpAnd:
-    case OpCall + FnBand: return two([](double x, double y) { return (x != 0) & (y != 0) ? 1.0 : 0.0; });
-    case OpOr:
-    case OpCall + FnBor: return two([](double x, double y) { return (x != 0) | (y != 0) ? 1.0 : 0.0; });
-    case OpSelect:
-    case OpCall + FnIf: return three([](double x, double y, double z) { return x != 0 ? y : z; });
-    case OpCall + FnSin: return one([](double x) { return std::sin(x); });
-    case OpCall + FnCos: return one([](double x) { return std::cos(x); });
-    case OpCall + FnTan: return one([](double x) { return std::tan(x); });
-    case OpCall + FnAsin: return one([](double x) { return std::asin(std::min(1.0, std::max(-1.0, x))); });
-    case OpCall + FnAcos: return one([](double x) { return std::acos(std::min(1.0, std::max(-1.0, x))); });
-    case OpCall + FnAtan: return one([](double x) { return std::atan(x); });
-    case OpCall + FnAtan2: return two([](double x, double y) { return std::atan2(x, y); });
-    case OpCall + FnAbs: return one([](double x) { return std::abs(x); });
-    case OpCall + FnSign: return one([](double x) { return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0; });
-    case OpCall + FnFloor: return one([](double x) { return std::floor(x); });
-    case OpCall + FnCeil: return one([](double x) { return std::ceil(x); });
-    case OpCall + FnFract: return one([](double x) { return x - std::floor(x); });
-    case OpCall + FnInt: return one([](double x) { return std::trunc(x); });
-    case OpCall + FnSqrt: return one([](double x) { return std::sqrt(std::abs(x)); });
-    case OpCall + FnSqr: return one([](double x) { return x * x; });
-    case OpCall + FnExp: return one([](double x) { return std::exp(std::min(x, 60.0)); });
-    case OpCall + FnLog: return one([](double x) { return std::log(std::max(std::abs(x), 1e-9)); });
-    case OpCall + FnMin: return two([](double x, double y) { return std::min(x, y); });
-    case OpCall + FnMax: return two([](double x, double y) { return std::max(x, y); });
-    case OpCall + FnClamp:
-        return three([](double x, double y, double z) { return std::min(std::max(x, std::min(y, z)), std::max(y, z)); });
-    case OpCall + FnMix: return three([](double x, double y, double z) { return x + (y - x) * z; });
-    case OpCall + FnSmoothstep:
-        return three([](double x, double y, double z) {
+    case OpFinite: return on.one([](double x) { return finite(x); });
+    case OpNeg: return on.one([](double x) { return -x; });
+    case OpNot: return on.one([](double x) { return x == 0 ? 1.0 : 0.0; });
+    case OpAdd: return on.two([](double x, double y) { return x + y; });
+    case OpSub: return on.two([](double x, double y) { return x - y; });
+    case OpMul: return on.two([](double x, double y) { return x * y; });
+    case OpDiv: return on.two(safeDiv);
+    case OpMod: return on.two(safeMod);
+    case OpPow: return on.two(safePow);
+    case OpLt: return on.two([](double x, double y) { return x < y ? 1.0 : 0.0; });
+    case OpGt: return on.two([](double x, double y) { return x > y ? 1.0 : 0.0; });
+    case OpLe: return on.two([](double x, double y) { return x <= y ? 1.0 : 0.0; });
+    case OpGe: return on.two([](double x, double y) { return x >= y ? 1.0 : 0.0; });
+    case OpEq: return on.two([](double x, double y) { return x == y ? 1.0 : 0.0; });
+    case OpNe: return on.two([](double x, double y) { return x != y ? 1.0 : 0.0; });
+    case OpAnd: return on.two([](double x, double y) { return x != 0 && y != 0 ? 1.0 : 0.0; });
+    case OpOr: return on.two([](double x, double y) { return x != 0 || y != 0 ? 1.0 : 0.0; });
+    case OpSelect: return on.three([](double x, double y, double z) { return x != 0 ? y : z; });
+    }
+}
+
+template <int Known> void applyFunction(int fn, const Lanes<Known> &on) {
+    switch (fn) {
+    case FnSin: return on.one([](double x) { return std::sin(x); });
+    case FnCos: return on.one([](double x) { return std::cos(x); });
+    case FnTan: return on.one([](double x) { return std::tan(x); });
+    case FnAsin: return on.one([](double x) { return std::asin(std::min(1.0, std::max(-1.0, x))); });
+    case FnAcos: return on.one([](double x) { return std::acos(std::min(1.0, std::max(-1.0, x))); });
+    case FnAtan: return on.one([](double x) { return std::atan(x); });
+    case FnAtan2: return on.two([](double x, double y) { return std::atan2(x, y); });
+    case FnAbs: return on.one([](double x) { return std::abs(x); });
+    case FnSign: return on.one([](double x) { return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0; });
+    case FnFloor: return on.one([](double x) { return std::floor(x); });
+    case FnCeil: return on.one([](double x) { return std::ceil(x); });
+    case FnFract: return on.one([](double x) { return x - std::floor(x); });
+    case FnInt: return on.one([](double x) { return std::trunc(x); });
+    case FnSqrt: return on.one([](double x) { return std::sqrt(std::abs(x)); });
+    case FnSqr: return on.one([](double x) { return x * x; });
+    case FnExp: return on.one([](double x) { return std::exp(std::min(x, 60.0)); });
+    case FnLog: return on.one([](double x) { return std::log(std::max(std::abs(x), 1e-9)); });
+    case FnMin: return on.two([](double x, double y) { return std::min(x, y); });
+    case FnMax: return on.two([](double x, double y) { return std::max(x, y); });
+    case FnClamp:
+        return on.three([](double x, double y, double z) { return std::min(std::max(x, std::min(y, z)), std::max(y, z)); });
+    case FnMix: return on.three([](double x, double y, double z) { return x + (y - x) * z; });
+    case FnSmoothstep:
+        return on.three([](double x, double y, double z) {
             const double t = std::min(1.0, std::max(0.0, (z - x) / (y - x)));
             return x == y ? (z >= x ? 1.0 : 0.0) : t * t * (3 - 2 * t);
         });
-    case OpCall + FnRand: return one([](double x) { return random01() * x; });
-    case OpCall + FnNoise: return two(noise);
-    case OpCall + FnLength: return two([](double x, double y) { return std::sqrt(x * x + y * y); });
-    case OpCall + FnTri: return one([](double x) { return std::abs((x - std::floor(x)) * 2 - 1); });
+    case FnRand: return on.one([](double x) { return random01() * x; });
+    case FnNoise: return on.two(noise);
+    case FnLength: return on.two([](double x, double y) { return std::sqrt(x * x + y * y); });
+    case FnTri: return on.one([](double x) { return std::abs((x - std::floor(x)) * 2 - 1); });
     }
+}
+
+template <int Known> void apply(int op, const Lanes<Known> &on) {
+    if (op < OpCall)
+        applyOperator(op, on);
+    else
+        applyFunction(op - OpCall, on);
 }
 
 } // namespace
@@ -1011,6 +1039,8 @@ Plan::Ref Plan::node(const Program &program, int index) {
         return step(n.op, a, b);
     // The three functions that can go without an argument.
     const int fn = functions[n.op].id;
+    if (const int op = operatorOf(fn); op >= 0)
+        return step(op, a, b, c);
     if (fn == FnRand) {
         m_usable = m_varying.empty(); // each point's comes after the last's
         return step(OpCall + FnRand, n.a < 0 ? constant(1) : a);
@@ -1116,7 +1146,7 @@ void Plan::single(const Step &step, const std::vector<double> &values, double *a
     if (step.op == OpLoad)
         at[step.to] = values[size_t(step.a)];
     else
-        apply<1>(step.op, at + step.to, at + step.a, at + step.b, at + step.c, 1);
+        apply(step.op, Lanes<1>{at + step.to, at + step.a, at + step.b, at + step.c, 1});
 }
 
 void Plan::run(std::vector<double> &values, double *const *lanes, int count, double *result) const {
@@ -1143,7 +1173,7 @@ void Plan::run(std::vector<double> &values, double *const *lanes, int count, dou
             for (int k = 0; k < count; ++k)
                 to[k] = sum = finite(sum + lane(step.a)[k]);
         } else {
-            apply<0>(step.op, to, lane(step.a), lane(step.b), lane(step.c), count);
+            apply(step.op, Lanes<0>{to, lane(step.a), lane(step.b), lane(step.c), count});
         }
     }
     for (size_t k = 0; k < m_outputs.size(); ++k) {
