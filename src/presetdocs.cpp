@@ -121,7 +121,12 @@ const QHash<QString, Entry> &entries() {
         {"layer.alpha", {"Opacity", "How solid it is drawn. 0 is invisible."}},
         {"layer.color", {"Color", "#rrggbb, a theme color such as accent, or palette(formula) for a point on the "
                                   "palette. hsv(h, s, v) and rgb(r, g, b) take formulas too."}},
-        {"layer.thickness", {"Thickness", "Line width, in pixels on a 1080-line screen."}},
+        {"layer.thickness", {"Thickness", "Line width, in pixels on a 1080-line screen. 0 draws no lines."}},
+        {"layer.lightX", {"Light X", "Where the light that Fill is lit by stands, from the middle of the layer: right "
+                                     "of it, or left below 0, in the same measure as the picture."}},
+        {"layer.lightY", {"Light Y", "How far above the middle of the layer the light stands, or below it under 0."}},
+        {"layer.lightZ", {"Light Z", "How far behind the middle of the layer the light stands, or in front of it "
+                                     "below 0, toward you."}},
         {"layer.x", {"X", "Left to right. 0 is the middle; the screen's edges are at about 1.78 on a wide screen."}},
         {"layer.y", {"Y", "Bottom to top. -1 is the bottom of the screen, 1 the top."}},
         {"layer.angle", {"Angle", "Turns it, in radians, counter-clockwise. 3.14 is half a turn."}},
@@ -245,8 +250,7 @@ const QHash<QString, Entry> &entries() {
                                       "and the layers drawn before it. It paints black, so it needs blend over, "
                                       "which turning it on sets."}},
         {"wireframe.fill", {"Fill", "Colors the faces of a solid layer instead of painting them black: how much of its "
-                          "color each takes, brighter turned to the light, at the top left, and darker turned "
-                          "away. 0 is black."}},
+                          "color each takes, brighter turned to the light and darker turned away. 0 is black."}},
         {"wireframe.color", {"Color", "A color, worked out for every point: t runs 0 to 1 from the lowest pitch to "
                                       "the highest, i 0 to 1 from the newest sample to the oldest, v is the "
                                       "height there, and travel is where the sample lies on the ground."}},
@@ -288,8 +292,7 @@ const QHash<QString, Entry> &entries() {
         {"mesh.solid", {"Solid", "Hides what is behind its faces: its own far side and the layers drawn before it. It "
                                  "paints black, so it needs blend over, which turning it on sets."}},
         {"mesh.fill", {"Fill", "Colors the faces of a solid layer instead of painting them black: how much of its "
-                          "color each takes, brighter turned to the light, at the top left, and darker turned "
-                          "away. 0 is black."}},
+                          "color each takes, brighter turned to the light and darker turned away. 0 is black."}},
         {"mesh.color", {"Color", "A color, worked out for every corner: t runs 0 to 1 from the lowest pitch to the "
                                  "highest as Pitch runs says, i 0 to 1 through the corners, and v is the level of "
                                  "the sound it reads."}},

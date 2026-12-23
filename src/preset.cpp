@@ -196,7 +196,8 @@ const QHash<QString, QList<Field>> &allFields() {
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"mesh", "lines", "strands", "dots"}),
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false),
-            held(number("fill", 0, 0, 1), 0, 1), blend("add"), code("point"),
+            held(number("fill", 0, 0, 1), 0, 1), number("lightX", -5, -10, 10), number("lightY", 5, -10, 10),
+            number("lightZ", -7, -10, 10), blend("add"), code("point"),
         }},
         // A solid, or a torus, pushed out where it reads the spectrum: the
         // sound now, all over it at once, where a wireframe shows the last
@@ -212,7 +213,8 @@ const QHash<QString, QList<Field>> &allFields() {
             number("x", 0, -2, 2), number("y", 0, -1, 1), choice("style", {"edges", "dots"}),
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false),
-            held(number("fill", 0, 0, 1), 0, 1), blend("add"), code("point"),
+            held(number("fill", 0, 0, 1), 0, 1), number("lightX", -5, -10, 10), number("lightY", 5, -10, 10),
+            number("lightZ", -7, -10, 10), blend("add"), code("point"),
         }},
         // Motion vectors: a grid of short strokes showing which way the
         // picture is flowing at each place.

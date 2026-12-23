@@ -923,7 +923,8 @@ kept* then only changes how fine the ground is:
 | Thickness | `thickness` | 1.4 | 0.5 to 10 | Line width in pixels |
 | Fog | `fog` | 0.6 | 0 to 1 | How much the far side is dimmed |
 | Solid | `solid` | off | | Hides what is behind the sheet |
-| Fill | `fill` | 0 | 0 to 1 | Colors the faces of a solid sheet, lit from the top left; 0 leaves them black |
+| Fill | `fill` | 0 | 0 to 1 | Colors the faces of a solid sheet, 0 leaves them black |
+| Light X, Light Y, Light Z | `lightX` `lightY` `lightZ` | -5, 5, -7 | -10 to 10 | Where the light on those faces stands, from the layer's middle: right, up and away from you |
 
 A formula in *Turn* (`"time*0.2"`) is what shows that the thing is solid;
 held still, a wireframe reads as a flat drawing. *Distance* sets how strong
@@ -948,12 +949,24 @@ drawn over a solid mesh no *Solid* of its own. Hero draws the website's
 hills this way.
 
 *Fill* gives the faces of a solid layer their own color in place of black,
-each lit by how it is turned: a light at the top left, which stays there as
-the thing turns, brightens the faces toward it and leaves those turned away
-nearly dark. The lines go on over that in their full color, so a thin
-*Thickness* lets the faces do the work. The faces are flat, so a finer sheet
-or mesh looks rounder. It costs nothing to speak of, as the faces are painted
-either way.
+each lit by how it is turned: the faces toward the light are bright and those
+turned away nearly dark. The lines go on over that in their full color, so a
+thin *Thickness* lets the faces do the work, and a *Thickness* of 0 leaves the
+faces alone. The faces are flat, so a finer sheet or mesh looks rounder. It
+costs nothing to speak of, as the faces are painted either way.
+
+*Light X*, *Light Y* and *Light Z* say where that light stands, measured from the layer's
+middle as you see it, so it stays put while the thing turns. Left alone it is
+far off at the top left and in front of the picture. When the picture has a
+light in it, a moon or a flame, light the solids from there, or they look
+pasted on: for one drawn at `moonX`, `moonY`, a layer with its middle at
+`shipX`, `shipY` takes `"lightX": "moonX - shipX"` and
+`"lightY": "moonY - shipY"`. A *Light Z* below 0 brings the light to your side.
+At 0 it stands level with the thing and only grazes what faces you, and behind
+it everything you see is in its shade. All three take formulas, so a lamp can
+swing with the bass. The light has no reach of its own: make what is far from a
+flame darker in the point code. Nothing throws a shadow either. A thing on a
+table looks as if it floats until you draw one, as a dark flat shape under it.
 
 One sheet can also be many separate things, as one wave can. With `"speed": 0`
 the rows stand still, so the code can count the points (`pt = 0` in `frame`,
@@ -961,11 +974,11 @@ the rows stand still, so the code can count the points (`pt = 0` in `frame`,
 and give each block of them to another object. Set `a = 0` on the points round
 the edge of a block and put them on top of the block's own outer points, or a
 faded face joins it to the next. The twenty-six cards of House of Cards are
-one sheet, and so are the head, the arms and the body of Wind-Up Dancer. For the
-faces alone, without their lines, use *Fill* with `"style": "dots"` and
-`"thickness": 0`: Paper Boat's paper is drawn that way. Faces are painted by the
-depth of their middles, so where a near wall and a far one almost meet, give each
-wall a layer of its own.
+one sheet, and so are the head, the arms and the body of Wind-Up Dancer.
+For the faces alone, without their lines, use *Fill* with `"thickness": 0`:
+Paper Boat's paper is drawn that way. Faces are painted by the depth of their
+middles, so where a near wall and a far one almost meet, give each wall a
+layer of its own.
 
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with
 its rows closer together than they are thick, and set `r`, `g` and `b` in the
@@ -1087,7 +1100,8 @@ bass alone; `"low": 1000, "high": 8000` makes it bristle with the hi-hats.
 | Opacity | `alpha` | 0.9 | 0 to 1 | How strongly it is drawn |
 | Fog | `fog` | 0.5 | 0 to 1 | How much the far side is dimmed |
 | Solid | `solid` | off | | Hides what is behind its faces |
-| Fill | `fill` | 0 | 0 to 1 | Colors its faces when solid, lit from the top left; 0 leaves them black |
+| Fill | `fill` | 0 | 0 to 1 | Colors its faces when solid; 0 leaves them black |
+| Light X, Light Y, Light Z | `lightX` `lightY` `lightZ` | -5, 5, -7 | -10 to 10 | Where the light on those faces stands, from the layer's middle: right, up and away from you |
 | Point code | `point` | | | Moves and colors every corner |
 
 The camera is the wireframe's: *Turn* with a formula (`"time*0.3"`) is
@@ -1105,8 +1119,8 @@ far to near, each face's own edges going on after it, so the near side
 hides the far side and every layer drawn before this one. It needs
 `"blend": "over"`, which turning it on in the editor sets. A solid shape
 lets a sphere's dots or a cube's edges read as a surface rather than a
-cage. With *Fill* the faces are lit in the mesh's own color, as on a
-wireframe, so a cube is a block and a sphere a cut stone.
+cage. With *Fill* the faces are lit in the mesh's own color by a light you
+can place, as on a wireframe, so a cube is a block and a sphere a cut stone.
 
 A light in front of a solid layer, such as a flame in a lantern, needs
 `"blend": "max"`. The black is painted again every frame, so light that is

@@ -3045,7 +3045,6 @@
                 "wireframe",
                 "particles",
                 "vectors",
-                "ranges",
                 "stages"
             ],
             "name": "Wind-Up Dancer"
@@ -3884,6 +3883,36 @@
                     "key": "fill",
                     "max": 1,
                     "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": -5,
+                    "key": "lightX",
+                    "max": 10,
+                    "min": -10,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 5,
+                    "key": "lightY",
+                    "max": 10,
+                    "min": -10,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": -7,
+                    "key": "lightZ",
+                    "max": 10,
+                    "min": -10,
                     "options": [
                     ],
                     "text": "",
@@ -5129,6 +5158,36 @@
                     "key": "fill",
                     "max": 1,
                     "min": 0,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": -5,
+                    "key": "lightX",
+                    "max": 10,
+                    "min": -10,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": 5,
+                    "key": "lightY",
+                    "max": 10,
+                    "min": -10,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "number"
+                },
+                {
+                    "def": -7,
+                    "key": "lightZ",
+                    "max": 10,
+                    "min": -10,
                     "options": [
                     ],
                     "text": "",

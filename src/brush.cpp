@@ -9,7 +9,7 @@
 // get bright knots at every joint.
 void Brush::polyline(const std::vector<Point> &points, bool closed, float halfWidth, const std::vector<float> *widths) {
     const int n = int(points.size());
-    if (n < 2)
+    if (n < 2 || (halfWidth <= 0 && !widths))
         return;
     halfWidth = lineHalf(halfWidth);
     static thread_local std::vector<float> offsets;
@@ -24,7 +24,8 @@ void Brush::polyline(const std::vector<Point> &points, bool closed, float halfWi
     }
 }
 
-// A line's half width as drawn: never under a pixel, plus the soft edge.
+// A line's half width as drawn: never under a pixel, plus the soft edge. One
+// of 0 isn't drawn at all, which its callers see to.
 float Brush::lineHalf(float halfWidth) const {
     return std::max(halfWidth, 1.f / float(height)) + 2.f / float(height);
 }
@@ -59,6 +60,8 @@ void Brush::segment(const Point &a, const Point &b, const float aOffset[2], cons
 }
 
 void Brush::dot(const Point &p, float halfSize) {
+    if (halfSize <= 0)
+        return;
     halfSize = lineHalf(halfSize);
     const float corners[6][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}};
     for (const auto &corner : corners)
@@ -150,26 +153,34 @@ struct Brush::SolidSheet {
     }
 };
 
-// How brightly the light falls on the face through three of its corners. It
-// comes from the top left and in front, where Relief's comes from unless told
-// otherwise, and stays there as the thing turns. Whichever side of the face
-// is seen is the lit one, so a sheet can be looked at from below. The side
-// away from the light keeps a little, or it would be a hole in the picture.
+// How brightly the light falls on the face through three of its corners.
+// Whichever side of the face is seen is the lit one, so a sheet can be looked
+// at from below. The side away from the light keeps a little, or it would be a
+// hole in the picture.
 static float lightOn(const Brush::SheetPoint &a, const Brush::SheetPoint &b, const Brush::SheetPoint &c,
-                     float distance) {
+                     float distance, const Brush::Fill &fill) {
     const float u[3] = {b.x - a.x, b.y - a.y, b.z - a.z}, v[3] = {c.x - a.x, c.y - a.y, c.z - a.z};
     float n[3] = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
     const float length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
     if (length < 1e-9f)
         return 0;
-    // Turned to face the camera, which stands that far this side of z = 0.
-    const float away = n[0] * a.x + n[1] * a.y + n[2] * (a.z + distance);
-    const float scale = (away > 0 ? -1.f : 1.f) / length;
-    // The light, and halfway from it to the eye, where a gloss is seen; z
-    // points away from the eye.
-    const float light = scale * (-0.5f * n[0] + 0.5f * n[1] - 0.70711f * n[2]);
-    const float gloss = scale * (-0.27060f * n[0] + 0.27060f * n[1] - 0.92388f * n[2]);
-    return 0.1f + 0.9f * std::max(light, 0.f) + 0.5f * std::pow(std::max(gloss, 0.f), 40.f);
+    // From the face to the camera, which stands that far this side of z = 0,
+    // to the light, and halfway between the two, where a gloss is seen.
+    float eye[3] = {-a.x, -a.y, -a.z - distance}, light[3] = {fill.x - a.x, fill.y - a.y, fill.z - a.z}, half[3];
+    const auto unit = [](float *w) {
+        const float l = std::max(std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]), 1e-6f);
+        for (int k = 0; k < 3; ++k)
+            w[k] /= l;
+    };
+    unit(eye);
+    unit(light);
+    for (int k = 0; k < 3; ++k)
+        half[k] = eye[k] + light[k];
+    unit(half);
+    const auto facing = [&n](const float *w) { return n[0] * w[0] + n[1] * w[1] + n[2] * w[2]; };
+    const float scale = (facing(eye) < 0 ? -1.f : 1.f) / length;
+    const float lit = std::max(scale * facing(light), 0.f), gloss = std::max(scale * facing(half), 0.f);
+    return fill.amount * (0.1f + 0.9f * lit + 0.5f * std::pow(gloss, 40.f));
 }
 
 // Hidden lines. The sheet is cut into cells, one between each two samples
@@ -179,7 +190,7 @@ static float lightOn(const Brush::SheetPoint &a, const Brush::SheetPoint &b, con
 // cell in sight (cut by the lens) goes on last. Painting needs blend over:
 // added or maxed, black is no paint at all.
 void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
-                            const QString &style, float halfWidth, float fill) {
+                            const QString &style, float halfWidth, const Fill &fill) {
     const int points = int(grid.size());
     static thread_local std::vector<Point> seen;
     static thread_local std::vector<char> shown;
@@ -191,11 +202,12 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
     static thread_local std::vector<int> order, rank;
     orderCells(grid, shown, rows, across, order, rank);
 
+    const bool drawn = halfWidth > 0; // at 0 the faces go without lines
     const float strandHalf = style == "mesh" ? halfWidth * 0.7f : halfWidth;
     static thread_local std::vector<float> rowMitres, strandMitres;
     const SolidSheet sheet{grid, view, seen, shown, rank, rowMitres, strandMitres, rows, across, halfWidth, strandHalf,
-                           halfWidth * 1.5f, style == "mesh" || style == "lines", style == "mesh" || style == "strands",
-                           style == "dots"};
+                           halfWidth * 1.5f, drawn && (style == "mesh" || style == "lines"),
+                           drawn && (style == "mesh" || style == "strands"), drawn && style == "dots"};
     if (sheet.drawRows)
         sheetMitres(seen, shown, rows, across, 1, lineHalf(halfWidth), rowMitres);
     if (sheet.drawStrands)
@@ -205,8 +217,8 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
         const int cell = order[size_t(n)], r = cell / (across - 1) + 1, c = cell % (across - 1);
         const int near = (r - 1) * across + c, far = r * across + c;
         const int corners[4] = {far, far + 1, near, near + 1};
-        const float lit = fill > 0 ? fill * lightOn(grid[size_t(near)], grid[size_t(near + 1)], grid[size_t(far)],
-                                                    view.distance) : 0;
+        const float lit = fill.amount > 0 ? lightOn(grid[size_t(near)], grid[size_t(near + 1)], grid[size_t(far)],
+                                                    view.distance, fill) : 0;
         const auto put = [&](int k) {
             const Point &on = seen[size_t(corners[k])];
             const float paint[4] = {on.r * lit, on.g * lit, on.b * lit, std::min(1.f, grid[size_t(corners[k])].a * 6)};
@@ -392,7 +404,7 @@ void Brush::nearestFaces(const mesh::Geometry &shape, const std::vector<int> &ra
 // nearest face of, so a near face covers whatever is behind it. What borders
 // no face in sight goes on last. Painting needs blend over.
 void Brush::drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points,
-                           const SheetView &view, bool dots, float halfWidth, float fill) {
+                           const SheetView &view, bool dots, float halfWidth, const Fill &fill) {
     static thread_local std::vector<int> order, rank, after, byFace;
     orderFaces(shape, points, view, order, rank);
     nearestFaces(shape, rank, dots, after);
@@ -415,7 +427,7 @@ void Brush::drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPo
         const int f = order[size_t(n)], start = shape.first[size_t(f)], end = shape.first[size_t(f + 1)];
         const auto corner = [&](int k) -> const SheetPoint & { return points[size_t(shape.corners[size_t(k)])]; };
         const float lit =
-            fill > 0 ? fill * lightOn(corner(start), corner(start + 1), corner(start + 2), view.distance) : 0;
+            fill.amount > 0 ? lightOn(corner(start), corner(start + 1), corner(start + 2), view.distance, fill) : 0;
         const auto put = [&](int k) {
             const Point on = view.project(corner(k));
             const float paint[4] = {on.r * lit, on.g * lit, on.b * lit, std::min(1.f, corner(k).a * 6)};

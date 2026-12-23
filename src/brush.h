@@ -27,6 +27,12 @@ public:
         Point project(const SheetPoint &p) const;
         SheetPoint cut(const SheetPoint &a, const SheetPoint &b) const;
     };
+    // How a solid layer's faces are painted: black, or with amount above 0 in
+    // that much of their own color, as a light standing at x, y, z falls on
+    // them. The place is measured as a SheetPoint's is, from the layer's middle.
+    struct Fill {
+        float amount, x, y, z;
+    };
     // How many floats a corner takes: place, color, how far across the
     // stroke, and where on a texture.
     static constexpr int Floats = 10;
@@ -63,7 +69,8 @@ public:
         into[9] = v;
         m_used += Floats;
     }
-    // widths, when given, holds each point's own half width in place of halfWidth.
+    // A half width of 0 draws nothing. widths, when given, holds each point's
+    // own half width in place of halfWidth, and there 0 is as thin as a line gets.
     void polyline(const std::vector<Point> &points, bool closed, float halfWidth,
                   const std::vector<float> *widths = nullptr);
     void dot(const Point &point, float halfSize);
@@ -72,15 +79,14 @@ public:
     // first; style is mesh, lines, strands or dots.
     void drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
                         const QString &style, float halfWidth);
-    // Solid, its faces are painted black, or with fill above 0 in that much
-    // of their own color, as a light at the top left falls on them.
+    // Solid, its faces painted as fill says.
     void drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
-                        const QString &style, float halfWidth, float fill);
+                        const QString &style, float halfWidth, const Fill &fill);
     // A mesh, its corners as the camera sees them.
     void drawMeshLines(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
                        bool dots, float halfWidth);
     void drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
-                       bool dots, float halfWidth, float fill);
+                       bool dots, float halfWidth, const Fill &fill);
 
 private:
     struct SolidSheet;

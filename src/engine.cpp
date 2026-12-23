@@ -2110,6 +2110,12 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
     }
 }
 
+// How a solid layer's faces are painted, and where the light on them stands.
+static Brush::Fill fillOf(const Block &layer, std::vector<double> &V) {
+    return {clampTo(float(layer.num("fill", V)), 0.f, 1.f), float(layer.num("lightX", V)),
+            float(layer.num("lightY", V)), float(layer.num("lightZ", V))};
+}
+
 // The last few seconds of the spectrum as a sheet of lines hung in space.
 // Across the sheet runs pitch, along it runs time, and a form says where in space each point of it goes: laid flat, rolled
 // into a tube, spread into a ring or wrapped round a ball. The sheet can be
@@ -2135,7 +2141,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     const QString style = layer.choice("style");
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
     const bool solid = layer.flag("solid", V);
-    const float fill = clampTo(float(layer.num("fill", V)), 0.f, 1.f);
+    const Brush::Fill fill = fillOf(layer, V);
 
     static thread_local std::vector<SheetPoint> grid;
     const SheetView view = buildSheet(layer, state, live, rows, across, folded, grid);
@@ -2283,7 +2289,7 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
     const bool dots = layer.choice("style") == "dots";
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
     const bool solid = layer.flag("solid", V);
-    const float fill = clampTo(float(layer.num("fill", V)), 0.f, 1.f);
+    const Brush::Fill fill = fillOf(layer, V);
 
     static thread_local std::vector<SheetPoint> points;
     static thread_local std::vector<float> levels;

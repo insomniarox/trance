@@ -467,8 +467,9 @@ void TranceTests::solidMeshHidesWhatIsBehindIt()
 }
 
 // Filled, the faces of a solid mesh or wireframe take its color, the more the
-// further they are turned to the light, at the top left; at 0 they are black.
-void TranceTests::filledFacesAreLitFromTheTopLeft()
+// further they are turned to the light, which stands at the top left unless it
+// is placed; at 0 they are black.
+void TranceTests::filledFacesAreLitFromWhereTheLightIs()
 {
     QSurfaceFormat format;
     format.setVersion(3, 3);
@@ -518,11 +519,62 @@ void TranceTests::filledFacesAreLitFromTheTopLeft()
     const auto tube = sides("'type': 'wireframe', 'form': 'tube', 'pitch': 1.5708, 'depth': 2, 'bins': 32", 1);
     QVERIFY2(tube.first > tube.second + 20 && tube.second > 60,
              qPrintable(QString("tube: %1 left, %2 right").arg(tube.first).arg(tube.second)));
+    // Placed on the other side, by a formula too, the light falls there; from
+    // behind, both faces are in the shade.
+    const auto moved = sides(cube + ", 'lightX': '2 + 3'", 1);
+    QVERIFY2(moved.second > 150 && moved.second > moved.first * 2,
+             qPrintable(QString("moved: %1 left, %2 right").arg(moved.first).arg(moved.second)));
+    const auto behind = sides(cube + ", 'lightX': 0, 'lightY': 0, 'lightZ': 5", 1);
+    QVERIFY2(behind.first < 60 && std::abs(behind.first - behind.second) < 10,
+             qPrintable(QString("behind: %1 left, %2 right").arg(behind.first).arg(behind.second)));
     // Without Solid there are no faces to fill, and check says so.
     const CompiledPreset seeThrough = presets::compile(fixture(
         "{ 'name': 'Lit', 'layers': [ { 'type': 'mesh', 'fill': 0.5 } ] }"));
     QVERIFY(std::any_of(seeThrough.problems.begin(), seeThrough.problems.end(),
                         [](const auto &problem) { return problem.path == "layers.0.fill" && !problem.error; }));
+}
+
+// At a thickness of 0 a sheet and a mesh have no lines and no dots, solid or
+// not, where a thin one would still draw them a pixel wide.
+void TranceTests::thicknessZeroDrawsNoLines()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto brightest = [](const QString &layer, bool solid, double thickness) {
+        const CompiledPreset preset = presets::compile(fixture(QString(
+            "{ 'name': 'Bare', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ %1, 'solid': %2, 'blend': 'over', 'thickness': %3, 'fog': 0, 'alpha': 1, 'color': '#ffffff' } ] }")
+            .arg(layer, solid ? "true" : "false").arg(thickness).toUtf8().constData()));
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 4; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        const QImage image = target.toImage();
+        int most = 0;
+        for (int y = 0; y < 128; ++y)
+            for (int x = 0; x < 128; ++x)
+                most = std::max(most, qRed(image.pixel(x, y)));
+        return most;
+    };
+    for (const QString layer : {"'type': 'wireframe', 'style': 'mesh'", "'type': 'wireframe', 'style': 'dots'",
+                                "'type': 'mesh', 'style': 'edges'", "'type': 'mesh', 'style': 'dots'"})
+        for (const bool solid : {false, true}) {
+            const int none = brightest(layer, solid, 0), thin = brightest(layer, solid, 0.5);
+            QVERIFY2(none < 10 && thin > 100, qPrintable(QString("%1, solid %2: %3 at 0, %4 at 0.5")
+                                                             .arg(layer).arg(solid).arg(none).arg(thin)));
+        }
 }
 
 // A mesh is pushed out where it reads the sound: seen from the side,
