@@ -92,12 +92,15 @@
       "thickness": 1.3,
       "color": "palette(0.28)",
       "alpha": 1,
-      "point": "gz = pow(1 - i, 1.8)*9.6 - 1.55\ngx = (t*2 - 1)*(1.25 + 0.8*(gz + 1.55))\nup = 0.1*sin(1.7*gx + 0.8*gz - 1.3*tide) + 0.07*sin(2.6*gz - 1.2*gx + 1.7*tide) + 0.14*(noise(gx*1.4 + seed, gz*1.6 + 0.6*tide) - 0.5)\nwall = 0.5*big*exp(-sqr((gz - bigZ + 0.12*gx*side)/0.42))\nx = gx\nz = gz\ny = -0.6 + swell*up + wall + 0.05*v*(0.3 + swell) - 1.4*sqr(smoothstep(0.88, 1, i))\ncrest = smoothstep(0.02, 0.2, up) + 1.2*smoothstep(0.2, 0.48, wall)\nwash = wash + 0.0012*v*crest\nroad = exp(-sqr((gx - moonX*(0.35 + 0.33*(gz + 1.55)))/(0.12 + 0.13*(gz + 1.55))))\nglit = road*moon*(0.25 + 1.5*sqr(noise(gx*7, gz*9 + tide*2)))*(0.4 + crest)\nfar = length(gx - boatX, (gz - boatZ)*1.2)\nblot = min(inky*1.5*exp(-1.1*far*(1.6 - inky)), 1)*(0.6 + 0.6*noise(gx*3 - tide*0.5, gz*3 + seed))\nringy = exp(-sqr((far - 1.1*(1 - crash))*7))*crash\nfoam = 0.32*crest*(0.35 + storm) + 0.7*ringy\nr = mix(r, 0.17, blot)*(0.6 + crest) + foam + 0.75*glit\ng = mix(g, 0.12, blot)*(0.6 + crest) + foam + 0.7*glit\nb = mix(b, 0.75, blot)*(0.6 + crest) + 1.1*foam + 0.6*glit\nkeep = 1 - 0.8*smoothstep(0.84, 0.93, i)\nr = r*keep\ng = g*keep\nb = b*keep\na = 1"
+      "point": "gz = pow(1 - i, 1.8)*9.6 - 1.55\ngx = (t*2 - 1)*(1.25 + 0.8*(gz + 1.55))\nup = 0.1*sin(1.7*gx + 0.8*gz - 1.3*tide) + 0.07*sin(2.6*gz - 1.2*gx + 1.7*tide) + 0.14*(noise(gx*1.4 + seed, gz*1.6 + 0.6*tide) - 0.5)\nwall = 0.5*big*exp(-sqr((gz - bigZ + 0.12*gx*side)/0.42))\nx = gx\nz = gz\ny = -0.6 + swell*up + wall + 0.05*v*(0.3 + swell) - 1.4*sqr(smoothstep(0.88, 1, i))\ncrest = smoothstep(0.02, 0.2, up) + 1.2*smoothstep(0.2, 0.48, wall)\nwash = wash + 0.0012*v*crest\nroad = exp(-sqr((gx - moonX*(0.35 + 0.33*(gz + 1.55)))/(0.12 + 0.13*(gz + 1.55))))\nglit = road*moon*(0.25 + 1.5*sqr(noise(gx*7, gz*9 + tide*2)))*(0.4 + crest)\nfar = length(gx - boatX, (gz - boatZ)*1.2)\nblot = min(inky*1.5*exp(-1.1*far*(1.6 - inky)), 1)*(0.6 + 0.6*noise(gx*3 - tide*0.5, gz*3 + seed))\nringy = exp(-sqr((far - 1.1*(1 - crash))*7))*crash\nfoam = 0.32*crest*(0.35 + storm) + 0.7*ringy\nr = mix(r, 0.17, blot)*(0.6 + crest) + foam + 0.75*glit\ng = mix(g, 0.12, blot)*(0.6 + crest) + foam + 0.7*glit\nb = mix(b, 0.75, blot)*(0.6 + crest) + 1.1*foam + 0.6*glit\nshadow = 0.7*exp(-sqr((gx - boatX + 0.16*side)/0.4) - sqr((gz - boatZ + 0.12)/0.28))*(1 - 0.8*crash)*smoothstep(0.1, 0.6, moon)\nkeep = (1 - 0.8*smoothstep(0.84, 0.93, i))*(1 - shadow)\nr = r*keep\ng = g*keep\nb = b*keep\na = 1",
+      "lightX": "5*moonX",
+      "lightY": 2.5,
+      "lightZ": -5
     },
     {
       "type": "wireframe",
       "form": "sheet",
-      "style": "dots",
+      "style": "lines",
       "solid": true,
       "fill": 1,
       "blend": "over",
@@ -114,12 +117,15 @@
       "thickness": 0,
       "color": "palette(0.64)",
       "alpha": 1,
-      "point": "row = int(pt/9)\npt = pt + 1\nu = t*2 - 1\nau = abs(u)\nsail = above(row, 4.5)\naw = min(row/3, 1)\nw = aw*faceUs\nq = clamp((row - 6)/2, 0, 1)\nwave = (1 - f1)*0.02*sin(u*4 + tide*3)*(1 + w)\npx = u*mix(0.40, 0.25 + 0.2*aw, f2)\npy = mix(0, aw*(0.13 + 0.14*au), f1)\npz = w*mix(0.29, 0.14*(1 - 0.92*au), f1)\npx = sail > 0.5 ? u*mix(0.22, 0.25*(1 - q), f3) : px\npy = sail > 0.5 ? mix(0.006, 0.02 + 0.36*q, f3) : py\npz = sail > 0.5 ? -faceUs*0.045*(1 - au)*(1 - q)*f3 : pz\npy = py + wave - 0.03*f1\ndamp = smoothstep(0.02, -0.12, py - 0.42*min(soak, 1)*f1 + 0.02)*max(soak, 1 - f1)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = (0.45 + 0.75*moon + 0.1*kick)*(1 - 0.3*deep)\nr = mix(1, 0.42, 0.75*damp)*l\ng = mix(0.95, 0.46, 0.75*damp)*l\nb = mix(0.84, 0.8, 0.75*damp)*l\na = 1 - above(row, 3.5)*below(row, 5.5)"
+      "point": "row = int(pt/9)\npt = pt + 1\nu = t*2 - 1\nau = abs(u)\nsail = above(row, 4.5)\naw = min(row/3, 1)\nw = aw*faceUs\nq = clamp((row - 6)/2, 0, 1)\nwave = (1 - f1)*0.02*sin(u*4 + tide*3)*(1 + w)\npx = u*mix(0.40, 0.25 + 0.2*aw, f2)\npy = mix(0, aw*(0.13 + 0.14*au), f1)\npz = mix(w*0.29, faceUs*(1 - au)*mix(0.101, 0.14, aw), f1)\npx = sail > 0.5 ? u*mix(0.22, 0.25*(1 - q), f3) : px\npy = sail > 0.5 ? mix(0.006, 0.02 + 0.36*q, f3) : py\npz = sail > 0.5 ? -faceUs*0.045*(1 - au)*(1 - q)*f3 : pz\npy = py + wave - 0.03*f1\ndamp = smoothstep(0.02, -0.12, py - 0.42*min(soak, 1)*f1 + 0.02)*max(soak, 1 - f1)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = (0.55 + 0.5*moon + 0.1*kick)*(1 - 0.3*deep)\nr = mix(1, 0.42, 0.75*damp)*l\ng = mix(0.95, 0.46, 0.75*damp)*l\nb = mix(0.84, 0.8, 0.75*damp)*l\na = 1 - above(row, 3.5)*below(row, 5.5)",
+      "lightX": "(moonX - shipX)*1.4",
+      "lightY": "moonY - shipY",
+      "lightZ": -0.75
     },
     {
       "type": "wireframe",
       "form": "sheet",
-      "style": "dots",
+      "style": "lines",
       "solid": true,
       "fill": 1,
       "blend": "over",
@@ -136,7 +142,10 @@
       "thickness": 0,
       "color": "palette(0.64)",
       "alpha": 1,
-      "point": "row = int(pt2/9)\npt2 = pt2 + 1\nu = t*2 - 1\nau = abs(u)\naw = row/4\nw = -aw*faceUs\nwave = (1 - f1)*0.02*sin(u*4 + tide*3)*(1 + w)\npx = u*mix(0.40, 0.25 + 0.2*aw, f2)\npy = mix(0, aw*(0.13 + 0.14*au), f1)\npz = w*mix(0.29, 0.14*(1 - 0.92*au), f1)\npy = py + wave - 0.03*f1\ndamp = smoothstep(0.02, -0.12, py - 0.42*min(soak, 1)*f1 + 0.02)*max(soak, 1 - f1)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = (0.45 + 0.75*moon + 0.1*kick)*(1 - 0.3*deep)*(1 + 0.9*f1)\nr = mix(1, 0.42, 0.75*damp)*l\ng = mix(0.95, 0.46, 0.75*damp)*l\nb = mix(0.84, 0.8, 0.75*damp)*l\nspill = spill + 0.02*damp"
+      "point": "row = int(pt2/9)\npt2 = pt2 + 1\nu = t*2 - 1\nau = abs(u)\naw = row/4\nw = -aw*faceUs\nwave = (1 - f1)*0.02*sin(u*4 + tide*3)*(1 + w)\npx = u*mix(0.40, 0.25 + 0.2*aw, f2)\npy = mix(0, aw*(0.13 + 0.14*au), f1)\npz = mix(w*0.29, -faceUs*(1 - au)*mix(0.101, 0.14, aw), f1)\npy = py + wave - 0.03*f1\ndamp = smoothstep(0.02, -0.12, py - 0.42*min(soak, 1)*f1 + 0.02)*max(soak, 1 - f1)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = (0.45 + 0.75*moon + 0.1*kick)*(1 - 0.3*deep)*(1 + 0.9*f1)\nr = mix(1, 0.42, 0.75*damp)*l\ng = mix(0.95, 0.46, 0.75*damp)*l\nb = mix(0.84, 0.8, 0.75*damp)*l\nspill = spill + 0.02*damp",
+      "lightX": "(moonX - shipX)*1.4",
+      "lightY": "moonY - shipY",
+      "lightZ": -0.75
     },
     {
       "type": "wave",
@@ -148,7 +157,7 @@
       "color": "#141a66",
       "alpha": "0.95*(1 - 0.85*smoothstep(0.5, 1.1, soak))*f1",
       "blend": "over",
-      "point": "k = t*3\nm = int(k*0.9999)\nf = k - m\nu = (f*2 - 1)*(0.7 - 0.06*m)\nw = 0.38 + 0.21*m\nau = abs(u)\npx = u*mix(0.40, 0.25 + 0.2*w, f2)\npyy = mix(0, w*(0.13 + 0.14*au), f1) - 0.03*f1 + 0.02*v + 0.004*sin(f*110 + m*9)*(0.5 + noise(f*40, m)) - 0.03*soak*noise(f*30, m)\npz = -faceUs*w*mix(0.29, 0.14*(1 - 0.92*au), f1)\nqx = px*cw - pz*sw\nzz = px*sw + pz*cw\nkk = 4/(4 + zz)*kb*1.35\nx = shipX + (qx*ct - pyy*st)*kk\ny = shipY + (qx*st + pyy*ct)*kk + 0.16*zz*kk\ngap = above(noise(f*22 + m*13 + seed), 0.34)\na = a*above(f, 0.02)*below(f, 0.98)*gap\ntrace = trace + abs(v)*0.01"
+      "point": "k = t*3\nm = int(k*0.9999)\nf = k - m\nu = (f*2 - 1)*(0.7 - 0.06*m)\nw = 0.38 + 0.21*m\nau = abs(u)\npx = u*mix(0.40, 0.25 + 0.2*w, f2)\npyy = mix(0, w*(0.13 + 0.14*au), f1) - 0.03*f1 + 0.02*v + 0.004*sin(f*110 + m*9)*(0.5 + noise(f*40, m)) - 0.03*soak*noise(f*30, m)\npz = mix(-faceUs*w*0.29, -faceUs*(1 - au)*mix(0.101, 0.14, w), f1)\nqx = px*cw - pz*sw\nzz = px*sw + pz*cw\nkk = 4/(4 + zz)*kb*1.35\nx = shipX + (qx*ct - pyy*st)*kk\ny = shipY + (qx*st + pyy*ct)*kk + 0.16*zz*kk\ngap = above(noise(f*22 + m*13 + seed), 0.34)\na = a*above(f, 0.02)*below(f, 0.98)*gap\ntrace = trace + abs(v)*0.01"
     },
     {
       "type": "wave",

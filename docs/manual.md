@@ -974,7 +974,7 @@ the rows stand still, so the code can count the points (`pt = 0` in `frame`,
 and give each block of them to another object. Set `a = 0` on the points round
 the edge of a block and put them on top of the block's own outer points, or a
 faded face joins it to the next. The twenty-six cards of House of Cards are
-one sheet, and so are the head, the arms and the body of Wind-Up Dancer.
+one sheet, and so are the eleven lanterns and the column of Wind-Up Carousel.
 For the faces alone, without their lines, use *Fill* with `"thickness": 0`:
 Paper Boat's paper is drawn that way. Faces are painted by the depth of their
 middles, so where a near wall and a far one almost meet, give each wall a
