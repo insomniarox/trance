@@ -1,0 +1,90 @@
+{
+  "name": "Abyssal Coral",
+  "author": "Trance",
+  "description": "Something alive on the sea floor, lit only by itself. A ring of coral wanders through the dark, frays into current and polyps, and glows where it is thickest. The louder the music, the faster the tide fills; when it turns, the water runs the other way.",
+  "palette": "biolume",
+  "init": "bloom_tide = 0\ntide_lvl = 0.2\ntide_s = 0\ndrift_ang = 0\npulse_ph = 0\nflow_dir = 1",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlm_s = min(lowmid_att, 2)\nhm_s = min(highmid_att, 2)\nair_s = min(air_att, 2)\ntide_lvl = clamp(tide_lvl + dt*(bloom_tide > 0.5 ? -0.075 : 0.02 + 0.045*min(vol_att, 2)), 0, 1.1)\nnew_tide = tide_lvl > 1 ? 1 : tide_lvl < 0.08 ? 0 : bloom_tide\nflow_dir = equal(new_tide, bloom_tide) ? flow_dir : -flow_dir\nbloom_tide = new_tide\ntide_s = tide_s + (bloom_tide - tide_s)*min(1, dt*1.2)\ndrift_ang = drift_ang + dt*(0.10 + 0.25*lm_s)*flow_dir\npulse_ph = pulse_ph + dt*(0.6 + 1.2*low_s)",
+  "pixel": "cell = sin(x*4.5 + drift_ang)*cos(y*4.5 - drift_ang*0.8)\ndx = dx + 0.0022*cos(y*5 + pulse_ph*0.4)*sub_s\ndy = dy + 0.0022*sin(x*5 - pulse_ph*0.35)*sub_s\nrot = rot + 0.005*cell*flow_dir",
+  "feedback": {
+    "blur": "0.42 + 0.14*lm_s",
+    "darkenCenter": true,
+    "decay": "0.964 + 0.010*min(lowmid_att, 1.2)",
+    "drain": 0.0042,
+    "edge": "black",
+    "lightFlow": "0.0055*sin(time*0.12)*flow_dir",
+    "rippleFlow": "0.008*flow_dir",
+    "rot": "0.0025*sin(time*0.18) + 0.003*flow_dir*lm_s",
+    "sharpen": "clamp(0.028 + 0.036*hm_s + 0.022*tide_s, 0.015, 0.11)",
+    "warp": "0.35 + 0.35*sub_s",
+    "warpScale": 2.2,
+    "warpSpeed": 0.55,
+    "zoom": "1.004 + 0.009*low_s + 0.006*beat"
+  },
+  "background": {
+    "intensity": "0.18 + 0.14*sub_s",
+    "scale": 1.8,
+    "speed": 0.35,
+    "spread": 0.28,
+    "style": "nebula",
+    "tint": 0.12
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "alpha": "0.55 + 0.35*min(bass, 1.2)",
+      "blend": "max",
+      "color": "palette(0.82)",
+      "point": "th = t*tau\nwob = 0.24 + 0.07*low_s + 0.05*sin(th*5 + drift_ang*1.6) + 0.035*cos(th*3 - pulse_ph*0.7) + v*(0.10 + 0.06*hm_s)\nx = wob*cos(th) + 0.14*sin(drift_ang*0.7)\ny = wob*sin(th) + 0.10*cos(drift_ang*0.55)\nsize = size*(0.5 + 0.7*abs(cos(th*2.5 + drift_ang)))",
+      "samples": 240,
+      "shape": "custom",
+      "smooth": 0.45,
+      "source": "mix",
+      "thickness": "2.4 + 2.2*min(low, 2)"
+    },
+    {
+      "type": "shape",
+      "alpha": "0.55 + 0.40*min(v, 1)",
+      "alpha2": 0,
+      "blend": "max",
+      "color": "palette(0.85)",
+      "color2": "palette(0.55)",
+      "instances": 10,
+      "radius": "0.025 + 0.055*v + 0.015*beat",
+      "sides": 28,
+      "x": "(0.30 + 0.34*t + 0.12*v)*cos(t*tau*1.5 + drift_ang*1.2)",
+      "y": "(0.26 + 0.26*t + 0.10*v)*sin(t*tau*1.5 + drift_ang*1.2)"
+    },
+    {
+      "type": "particles",
+      "alpha": 0.75,
+      "blend": "add",
+      "color": "palette(0.68 + 0.18*i)",
+      "count": 550,
+      "drag": 0.9,
+      "emit": "wave",
+      "field": 0.65,
+      "fieldScale": 2.4,
+      "fieldSpeed": 0.4,
+      "flow": 1,
+      "life": 2.2,
+      "rate": "45 + 550*beat + 220*air_s",
+      "size": "2.0 + 1.5*air_s",
+      "speed": 0.06,
+      "streak": 0.03
+    }
+  ],
+  "post": {
+    "bloom": "0.65 + 0.25*beat",
+    "bloomThreshold": 0.58,
+    "colorCurve": "1.05 - 0.22*tide_s",
+    "colorShift": "0.05*sin(time*0.11) - 0.05",
+    "colorize": 0.92,
+    "edges": "0.14 + 0.14*air_s",
+    "relief": "0.42 + 0.25*tide_s",
+    "reliefAngle": "time*0.28",
+    "rippleBend": 0.24,
+    "vignette": 0.55
+  },
+  "shade": "caustic = 0.08*sin(x*7 + y*5 + pulse_ph*0.5)*cos(x*5 - y*6 - drift_ang)*smoothstep(0.08, 0.55, lum)\nr = clamp(r*(1 + caustic), 0, 1)\ng = clamp(g*(1 + caustic*1.35), 0, 1)\nb = clamp(b*(1 + caustic*1.5), 0, 1)"
+}

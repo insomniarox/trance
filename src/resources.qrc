@@ -1,6 +1,8 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="presets/abyssal-coral.json">presets/abyssal-coral.json</file>
         <file alias="presets/accretion.json">presets/accretion.json</file>
+        <file alias="presets/aether-astrolabe.json">presets/aether-astrolabe.json</file>
         <file alias="presets/afterglow.json">presets/afterglow.json</file>
         <file alias="presets/aperture.json">presets/aperture.json</file>
         <file alias="presets/apogee.json">presets/apogee.json</file>
@@ -41,6 +43,7 @@
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
         <file alias="presets/dervish.json">presets/dervish.json</file>
+        <file alias="presets/dichroic-shrine.json">presets/dichroic-shrine.json</file>
         <file alias="presets/doppler.json">presets/doppler.json</file>
         <file alias="presets/double-helix.json">presets/double-helix.json</file>
         <file alias="presets/drift.json">presets/drift.json</file>
@@ -98,6 +101,7 @@
         <file alias="presets/kaleidoscope.json">presets/kaleidoscope.json</file>
         <file alias="presets/kelp.json">presets/kelp.json</file>
         <file alias="presets/koi.json">presets/koi.json</file>
+        <file alias="presets/kundalini-prism.json">presets/kundalini-prism.json</file>
         <file alias="presets/lacework.json">presets/lacework.json</file>
         <file alias="presets/lagger.json">presets/lagger.json</file>
         <file alias="presets/lanterns.json">presets/lanterns.json</file>
@@ -159,6 +163,7 @@
         <file alias="presets/pollen-drift.json">presets/pollen-drift.json</file>
         <file alias="presets/pollinator.json">presets/pollinator.json</file>
         <file alias="presets/prism.json">presets/prism.json</file>
+        <file alias="presets/prism-vortex.json">presets/prism-vortex.json</file>
         <file alias="presets/projection.json">presets/projection.json</file>
         <file alias="presets/proscenium.json">presets/proscenium.json</file>
         <file alias="presets/pulse-grid.json">presets/pulse-grid.json</file>

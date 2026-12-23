@@ -961,6 +961,17 @@
     ],
     "presets": [
         {
+            "family": "blue",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Abyssal Coral"
+        },
+        {
             "family": "red",
             "features": [
                 "shape",
@@ -970,6 +981,21 @@
                 "ranges"
             ],
             "name": "Accretion"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Aether Astrolabe"
         },
         {
             "family": "red",
@@ -1319,6 +1345,18 @@
                 "ranges"
             ],
             "name": "Dervish"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Dichroic Shrine"
         },
         {
             "family": "many",
@@ -1834,6 +1872,18 @@
                 "ranges"
             ],
             "name": "Koi"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Kundalini Prism"
         },
         {
             "family": "blue",
@@ -2379,6 +2429,14 @@
                 "particles"
             ],
             "name": "Pollinator"
+        },
+        {
+            "family": "theme",
+            "features": [
+                "wave",
+                "ranges"
+            ],
+            "name": "Prism Vortex"
         },
         {
             "family": "many",
