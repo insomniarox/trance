@@ -973,11 +973,18 @@ the rows stand still, so the code can count the points (`pt = 0` in `frame`,
 `col = mod(pt, bins)`, `row = int(pt/bins)` and `pt = pt + 1` in the point code)
 and give each block of them to another object. Set `a = 0` on the points round
 the edge of a block and put them on top of the block's own outer points, or a
-faded face joins it to the next. The twenty-six cards of House of Cards are
-one sheet, and so are the eleven lanterns and the column of Wind-Up Carousel.
-For the faces alone, without their lines, use *Fill* with `"thickness": 0`:
-Paper Boat's paper is drawn that way. Faces are painted by the depth of their
-middles, so where a near wall and a far one almost meet, give each wall a
+faded face joins it to the next. All the panes of a window in Matins are one
+sheet, and all its medallions another. For the faces alone, without their
+lines, use *Fill* with `"thickness": 0`: Paper Boat's paper is drawn that way.
+
+A face blends the colors of its corners, so faces that meet in a hard edge of
+color, as panes of glass do, each need four points of their own, on top of
+their neighbour's. Set the corners at slightly different `z` and every pane
+is turned its own way, so a light that moves catches them one after another.
+Lay wedges that meet in a point from the rim inward: a face takes its tilt from
+three corners, two of them on its row nearer the start of the sheet, and where
+those two fall together it is drawn black. Faces are painted by the depth of
+their middles, so where a near wall and a far one almost meet, give each wall a
 layer of its own.
 
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with

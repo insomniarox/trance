@@ -1,7 +1,7 @@
 {
   "name": "Paper Boat",
   "author": "Trance",
-  "description": "A letter folded into a boat and sent out to sea at night. The writing on its side is the music. The bass is the swell it rides, and every wave leaves it a little wetter: the stain climbs, the writing runs and the ink goes out into the water. When it can take no more, a hard beat raises one great wave behind it, and the boat goes under and comes open. The page drifts, blank; then beat by beat it folds itself up again, the clouds part, and it sails on.",
+  "description": "A letter folded into a boat, out at sea at night with nowhere to be. The waves are the music: the bass is the swell, and every sound rolls in from the horizon as a wave of its own and lifts the boat when it gets there. It wanders as it likes, idling in the quiet and running before the loud parts with its bow up and a wake behind it. The writing on its side is the waveform.",
   "palette": [
     "#02050d",
     "#0c2440",
@@ -11,21 +11,21 @@
     "#ffd9a0",
     "#3a35d6"
   ],
-  "init": "seed = rand(40)\nside = 1 - 2*int(rand(2))\nneed = 1\nfold = 1\nsoak = 0.15\nbigZ = -3",
-  "frame": "kick = max(kick - dt*2.8, above(beat, 0.85))\nhit = above(beat, 0.8)*below(held, 0.5)\nheld = above(beat, 0.5)\nsoak = clamp(soak + dt*(stage < 0.5 ? 0.022 + 0.04*min(vol_att, 2) + 0.02*wash : stage > 2.5 ? -0.3 : 0), 0, 1.2)\nraise = hit*above(soak, need)*below(stage, 0.5)\nstage = raise > 0.5 ? 1 : stage\nneed = raise > 0.5 ? 0.8 + rand(0.35) : need\nbigZ = raise > 0.5 ? 4 : max(bigZ - dt*(1.9 + 0.3*swell), -4)\nbig = big + (above(bigZ, -2.6) - big)*min(1, dt*2.5)\nunder = stage > 0.5 && stage < 1.5 && bigZ < boatZ + 0.05\nstage = under ? 2 : stage\ncrash = max(crash - dt*0.8, under)\nlost = stage > 1.5 && stage < 2.5 ? lost + dt : 0\nfolds = stage > 1.5 && stage < 2.5 ? folds + (0.2*hit + 0.05*dt)*above(lost, 2.6) : 0\nstage = stage > 1.5 && stage < 2.5 && folds > 0.99 ? 3 : stage > 2.5 && soak < 0.06 ? 0 : stage\naim = stage > 1.5 && stage < 2.5 ? folds : 1\nfold = fold + (aim - fold)*min(1, dt*(aim < fold ? 2.6 : 7))\njoy = max(joy - dt*0.6, above(stage, 2.5)*above(joyGate, 0.5))\njoyGate = below(stage, 2.5)\ndeep = deep + (above(stage, 1.5)*below(stage, 2.5)*(1 - 0.9*fold) - deep)*min(1, dt*1.6)\nstorm = storm + (smoothstep(0.3, 1, soak)*(1 - 0.5*deep) - storm)*min(1, dt*0.9)\ninky = inky + (max(0.75*smoothstep(0.35, 1.1, soak), deep) - inky)*min(1, dt*0.8)\nswell = swell + (0.42 + 0.34*min(bass_att, 2) + 0.5*storm - swell)*min(1, dt*1.5)\ntide = tide + dt*(0.7 + 0.35*min(low_att, 2) + 0.4*storm)\nmoon = moon + (0.35 + 0.65*(1 - storm) + 0.3*joy - moon)*min(1, dt*1.5)\nwash = 0\nspill = 0\ntrace = 0\npt = 0\npt2 = 0\nmoonX = 0.62*side\nmoonY = 0.5\nboatX = -0.18*side + 0.16*sin(tide*0.21 + seed)\nboatZ = 0.05 + 0.12*sin(tide*0.17)\ngx = boatX - 0.2\ngz = boatZ\nwetL = swell*(0.1*sin(1.7*gx + 0.8*gz - 1.3*tide) + 0.07*sin(2.6*gz - 1.2*gx + 1.7*tide) + 0.14*(noise(gx*1.4 + seed, gz*1.6 + 0.6*tide) - 0.5)) + 0.5*big*exp(-sqr((gz - bigZ + 0.12*gx*side)/0.42))\ngx = boatX + 0.2\nwetR = swell*(0.1*sin(1.7*gx + 0.8*gz - 1.3*tide) + 0.07*sin(2.6*gz - 1.2*gx + 1.7*tide) + 0.14*(noise(gx*1.4 + seed, gz*1.6 + 0.6*tide) - 0.5)) + 0.5*big*exp(-sqr((gz - bigZ + 0.12*gx*side)/0.42))\nheaveV = heaveV + dt*(((wetL + wetR)/2 - 0.1*deep + 0.12*joy*joy - heave)*60 - 9*heaveV)\nheave = heave + dt*heaveV\ntiltV = tiltV + dt*((atan2(wetR - wetL, 0.4)*0.85 + crash*side*0.6 - tiltB)*36 - 6.5*tiltV)\ntiltB = tiltB + dt*tiltV\nyawB = 0.42*side + 0.3*sin(tide*0.33) + 1.2*crash*side\nkb = 3/(3 + boatZ)\nshipX = boatX*kb\nshipY = 0.08 + (heave - 0.6)*kb\nf1 = smoothstep(0, 0.45, fold)\nf2 = smoothstep(0.25, 0.75, fold)\nf3 = smoothstep(0.6, 1, fold)\nct = cos(tiltB)\nst = sin(tiltB)\ncw = cos(yawB)\nsw = sin(yawB)\nfaceUs = cw < 0 ? -1 : 1\nrot = rot + 0.0012*sin(tide*0.7)*swell\ndx = dx - side*0.0015*storm\nzoom = zoom + 0.006*crash",
-  "pixel": "sky = smoothstep(0, 0.2, y)\ndx = dx - 0.006*side*storm*sky*(0.4 + noise(x*1.6 + time*0.4, y*2.5))\ndy = dy - 0.006*storm*sky\nux = x - moonX\nuy = y - moonY\ndecay = decay - 0.5*exp(-12*(ux*ux + uy*uy))\nbx = x - shipX\nby = y - shipY\nstain = exp(-5*bx*bx - 14*by*by)*inky\ndx = dx + 0.01*stain*(noise(x*4, y*4 + time*0.5) - 0.5)",
+  "init": "seed = rand(40)\nside = 1 - 2*int(rand(2))\nspeed = 0.3",
+  "frame": "kick = max(kick - dt*2.8, above(beat, 0.85))\nspeed = speed + (0.08 + 0.3*min(vol_att, 2.2) + 0.45*kick - speed)*min(1, dt*1.4)\nsteer = steer + dt*(0.15 + 0.4*speed)\ncourse = (side < 0 ? pi : 0) + 1.9*(noise(steer*0.6, seed) - 0.5)\ncw = cos(course)\nsw = sin(course)\nfaceUs = cw < 0 ? -1 : 1\nseaX = seaX + dt*speed*cw\nseaZ = seaZ + dt*speed*sw\ncamX = camX + (seaX - camX)*min(1, dt*1.1)\ncamZ = camZ + (seaZ - camZ)*min(1, dt*1.6)\nboatX = seaX - camX - 0.45*side\nboatZ = 0.12 + 0.7*(seaZ - camZ)\nswell = swell + (0.3 + 0.5*min(bass_att, 2) + 0.15*kick - swell)*min(1, dt*2)\ntide = tide + dt*(0.6 + 0.4*min(low_att, 2))\nleftY = markL > 0.01 ? sumL/markL : leftY\nrightY = markR > 0.01 ? sumR/markR : rightY\nsumL = 0\nsumR = 0\nmarkL = 0\nmarkR = 0\nheaveV = heaveV + dt*(((leftY + rightY)/2 - heave)*60 - 9*heaveV)\nheave = heave + dt*heaveV\ntiltV = tiltV + dt*((atan2(rightY - leftY, 0.4)*0.85 + 0.16*speed*cw - tiltB)*36 - 6.5*tiltV)\ntiltB = tiltB + dt*tiltV\nct = cos(tiltB)\nst = sin(tiltB)\nmoonX = 0.62*side\nmoonY = 0.5\nmoon = moon + (0.75 + 0.25*min(mid_att, 1.5) - moon)*min(1, dt*2)\nkb = 3/(3 + boatZ)\nshipX = boatX*kb\nshipY = 0.12 + heave*kb\nspray = 0\npt = 0\npt2 = 0\nrot = rot + 0.0012*sin(tide*0.7)*swell",
+  "pixel": "ux = x - moonX\nuy = y - moonY\ndecay = decay - 0.5*exp(-12*(ux*ux + uy*uy))",
   "feedback": {
-    "decay": "0.7 + 0.14*storm + 0.08*crash",
+    "decay": 0.72,
     "zoom": 1.0005,
     "rot": 0,
     "dx": 0,
     "dy": 0,
-    "warp": "0.03 + 0.1*storm",
+    "warp": 0.04,
     "warpScale": 1.5,
     "edge": "black",
-    "blur": "0.15 + 0.15*storm",
+    "blur": 0.18,
     "drain": 0.003,
-    "colorFade": "0.02*deep"
+    "colorFade": 0
   },
   "layers": [
     {
@@ -33,9 +33,9 @@
       "sides": 4,
       "instances": 150,
       "color": "palette(0.62)",
-      "alpha": "0.9*(1 - 0.9*storm)",
+      "alpha": 0.9,
       "color2": "palette(0.5)",
-      "alpha2": "0.9*(1 - 0.9*storm)",
+      "alpha2": 0.9,
       "blend": "max",
       "angle": 0.785,
       "radius": "0.003 + 0.006*pow(noise(n*9.1), 3) + 0.002*v",
@@ -80,11 +80,11 @@
       "blend": "over",
       "bins": 60,
       "rows": 30,
-      "speed": "5 + 3*swell",
+      "speed": 9,
       "low": 50,
-      "high": 1500,
-      "fade": 0.8,
-      "smooth": 0.6,
+      "high": 1200,
+      "fade": 0.5,
+      "smooth": 0.75,
       "y": 0.08,
       "pitch": 0,
       "distance": 3,
@@ -92,7 +92,7 @@
       "thickness": 1.3,
       "color": "palette(0.28)",
       "alpha": 1,
-      "point": "gz = pow(1 - i, 1.8)*9.6 - 1.55\ngx = (t*2 - 1)*(1.25 + 0.8*(gz + 1.55))\nup = 0.1*sin(1.7*gx + 0.8*gz - 1.3*tide) + 0.07*sin(2.6*gz - 1.2*gx + 1.7*tide) + 0.14*(noise(gx*1.4 + seed, gz*1.6 + 0.6*tide) - 0.5)\nwall = 0.5*big*exp(-sqr((gz - bigZ + 0.12*gx*side)/0.42))\nx = gx\nz = gz\ny = -0.6 + swell*up + wall + 0.05*v*(0.3 + swell) - 1.4*sqr(smoothstep(0.88, 1, i))\ncrest = smoothstep(0.02, 0.2, up) + 1.2*smoothstep(0.2, 0.48, wall)\nwash = wash + 0.0012*v*crest\nroad = exp(-sqr((gx - moonX*(0.35 + 0.33*(gz + 1.55)))/(0.12 + 0.13*(gz + 1.55))))\nglit = road*moon*(0.25 + 1.5*sqr(noise(gx*7, gz*9 + tide*2)))*(0.4 + crest)\nfar = length(gx - boatX, (gz - boatZ)*1.2)\nblot = min(inky*1.5*exp(-1.1*far*(1.6 - inky)), 1)*(0.6 + 0.6*noise(gx*3 - tide*0.5, gz*3 + seed))\nringy = exp(-sqr((far - 1.1*(1 - crash))*7))*crash\nfoam = 0.32*crest*(0.35 + storm) + 0.7*ringy\nr = mix(r, 0.17, blot)*(0.6 + crest) + foam + 0.75*glit\ng = mix(g, 0.12, blot)*(0.6 + crest) + foam + 0.7*glit\nb = mix(b, 0.75, blot)*(0.6 + crest) + 1.1*foam + 0.6*glit\nshadow = 0.7*exp(-sqr((gx - boatX + 0.16*side)/0.4) - sqr((gz - boatZ + 0.12)/0.28))*(1 - 0.8*crash)*smoothstep(0.1, 0.6, moon)\nkeep = (1 - 0.8*smoothstep(0.84, 0.93, i))*(1 - shadow)\nr = r*keep\ng = g*keep\nb = b*keep\na = 1",
+      "point": "gz = pow(1 - i, 1.8)*9.6 - 1.55\ngx = (t*2 - 1)*(1.25 + 0.8*(gz + 1.55))\nox = gx + camX\noz = gz + camZ\nup = 0.1*sin(1.7*ox + 0.8*oz - 1.3*tide) + 0.07*sin(2.6*oz - 1.2*ox + 1.7*tide) + 0.14*(noise(ox*1.4 + seed, oz*1.6 + 0.6*tide) - 0.5)\nsound = 0.2*min(v, 1.4)*(0.5 + 0.5*swell)\nx = gx\nz = gz\ny = -0.62 + swell*up + sound - 1.4*sqr(smoothstep(0.88, 1, i))\nhereL = exp(-(sqr(gx - boatX + 0.2) + sqr(gz - boatZ))*22)\nhereR = exp(-(sqr(gx - boatX - 0.2) + sqr(gz - boatZ))*22)\nsumL = sumL + hereL*y\nsumR = sumR + hereR*y\nmarkL = markL + hereL\nmarkR = markR + hereR\ncrest = smoothstep(0.02, 0.2, up) + 1.1*smoothstep(0.05, 0.22, sound)\nroad = exp(-sqr((gx - moonX*(0.35 + 0.33*(gz + 1.55)))/(0.12 + 0.13*(gz + 1.55))))\nglit = road*moon*(0.25 + 1.5*sqr(noise(ox*7, oz*9 + tide*2)))*(0.4 + crest)\nrx = gx - boatX\nrz = gz - boatZ\nbehind = -(rx*cw + rz*sw)\nbeside = abs(rz*cw - rx*sw)\nwake = above(behind, 0)*exp(-1.3*behind)*exp(-sqr((beside - 0.3*behind - 0.05)*9))*min(speed*1.5, 1.3)\nfoam = 0.22*crest + 0.8*wake\nshadow = 0.7*exp(-sqr((rx + 0.16*side)/0.4) - sqr((rz + 0.12)/0.28))\nr = r*(0.6 + crest) + foam + 0.75*glit\ng = g*(0.6 + crest) + foam + 0.7*glit\nb = b*(0.6 + crest) + 1.1*foam + 0.6*glit\nkeep = (1 - 0.8*smoothstep(0.84, 0.93, i))*(1 - shadow)\nr = r*keep\ng = g*keep\nb = b*keep\na = 1",
       "lightX": "5*moonX",
       "lightY": 2.5,
       "lightZ": -5
@@ -117,10 +117,10 @@
       "thickness": 0,
       "color": "palette(0.64)",
       "alpha": 1,
-      "point": "row = int(pt/9)\npt = pt + 1\nu = t*2 - 1\nau = abs(u)\nsail = above(row, 4.5)\naw = min(row/3, 1)\nw = aw*faceUs\nq = clamp((row - 6)/2, 0, 1)\nwave = (1 - f1)*0.02*sin(u*4 + tide*3)*(1 + w)\npx = u*mix(0.40, 0.25 + 0.2*aw, f2)\npy = mix(0, aw*(0.13 + 0.14*au), f1)\npz = mix(w*0.29, faceUs*(1 - au)*mix(0.101, 0.14, aw), f1)\npx = sail > 0.5 ? u*mix(0.22, 0.25*(1 - q), f3) : px\npy = sail > 0.5 ? mix(0.006, 0.02 + 0.36*q, f3) : py\npz = sail > 0.5 ? -faceUs*0.045*(1 - au)*(1 - q)*f3 : pz\npy = py + wave - 0.03*f1\ndamp = smoothstep(0.02, -0.12, py - 0.42*min(soak, 1)*f1 + 0.02)*max(soak, 1 - f1)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = (0.55 + 0.5*moon + 0.1*kick)*(1 - 0.3*deep)\nr = mix(1, 0.42, 0.75*damp)*l\ng = mix(0.95, 0.46, 0.75*damp)*l\nb = mix(0.84, 0.8, 0.75*damp)*l\na = 1 - above(row, 3.5)*below(row, 5.5)",
+      "point": "row = int(pt/9)\npt = pt + 1\nu = t*2 - 1\nau = abs(u)\nsail = above(row, 4.5)\naw = min(row/3, 1)\nq = clamp((row - 6)/2, 0, 1)\npx = sail > 0.5 ? u*0.25*(1 - q) : u*(0.25 + 0.2*aw)\npy = sail > 0.5 ? 0.02 + 0.36*q : aw*(0.13 + 0.14*au) - 0.03\npz = sail > 0.5 ? -faceUs*0.045*(1 - au)*(1 - q) : faceUs*(1 - au)*mix(0.101, 0.14, aw)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = 0.55 + 0.5*moon + 0.1*kick\nr = l\ng = 0.95*l\nb = 0.84*l\na = 1 - above(row, 3.5)*below(row, 5.5)",
       "lightX": "(moonX - shipX)*1.4",
-      "lightY": "moonY - shipY",
-      "lightZ": -0.75
+      "lightY": "moonY - shipY + 0.3",
+      "lightZ": -1.5
     },
     {
       "type": "wireframe",
@@ -142,10 +142,10 @@
       "thickness": 0,
       "color": "palette(0.64)",
       "alpha": 1,
-      "point": "row = int(pt2/9)\npt2 = pt2 + 1\nu = t*2 - 1\nau = abs(u)\naw = row/4\nw = -aw*faceUs\nwave = (1 - f1)*0.02*sin(u*4 + tide*3)*(1 + w)\npx = u*mix(0.40, 0.25 + 0.2*aw, f2)\npy = mix(0, aw*(0.13 + 0.14*au), f1)\npz = mix(w*0.29, -faceUs*(1 - au)*mix(0.101, 0.14, aw), f1)\npy = py + wave - 0.03*f1\ndamp = smoothstep(0.02, -0.12, py - 0.42*min(soak, 1)*f1 + 0.02)*max(soak, 1 - f1)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = (0.45 + 0.75*moon + 0.1*kick)*(1 - 0.3*deep)*(1 + 0.9*f1)\nr = mix(1, 0.42, 0.75*damp)*l\ng = mix(0.95, 0.46, 0.75*damp)*l\nb = mix(0.84, 0.8, 0.75*damp)*l\nspill = spill + 0.02*damp",
+      "point": "row = int(pt2/9)\npt2 = pt2 + 1\nu = t*2 - 1\nau = abs(u)\naw = row/4\npx = u*(0.25 + 0.2*aw)\npy = aw*(0.13 + 0.14*au) - 0.03\npz = -faceUs*(1 - au)*mix(0.101, 0.14, aw)\nqx = px*cw - pz*sw\nz = px*sw + pz*cw\nx = qx*ct - py*st\ny = qx*st + py*ct\nl = 0.8 + 0.6*moon + 0.1*kick\nr = l\ng = 0.95*l\nb = 0.84*l",
       "lightX": "(moonX - shipX)*1.4",
-      "lightY": "moonY - shipY",
-      "lightZ": -0.75
+      "lightY": "moonY - shipY + 0.3",
+      "lightZ": -1.5
     },
     {
       "type": "wave",
@@ -153,11 +153,11 @@
       "source": "mix",
       "samples": 330,
       "smooth": 0.2,
-      "thickness": "1.5 + 1.2*soak",
+      "thickness": 1.6,
       "color": "#141a66",
-      "alpha": "0.95*(1 - 0.85*smoothstep(0.5, 1.1, soak))*f1",
+      "alpha": 0.95,
       "blend": "over",
-      "point": "k = t*3\nm = int(k*0.9999)\nf = k - m\nu = (f*2 - 1)*(0.7 - 0.06*m)\nw = 0.38 + 0.21*m\nau = abs(u)\npx = u*mix(0.40, 0.25 + 0.2*w, f2)\npyy = mix(0, w*(0.13 + 0.14*au), f1) - 0.03*f1 + 0.02*v + 0.004*sin(f*110 + m*9)*(0.5 + noise(f*40, m)) - 0.03*soak*noise(f*30, m)\npz = mix(-faceUs*w*0.29, -faceUs*(1 - au)*mix(0.101, 0.14, w), f1)\nqx = px*cw - pz*sw\nzz = px*sw + pz*cw\nkk = 4/(4 + zz)*kb*1.35\nx = shipX + (qx*ct - pyy*st)*kk\ny = shipY + (qx*st + pyy*ct)*kk + 0.16*zz*kk\ngap = above(noise(f*22 + m*13 + seed), 0.34)\na = a*above(f, 0.02)*below(f, 0.98)*gap\ntrace = trace + abs(v)*0.01"
+      "point": "k = t*3\nm = int(k*0.9999)\nf = k - m\nu = (f*2 - 1)*(0.7 - 0.06*m)\nw = 0.38 + 0.21*m\nau = abs(u)\npx = u*(0.25 + 0.2*w)\npyy = w*(0.13 + 0.14*au) - 0.03 + 0.03*v + 0.004*sin(f*110 + m*9)*(0.5 + noise(f*40, m))\npz = -faceUs*(1 - au)*mix(0.101, 0.14, w)\nqx = px*cw - pz*sw\nzz = px*sw + pz*cw\nkk = 4/(4 + zz)*kb*1.35\nx = shipX + (qx*ct - pyy*st)*kk\ny = shipY + (qx*st + pyy*ct)*kk + 0.16*zz*kk\ngap = above(noise(f*22 + m*13 + seed), 0.34)\na = a*above(f, 0.02)*below(f, 0.98)*gap*smoothstep(0.15, 0.4, abs(cw))"
     },
     {
       "type": "wave",
@@ -166,56 +166,21 @@
       "samples": 120,
       "thickness": "1.4 + 1.2*swell",
       "color": "palette(0.52)",
-      "alpha": "0.35 + 0.4*storm",
+      "alpha": "0.3 + 0.5*min(speed, 1)",
       "blend": "max",
-      "point": "u = t*2 - 1\ngx = boatX + u*0.42\ngz = boatZ - 0.12*sqrt(max(1 - u*u, 0))\nk3 = 3/(3 + gz)\nup = 0.1*sin(1.7*gx + 0.8*gz - 1.3*tide) + 0.07*sin(2.6*gz - 1.2*gx + 1.7*tide) + 0.14*(noise(gx*1.4 + seed, gz*1.6 + 0.6*tide) - 0.5)\nx = gx*k3\ny = 0.08 + (-0.6 + swell*up + 0.5*big*exp(-sqr((gz - bigZ + 0.12*gx*side)/0.42)))*k3 + 0.02*v + 0.014*noise(u*9, time*2)\na = a*(1 - u*u)*(0.3 + 0.7*noise(u*7, tide))"
-    },
-    {
-      "type": "shape",
-      "sides": 28,
-      "instances": 16,
-      "color": "palette(0.95)",
-      "alpha": "0.3*inky",
-      "color2": "palette(0.9)",
-      "alpha2": 0,
-      "blend": "add",
-      "code": "q = fract(n/count + tide*0.09)\nx = shipX - side*(0.1 + 1.1*q) + 0.12*(noise(n*4.1, tide*0.3) - 0.5)\ny = shipY - 0.06 - 0.16*q*(noise(n*2.7 + seed) + 0.2)\nradius = 0.03 + 0.16*q*(0.6 + 0.5*v)\na = a*(1 - q)*smoothstep(0, 0.15, q)"
-    },
-    {
-      "type": "vectors",
-      "cols": 30,
-      "rows": 14,
-      "length": "1.2*storm",
-      "thickness": 1,
-      "color": "palette(0.42)",
-      "alpha": "0.08*storm + 0.1*crash"
-    },
-    {
-      "type": "particles",
-      "emit": "screen",
-      "count": 800,
-      "rate": "650*storm*storm",
-      "speed": "1.5 + 0.6*storm",
-      "angle": "-1.571 - 0.3*side",
-      "spread": 0.08,
-      "life": 0.7,
-      "size": 1.1,
-      "streak": 0.035,
-      "color": "palette(0.45 + 0.1*i)",
-      "alpha": 0.24,
-      "blend": "add"
+      "point": "u = t*2 - 1\nx = shipX + u*(0.2 + 0.24*abs(cw))*kb*1.35\ny = shipY + (u*0.3*st - 0.045 - 0.05*sqrt(max(1 - u*u, 0)))*kb + 0.02*v + 0.012*noise(u*9, time*2)\nspray = spray + 0.01*abs(v)\na = a*(1 - u*u)*(0.3 + 0.7*noise(u*7 - tide*2, tide))"
     },
     {
       "type": "particles",
       "emit": "point",
-      "x": "shipX",
+      "x": "shipX + 0.3*cw*kb",
       "y": "shipY - 0.04",
-      "area": 0.3,
+      "area": 0.12,
       "count": 700,
-      "rate": "min(120*kick*swell + 1900*above(crash, 0.45), 2000)",
+      "rate": "min(700*kick*speed + 60*spray, 1400)",
       "angle": 1.571,
-      "spread": "1.4 + 1*crash",
-      "speed": "0.35 + 0.35*swell + 0.7*crash",
+      "spread": 1.4,
+      "speed": "0.25 + 0.7*speed",
       "gravity": 1.5,
       "drag": 0.7,
       "life": 1.3,
@@ -224,42 +189,28 @@
       "color": "palette(0.55 - 0.15*t)",
       "alpha": 0.5,
       "blend": "add"
-    },
-    {
-      "type": "particles",
-      "emit": "wave",
-      "count": 260,
-      "rate": "15 + 80*spill + 160*joy",
-      "speed": 0.05,
-      "gravity": "-0.06*joy + 0.05",
-      "flow": 0.6,
-      "life": 2,
-      "size": 1.7,
-      "color": "palette(0.6 + 0.3*soak)",
-      "alpha": 0.6,
-      "blend": "add"
     }
   ],
   "background": {
     "style": "nebula",
-    "intensity": "0.06 + 0.07*storm",
+    "intensity": 0.08,
     "tint": 0.3,
     "spread": 0.1,
     "scale": 1.6,
-    "speed": "0.2 + 0.5*storm"
+    "speed": 0.3
   },
   "post": {
-    "bloom": "0.5 + 0.3*moon + 0.3*joy",
+    "bloom": "0.5 + 0.3*moon",
     "bloomThreshold": 0.62,
-    "chroma": "0.04 + 0.6*crash",
-    "vignette": "0.35 + 0.25*deep",
-    "grain": "0.015 + 0.02*storm",
+    "chroma": 0.04,
+    "vignette": 0.35,
+    "grain": 0.02,
     "contrast": 1.05,
     "gamma": 1.1,
-    "saturation": "1.08 - 0.15*storm + 0.2*inky",
-    "brightness": "1 + 0.2*joy",
-    "rippleBend": "0.05 + 0.1*crash",
+    "saturation": 1.08,
+    "brightness": 1,
+    "rippleBend": 0.05,
     "relief": 0
   },
-  "shade": "px2 = x - moonX\npy2 = y - moonY\nd2 = px2*px2 + py2*py2\ndisc = smoothstep(0.0365, 0.034, d2)\nseas = 1 - 0.3*disc*smoothstep(0.42, 0.7, noise(x*9 + 3, y*9 - x*2))\nair = smoothstep(-0.06, 0.02, y)\nbank = noise(x*1.3 - side*tide*0.1 + seed, y*3.2)*0.65 + noise(x*3.1 - side*tide*0.17, y*7 + 4)*0.35\nveil = air*smoothstep(0.62 - 0.35*storm, 0.85 - 0.25*storm, bank)*(0.35 + 0.65*storm)\nhalo = (0.16*exp(-9*d2) + 0.09*exp(-1.6*d2))*moon*air\nedge = veil*(1 - veil)*exp(-3*d2)*moon\nsky2 = air*0.07*exp(-2.6*max(y, 0))*(1 - 0.4*storm)\nk0 = seas*(1 - 0.8*veil*(1 - 0.35*disc))\nr = r*k0 + 0.8*halo + 0.3*edge + 0.3*sky2 + 0.02*veil\ng = g*k0 + 0.92*halo + 0.36*edge + 0.75*sky2 + 0.03*veil\nb = b*k0 + 1.1*halo + 0.45*edge + 1.3*sky2 + 0.05*veil + 0.01*min(trace, 1)"
+  "shade": "px2 = x - moonX\npy2 = y - moonY\nd2 = px2*px2 + py2*py2\ndisc = smoothstep(0.0365, 0.034, d2)\nseas = 1 - 0.3*disc*smoothstep(0.42, 0.7, noise(x*9 + 3, y*9 - x*2))\nair = smoothstep(-0.06, 0.02, y)\nbank = noise(x*1.3 - side*tide*0.1 + seed, y*3.2)*0.65 + noise(x*3.1 - side*tide*0.17, y*7 + 4)*0.35\nveil = air*smoothstep(0.6, 0.85, bank)*0.5\nhalo = (0.16*exp(-9*d2) + 0.09*exp(-1.6*d2))*moon*air\nedge = veil*(1 - veil)*exp(-3*d2)*moon\nsky2 = air*0.07*exp(-2.6*max(y, 0))\nk0 = seas*(1 - 0.8*veil*(1 - 0.35*disc))\nr = r*k0 + 0.8*halo + 0.3*edge + 0.3*sky2 + 0.02*veil\ng = g*k0 + 0.92*halo + 0.36*edge + 0.75*sky2 + 0.03*veil\nb = b*k0 + 1.1*halo + 0.45*edge + 1.3*sky2 + 0.05*veil"
 }

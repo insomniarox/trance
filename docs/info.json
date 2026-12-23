@@ -1716,21 +1716,6 @@
             "name": "Horizon"
         },
         {
-            "family": "orange",
-            "features": [
-                "wave",
-                "bars",
-                "shape",
-                "wireframe",
-                "mesh",
-                "particles",
-                "vectors",
-                "ranges",
-                "stages"
-            ],
-            "name": "House of Cards"
-        },
-        {
             "family": "blue",
             "features": [
                 "particles"
@@ -2014,6 +1999,18 @@
             "features": [
                 "wave",
                 "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Matins"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
                 "wireframe"
             ],
             "name": "Midnight Run"
@@ -2192,6 +2189,18 @@
         {
             "family": "many",
             "features": [
+                "wave",
+                "shape",
+                "mesh",
+                "particles",
+                "vectors",
+                "stages"
+            ],
+            "name": "On the Rocks"
+        },
+        {
+            "family": "many",
+            "features": [
                 "wireframe"
             ],
             "name": "Origami"
@@ -2249,9 +2258,7 @@
                 "shape",
                 "wireframe",
                 "particles",
-                "vectors",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Paper Boat"
         },
@@ -3035,19 +3042,6 @@
                 "vectors"
             ],
             "name": "Wind Tunnel"
-        },
-        {
-            "family": "red",
-            "features": [
-                "wave",
-                "bars",
-                "shape",
-                "wireframe",
-                "particles",
-                "vectors",
-                "stages"
-            ],
-            "name": "Wind-Up Carousel"
         },
         {
             "family": "orange",
