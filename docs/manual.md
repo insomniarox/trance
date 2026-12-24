@@ -70,8 +70,10 @@ applied when you leave it or press Enter, code and JSON a moment after you
 stop typing; Esc puts back what was there. JSON with a mistake in it stays as
 you typed it while the preset runs on, and has to be put right, or undone,
 before the preset can be saved. Saving one of your presets under a name you
-have changed renames it; Save as (`Ctrl+Shift+S`) leaves it as it was and
-saves a copy. Neither writes over another of your presets, and a file changed
+have changed in the Name box renames it; Save as (`Ctrl+Shift+S`) leaves it as
+it was and saves a copy. A preset pasted over it in the JSON tab, under a name
+of its own, is saved beside it. None of these writes over another of your
+presets, and a file changed
 on disk since you opened it is written over only if you save twice. A setting with a
 bar beside its name has been changed since the last save; a dot on a tab, a
 layer or a code box says something inside it has.
@@ -145,10 +147,12 @@ Every loudness has a smoothed twin with `_att` on the end: `bass_att`,
 `sub_att`, `air_att` and so on.
 
 **What the numbers mean.** A loudness is not a volume. It is how loud that
-range is *compared with its own recent average in this song*. So **1 is
+range is *compared with its own average over the last few seconds*. So **1 is
 normal**, 2 is a hard hit, 0 is silence, and the same preset reacts alike to
-a quiet track and a loud one. This is why nearly every formula in a preset
-has the shape
+a quiet track and a loud one. It also means that a quiet passage reads 1 again
+once it has gone on for some ten seconds: a loudness tells a hit from what is
+around it, not a verse from a chorus. This is why nearly every formula in a
+preset has the shape
 
 ```
 resting value + how much it moves * loudness

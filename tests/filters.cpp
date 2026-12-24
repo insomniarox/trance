@@ -787,6 +787,53 @@ void TranceTests::editorRenamesAndNeverWritesOverAnother()
              QString("%1 isn't one of your presets, so there is nothing to delete").arg(app.editor().name()));
 }
 
+// A preset pasted over one of yours in the JSON tab is another preset: saved,
+// it goes beside yours, whatever it is called by then, and yours keeps its
+// file and its place in the lists. Renamed in the Name box, yours is still
+// renamed, also after a paste that was undone.
+void TranceTests::presetPastedOverYoursLeavesItThere()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    const auto theirs = [&](const QString &name) { return QFile::exists(dir.filePath("presets/" + name + ".json")); };
+    const auto paste = [&](const QString &name) {
+        return editor.setPresetText(QString(R"({ "name": "%1", "layers": [ { "type": "wave" } ] })").arg(name));
+    };
+    QSignalSpy notices(&app, &App::notice);
+    QVERIFY(editor.newPreset("Glow") && editor.save());
+    QVERIFY(app.catalog().toggleFavorite("Glow"));
+    QVERIFY(paste("Friend") && editor.save());
+    QCOMPARE(notices.last().first().toString(), QString("Saved Friend"));
+    QCOMPARE(editor.name(), QString("Friend"));
+    QVERIFY(theirs("glow") && theirs("friend"));
+    const Rotation &lists = app.catalog().rotation();
+    QVERIFY(lists.contains("Favorites", "Glow") && !lists.contains("Favorites", "Friend"));
+
+    // The saved one is yours now, and renames as any other.
+    editor.setParam("name", "Pal");
+    QVERIFY(editor.save());
+    QVERIFY(theirs("pal") && !theirs("friend"));
+
+    // Given another name before the save, it is still the pasted one.
+    QVERIFY(app.show().select("Glow") && paste("Guest"));
+    editor.setParam("name", "Visitor");
+    QVERIFY(editor.save());
+    QVERIFY(theirs("glow") && theirs("visitor"));
+
+    // Undone and redone, too; undone for good, a new name renames.
+    QVERIFY(app.show().select("Glow") && paste("Guest"));
+    editor.undo();
+    editor.redo();
+    QVERIFY(editor.save());
+    QVERIFY(theirs("glow") && theirs("guest"));
+    QVERIFY(app.show().select("Glow") && paste("Nobody"));
+    editor.undo();
+    editor.setParam("name", "Gleam");
+    QVERIFY(editor.save());
+    QVERIFY(theirs("gleam") && !theirs("glow") && !theirs("nobody"));
+}
+
 // A preset's file changed by something else while it is open here, by hand
 // or by a script, isn't written over unasked: the first save says so, the
 // second does it.

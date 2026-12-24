@@ -149,6 +149,7 @@ private slots:
     void editorManagesLayersAndText();
     void editorFollowsEachLayer();
     void editorRenamesAndNeverWritesOverAnother();
+    void presetPastedOverYoursLeavesItThere();
     void saveMindsAFileChangedOnDisk();
     void ownPresetOpenedByItsPathIsYours();
     void failedSaveAsChangesNothing();

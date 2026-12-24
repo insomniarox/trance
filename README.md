@@ -183,9 +183,16 @@ dist\trance\trance.exe
 ```
 
 `build\trance.exe` also runs straight away in the window that built it,
-which has Qt on its path. Commands work the same as on Linux, from
-PowerShell or the Command Prompt: `trance.exe next`, `trance.exe sources`,
-`trance.exe render ...` (for `--audio`, `ffmpeg` has to be on the path).
+which has Qt on its path. Commands work the same as on Linux (for `--audio`,
+`ffmpeg` has to be on the path). The installer leaves your path alone, so in
+PowerShell give the program a short name first, once per window or in your
+profile:
+
+```powershell
+Set-Alias trance "$env:LOCALAPPDATA\Programs\Trance\trance.exe"
+trance next
+trance render Aurora -o aurora.png
+```
 
 ### What is different there
 

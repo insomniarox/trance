@@ -189,9 +189,10 @@ public:
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
 
-    // Keeping it. Saving under a name of its own renames one of your
-    // presets; saving as makes a copy and leaves the one it came from as it
-    // was. Neither writes over another of your presets.
+    // Keeping it. Saving under a name typed in the Name box renames one of
+    // your presets; under one that came with the JSON tab's text, as a
+    // preset pasted there has, it is a preset beside it, and so is saving
+    // as. None writes over another of your presets.
     Q_INVOKABLE bool save();
     Q_INVOKABLE bool saveAs(const QString &name);
     Q_INVOKABLE void revert();
@@ -263,6 +264,9 @@ private:
     bool m_typed = false;
     bool m_secret = false;
     bool m_fromLibrary = false;
+    // The JSON tab's text brought a name of its own: it may be another
+    // preset altogether, so saving it leaves the file of this one alone.
+    bool m_nameFromText = false;
     QList<QJsonObject> m_undo, m_redo;
     QString m_lastEditKey;
     QElapsedTimer m_lastEdit;

@@ -113,6 +113,7 @@ void Editor::open(const QJsonObject &preset, const QString &name, bool saved, bo
     m_name = name;
     m_secret = secret;
     m_fromLibrary = fromLibrary;
+    m_nameFromText = false;
     m_file = fileNow();
     m_undo.clear();
     m_redo.clear();
@@ -136,6 +137,7 @@ void Editor::openBroken(const QString &path, const QString &name) {
     m_name = name;
     m_secret = false;
     m_fromLibrary = true;
+    m_nameFromText = false;
     m_file = fileNow();
     m_undo.clear();
     m_redo.clear();
@@ -494,6 +496,10 @@ void Editor::setParam(const QString &path, const QVariant &value) {
     }
     if (updated == m_json)
         return;
+    // Renamed from its own name, the pasted text undone or never there. One
+    // pasted and then given another name is still the pasted one.
+    if (path == "name" && m_json.value("name").toString().trimmed().compare(m_name, Qt::CaseInsensitive) == 0)
+        m_nameFromText = false;
     pushUndo(path);
     m_json = updated;
     // Only what the list of layers shows rebuilds it, and with it every
@@ -606,6 +612,8 @@ bool Editor::setPresetText(const QString &text) {
             emit revisionChanged();
         return true;
     }
+    if (preset.value("name") != m_json.value("name"))
+        m_nameFromText = true;
     pushUndo("json");
     m_json = preset;
     changed(Edited, true);
@@ -654,7 +662,7 @@ void Editor::revert() {
 
 // ------------------------------------------------------------- keeping it
 
-bool Editor::save() { return write(m_json, true); }
+bool Editor::save() { return write(m_json, !m_nameFromText); }
 
 bool Editor::saveAs(const QString &name) {
     const QString wanted = name.trimmed();
@@ -751,6 +759,7 @@ bool Editor::write(const QJsonObject &preset, bool rename) {
     m_name = name;
     // Saved, it is in the library now, whatever it was opened from.
     m_fromLibrary = true;
+    m_nameFromText = false;
     m_file = fileNow();
     // What differs from the saved preset is nothing now.
     refreshFields();
