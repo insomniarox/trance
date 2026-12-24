@@ -16,7 +16,6 @@ src/engine.cpp:Engine::drawLayers
 src/engine.cpp:Engine::drawParticles
 src/expr.cpp:expr::applyFunction
 src/expr.cpp:expr::applyOperator
-src/expr.cpp:expr::Parser::primary
 src/expr.cpp:expr::Program::glslNode
 src/expr.cpp:expr::tokenize
 src/presetdocs.cpp:entries

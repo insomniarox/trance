@@ -3488,7 +3488,8 @@
             "rand",
             "noise",
             "length",
-            "tri"
+            "tri",
+            "choose"
         ],
         "layers": {
             "bars": [

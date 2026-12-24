@@ -627,6 +627,42 @@ void TranceTests::meshCopiesDrawAsLayers()
     QVERIFY(together != draw({layers[0]}));
 }
 
+// Four stripes, each a brightness choose() takes by where the pixel is, with
+// the numbers below the first and past the last held to those there are.
+void TranceTests::chooseIsTheSameInAShader()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    QOpenGLFramebufferObject target(64, 64);
+    Engine engine;
+    engine.setPreset(presets::compile(fixture(
+        "{ 'name': 'Stripes', 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [],"
+        "  'shade': 'k = x*4 + 1; r = choose(k, 0, 0.3, 0.6); g = choose(k, 0.6, 0, choose(k - 2, 0.3, 0.6)); b = 0' }")), 0);
+    for (int frame = 0; frame < 3; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    const QImage image = target.toImage();
+    // k is -3 at the left edge and 5 at the right one, 8 pixels to one.
+    for (int x = 4; x < 64; x += 8) {
+        const int k = x / 8 - 3;
+        const double r = k < 1 ? 0 : k < 2 ? 0.3 : 0.6, g = k < 1 ? 0.6 : k < 2 ? 0 : k < 3 ? 0.3 : 0.6;
+        const QColor color = image.pixelColor(x, 32);
+        QVERIFY2(std::abs(color.redF() - r) < 0.03 && std::abs(color.greenF() - g) < 0.03,
+                 qPrintable(QString("%1 at k = %2").arg(color.name()).arg(k)));
+    }
+}
+
 // A mesh is pushed out where it reads the sound: seen from the side,
 // with bass at the bottom, a low tone stretches it down and a high one up.
 void TranceTests::meshFollowsItsPitch()

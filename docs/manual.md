@@ -206,7 +206,7 @@ Dividing by zero gives 0 rather than an error. A statement can chain up to
 one another is the room a formula has for values waiting on the rest of
 their operation: 48, where each operation still waiting takes one and a
 `? :` or `if()` two. So a chain of choices, `k == 0 ? a : k == 1 ? b : …`,
-holds 22, a nest that opens on the right, `min(a, min(b, …))` or
+holds 22 (`choose(k, a, b, …)` says the same and holds 64), a nest that opens on the right, `min(a, min(b, …))` or
 `(a + (b + …))`, 45, and one that opens on the left, `min(min(a, b), c)`,
 64, as deep as brackets and functions may go at all. Past it, check says "Expression is nested too deeply"; work part
 of it out in frame instead. One formula or block of
@@ -225,6 +225,7 @@ Functions:
 | `mix(a, b, t)` | From `a` to `b` as `t` goes 0 to 1 |
 | `step(edge, x)` `smoothstep(a, b, x)` | A hard and a soft switch from 0 to 1 |
 | `if(c, a, b) above(a, b) below(a, b) equal(a, b)` | Choosing, and comparing |
+| `choose(n, a, b, c, …)` | The one numbered `n`, from 0 and up to 64 of them: below 1 it is `a`, below 2 `b`, and past the end the last |
 | `band(a, b) bor(a, b) bnot(a)` | And, or, not |
 | `rand()` `rand(n)` | A random number from 0 to 1, or 0 to `n`, new each time |
 | `noise(x)` `noise(x, y)` | A smooth random number from 0 to 1: nearby inputs give nearby results |
@@ -1098,7 +1099,9 @@ turns each its own way. In a mesh `t` runs over the corners and `count` is how
 many of them there are, so a formula that needs the number of copies has to
 say it. Each copy hears the sound for itself: `"low": "40*pow(2, n)"` with
 `"high": "80*pow(2, n)"` gives each an octave of its own. As with layers, a
-later copy goes on over an earlier one, whichever is nearer.
+later copy goes on over an earlier one, whichever is nearer. Copies that each
+have a name of their own in `frame` find it with `choose`:
+`"x": "choose(n, x0, x1, x2)"`, as the lanterns of Lanterns do.
 Copies cost what layers do: keep *Detail* at 1 for a crowd of spheres, which
 are small anyway.
 

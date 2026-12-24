@@ -75,6 +75,7 @@ private slots:
     // presets.cpp
     void formulasFollowTheUsualRules();
     void formulasNeverProduceInfinity();
+    void chooseTakesTheNumbered();
     void statementsAssignAndCarryOver();
     void formulaMistakesAreExplained();
     void manyPointsComeOutAsOneByOne();
@@ -172,6 +173,7 @@ private slots:
     void thicknessZeroDrawsNoLines();
     void meshFollowsItsPitch();
     void meshCopiesDrawAsLayers();
+    void chooseIsTheSameInAShader();
     void clocksStartWithThePreset();
     void solidNeedsBlendOver();
     void checkWarnsOfCodeThatDoesNothing();

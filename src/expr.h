@@ -95,9 +95,11 @@ private:
     friend class Parser;
     friend class Plan;
     struct Node {
-        enum Kind : uint8_t { Number, Variable, Unary, Binary, Ternary, Call } kind = Number;
+        enum Kind : uint8_t { Number, Variable, Unary, Binary, Ternary, Call, Item } kind = Number;
         int op = 0;         // operator, function, or variable slot
         double number = 0;
+        // What it works on. choose() has its first Item and its number, and
+        // an Item the next one and its value.
         int a = -1, b = -1, c = -1;
     };
     struct Statement {
@@ -158,6 +160,7 @@ private:
     bool carries(const Program &program, QHash<int, int> *sums);
     void compile(const Program &program, const QHash<int, int> &sums);
     Ref node(const Program &program, int index);
+    Ref choice(const Program &program, const Program::Node &chosen);
     Ref step(int op, Ref a, Ref b = Ref(), Ref c = Ref());
     Ref constant(double value);
     Ref carry(int op, int slot, int from);

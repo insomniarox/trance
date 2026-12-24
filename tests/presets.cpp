@@ -26,6 +26,30 @@ void TranceTests::formulasNeverProduceInfinity()
     QVERIFY(std::isfinite(evaluate("log(0) + exp(1000)")));
 }
 
+// choose() takes the one its number says, held to those there are, and works
+// that number out once, so a random one is as likely to be any of them.
+void TranceTests::chooseTakesTheNumbered()
+{
+    QCOMPARE(evaluate("choose(0, 5, 6, 7)"), 5.0);
+    QCOMPARE(evaluate("choose(1, 5, 6, 7)"), 6.0);
+    QCOMPARE(evaluate("choose(1.99, 5, 6, 7)"), 6.0);
+    QCOMPARE(evaluate("choose(2, 5, 6, 7)"), 7.0);
+    QCOMPARE(evaluate("choose(-3, 5, 6, 7) + choose(99, 5, 6, 7)"), 12.0);
+    QCOMPARE(evaluate("choose(choose(1, 0, 2), 5, 6, choose(0, 8, 9))"), 8.0);
+    QCOMPARE(parseError("choose(1, 2)"), QString("choose() takes 3 to 65 arguments, not 2"));
+    QStringList many;
+    for (int k = 0; k < 64; ++k)
+        many << QString::number(k * 10);
+    QCOMPARE(evaluate("choose(63, " + many.join(", ") + ")"), 630.0);
+    QCOMPARE(parseError("choose(0, " + many.join(", ") + ", 1)"),
+             QString("choose() takes 3 to 65 arguments, not 66"));
+    int taken[3] = {};
+    for (int k = 0; k < 3000; ++k)
+        ++taken[int(evaluate("choose(rand(3), 0, 1, 2)"))];
+    for (const int times : taken)
+        QVERIFY2(times > 850 && times < 1150, qPrintable(QString::number(times)));
+}
+
 void TranceTests::statementsAssignAndCarryOver()
 {
     expr::Vars vars;

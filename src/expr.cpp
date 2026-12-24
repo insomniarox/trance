@@ -22,7 +22,7 @@ enum Fn {
     FnAbs, FnSign, FnFloor, FnCeil, FnFract, FnInt, FnSqrt, FnSqr, FnExp, FnLog, FnPow,
     FnMin, FnMax, FnMod, FnClamp, FnMix, FnStep, FnSmoothstep,
     FnIf, FnAbove, FnBelow, FnEqual, FnBand, FnBor, FnBnot,
-    FnRand, FnNoise, FnLength, FnTri
+    FnRand, FnNoise, FnLength, FnTri, FnChoose
 };
 
 struct FnInfo {
@@ -69,6 +69,7 @@ const FnInfo functions[] = {
     {"noise", 1, 2, FnNoise, ""},
     {"length", 2, 2, FnLength, "length(vec2(%1,%2))"},
     {"tri", 1, 1, FnTri, "f_tri(%1)"},
+    {"choose", 3, 65, FnChoose, ""}, // which, then one for each layer or copy of a mesh there can be
 };
 
 } // namespace
@@ -543,50 +544,65 @@ private:
                     return fail(QString("'%1' is a function; write %1(...)").arg(token.text));
                 return variable(token.text);
             }
-            const FnInfo *fn = findFunction(token.text);
-            if (!fn && token.text == "lerp")
-                return fail("Unknown function 'lerp'; mix(a, b, t) does the same");
-            if (!fn)
-                return fail(QString("Unknown function '%1'").arg(token.text));
-            ++m_index;
-            int args[3] = {-1, -1, -1};
-            int count = 0;
-            if (peek().type != Token::RightParen) {
-                while (true) {
-                    const int arg = ternary();
-                    if (arg < 0)
-                        return -1;
-                    if (count < 3)
-                        args[count] = arg;
-                    ++count;
-                    if (peek().type == Token::Comma) {
-                        ++m_index;
-                        continue;
-                    }
-                    break;
-                }
-            }
-            if (peek().type != Token::RightParen)
-                return fail(QString("Missing ')' after %1(").arg(token.text));
-            ++m_index;
-            if (count < fn->minArgs || count > fn->maxArgs) {
-                return fail(fn->minArgs == fn->maxArgs
-                                ? QString("%1() takes %2 argument(s), not %3").arg(token.text).arg(fn->minArgs).arg(count)
-                                : QString("%1() takes %2 to %3 arguments, not %4")
-                                      .arg(token.text).arg(fn->minArgs).arg(fn->maxArgs).arg(count));
-            }
-            Program::Node node;
-            node.kind = Program::Node::Call;
-            node.op = int(fn - functions);
-            node.number = count;
-            node.a = args[0];
-            node.b = args[1];
-            node.c = args[2];
-            return add(node);
+            return call(token.text);
         }
         if (token.type == Token::End || token.type == Token::Separator)
             return fail("Unfinished expression");
         return fail(QString("Unexpected '%1'").arg(token.text));
+    }
+
+    // A function, from its opening bracket on.
+    int call(const QString &name) {
+        const FnInfo *fn = findFunction(name);
+        if (!fn && name == "lerp")
+            return fail("Unknown function 'lerp'; mix(a, b, t) does the same");
+        if (!fn)
+            return fail(QString("Unknown function '%1'").arg(name));
+        ++m_index;
+        std::vector<int> args;
+        while (peek().type != Token::RightParen || !args.empty()) {
+            const int arg = ternary();
+            if (arg < 0)
+                return -1;
+            args.push_back(arg);
+            if (peek().type != Token::Comma)
+                break;
+            ++m_index;
+        }
+        if (peek().type != Token::RightParen)
+            return fail(QString("Missing ')' after %1(").arg(name));
+        ++m_index;
+        const int count = int(args.size());
+        if (count < fn->minArgs || count > fn->maxArgs) {
+            return fail(fn->minArgs == fn->maxArgs
+                            ? QString("%1() takes %2 argument(s), not %3").arg(name).arg(fn->minArgs).arg(count)
+                            : QString("%1() takes %2 to %3 arguments, not %4")
+                                  .arg(name).arg(fn->minArgs).arg(fn->maxArgs).arg(count));
+        }
+        if (fn->id == FnChoose)
+            args = {items(args), args[0]};
+        args.resize(3, -1);
+        Program::Node node;
+        node.kind = Program::Node::Call;
+        node.op = int(fn - functions);
+        node.number = count;
+        node.a = args[0];
+        node.b = args[1];
+        node.c = args[2];
+        return add(node);
+    }
+
+    // What choose() picks from, each with the next: a node has room for three.
+    int items(const std::vector<int> &args) {
+        int next = -1;
+        for (size_t k = args.size() - 1; k > 0; --k) {
+            Program::Node node;
+            node.kind = Program::Node::Item;
+            node.a = next;
+            node.b = args[k];
+            next = add(node);
+        }
+        return next;
     }
 
     Program &m_program;
@@ -680,6 +696,11 @@ void Program::gather(int node, bool compared, Sources *sources) const {
     }
     static const QSet<int> operators{OpLt, OpGt, OpLe, OpGe, OpEq, OpNe};
     static const QSet<int> calls{FnAbove, FnBelow, FnEqual, FnStep};
+    // Which one choose() takes is a test; what it takes isn't.
+    if (n.kind == Node::Call && n.op == FnChoose) {
+        gather(n.a, compared, sources);
+        return gather(n.b, true, sources);
+    }
     compared = compared || (n.kind == Node::Binary && operators.contains(n.op)) ||
                (n.kind == Node::Call && calls.contains(n.op));
     for (const int part : {n.a, n.b, n.c})
@@ -1030,6 +1051,8 @@ Plan::Ref Plan::node(const Program &program, int index) {
         m_now.insert(n.op, value);
         return value;
     }
+    if (n.kind == Program::Node::Call && n.op == FnChoose)
+        return choice(program, n);
     const Ref a = node(program, n.a);
     Ref b = node(program, n.b);
     const Ref c = node(program, n.c);
@@ -1048,6 +1071,19 @@ Plan::Ref Plan::node(const Program &program, int index) {
     if (fn == FnNoise && n.b < 0)
         b = constant(0);
     return step(OpCall + (fn == FnAtan && n.b >= 0 ? int(FnAtan2) : fn), a, b, c);
+}
+
+// choose(): its number is worked out once, and then compared with 1, 2 and so
+// on: below 1 is the first, and past the end the last.
+Plan::Ref Plan::choice(const Program &program, const Program::Node &chosen) {
+    const Ref which = node(program, chosen.b);
+    std::vector<Ref> values;
+    for (int k = chosen.a; k >= 0; k = program.m_nodes[size_t(k)].a)
+        values.push_back(node(program, program.m_nodes[size_t(k)].b));
+    Ref result = values.back();
+    for (size_t k = values.size() - 1; k-- > 0;)
+        result = step(OpSelect, step(OpLt, which, constant(double(k + 1))), values[k], result);
+    return result;
 }
 
 // The lanes a step takes from, -1 where it takes none.
@@ -1224,6 +1260,9 @@ QString Program::glslNode(int index, const GlslScope &scope, const Vars &vars, i
     case Node::Call: {
         const FnInfo &fn = functions[node.op];
         const int argc = int(node.number);
+        if (fn.id == FnChoose)
+            return QString("float[%1](%2)[int(clamp(%3,0.0,%4.0))]")
+                .arg(argc - 1).arg(sub(node.a), sub(node.b)).arg(argc - 2);
         const QString a = argc > 0 ? sub(node.a) : QString();
         const QString b = argc > 1 ? sub(node.b) : QString();
         const QString c = argc > 2 ? sub(node.c) : QString();
@@ -1239,6 +1278,8 @@ QString Program::glslNode(int index, const GlslScope &scope, const Vars &vars, i
         text.replace("%3", c);
         return text;
     }
+    case Node::Item:
+        return node.a < 0 ? sub(node.b) : sub(node.b) + "," + sub(node.a);
     }
     return "0.0";
 }
