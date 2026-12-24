@@ -21,6 +21,7 @@
         <file alias="presets/chladni.json">presets/chladni.json</file>
         <file alias="presets/chorus.json">presets/chorus.json</file>
         <file alias="presets/chrome-valley.json">presets/chrome-valley.json</file>
+        <file alias="presets/chrono-cathedral.json">presets/chrono-cathedral.json</file>
         <file alias="presets/cicada.json">presets/cicada.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
         <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
@@ -43,7 +44,6 @@
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
         <file alias="presets/dervish.json">presets/dervish.json</file>
-        <file alias="presets/dichroic-shrine.json">presets/dichroic-shrine.json</file>
         <file alias="presets/doppler.json">presets/doppler.json</file>
         <file alias="presets/double-helix.json">presets/double-helix.json</file>
         <file alias="presets/drift.json">presets/drift.json</file>
@@ -76,6 +76,7 @@
         <file alias="presets/glowstring.json">presets/glowstring.json</file>
         <file alias="presets/gourd.json">presets/gourd.json</file>
         <file alias="presets/governor.json">presets/governor.json</file>
+        <file alias="presets/grand-orrery.json">presets/grand-orrery.json</file>
         <file alias="presets/green-flash.json">presets/green-flash.json</file>
         <file alias="presets/grotto.json">presets/grotto.json</file>
         <file alias="presets/growth-rings.json">presets/growth-rings.json</file>

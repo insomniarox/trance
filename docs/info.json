@@ -1152,6 +1152,22 @@
             "name": "Chrome Valley"
         },
         {
+            "family": "orange",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "terrain",
+                "wireframe",
+                "mesh",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Chrono Cathedral"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",
@@ -1345,18 +1361,6 @@
                 "ranges"
             ],
             "name": "Dervish"
-        },
-        {
-            "family": "many",
-            "features": [
-                "shape",
-                "wireframe",
-                "mesh",
-                "particles",
-                "ranges",
-                "stages"
-            ],
-            "name": "Dichroic Shrine"
         },
         {
             "family": "many",
@@ -1639,6 +1643,22 @@
                 "vectors"
             ],
             "name": "Governor"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "terrain",
+                "wireframe",
+                "mesh",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Grand Orrery"
         },
         {
             "family": "green",

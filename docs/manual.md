@@ -886,6 +886,10 @@ rings on a pond. A `sphere` wraps it round a ball, the newest sample at the
 top. On the three that close on themselves the pitch runs up one side and
 back down the other, so that the two edges of the sheet meet without a step;
 a sheet that morphs into one of them is laid out the same way.
+`t` goes round and back with it, 0 to 1 to 0, so *Point code* that bends a tube
+takes the angle from where the form put the point, `atan2(y, x)`. With
+`t*tau` it goes round twice, and the wall has a crack where the lowest
+note meets the highest.
 
 *Morph* is what brings it to life: `"form": "sheet", "form2": "tube",
 "morph": "0.5 - 0.5*cos(time*0.2)"` rolls the sheet up and lays it flat
