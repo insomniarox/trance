@@ -94,7 +94,7 @@
       "form": "sheet",
       "style": "mesh",
       "bins": 8,
-      "rows": 6,
+      "rows": 4,
       "speed": 0,
       "solid": true,
       "fill": 1,
@@ -111,13 +111,13 @@
       "lightX": "5*sin(orb_ph)",
       "lightY": 1.5,
       "lightZ": -6,
-      "point": "col = mod(pt, 8)\nrow = int(pt/8)\npt = pt + 1\nside = col < 2.5 ? 0 : col < 4.5 ? 1 : 2\nleft = choose(row, 0.238, -0.28, -0.05, -0.073, -0.073, -0.24)\nright = choose(row, 0.242, 0.073, 0.073, 0.05, 0.28, -0.24)\nlx = choose(side, left, (left + right)*0.5, right)\nly = choose(row, 0.62, 0.04, 0.04, -0.04, -0.04, -0.62)\nx = (lx*bc - ly*bs)*bolt_sc\ny = (lx*bs + ly*bc)*bolt_sc\nz = side == 1 ? -(0.20 + 0.10*low_s)*(right - left) : 0\nwarm = 0.30 + 0.14*low_s + 0.25*beat\nr = clamp(r*0.45 + warm, 0, 1)\ng = clamp(g*0.45 + warm*0.55, 0, 1)\nb = clamp(b*0.60 + warm*0.22, 0, 1)"
+      "point": "col = mod(pt, 8)\nrow = int(pt/8)\npt = pt + 1\nside = col < 2.5 ? 0 : col < 4.5 ? 1 : 2\nleft = choose(row, 0.238, -0.28, -0.062, -0.24)\nright = choose(row, 0.242, 0.062, 0.28, -0.24)\nlx = choose(side, left, (left + right)*0.5, right)\nly = choose(row, 0.62, 0, 0, -0.62)\nx = (lx*bc - ly*bs)*bolt_sc\ny = (lx*bs + ly*bc)*bolt_sc\nz = side == 1 ? -(0.20 + 0.10*low_s)*(right - left) : 0\nwarm = 0.30 + 0.14*low_s + 0.25*beat\nr = clamp(r*0.45 + warm, 0, 1)\ng = clamp(g*0.45 + warm*0.55, 0, 1)\nb = clamp(b*0.60 + warm*0.22, 0, 1)"
     },
     {
       "alpha": 0.98,
       "blend": "max",
       "color": "palette(pal_ph + 0.62 + 0.30*t)",
-      "point": "is_core = above(i, 180.5)\nkeep = below(i, 179.5) + above(i, 181.5)\nu = min(i/179, 0.9999)*6\nseg = floor(u)\nf = fract(u)\nbx0 = choose(seg, 0.24, -0.28, -0.05, -0.24, 0.28, 0.05)\nby0 = choose(seg, 0.62, 0.04, 0.04, -0.62, -0.04, -0.04)\nbx1 = choose(seg, -0.28, -0.05, -0.24, 0.28, 0.05, 0.24)\nby1 = choose(seg, 0.04, 0.04, -0.62, -0.04, -0.04, 0.62)\ndx = bx1 - bx0\ndy = by1 - by0\ndl = length(dx, dy) + 0.001\njit = v*(0.018 + 0.036*hm_s + 0.024*trip_s)*sin(f*pi)\nox = mix(bx0, bx1, f) - (dy/dl)*jit\noy = mix(by0, by1, f) + (dx/dl)*jit\nu2 = clamp((i - 182)/57, 0, 1)*3\ncs = min(floor(u2), 2)\ncf = u2 - cs\ncx0 = choose(cs, 0.19, -0.08, 0.08)\ncy0 = choose(cs, 0.52, 0.04, -0.04)\ncx1 = choose(cs, -0.08, 0.08, -0.19)\ncy1 = choose(cs, 0.04, -0.04, -0.52)\ncj = v*(0.022 + 0.040*pr_s + 0.025*trip_s)*sin(clamp((i - 182)/57, 0, 1)*pi)\nix = mix(cx0, cx1, cf) + cj\niy = mix(cy0, cy1, cf) - cj*0.35\nlx = is_core > 0.5 ? ix : ox\nly = is_core > 0.5 ? iy : oy\nx = (lx*bc - ly*bs)*bolt_sc\ny = (lx*bs + ly*bc)*bolt_sc\nvolt = pow(0.5 + 0.5*sin(ly*7.5 + time*9.0*spin_s), 3)\ncorner = is_core > 0.5 ? 0.8 : pow(abs(f*2 - 1), 2)\nsize = clamp(size*(is_core > 0.5 ? (0.75 + 1.25*volt + 2.0*abs(v)*pr_s + 1.1*beat) : (0.70 + 1.15*corner + 1.35*volt*(0.5 + 0.5*hm_s) + 2.4*abs(v)*(0.5 + hm_s) + 1.2*beat + 0.8*surge)), 1.4, 17)\nglam = (is_core > 0.5 ? 0.72 : 0.36) + 0.45*volt + 0.35*beat + 0.25*abs(v)*pr_s\nr = clamp(r*0.55 + glam*1.05, 0, 1)\ng = clamp(g*0.42 + glam*0.78 + (is_core > 0.5 ? 0.22 : 0), 0, 1)\nb = clamp(b*0.65 + (is_core > 0.5 ? glam*0.72 : glam*0.18), 0, 1)\na = a*keep",
+      "point": "is_core = above(i, 180.5)\nkeep = below(i, 179.5) + above(i, 181.5)\nu = min(i/179, 0.9999)*6\nseg = floor(u)\nf = fract(u)\nbx0 = choose(seg, 0.24, -0.28, -0.062, -0.24, 0.28, 0.062)\nby0 = choose(seg, 0.62, 0, 0, -0.62, 0, 0)\nbx1 = choose(seg, -0.28, -0.062, -0.24, 0.28, 0.062, 0.24)\nby1 = choose(seg, 0, 0, -0.62, 0, 0, 0.62)\ndx = bx1 - bx0\ndy = by1 - by0\ndl = length(dx, dy) + 0.001\njit = v*(0.018 + 0.036*hm_s + 0.024*trip_s)*sin(f*pi)\nox = mix(bx0, bx1, f) - (dy/dl)*jit\noy = mix(by0, by1, f) + (dx/dl)*jit\nu2 = clamp((i - 182)/57, 0, 1)*3\ncs = min(floor(u2), 2)\ncf = u2 - cs\ncx0 = choose(cs, 0.19, -0.109, 0.109)\ncy0 = choose(cs, 0.52, 0, 0)\ncx1 = choose(cs, -0.109, 0.109, -0.19)\ncy1 = choose(cs, 0, 0, -0.52)\ncj = v*(0.022 + 0.040*pr_s + 0.025*trip_s)*sin(clamp((i - 182)/57, 0, 1)*pi)\nix = mix(cx0, cx1, cf) + cj\niy = mix(cy0, cy1, cf) - cj*0.35\nlx = is_core > 0.5 ? ix : ox\nly = is_core > 0.5 ? iy : oy\nx = (lx*bc - ly*bs)*bolt_sc\ny = (lx*bs + ly*bc)*bolt_sc\nvolt = pow(0.5 + 0.5*sin(ly*7.5 + time*9.0*spin_s), 3)\ncorner = is_core > 0.5 ? 0.8 : pow(abs(f*2 - 1), 2)\nsize = clamp(size*(is_core > 0.5 ? (0.75 + 1.25*volt + 2.0*abs(v)*pr_s + 1.1*beat) : (0.70 + 1.15*corner + 1.35*volt*(0.5 + 0.5*hm_s) + 2.4*abs(v)*(0.5 + hm_s) + 1.2*beat + 0.8*surge)), 1.4, 17)\nglam = (is_core > 0.5 ? 0.72 : 0.36) + 0.45*volt + 0.35*beat + 0.25*abs(v)*pr_s\nr = clamp(r*0.55 + glam*1.05, 0, 1)\ng = clamp(g*0.42 + glam*0.78 + (is_core > 0.5 ? 0.22 : 0), 0, 1)\nb = clamp(b*0.65 + (is_core > 0.5 ? glam*0.72 : glam*0.18), 0, 1)\na = a*keep",
       "samples": 240,
       "shape": "custom",
       "smooth": 0.22,
