@@ -6,8 +6,8 @@
 #                       in its own colors
 #   clips/<slug>.webm   eight seconds of fifteen presets at 1280x720 and 30 fps,
 #   clips/<slug>.mp4    no sound, the colors drifting as they do in the window
-#   stills/<slug>.png   the same fifteen at 2560x1440, in their own colors: the
-#                       drift is random, and one is the shared links' picture
+#   shared.png          Hero at 2560x1440, in its own colors: what the site's
+#                       `pnpm media` lays the logo over for shared links
 #
 # They react to the track given, or else to the built-in test loop. Needs a
 # built trance (bin/build), ffmpeg, jq and git.
@@ -77,7 +77,7 @@ Synth Road"
 # Kept under about 3 MB for eight seconds.
 RATE=2600k
 
-mkdir -p "$OUT/tiles" "$OUT/clips" "$OUT/stills"
+mkdir -p "$OUT/tiles" "$OUT/clips"
 OUT="$(realpath -- "$OUT")"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -151,12 +151,16 @@ echo "$CLIPS" | {
   count=0
   while IFS= read -r name; do
     wanted "$(slug "$name")" || continue
-    render "$name" -o "$OUT/stills/$(slug "$name").png" --size 2560x1440 --seconds 12
     clip "$(slug "$name")" "$name" --seconds 12 --start 4
     count=$((count + 1))
   done
-  echo "Wrote $count stills and clips"
+  echo "Wrote $count clips"
 }
+
+if wanted hero; then
+  render Hero -o "$OUT/shared.png" --size 2560x1440 --seconds 12
+  echo "Wrote shared.png"
+fi
 
 find "$OUT/clips" -type f -size +3000k | while IFS= read -r big; do
   echo "Over 3 MB: $big" >&2
