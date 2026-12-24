@@ -1308,3 +1308,25 @@ void TranceTests::editorTickCost()
 
 QTEST_MAIN(TranceTests)
 #include "window.moc"
+
+// Lasting silence is said once, then the picture has the window to itself
+// until the pointer moves.
+void TranceTests::waitingForMusicIsSaidOnce()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL here");
+    QVERIFY2(test.ok(), qPrintable(test.said.join('\n')));
+    test.evaluate("hintTimer.stop(); quietTimer.stop(); quietTimer.interval = 50; quietNote.interval = 400");
+    QCOMPARE(test.evaluate("Audio.silent").toBool(), true);
+    QCOMPARE(test.evaluate("Audio.error").toString(), QString());
+    const auto said = [&] { return test.evaluate("statusLabel.text").toString(); };
+    test.evaluate("pointer.shown = false; quietTimer.start()");
+    QTRY_VERIFY(said().startsWith("Waiting for music."));
+    QTRY_COMPARE(said(), QString());
+    test.evaluate("pointer.shown = true");
+    QVERIFY(said().startsWith("Waiting for music."));
+    test.evaluate("pointer.shown = false");
+    QCOMPARE(said(), QString());
+}

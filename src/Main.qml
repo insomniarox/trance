@@ -463,6 +463,7 @@ ApplicationWindow {
 
             // What stands between the music and the picture, if anything.
             Rectangle {
+                id: status
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 76 }
                 width: Math.min(statusLabel.implicitWidth + 32, parent.width - 48)
                 height: statusLabel.implicitHeight + 16
@@ -479,21 +480,17 @@ ApplicationWindow {
                     color: Ui.text
                     font.pixelSize: Ui.body
                     text: Audio.error.length > 0 ? Audio.error
-                        : quietTimer.waited && Audio.silent
-                            ? (Settings.source === "system" ? qsTr("Waiting for music. Play something and the picture follows.")
+                        : status.quiet && (quietNote.running || pointer.shown)
+                            ? (Settings.source === "system" ? qsTr("Waiting for music. Play something, or choose the demo track in the settings (S).")
                                : Settings.source === "microphone" ? qsTr("Waiting for sound from the microphone.")
                                : qsTr("Waiting for sound from %1.").arg(Audio.sourceLabel))
                         : hintTimer.running ? qsTr("Press ? for the shortcuts") : ""
                 }
-                // Silence between songs is not worth a message; lasting silence is.
-                Timer {
-                    id: quietTimer
-                    property bool waited: false
-                    interval: 4000
-                    running: Audio.silent
-                    onRunningChanged: if (!running) waited = false
-                    onTriggered: waited = true
-                }
+                // Silence between songs is not worth a message; lasting silence is,
+                // for a while. Then the pointer brings it back.
+                readonly property bool quiet: Audio.silent && !quietTimer.running
+                Timer { id: quietTimer; interval: 4000; running: Audio.silent }
+                Timer { id: quietNote; interval: 10000; running: status.quiet }
                 Timer { id: hintTimer; interval: 5000; running: true }
             }
 
