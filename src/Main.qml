@@ -669,7 +669,7 @@ ApplicationWindow {
         ]
     }
 
-    // A question with one thing to do if the answer is yes.
+    // A question before something that can't be undone, so its button is red.
     PopupDialog {
         id: confirmDialog
         onClosed: stage.forceActiveFocus()
@@ -684,7 +684,7 @@ ApplicationWindow {
             text: confirmDialog.text
         }
         buttons: [
-            TextButton { text: confirmDialog.button; primary: true; onClicked: { confirmDialog.close(); confirmDialog.action() } },
+            TextButton { text: confirmDialog.button; primary: true; danger: true; onClicked: { confirmDialog.close(); confirmDialog.action() } },
             TextButton { text: qsTr("Cancel"); onClicked: confirmDialog.close() }
         ]
     }

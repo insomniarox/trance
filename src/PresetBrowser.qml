@@ -219,7 +219,7 @@ SidePanel {
                     { text: qsTr("Rename…"), run: function () {
                         Ui.window.askName(qsTr("Rename list"), name, function (to) { Catalog.renameList(name, to) })
                     } },
-                    { text: qsTr("Delete…"), run: function () {
+                    { text: qsTr("Delete…"), danger: true, run: function () {
                         Ui.window.confirm(qsTr("Delete list"), qsTr("Delete the list %1? The presets in it stay.").arg(name),
                                     qsTr("Delete"), function () { Catalog.deleteList(name) })
                     } }

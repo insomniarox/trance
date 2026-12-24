@@ -718,14 +718,16 @@ void TranceTests::keysAnswerListsAndQuestions()
     test.app->settings().setTransition(styles[at + 1]);
     QCOMPARE(picker->property("currentIndex").toInt(), at + 1);
 
-    test.evaluate("win.confirm('Sure?', 'A question.', 'Yes', function () { win.editorTab = 2 })");
-    QTRY_VERIFY(value("confirmDialog.opened").toBool());
+    QVERIFY(test.app->editor().newPreset("Mine"));
+    test.evaluate("win.guarded(function () { win.editorTab = 2 })");
+    QTRY_VERIFY(value("discardDialog.opened").toBool());
     QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, "\r", true);
     QCoreApplication::sendEvent(test.window, &held);
-    QVERIFY(value("confirmDialog.opened").toBool());
+    QVERIFY(value("discardDialog.opened").toBool());
     QTest::keyClick(test.window, Qt::Key_Return);
-    QTRY_VERIFY(!value("confirmDialog.visible").toBool());
-    QCOMPARE(value("win.editorTab").toInt(), 2);
+    QTRY_VERIFY(!value("discardDialog.visible").toBool());
+    QTRY_COMPARE(value("win.editorTab").toInt(), 2);
+    QVERIFY(!test.app->editor().dirty());
     // A name is typed at once, and Enter is its own box's.
     test.evaluate("win.askName('Name', 'one', function (name) { win.title = name })");
     QTRY_VERIFY(value("nameDialog.opened").toBool());
@@ -734,8 +736,15 @@ void TranceTests::keysAnswerListsAndQuestions()
     QTRY_VERIFY(!value("nameDialog.visible").toBool());
     QCOMPARE(test.window->title(), QString("b"));
 
-    QVERIFY(test.app->editor().newPreset("Mine"));
-    QVERIFY(test.app->editor().save());
+    test.evaluate("win.confirm('Delete list', 'Sure?', 'Delete', function () { win.editorTab = 1 })");
+    QTRY_VERIFY(value("confirmDialog.opened").toBool());
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTest::qWait(150);
+    QVERIFY(value("confirmDialog.opened").toBool());
+    QCOMPARE(value("win.editorTab").toInt(), 2);
+    QTest::keyClick(test.window, Qt::Key_Escape);
+    QTRY_VERIFY(!value("confirmDialog.visible").toBool());
+
     test.evaluate("win.askDelete('Mine', false)");
     QTRY_VERIFY(value("deleteDialog.opened").toBool());
     QTest::keyClick(test.window, Qt::Key_Return);
