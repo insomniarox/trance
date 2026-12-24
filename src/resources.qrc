@@ -231,6 +231,7 @@
         <file alias="presets/unfurl.json">presets/unfurl.json</file>
         <file alias="presets/urchin.json">presets/urchin.json</file>
         <file alias="presets/vectorscope.json">presets/vectorscope.json</file>
+        <file alias="presets/velvet-volt.json">presets/velvet-volt.json</file>
         <file alias="presets/venation.json">presets/venation.json</file>
         <file alias="presets/venetian.json">presets/venetian.json</file>
         <file alias="presets/vinyl.json">presets/vinyl.json</file>

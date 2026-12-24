@@ -3041,6 +3041,19 @@
             "name": "Vectorscope"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Velvet Volt"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",
