@@ -1017,6 +1017,17 @@
             "name": "Afterglow"
         },
         {
+            "family": "violet",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Agate Prism"
+        },
+        {
             "family": "gray",
             "features": [
                 "shape"
@@ -2222,6 +2233,18 @@
         {
             "family": "many",
             "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Neon Megacity"
+        },
+        {
+            "family": "many",
+            "features": [
                 "wave"
             ],
             "name": "Neon Tunnel"
@@ -2777,6 +2800,16 @@
                 "shape"
             ],
             "name": "Sonar"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Sovereign Lotus"
         },
         {
             "family": "many",

@@ -5,6 +5,7 @@
         <file alias="presets/acid-oracle.json">presets/acid-oracle.json</file>
         <file alias="presets/aether-astrolabe.json">presets/aether-astrolabe.json</file>
         <file alias="presets/afterglow.json">presets/afterglow.json</file>
+        <file alias="presets/agate-prism.json">presets/agate-prism.json</file>
         <file alias="presets/aperture.json">presets/aperture.json</file>
         <file alias="presets/apogee.json">presets/apogee.json</file>
         <file alias="presets/ashfall.json">presets/ashfall.json</file>
@@ -137,6 +138,7 @@
         <file alias="presets/mycelium.json">presets/mycelium.json</file>
         <file alias="presets/nautilus.json">presets/nautilus.json</file>
         <file alias="presets/nebula.json">presets/nebula.json</file>
+        <file alias="presets/neon-megacity.json">presets/neon-megacity.json</file>
         <file alias="presets/neon-tunnel.json">presets/neon-tunnel.json</file>
         <file alias="presets/newsreel.json">presets/newsreel.json</file>
         <file alias="presets/night-rain.json">presets/night-rain.json</file>
@@ -202,6 +204,7 @@
         <file alias="presets/snow-globe.json">presets/snow-globe.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
+        <file alias="presets/sovereign-lotus.json">presets/sovereign-lotus.json</file>
         <file alias="presets/spillway.json">presets/spillway.json</file>
         <file alias="presets/spindle.json">presets/spindle.json</file>
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
