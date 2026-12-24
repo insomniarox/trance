@@ -2237,7 +2237,7 @@ const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &st
     reading.tilt = layer.num("tilt", V);
     reading.smooth = layer.num("smooth", V);
     reading.fade = layer.num("fade", V);
-    const std::vector<float> &live = state.bins.update(m_audio, reading, m_dt);
+    const std::vector<float> &live = state.bins.front().update(m_audio, reading, m_dt);
     // Held to 0: going back would bring rows from behind the camera.
     state.phase += m_dt * std::max(0.0, layer.num("speed", V));
     int pushes = 0;
@@ -2356,8 +2356,21 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
         state.meshShape = shape;
         state.meshDetail = detail;
     }
-    // The rest of its settings and its code can read how many corners it has.
-    V[size_t(m_on.scene->s.count)] = state.mesh.count();
+    const int copies = countFrom(layer.num("instances", V), 1, 64);
+    if (int(state.bins.size()) < copies)
+        state.bins.resize(size_t(copies));
+    for (int n = 0; n < copies; ++n) {
+        // Its other settings and its code can read which copy it is, and how
+        // many corners it has.
+        V[size_t(m_on.scene->s.n)] = n;
+        V[size_t(m_on.scene->s.count)] = state.mesh.count();
+        drawMeshCopy(layer, state.mesh, state.bins[size_t(n)]);
+    }
+}
+
+// One copy of a mesh, its settings worked out for the n it finds set.
+void Engine::drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins &hearing) {
+    auto &V = m_on.scene->p.vars.values;
     // Read before the point code runs, which may change what they read.
     const bool dots = layer.choice("style") == "dots";
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
@@ -2366,11 +2379,11 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
 
     static thread_local std::vector<SheetPoint> points;
     static thread_local std::vector<float> levels;
-    const SheetView view = placeMesh(layer, state, points, levels);
+    const SheetView view = placeMesh(layer, shape, hearing, points, levels);
     if (solid)
-        m_brush.drawSolidMesh(state.mesh, points, view, dots, halfWidth, fill);
+        m_brush.drawSolidMesh(shape, points, view, dots, halfWidth, fill);
     else
-        m_brush.drawMeshLines(state.mesh, points, view, dots, halfWidth);
+        m_brush.drawMeshLines(shape, points, view, dots, halfWidth);
 
     // Particles born "at the wave" can be born at its corners too.
     for (size_t k = 0; k < points.size(); ++k)
@@ -2382,8 +2395,8 @@ void Engine::drawMesh(const Block &layer, LayerState &state) {
 
 // Every corner as the camera sees it, before perspective, and the level of
 // the sound it read. Returns the camera.
-Brush::SheetView Engine::placeMesh(const Block &layer, LayerState &state, std::vector<SheetPoint> &points,
-                                    std::vector<float> &levels) {
+Brush::SheetView Engine::placeMesh(const Block &layer, const mesh::Geometry &g, Bins &hearing,
+                                    std::vector<SheetPoint> &points, std::vector<float> &levels) {
     auto &V = m_on.scene->p.vars.values;
     Bins::Settings reading;
     reading.count = countFrom(layer.num("bins", V), 8, 128);
@@ -2392,7 +2405,7 @@ Brush::SheetView Engine::placeMesh(const Block &layer, LayerState &state, std::v
     reading.tilt = layer.num("tilt", V);
     reading.smooth = layer.num("smooth", V);
     reading.fade = layer.num("fade", V);
-    const std::vector<float> &live = state.bins.update(m_audio, reading, m_dt);
+    const std::vector<float> &live = hearing.update(m_audio, reading, m_dt);
     const bool around = layer.choice("map") == "around";
     const float radius = float(layer.num("radius", V)), height = float(layer.num("height", V));
     const float alpha = float(layer.num("alpha", V));
@@ -2403,7 +2416,6 @@ Brush::SheetView Engine::placeMesh(const Block &layer, LayerState &state, std::v
                    float(layer.num("x", V)), float(layer.num("y", V)), clampTo(float(layer.num("fog", V)), 0.f, 1.f),
                    0, 0};
 
-    const mesh::Geometry &g = state.mesh;
     const int n = g.count(), bins = int(live.size());
     points.resize(size_t(n));
     levels.resize(size_t(n));

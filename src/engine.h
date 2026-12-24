@@ -160,7 +160,9 @@ private:
         double phase = 0;
         double taken = 0; // samples a wireframe has taken, for its travel
         std::vector<float> peaks;
-        Bins bins; // a wireframe's or a mesh's own reading of the spectrum
+        // A wireframe's own reading of the spectrum, or that of each copy of a
+        // mesh, which may hear a stretch of its own.
+        std::vector<Bins> bins = std::vector<Bins>(1);
         // A mesh's shape, made when its shape or detail changes.
         mesh::Geometry mesh;
         QString meshShape;
@@ -285,8 +287,9 @@ private:
     SheetView buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live, int rows,
                          int across, bool folded, std::vector<SheetPoint> &grid);
     void drawMesh(const Block &layer, LayerState &state);
-    SheetView placeMesh(const Block &layer, LayerState &state, std::vector<SheetPoint> &points,
-                        std::vector<float> &levels);
+    void drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins &hearing);
+    SheetView placeMesh(const Block &layer, const mesh::Geometry &g, Bins &hearing,
+                        std::vector<SheetPoint> &points, std::vector<float> &levels);
     void drawParticles(const Block &layer, LayerState &state);
     void drawVectors(const Block &layer);
     void darkenCenter();

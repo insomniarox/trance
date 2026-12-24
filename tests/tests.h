@@ -171,6 +171,7 @@ private slots:
     void filledFacesAreLitFromWhereTheLightIs();
     void thicknessZeroDrawsNoLines();
     void meshFollowsItsPitch();
+    void meshCopiesDrawAsLayers();
     void clocksStartWithThePreset();
     void solidNeedsBlendOver();
     void checkWarnsOfCodeThatDoesNothing();

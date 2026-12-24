@@ -3697,6 +3697,16 @@
                     "type": "choice"
                 },
                 {
+                    "def": 1,
+                    "key": "instances",
+                    "max": 64,
+                    "min": 1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
                     "def": 2,
                     "key": "detail",
                     "max": 3,

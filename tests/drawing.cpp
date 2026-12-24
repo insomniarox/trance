@@ -577,6 +577,56 @@ void TranceTests::thicknessZeroDrawsNoLines()
         }
 }
 
+// Copies of a mesh are the layers they stand for: each has its own place,
+// turn, color and code by n, and hears a stretch of the sound of its own.
+void TranceTests::meshCopiesDrawAsLayers()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    Analyzer analyzer;
+    const AudioFrame frame = play(analyzer, 1.0, [](float *out, int frames, qint64 start) {
+        for (int i = 0; i < frames; ++i) {
+            const double at = 2 * M_PI * double(start + i) / 48000.0;
+            out[i * 2] = out[i * 2 + 1] = float(0.3 * std::sin(80 * at) + 0.2 * std::sin(900 * at));
+        }
+    });
+    // Overlapping, so the order they go on in counts too.
+    const QString layer = "{ 'type': 'mesh', 'shape': 'sphere', 'detail': 1, %1 'solid': true, 'fill': 0.8, 'blend': 'over',"
+                          "  'radius': 0.3, 'x': '-0.6 + 0.4*(%2)', 'yaw': 'time + (%2)', 'low': '40*pow(4, %2)',"
+                          "  'high': '160*pow(4, %2)', 'thickness': '1 + (%2)', 'color': 'hsv(0.2*(%2), 1, 1)',"
+                          "  'point': 'y = y + 0.05*(%2) + 0.001*count\ncount = 5' }";
+    const auto draw = [&](const QStringList &layers) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'name': 'Row', 'layers': [ %1 ] }").arg(layers.join(", ")).toUtf8().constData()));
+        for (const Problem &problem : preset.problems)
+            qWarning("%s: %s", qPrintable(problem.path), qPrintable(problem.message));
+        QOpenGLFramebufferObject target(256, 144);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int k = 0; k < 20; ++k)
+            engine.render(frame, 1.0 / 60, target.handle(), 256, 144);
+        return target.toImage();
+    };
+    QStringList layers;
+    for (int n = 0; n < 4; ++n)
+        layers << layer.arg("", QString::number(n));
+    QTest::failOnWarning();
+    const QImage apart = draw(layers), together = draw({layer.arg("'instances': 4,", "n")});
+    QCOMPARE(together, apart);
+    QVERIFY(together != draw({layers[0]}));
+}
+
 // A mesh is pushed out where it reads the sound: seen from the side,
 // with bass at the bottom, a low tone stretches it down and a high one up.
 void TranceTests::meshFollowsItsPitch()

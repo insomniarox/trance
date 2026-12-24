@@ -36,7 +36,7 @@ const PointUse &pointUse(const QString &type) {
           {"x", "y", "radius", "angle", "r", "g", "b", "a", "r2", "g2", "b2", "a2"}}},
         {"terrain", {{"t", "i", "v"}, {}}},
         {"wireframe", {{"t", "i", "v", "count", "travel"}, {"x", "y", "z", "r", "g", "b", "a"}}},
-        {"mesh", {{"t", "i", "v", "count"}, {"x", "y", "z", "r", "g", "b", "a"}}},
+        {"mesh", {{"t", "i", "v", "n", "count"}, {"x", "y", "z", "r", "g", "b", "a"}}},
         {"particles", {{"t", "i", "v", "r", "g", "b"}, {}}},
         {"vectors", {{"t", "i", "v", "x", "y"}, {}}},
     };
@@ -204,7 +204,8 @@ const QHash<QString, QList<Field>> &allFields() {
         // few seconds. It reads the spectrum as a wireframe does and has
         // its camera.
         {"mesh", {
-            toggle("enabled", true), choice("shape", mesh::shapeNames()), held(integer("detail", 2, 1, 3), 1, 3),
+            toggle("enabled", true), choice("shape", mesh::shapeNames()), held(integer("instances", 1, 1, 64), 1, 64),
+            held(integer("detail", 2, 1, 3), 1, 3),
             choice("map", {"height", "around"}), held(integer("bins", 32, 8, 128), 8, 128),
             number("low", 40, 0, 4000), number("high", 5000, 200, 16000), number("tilt", 10, 0, 30),
             number("smooth", 0.35, 0, 0.95), number("fade", 0.35, 0.02, 3), number("radius", 0.6, 0.05, 3),

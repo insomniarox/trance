@@ -264,6 +264,9 @@ const QHash<QString, Entry> &entries() {
         // ----------------------------------------------------------- mesh
         {"mesh.shape", {"Shape", "What is drawn: cube, octahedron, icosahedron (twenty triangles), sphere (a ball "
                                  "of triangles) or torus (a ring, lying flat)."}},
+        {"mesh.instances", {"Copies", "How many to draw. Every setting but Shape and Detail is worked out again for each "
+                                      "copy, with n (0, 1, 2 and so on), and each hears the sound for itself. A later "
+                                      "copy goes on over an earlier one."}},
         {"mesh.detail", {"Detail", "How finely the sphere and the torus are cut, 1 to 3. The solids have none."}},
         {"mesh.map", {"Pitch runs", "How the spectrum is spread over it: height (bass at the bottom, treble at "
                                     "the top) or around (bass at the back, treble at the front, the same on "
@@ -296,8 +299,8 @@ const QHash<QString, Entry> &entries() {
         {"mesh.color", {"Color", "A color, worked out for every corner: t runs 0 to 1 from the lowest pitch to the "
                                  "highest as Pitch runs says, i 0 to 1 through the corners, and v is the level of "
                                  "the sound it reads."}},
-        {"mesh.point", {"Point code", "Runs for every corner, after the sound has pushed it out. Reads t, i, v and "
-                                      "count (its corners), and may change x, y and z (right, up and away, before "
+        {"mesh.point", {"Point code", "Runs for every corner, after the sound has pushed it out. Reads t, i, v, n "
+                                      "(the copy's number) and count (its corners), and may change x, y and z (right, up and away, before "
                                       "the camera) and r, g, b and a. Your own variables from init and frame can be "
                                       "read; a name it makes is for this corner only."}},
 

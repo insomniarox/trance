@@ -677,7 +677,7 @@ spark. Those are what make one layer a rainbow rather than one color:
 | `i` | the point's number | the bar's number | the copy's number | distance, 0 front to 1 | age, 0 newest to 1 | 0 to 1 through the corners | a random number kept for life | 0 to 1 up |
 | `v` | the sound there | the bar's height | the spectrum at `t` | the height there | the height there | the level it hears | speed | how fast the picture moves there |
 | `v2` | the other channel | | the waveform at `t` | | | | | |
-| `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | `count`: how many corners it has | | |
+| `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | the copy's number, and how many corners it has, in its other settings too | | |
 | `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | | |
 | `r` `g` `b` | | | | | | | the color where it was born, in its color only | |
 
@@ -698,6 +698,7 @@ warns there too; `x` and `y` in `pixel` and `shade` are the pixel's own.
 its `point` code, which waves, bars, wireframes and meshes have. Particles already fade as they age and a terrain
 as it recedes, so they don't need it. Shapes are the exception: with
 several copies, every setting is worked out once per copy and may use them.
+A mesh's settings may use `n` and `count` the same way, its `t`, `i` and `v` not.
 
 ### Wave
 
@@ -1072,6 +1073,7 @@ spread over the surface of one object. `"type": "mesh"`.
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
 | Shape | `shape` | `cube` | | `cube`, `octahedron`, `icosahedron`, `sphere` or `torus` |
+| Copies | `instances` | 1 | 1 to 64 | How many to draw |
 | Detail | `detail` | 2 | 1 to 3 | How finely the sphere and the torus are cut |
 | Pitch runs | `map` | `height` | | `height` or `around` |
 | Radius | `radius` | 0.6 | 0.05 to 3 | Its size at rest |
@@ -1088,6 +1090,17 @@ a drawing being kicked; the `sphere` and the `torus` move like cloth.
 The sphere is an icosahedron cut finer *Detail* times (42, 162 or 642
 corners), and the torus lies flat, cut into 16, 24 or 32 sections round
 the ring (128, 288 or 512 corners).
+
+*Copies* works every setting but *Shape* and *Detail* out again for each copy,
+with `n` (0, 1, 2…): `"instances": 8`, `"x": "0.7*cos(n*tau/8)"`,
+`"y": "0.7*sin(n*tau/8)"` rings eight of them, and `"yaw": "time*0.3 + n"`
+turns each its own way. In a mesh `t` runs over the corners and `count` is how
+many of them there are, so a formula that needs the number of copies has to
+say it. Each copy hears the sound for itself: `"low": "40*pow(2, n)"` with
+`"high": "80*pow(2, n)"` gives each an octave of its own. As with layers, a
+later copy goes on over an earlier one, whichever is nearer.
+Copies cost what layers do: keep *Detail* at 1 for a crowd of spheres, which
+are small anyway.
 
 It hears the way a wireframe does, and the same table applies:
 
