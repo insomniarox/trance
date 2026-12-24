@@ -307,6 +307,7 @@ private slots:
     void browserStarCost();
     void editorTickCost();
     void waitingForMusicIsSaidOnce();
+    void newPresetTakesAPaste();
 
 private:
     // Test presets are written with single quotes, to stay readable in C++.

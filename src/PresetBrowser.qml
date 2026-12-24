@@ -669,14 +669,16 @@ SidePanel {
                         browser.pick(entry.name)
                     }
                 }
-                // The lists, and for a preset of the user's, deleting it: the
-                // one place it is done.
+                // The lists, copying the preset, and for one of the user's,
+                // deleting it: the one place it is done.
                 TapHandler {
                     acceptedButtons: Qt.RightButton
                     onTapped: function (point) {
                         const entries = browser.listEntries(entry)
+                        const name = entry.name
+                        entries.push({ line: true })
+                        entries.push({ text: qsTr("Copy as JSON"), run: function () { App.copyPreset(name) } })
                         if (!entry.builtin) {
-                            const name = entry.name
                             const shadows = entry.shadowsBuiltin
                             entries.push({ line: true })
                             entries.push({ text: qsTr("Delete…"), danger: true, run: function () {

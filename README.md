@@ -241,7 +241,7 @@ trance render Aurora -o aurora.png
 | `Ctrl+Tab` | In the editor: the next tab |
 | `Ctrl+S` | Save the preset |
 | `Ctrl+Shift+S` | Save a copy under a new name |
-| `Ctrl+N` | New preset |
+| `Ctrl+N` | New preset: it opens as JSON, selected, so `Ctrl+V` puts a copied one in its place |
 | `Ctrl+Z` `Ctrl+Shift+Z` | Undo, redo |
 | `Esc` | Close what is on top: a menu, a question, the list, a panel; or leave full screen. In a box, put back what was there |
 | `?` | Show every shortcut |
@@ -285,7 +285,8 @@ Below them are your lists, picked the same way. **Favorites** is always
 there: the star beside a preset in the list puts it in or takes it out, and
 so does `H` for the one showing. Right-click a preset to put it in any list,
 or in a new one, and right-click a list to rename or delete it; `+` starts
-an empty one. A preset stays in its lists when you rename it. The lists are
+an empty one. The same menu copies the preset as JSON, to share it or to
+hand it to a chat model. A preset stays in its lists when you rename it. The lists are
 kept in `lists.json`, beside the settings.
 
 **Skipped** is always there too, for presets you'd rather not see: the

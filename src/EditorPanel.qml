@@ -89,6 +89,12 @@ SidePanel {
         revealLater.path = path
         revealLater.restart()
     }
+    // The whole preset as text, selected, so that one pasted takes its place.
+    function takeJson() {
+        tabPicked(3)
+        jsonEdit.forceActiveFocus()
+        jsonEdit.selectAll()
+    }
     // After the tab and the card have laid themselves out.
     Timer {
         id: revealLater

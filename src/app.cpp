@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QUrl>
@@ -102,6 +104,23 @@ QVariantMap App::about() const {
 void App::copyText(const QString &text) {
     if (auto *clipboard = QGuiApplication::clipboard())
         clipboard->setText(text);
+}
+
+void App::copyPreset(const QString &name) {
+    QString text;
+    if (m_editor.inLibrary() && m_editor.name() == name) {
+        text = m_editor.presetText();
+    } else {
+        QString error;
+        const QJsonObject preset = library().load(library().indexOf(name), &error);
+        if (!error.isEmpty()) {
+            emit notice(error);
+            return;
+        }
+        text = QString::fromUtf8(QJsonDocument(preset).toJson(QJsonDocument::Indented));
+    }
+    copyText(text);
+    emit notice(tr("Copied %1 as JSON").arg(name));
 }
 
 bool App::openFolder(const QString &which) {

@@ -46,6 +46,9 @@ public:
     // folder of your presets ("presets") or of the settings ("settings") in
     // the file manager, making it first if it isn't there yet.
     Q_INVOKABLE void copyText(const QString &text);
+    // Puts a preset on the clipboard as JSON; the one showing as it stands,
+    // with what was changed in it.
+    Q_INVOKABLE void copyPreset(const QString &name);
     Q_INVOKABLE bool openFolder(const QString &which);
 
     Settings &settings() { return m_settings; }

@@ -1,6 +1,7 @@
 // The theme and the whole window.
 #include "tests.h"
 
+#include <QClipboard>
 #include <QFontMetricsF>
 #ifdef Q_OS_UNIX
 #include <QDBusConnection>
@@ -1306,9 +1307,6 @@ void TranceTests::editorTickCost()
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 
-QTEST_MAIN(TranceTests)
-#include "window.moc"
-
 // Lasting silence is said once, then the picture has the window to itself
 // until the pointer moves.
 void TranceTests::waitingForMusicIsSaidOnce()
@@ -1330,3 +1328,43 @@ void TranceTests::waitingForMusicIsSaidOnce()
     test.evaluate("pointer.shown = false");
     QCOMPARE(said(), QString());
 }
+
+// A new preset opens as text, selected, with the keyboard: a paste puts the
+// preset copied from the list, or anywhere, in its place. Saved, it is one
+// file, under the name the text gave it.
+void TranceTests::newPresetTakesAPaste()
+{
+    TestWindow test;
+    test.open();
+    if (!test.hasOpenGL)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
+    if (!QTest::qWaitForWindowActive(test.window))
+        QSKIP("The window never had the keyboard here");
+    Editor &editor = test.app->editor();
+    test.app->copyPreset("Aurora");
+    QString copied = QGuiApplication::clipboard()->text();
+    QCOMPARE(QJsonDocument::fromJson(copied.toUtf8()).object().value("name").toString(), QString("Aurora"));
+    test.app->copyText(copied.replace("\"name\": \"Aurora\"", "\"name\": \"Pasted\""));
+
+    test.evaluate("win.newPreset()");
+    QTRY_VERIFY(test.evaluate("nameDialog.opened").toBool());
+    for (const char key : {'M', 'i', 'n', 'e'})
+        QTest::keyClick(test.window, key);
+    QTest::keyClick(test.window, Qt::Key_Return);
+    QTRY_COMPARE(test.evaluate("win.editorTab").toInt(), 3);
+    QCOMPARE(editor.name(), QString("Mine"));
+    QTRY_VERIFY(test.evaluate("win.typing").toBool());
+    QTest::keyClick(test.window, Qt::Key_V, Qt::ControlModifier);
+    test.evaluate("win.save()");
+    QCOMPARE(editor.name(), QString("Pasted"));
+    QCOMPARE(QDir(test.app->library().userDirectory()).entryList({"*.json"}), QStringList{"pasted.json"});
+
+    // The one showing is copied as it stands, changes and all.
+    editor.setParam("author", "Someone");
+    test.app->copyPreset("Pasted");
+    QVERIFY(QGuiApplication::clipboard()->text().contains("Someone"));
+}
+
+QTEST_MAIN(TranceTests)
+#include "window.moc"

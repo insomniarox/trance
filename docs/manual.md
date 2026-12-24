@@ -72,7 +72,9 @@ you typed it while the preset runs on, and has to be put right, or undone,
 before the preset can be saved. Saving one of your presets under a name you
 have changed in the Name box renames it; Save as (`Ctrl+Shift+S`) leaves it as
 it was and saves a copy. A preset pasted over it in the JSON tab, under a name
-of its own, is saved beside it. None of these writes over another of your
+of its own, is saved beside it. A new preset (`Ctrl+N`) opens on that tab
+with its text selected, ready for one copied elsewhere; right-click a preset in
+the list to copy it. None of these writes over another of your
 presets, and a file changed
 on disk since you opened it is written over only if you save twice. A setting with a
 bar beside its name has been changed since the last save; a dot on a tab, a

@@ -137,8 +137,10 @@ ApplicationWindow {
     function newPreset() {
         guarded(function () {
             askName(qsTr("New preset"), "", function (name) {
-                if (Editor.newPreset(name))
-                    win.sidePanel = "editor"
+                if (Editor.newPreset(name)) {
+                    win.sidePanel = "editor";
+                    (editor.item as EditorPanel).takeJson()
+                }
             })
         })
     }
@@ -610,14 +612,20 @@ ApplicationWindow {
     PopupDialog {
         id: nameDialog
         property var accept: null
-        onClosed: stage.forceActiveFocus()
-        function confirm() {
-            const name = nameField.text.trim()
-            if (name.length === 0)
-                return
-            close()
-            if (accept)
+        // Told of the name once the dialog has finished closing, as a menu's
+        // entry is: what takes the keyboard before that would lose it again.
+        property string chosen
+        onClosed: {
+            stage.forceActiveFocus()
+            const name = chosen
+            chosen = ""
+            if (name.length > 0 && accept)
                 accept(name)
+        }
+        function confirm() {
+            chosen = nameField.text.trim()
+            if (chosen.length > 0)
+                close()
         }
         CompactField {
             id: nameField
