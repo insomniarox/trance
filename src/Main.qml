@@ -491,7 +491,7 @@ ApplicationWindow {
                 // Silence between songs is not worth a message; lasting silence is,
                 // for a while. Then the pointer brings it back.
                 readonly property bool quiet: Audio.silent && !quietTimer.running
-                Timer { id: quietTimer; interval: 4000; running: Audio.silent }
+                Timer { id: quietTimer; interval: 8000; running: Audio.silent }
                 Timer { id: quietNote; interval: 10000; running: status.quiet }
                 Timer { id: hintTimer; interval: 5000; running: true }
             }
