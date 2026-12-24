@@ -170,6 +170,7 @@
         <file alias="presets/proscenium.json">presets/proscenium.json</file>
         <file alias="presets/pulse-grid.json">presets/pulse-grid.json</file>
         <file alias="presets/quasar.json">presets/quasar.json</file>
+        <file alias="presets/quicksilver-vein.json">presets/quicksilver-vein.json</file>
         <file alias="presets/radar.json">presets/radar.json</file>
         <file alias="presets/rain.json">presets/rain.json</file>
         <file alias="presets/reach.json">presets/reach.json</file>

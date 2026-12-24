@@ -2514,6 +2514,16 @@
             "name": "Quasar"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Quicksilver Vein"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",
