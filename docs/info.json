@@ -986,6 +986,17 @@
             "family": "many",
             "features": [
                 "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Acid Oracle"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
                 "bars",
                 "shape",
                 "wireframe",

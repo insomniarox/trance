@@ -2,6 +2,7 @@
     <qresource prefix="/">
         <file alias="presets/abyssal-coral.json">presets/abyssal-coral.json</file>
         <file alias="presets/accretion.json">presets/accretion.json</file>
+        <file alias="presets/acid-oracle.json">presets/acid-oracle.json</file>
         <file alias="presets/aether-astrolabe.json">presets/aether-astrolabe.json</file>
         <file alias="presets/afterglow.json">presets/afterglow.json</file>
         <file alias="presets/aperture.json">presets/aperture.json</file>
