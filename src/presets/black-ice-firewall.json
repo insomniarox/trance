@@ -1,0 +1,80 @@
+{
+  "name": "Black-ICE Firewall",
+  "author": "Trance",
+  "description": "A dense city of leaning crystal blocks, red at one end and pale at the other, with a bright beam sweeping through it. The blocks grow as the music builds, the bass lifts the tall ones and the mids drive the beam. At full height a hard beat slams them all flat in a flash, and they start to rise again.",
+  "palette": "crimson",
+  "init": "charge = 0.4\nslam = 0\nscan_ph = 0\nlight_ph = 0.5",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\ncharge = min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nslam = go > 0.5 ? 1 : slam*exp(-dt*2.2)\nrise = rise + (0.3 + 0.75*charge - rise)*min(1, dt*3)\nrise = go > 0.5 ? 0 : rise\ncity = city + dt*(0.14 + 0.2*min(highmid_att, 2))\nscan_ph = scan_ph + dt*(0.5 + 0.9*charge + 0.4*min(mid_att, 2))\nscan_z = sin(scan_ph)*1.45\nlight_ph = light_ph + dt*(0.2 + 0.2*min(lowmid_att, 2))\nlamp = 2.6*sin(light_ph)\npt = 0",
+  "feedback": {
+    "zoom": "1.002 + 0.02*slam",
+    "decay": 0.62,
+    "edge": "black"
+  },
+  "background": {
+    "style": "grid",
+    "intensity": "0.14 + 0.1*sub_s",
+    "tint": 0.4,
+    "spread": 0.2,
+    "scale": 1.3,
+    "speed": "0.3 + 0.5*charge"
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 40,
+      "rows": 40,
+      "speed": 0,
+      "yaw": "0.62 + 0.14*sin(time*0.22)",
+      "pitch": "0.66 + 0.05*sin(time*0.18)",
+      "roll": "0.05*slam*sin(time*18)",
+      "distance": 3.5,
+      "size": 1.0,
+      "x": 0,
+      "y": -0.05,
+      "style": "mesh",
+      "thickness": "1.1 + 0.6*min(presence_att, 1.5)",
+      "fog": 0.3,
+      "solid": true,
+      "fill": 1,
+      "lightX": "lamp",
+      "lightY": 4,
+      "lightZ": -7,
+      "blend": "over",
+      "alpha": 1,
+      "color": "palette(0.49 + 0.34*t + 0.05*i)",
+      "point": "col = mod(pt, 40)\nrow = int(pt/40)\npt = pt + 1\nbx = floor(col/4)\nbz = floor(row/4)\nsidex = col - bx*4 < 1.5 ? -1 : 1\nsidez = row - bz*4 < 1.5 ? -1 : 1\nup = below(abs(col - bx*4 - 1.5), 1)*below(abs(row - bz*4 - 1.5), 1)\ntall = noise(bx*1.9 + 0.3, bz*1.7 + city)\nwide = 0.15 - up*(0.03 + 0.05*tall)\nx = (bx - 4.5)*0.315 + sidex*wide\nz = (bz - 4.5)*0.315 + sidez*wide\nslant = 0.05*sidex*sin(bx*5 + bz*3) + 0.05*sidez*sin(bx*2 + bz*7)\ny = -0.6 + up*rise*(0.1 + 1.25*tall + 0.3*low_s*tall + slant)\nbeam = exp(-sqr((z - scan_z)*6))\nlit = 0.5 + 0.5*up\nr = r*lit + beam*0.9 + 0.4*slam*up\ng = g*lit*0.9 + beam*0.6 + 0.25*slam*up\nb = b*lit + 0.12*t + beam*0.75 + 0.3*slam*up"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 180,
+      "rate": "20 + 160*min(air_att, 2) + 900*slam",
+      "speed": "0.15 + 0.9*slam",
+      "angle": 1.5708,
+      "spread": 0.45,
+      "gravity": -0.35,
+      "drag": 0.55,
+      "flow": 0.35,
+      "life": 1.6,
+      "size": "1.8 + 1.2*min(air_att, 2)",
+      "streak": 0.035,
+      "blend": "max",
+      "alpha": 0.85,
+      "color": "rgb(r, g, b)"
+    }
+  ],
+  "post": {
+    "echoAlpha": "0.4*slam",
+    "echoZoom": 1.08,
+    "echoFlip": "x",
+    "bloom": "0.5 + 0.2*beat",
+    "bloomThreshold": 0.6,
+    "chroma": "0.1 + 0.5*slam",
+    "contrast": 1.08,
+    "saturation": 1.1,
+    "brightness": 1.2,
+    "vignette": 0.4,
+    "scanlines": 0.08
+  }
+}

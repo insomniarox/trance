@@ -1,0 +1,49 @@
+{
+  "name": "Halftone",
+  "author": "Trance",
+  "description": "A print screen of dots laid at an angle over the whole picture. Three soft arms of sound wind out from a wandering middle and are seen only by how large the dots grow: specks, then discs, then white with black holes. The bass, the voices and the cymbals feed an arm each, and each beat runs a second ink, red, between them.",
+  "palette": "noir",
+  "init": "ph = rand(6)\nway = rand() < 0.5 ? -1 : 1",
+  "frame": "turn = turn + way*dt*(1 + 0.6*min(mid_att, 2))\nmx = 0.5*sin(time*0.11 + ph)\nmy = 0.25*cos(time*0.14 + ph)\nstamp = max(stamp - dt*6, above(beat, 0.85))",
+  "feedback": {
+    "decay": 0.99,
+    "zoom": "1.012 + 0.006*min(bass_att, 2)",
+    "cx": "mx",
+    "cy": "my",
+    "blur": 0.2,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 32,
+      "instances": 3,
+      "x": "mx + 0.2*cos(turn + n*tau/3)",
+      "y": "my + 0.2*sin(turn + n*tau/3)",
+      "radius": 0.2,
+      "color": "palette(0.7)",
+      "alpha": "0.45 + 0.28*min(choose(n, bass, mid, treb), 1.9)",
+      "color2": "palette(0.7)",
+      "alpha2": 0,
+      "blend": "max"
+    },
+    {
+      "type": "shape",
+      "sides": 48,
+      "x": "mx",
+      "y": "my",
+      "radius": 0.11,
+      "color": "palette(0.857)",
+      "alpha": "stamp",
+      "color2": "palette(0.857)",
+      "alpha2": 0,
+      "blend": "over"
+    }
+  ],
+  "shade": "u = (x*0.906 + y*0.423)*88\nw = (y*0.906 - x*0.423)*88\ntop = max(r, max(g, b))\ntone = 0.09 + 0.8*smoothstep(0.02, 0.75, top)\nink = smoothstep(-0.035, 0.035, tone + 0.25*(cos(u) + cos(w)) - 0.5)\nlit = smoothstep(0.04, 0.16, top)\ntop = max(top, 0.01)\nr = ink*mix(0.5, r/top, lit)\ng = ink*mix(0.5, g/top, lit)\nb = ink*mix(0.5, b/top, lit)",
+  "post": {
+    "bloom": 0.3,
+    "bloomThreshold": 0.8,
+    "vignette": 0.25
+  }
+}

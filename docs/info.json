@@ -1088,6 +1088,16 @@
             "name": "Binary"
         },
         {
+            "family": "red",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Black-ICE Firewall"
+        },
+        {
             "family": "many",
             "features": [
                 "wave",
@@ -1096,6 +1106,16 @@
                 "ranges"
             ],
             "name": "Bleached Reef"
+        },
+        {
+            "family": "gray",
+            "features": [
+                "wave",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Blizzard"
         },
         {
             "family": "blue",
@@ -1524,6 +1544,17 @@
             "name": "Event Horizon"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Ferrofluid Crown"
+        },
+        {
             "family": "gray",
             "features": [
                 "shape",
@@ -1630,6 +1661,14 @@
             "name": "Gimbal"
         },
         {
+            "family": "green",
+            "features": [
+                "shape",
+                "ranges"
+            ],
+            "name": "Girih"
+        },
+        {
             "family": "red",
             "features": [
                 "wave",
@@ -1719,6 +1758,13 @@
             "name": "Gyroscope"
         },
         {
+            "family": "gray",
+            "features": [
+                "shape"
+            ],
+            "name": "Halftone"
+        },
+        {
             "family": "many",
             "features": [
                 "wave"
@@ -1740,6 +1786,15 @@
                 "ranges"
             ],
             "name": "Hanami"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "wave",
+                "ranges",
+                "stages"
+            ],
+            "name": "Harmonograph"
         },
         {
             "family": "red",
@@ -2293,6 +2348,14 @@
         {
             "family": "many",
             "features": [
+                "shape",
+                "stages"
+            ],
+            "name": "Oil Film"
+        },
+        {
+            "family": "many",
+            "features": [
                 "wave",
                 "shape",
                 "mesh",
@@ -2408,6 +2471,17 @@
                 "stages"
             ],
             "name": "Pendulum"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Perseids"
         },
         {
             "family": "gray",
@@ -2547,6 +2621,15 @@
             "name": "Quicksilver Vein"
         },
         {
+            "family": "red",
+            "features": [
+                "shape",
+                "ranges",
+                "stages"
+            ],
+            "name": "Quilt"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",
@@ -2558,6 +2641,17 @@
                 "stages"
             ],
             "name": "Radar"
+        },
+        {
+            "family": "green",
+            "features": [
+                "shape",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Radiolarian"
         },
         {
             "family": "theme",
@@ -2769,6 +2863,14 @@
             "name": "Skyline"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "ranges"
+            ],
+            "name": "Slit Scan"
+        },
+        {
             "family": "orange",
             "features": [
                 "mesh"
@@ -2861,6 +2963,17 @@
             "name": "Starwake"
         },
         {
+            "family": "violet",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Static"
+        },
+        {
             "family": "green",
             "features": [
                 "wireframe"
@@ -2875,6 +2988,14 @@
                 "ranges"
             ],
             "name": "Strata"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "wave",
+                "ranges"
+            ],
+            "name": "String Art"
         },
         {
             "family": "red",
@@ -3048,6 +3169,14 @@
                 "particles"
             ],
             "name": "Twister"
+        },
+        {
+            "family": "gray",
+            "features": [
+                "shape",
+                "ranges"
+            ],
+            "name": "Umbra"
         },
         {
             "family": "many",
