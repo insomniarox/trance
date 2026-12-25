@@ -1702,6 +1702,15 @@
             "family": "many",
             "features": [
                 "wave",
+                "ranges",
+                "stages"
+            ],
+            "name": "Glitch"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
                 "particles"
             ],
             "name": "Glowstring"

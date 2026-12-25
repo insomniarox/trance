@@ -81,6 +81,7 @@
         <file alias="presets/gimbal.json">presets/gimbal.json</file>
         <file alias="presets/girih.json">presets/girih.json</file>
         <file alias="presets/glass-harp.json">presets/glass-harp.json</file>
+        <file alias="presets/glitch.json">presets/glitch.json</file>
         <file alias="presets/glowstring.json">presets/glowstring.json</file>
         <file alias="presets/gourd.json">presets/gourd.json</file>
         <file alias="presets/governor.json">presets/governor.json</file>
