@@ -1046,6 +1046,17 @@
             "name": "Apogee"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Arcology Skywell"
+        },
+        {
             "family": "orange",
             "features": [
                 "wave",
@@ -1849,6 +1860,17 @@
                 "stages"
             ],
             "name": "Horizon"
+        },
+        {
+            "family": "red",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Hyperbolic Portal"
         },
         {
             "family": "blue",

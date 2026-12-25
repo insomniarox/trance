@@ -8,6 +8,7 @@
         <file alias="presets/agate-prism.json">presets/agate-prism.json</file>
         <file alias="presets/aperture.json">presets/aperture.json</file>
         <file alias="presets/apogee.json">presets/apogee.json</file>
+        <file alias="presets/arcology-skywell.json">presets/arcology-skywell.json</file>
         <file alias="presets/ashfall.json">presets/ashfall.json</file>
         <file alias="presets/aurora.json">presets/aurora.json</file>
         <file alias="presets/bathysphere.json">presets/bathysphere.json</file>
@@ -98,6 +99,7 @@
         <file alias="presets/hero.json">presets/hero.json</file>
         <file alias="presets/hibiscus.json">presets/hibiscus.json</file>
         <file alias="presets/horizon.json">presets/horizon.json</file>
+        <file alias="presets/hyperbolic-portal.json">presets/hyperbolic-portal.json</file>
         <file alias="presets/hyperdrive.json">presets/hyperdrive.json</file>
         <file alias="presets/ice-shelf.json">presets/ice-shelf.json</file>
         <file alias="presets/incense.json">presets/incense.json</file>
