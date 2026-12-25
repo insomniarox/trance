@@ -2599,6 +2599,17 @@
             "name": "Pollinator"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Power Chord"
+        },
+        {
             "family": "theme",
             "features": [
                 "wave",
@@ -2859,6 +2870,16 @@
             "name": "Shoal"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Showstopper"
+        },
+        {
             "family": "theme",
             "features": [
                 "bars",
@@ -2935,6 +2956,16 @@
                 "mesh"
             ],
             "name": "Smoke Ring"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Snare Roll"
         },
         {
             "family": "blue",
@@ -3082,6 +3113,16 @@
                 "shape"
             ],
             "name": "Sunburst"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Supersaw"
         },
         {
             "family": "red",

@@ -178,6 +178,7 @@
         <file alias="presets/polar-night.json">presets/polar-night.json</file>
         <file alias="presets/pollen-drift.json">presets/pollen-drift.json</file>
         <file alias="presets/pollinator.json">presets/pollinator.json</file>
+        <file alias="presets/power-chord.json">presets/power-chord.json</file>
         <file alias="presets/prism.json">presets/prism.json</file>
         <file alias="presets/prism-vortex.json">presets/prism-vortex.json</file>
         <file alias="presets/projection.json">presets/projection.json</file>
@@ -208,6 +209,7 @@
         <file alias="presets/serpentine.json">presets/serpentine.json</file>
         <file alias="presets/shag.json">presets/shag.json</file>
         <file alias="presets/shoal.json">presets/shoal.json</file>
+        <file alias="presets/showstopper.json">presets/showstopper.json</file>
         <file alias="presets/signal-garden.json">presets/signal-garden.json</file>
         <file alias="presets/silver-gelatin.json">presets/silver-gelatin.json</file>
         <file alias="presets/siphon.json">presets/siphon.json</file>
@@ -217,6 +219,7 @@
         <file alias="presets/slime-mold.json">presets/slime-mold.json</file>
         <file alias="presets/slit-scan.json">presets/slit-scan.json</file>
         <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
+        <file alias="presets/snare-roll.json">presets/snare-roll.json</file>
         <file alias="presets/snell-s-window.json">presets/snell-s-window.json</file>
         <file alias="presets/snow-globe.json">presets/snow-globe.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
@@ -234,6 +237,7 @@
         <file alias="presets/subwoofer.json">presets/subwoofer.json</file>
         <file alias="presets/sumi.json">presets/sumi.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
+        <file alias="presets/supersaw.json">presets/supersaw.json</file>
         <file alias="presets/swell.json">presets/swell.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>
         <file alias="presets/taffy.json">presets/taffy.json</file>
