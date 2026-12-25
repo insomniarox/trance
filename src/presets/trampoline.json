@@ -1,0 +1,51 @@
+{
+  "name": "Trampoline",
+  "author": "Trance",
+  "description": "A net of light stretched across the whole screen. As the music builds, something draws it in toward one point, tighter and tighter, until a hard beat lets go and the net rings outward from there. The bass makes every cord hum, and the cymbals thicken them.",
+  "palette": "biolume",
+  "init": "charge = 0.4\npx = 0.3\npy = 0.1\nring = 9",
+  "frame": "charge = min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nhit = go > 0.5 ? 1 : hit*exp(-dt*2.4)\nsx0 = go > 0.5 ? px : sx0\nsy0 = go > 0.5 ? py : sy0\npx = go > 0.5 ? (rand()*2 - 1)*aspect*0.6 : px\npy = go > 0.5 ? (rand()*2 - 1)*0.55 : py\nring = go > 0.5 ? 0 : ring + dt\nswing = 0.34*exp(-ring*0.9)\npull = pull + (0.75*charge*charge - pull)*min(1, dt*(4 + 12*hit))\nhum = 0.045 + 0.04*min(bass_att, 2)",
+  "feedback": {
+    "rippleFlow": "0.008 + 0.006*min(low_att, 2)",
+    "edge": "mirror",
+    "decay": 0.9,
+    "blur": 0.08,
+    "drain": 0.002
+  },
+  "background": {
+    "style": "gradient",
+    "intensity": 0.14,
+    "tint": 0.15,
+    "spread": 0.3
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "source": "mix",
+      "shape": "custom",
+      "samples": 512,
+      "thickness": "2 + 1.4*min(air_att, 2)",
+      "blend": "max",
+      "alpha": 0.95,
+      "color": "palette(0.25 + 0.60*t)",
+      "point": "k = floor(i/32)\nj = i - k*32\nu = clamp((j - 1)/29, 0, 1)\nbx = (u*2 - 1)*aspect\nby = (k + 0.5)/8 - 1\npin = (1 - sqr(bx/aspect))*(1 - sqr(by))\nnear = pull*exp(-(sqr(bx - px) + sqr(by - py))*3)*pin\nfar = length(bx - sx0, by - sy0)\nwave = swing*exp(-far*0.9)*sin(far*10 - ring*11)*pin*above(ring*1.1 + 0.15, far)\nx = bx + (px - bx)*near + (bx - sx0)*wave*0.5\ny = by + (py - by)*near + (by - sy0)*wave*0.5 + hum*v*pin + wave*0.5\na = a*above(j, 0.5)*below(j, 30.5)*(0.7 + 0.8*near + 2*abs(wave))\nsize = size*(1 + near + 3*abs(wave))"
+    },
+    {
+      "type": "wave",
+      "source": "mix",
+      "shape": "custom",
+      "samples": 512,
+      "thickness": "2 + 1.4*min(air_att, 2)",
+      "blend": "max",
+      "alpha": 0.95,
+      "color": "palette(0.45 + 0.50*t)",
+      "point": "k = floor(i/32)\nj = i - k*32\nu = clamp((j - 1)/29, 0, 1)\nbx = ((k + 0.5)/8 - 1)*aspect\nby = u*2 - 1\npin = (1 - sqr(bx/aspect))*(1 - sqr(by))\nnear = pull*exp(-(sqr(bx - px) + sqr(by - py))*3)*pin\nfar = length(bx - sx0, by - sy0)\nwave = swing*exp(-far*0.9)*sin(far*10 - ring*11)*pin*above(ring*1.1 + 0.15, far)\nx = bx + (px - bx)*near + (bx - sx0)*wave*0.5 + hum*v*pin + wave*0.5\ny = by + (py - by)*near + (by - sy0)*wave*0.5\na = a*above(j, 0.5)*below(j, 30.5)*(0.7 + 0.8*near + 2*abs(wave))\nsize = size*(1 + near + 3*abs(wave))"
+    }
+  ],
+  "post": {
+    "rippleBend": "0.2 + 0.2*hit",
+    "bloom": "0.55 + 0.3*hit",
+    "bloomThreshold": 0.55,
+    "vignette": 0.34
+  }
+}

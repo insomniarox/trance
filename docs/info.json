@@ -1380,6 +1380,15 @@
             "name": "Curtain"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "ranges",
+                "stages"
+            ],
+            "name": "Cut Glass"
+        },
+        {
             "family": "blue",
             "features": [
                 "wave",
@@ -2727,6 +2736,16 @@
         {
             "family": "many",
             "features": [
+                "wave",
+                "bars",
+                "ranges",
+                "stages"
+            ],
+            "name": "Ribbon Weave"
+        },
+        {
+            "family": "many",
+            "features": [
                 "wireframe"
             ],
             "name": "Ribbon"
@@ -2883,6 +2902,15 @@
                 "bars"
             ],
             "name": "Skyline"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Slime Mold"
         },
         {
             "family": "many",
@@ -3165,6 +3193,15 @@
                 "vectors"
             ],
             "name": "Torrent"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "wave",
+                "ranges",
+                "stages"
+            ],
+            "name": "Trampoline"
         },
         {
             "family": "many",

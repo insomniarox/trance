@@ -45,6 +45,7 @@
         <file alias="presets/crusher.json">presets/crusher.json</file>
         <file alias="presets/crystal.json">presets/crystal.json</file>
         <file alias="presets/curtain.json">presets/curtain.json</file>
+        <file alias="presets/cut-glass.json">presets/cut-glass.json</file>
         <file alias="presets/darkroom.json">presets/darkroom.json</file>
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
@@ -193,6 +194,7 @@
         <file alias="presets/red-shift.json">presets/red-shift.json</file>
         <file alias="presets/relief.json">presets/relief.json</file>
         <file alias="presets/ribbon.json">presets/ribbon.json</file>
+        <file alias="presets/ribbon-weave.json">presets/ribbon-weave.json</file>
         <file alias="presets/ridgeline.json">presets/ridgeline.json</file>
         <file alias="presets/ripple-tank.json">presets/ripple-tank.json</file>
         <file alias="presets/riptide.json">presets/riptide.json</file>
@@ -211,6 +213,7 @@
         <file alias="presets/sketch.json">presets/sketch.json</file>
         <file alias="presets/skyline-drive.json">presets/skyline-drive.json</file>
         <file alias="presets/skyline.json">presets/skyline.json</file>
+        <file alias="presets/slime-mold.json">presets/slime-mold.json</file>
         <file alias="presets/slit-scan.json">presets/slit-scan.json</file>
         <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
         <file alias="presets/snell-s-window.json">presets/snell-s-window.json</file>
@@ -243,6 +246,7 @@
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
         <file alias="presets/tintype.json">presets/tintype.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
+        <file alias="presets/trampoline.json">presets/trampoline.json</file>
         <file alias="presets/trefoil.json">presets/trefoil.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
         <file alias="presets/twister.json">presets/twister.json</file>
