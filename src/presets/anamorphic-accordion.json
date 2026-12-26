@@ -1,0 +1,46 @@
+{
+  "name": "Anamorphic Accordion",
+  "author": "Trance",
+  "description": "Nested diamonds are printed on a sheet of paper that is folded like an accordion, pleat beside pleat across the whole screen. Every bass note pushes the bellows together: the pleats bunch up, stand deeper, and break the diamonds into long teeth. The voices thicken the printed lines and the cymbals the fine ones between them.",
+  "palette": "graphite",
+  "init": "e0 = 0.7\ne1 = 0.7\ne2 = 0.7\ne3 = 0.7\ne4 = 0.7\ne5 = 0.7\nsink = 0",
+  "frame": "e0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 26 : 9))\np0 = 0.32*e0*e0\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 26 : 9))\np1 = 0.32*e1*e1\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 26 : 9))\np2 = 0.32*e2*e2\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 26 : 9))\np3 = 0.32*e3*e3\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 26 : 9))\np4 = 0.32*e4*e4\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 26 : 9))\np5 = 0.32*e5*e5\nkick = max(p0, p1)\nvoice = max(p2, p3)\nhats = max(p4, p5)\nk0r = 0\nk0g = 0\nk0b = 0\nk1r = 0\nk1g = 0\nk1b = 0\nk2r = 0\nk2g = 0\nk2b = 0\nk3r = 0\nk3g = 0\nk3b = 0\nsink = sink + dt*0.1",
+  "feedback": {
+    "decay": 0.95,
+    "blur": 0.4,
+    "dx": "0.006*cos(time*0.17)",
+    "dy": "0.004*sin(time*0.23)",
+    "edge": "mirror"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 48,
+      "instances": 2,
+      "blend": "max",
+      "color": "white",
+      "alpha": 0.9,
+      "color2": "white",
+      "alpha2": 0,
+      "x": "(n - 0.5)*2*aspect*0.6*cos(time*0.21 + n)",
+      "y": "0.6*sin(time*0.29 + n*2)",
+      "radius": 1.3
+    },
+    {
+      "type": "shape",
+      "sides": 3,
+      "instances": 4,
+      "radius": 0,
+      "alpha": 0,
+      "alpha2": 0,
+      "color": "palette(choose(n, 0.1429, 0.4286, 0.7143, 0.8571))",
+      "code": "k0r = n == 0 ? r : k0r\nk0g = n == 0 ? g : k0g\nk0b = n == 0 ? b : k0b\nk1r = n == 1 ? r : k1r\nk1g = n == 1 ? g : k1g\nk1b = n == 1 ? b : k1b\nk2r = n == 2 ? r : k2r\nk2g = n == 2 ? g : k2g\nk2b = n == 2 ? b : k2b\nk3r = n == 3 ? r : k3r\nk3g = n == 3 ? g : k3g\nk3b = n == 3 ? b : k3b"
+    }
+  ],
+  "post": {
+    "bloom": 0.25,
+    "bloomThreshold": 0.85,
+    "vignette": 0.4
+  },
+  "shade": "glow = 0.62 + 0.75*r\nX = x*(1 + 0.6*kick) + 0.05*sin(x*2 + sink)\nq = X*2.7\nf = abs(fract(q) - 0.5)*2\nside = fract(q) < 0.5 ? 1 : 0\nY = y + (0.03 + 0.25*min(kick, 1.1))*(f - 0.5)\nd = abs(X)*0.62/(1 + 0.4*kick) + abs(Y)\nn0 = fract(d*1.35 - sink)\nm = abs(n0 - 0.5)*2\nline = smoothstep(0.2 + 0.42*min(voice, 1.1), 0.16 + 0.42*min(voice, 1.1), m)\nfine = smoothstep(0.1 + 0.5*hats, 0.02 + 0.5*hats, abs(fract(d*8.1 - sink*5) - 0.5)*2)*(1 - line)\nfold = side > 0.5 ? 1 : 0.62 - 0.3*min(kick, 1)\ncrease = smoothstep(0, 0.09, f)*0.6 + 0.4\ncrest = smoothstep(0.9, 1, f)*0.35*min(kick*1.4, 1)\npaper = (0.92 + 0.08*noise(x*300, y*300))*fold*crease*glow\nr = paper*(mix(mix(k1r, k0r, fine), k2r, line)) + crest*k3r\ng = paper*(mix(mix(k1g, k0g, fine), k2g, line)) + crest*k3g\nb = paper*(mix(mix(k1b, k0b, fine), k2b, line)) + crest*k3b"
+}
