@@ -1495,6 +1495,13 @@ void Engine::drawLayers(Scene &scene, float alpha, bool stashWaves, bool morphWa
         LayerState &state = scene.layers[size_t(i)];
         if (layer.type == "wave") {
             buildWave(layer, m_wave);
+            // With an opacity of 0 it is only a place for sparks to be born
+            // at: a change has nothing of it to reshape. Only an opacity
+            // that stays 0 counts, so that the pairs hold through a change.
+            const auto opacity = layer.numbers.constFind("alpha");
+            if (opacity != layer.numbers.constEnd() && opacity->isConstant() &&
+                std::all_of(m_wave.points.begin(), m_wave.points.end(), [](const Point &p) { return p.a <= 0; }))
+                continue;
             m_wave.blend = blend;
             if (stashWaves) {
                 m_stash.push_back(m_wave);

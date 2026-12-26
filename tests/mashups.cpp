@@ -76,6 +76,57 @@ void TranceTests::engineChangesPresetsWithoutACut()
     QCOMPARE(engine.visitorCount(), 0);
 }
 
+// A change reshapes the waves of one preset into the other's, in order. A
+// wave with an opacity of 0 is only a place for sparks to be born at, so it
+// is no partner: here the seen wave lies low and the unseen one high, and
+// halfway through a change either way the seen one has not left its place.
+void TranceTests::changesLeaveUnseenWavesAlone()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto line = [](const char *y, const char *alpha) {
+        return presets::compile(fixture(
+            QString("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ "
+                    "{ 'type': 'wave', 'color': '#ffffff', 'thickness': 8, 'y': %1, 'alpha': %2 } ] }")
+                .arg(QLatin1String(y), QLatin1String(alpha)).toUtf8().constData()));
+    };
+    const CompiledPreset seen = line("-0.5", "1"), unseen = line("0.5", "0");
+    // The lit pixels near the seen wave's height, and everywhere else.
+    const auto lit = [](const CompiledPreset &from, const CompiledPreset &to) {
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setTransitionStyle(1);
+        engine.setPreset(from, 0);
+        for (int frame = 0; frame < 5; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        engine.setPreset(to, 1.0);
+        for (int frame = 0; frame < 30; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        const QImage image = target.toImage();
+        std::pair<int, int> count{0, 0};
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                if (qGreen(image.pixel(x, y)) > 24)
+                    ++(std::abs(y - 96) < 6 ? count.first : count.second);
+        return count;
+    };
+    for (const auto &[near, away] : {lit(seen, unseen), lit(unseen, seen)}) {
+        QVERIFY2(near > 100, qPrintable(QString::number(near)));
+        QCOMPARE(away, 0);
+    }
+}
+
 // Ink and light keep how far each place has come in the picture's alpha, so
 // nothing drawn onto the picture may change it. Here the picture stays
 // black under layers of every kind drawn black, and each preset's shade

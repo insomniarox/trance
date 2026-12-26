@@ -216,6 +216,7 @@ private slots:
     // mashups.cpp
     void engineChangesPresetsWithoutACut();
     void engineDrawsWireframes();
+    void changesLeaveUnseenWavesAlone();
     void changesThatRememberKeepTheirPlace();
     void texturedShapesStaySolidDuringInk();
     void transitionsDrawTheirOwnPatterns();
