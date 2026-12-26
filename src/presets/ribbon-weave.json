@@ -21,14 +21,15 @@
       "layout": "center",
       "count": 64,
       "width": 1.0,
-      "height": "1.35 + 0.45*min(low_att, 2)",
+      "height": 1.45,
       "gap": 0.22,
       "fade": 0.25,
       "peaks": false,
       "symmetric": true,
       "blend": "max",
       "alpha": 0.88,
-      "color": "palette(t*1.5 + drift*0.04)"
+      "color": "palette(t*1.5 + drift*0.04)",
+      "point": "v = 0.2 + 0.5*v"
     },
     {
       "type": "wave",

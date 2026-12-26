@@ -66,7 +66,6 @@
         <file alias="presets/equinox.json">presets/equinox.json</file>
         <file alias="presets/event-horizon.json">presets/event-horizon.json</file>
         <file alias="presets/ferrofluid.json">presets/ferrofluid.json</file>
-        <file alias="presets/ferrofluid-crown.json">presets/ferrofluid-crown.json</file>
         <file alias="presets/fireworks.json">presets/fireworks.json</file>
         <file alias="presets/fizz.json">presets/fizz.json</file>
         <file alias="presets/flashbulb.json">presets/flashbulb.json</file>
@@ -142,6 +141,7 @@
         <file alias="presets/molten.json">presets/molten.json</file>
         <file alias="presets/monolith.json">presets/monolith.json</file>
         <file alias="presets/moons.json">presets/moons.json</file>
+        <file alias="presets/morning-star.json">presets/morning-star.json</file>
         <file alias="presets/moth.json">presets/moth.json</file>
         <file alias="presets/mother-of-pearl.json">presets/mother-of-pearl.json</file>
         <file alias="presets/murmuration.json">presets/murmuration.json</file>

@@ -1,15 +1,13 @@
 {
   "name": "Quilt",
   "author": "Trance",
-  "description": "A patchwork of stripes, checks and dots in rose, stitched along every seam. Each patch is two triangles, and it flips to its other diagonal when its own range of the music hits, so the blocks turn from diamonds to stars to hourglasses. The bass makes the cloth billow, and loud patches grow bright.",
+  "description": "A patchwork of stripes, checks and dots in rose whose seams never stand still. The rumble owns the middle of the cloth and each range the parts further out, to the cymbals at the sides. Wherever a range sounds, light flows out from the middle row as far as it is loud, and the patches under it wheel round, so diamonds melt into stars and stars into pinwheels; where it falls silent they come to rest in the dark.",
   "palette": "rose",
-  "init": "c0 = 1\nc1 = 1\nc2 = 1\nc3 = 1\nc4 = 1\nc5 = 1",
-  "frame": "cols = 2*ceil(aspect*4)\ndrift = drift + dt*(0.3 + 0.5*min(vol_att, 2))\nswell = swell + (min(bass_att, 2) - swell)*min(1, dt*5)\nc0 = sub > 1.4 ? c0 : c0 + dt\ngo = above(sub, 1.4)*above(c0, 0.3)\nc0 = c0*(1 - go)\nf0 = f0 + go\np0 = p0 + (f0 - p0)*min(1, dt*18)\nc1 = low > 1.4 ? c1 : c1 + dt\ngo = above(low, 1.4)*above(c1, 0.3)\nc1 = c1*(1 - go)\nf1 = f1 + go\np1 = p1 + (f1 - p1)*min(1, dt*18)\nc2 = lowmid > 1.4 ? c2 : c2 + dt\ngo = above(lowmid, 1.4)*above(c2, 0.3)\nc2 = c2*(1 - go)\nf2 = f2 + go\np2 = p2 + (f2 - p2)*min(1, dt*18)\nc3 = highmid > 1.4 ? c3 : c3 + dt\ngo = above(highmid, 1.4)*above(c3, 0.3)\nc3 = c3*(1 - go)\nf3 = f3 + go\np3 = p3 + (f3 - p3)*min(1, dt*18)\nc4 = presence > 1.4 ? c4 : c4 + dt\ngo = above(presence, 1.4)*above(c4, 0.3)\nc4 = c4*(1 - go)\nf4 = f4 + go\np4 = p4 + (f4 - p4)*min(1, dt*18)\nc5 = air > 1.4 ? c5 : c5 + dt\ngo = above(air, 1.4)*above(c5, 0.3)\nc5 = c5*(1 - go)\nf5 = f5 + go\np5 = p5 + (f5 - p5)*min(1, dt*18)\nk0r = 0\nk0g = 0\nk0b = 0\nk1r = 0\nk1g = 0\nk1b = 0\nk2r = 0\nk2g = 0\nk2b = 0\nk3r = 0\nk3g = 0\nk3b = 0\nk4r = 0\nk4g = 0\nk4b = 0",
+  "init": "kick = 0",
+  "frame": "drift = drift + dt*(0.3 + 0.5*min(vol_att, 2))\ne0 = e0 + (min(sub, 2.4) - e0)*min(1, dt*(min(sub, 2.4) > e0 ? 26 : 5))\ne1 = e1 + (min(low, 2.4) - e1)*min(1, dt*(min(low, 2.4) > e1 ? 26 : 5))\ne2 = e2 + (min(lowmid, 2.4) - e2)*min(1, dt*(min(lowmid, 2.4) > e2 ? 26 : 5))\ne3 = e3 + (min(highmid, 2.4) - e3)*min(1, dt*(min(highmid, 2.4) > e3 ? 26 : 5))\ne4 = e4 + (min(presence, 2.4) - e4)*min(1, dt*(min(presence, 2.4) > e4 ? 26 : 5))\ne5 = e5 + (min(air, 2.4) - e5)*min(1, dt*(min(air, 2.4) > e5 ? 26 : 5))\ns0 = s0 + (e0 - s0)*min(1, dt*9)\ns1 = s1 + (e1 - s1)*min(1, dt*9)\ns2 = s2 + (e2 - s2)*min(1, dt*9)\ns3 = s3 + (e3 - s3)*min(1, dt*9)\ns4 = s4 + (e4 - s4)*min(1, dt*9)\ns5 = s5 + (e5 - s5)*min(1, dt*9)\np0 = p0 + dt*(0.04 + 0.55*s0*s0)\np1 = p1 + dt*(0.04 + 0.55*s1*s1)\np2 = p2 + dt*(0.04 + 0.55*s2*s2)\np3 = p3 + dt*(0.04 + 0.55*s3*s3)\np4 = p4 + dt*(0.04 + 0.55*s4*s4)\np5 = p5 + dt*(0.04 + 0.55*s5*s5)\nkick = max(kick*exp(-dt*7), beat*beat)\nk0r = 0\nk0g = 0\nk0b = 0\nk1r = 0\nk1g = 0\nk1b = 0\nk2r = 0\nk2g = 0\nk2b = 0\nk3r = 0\nk3g = 0\nk3b = 0\nk4r = 0\nk4g = 0\nk4b = 0",
   "feedback": {
-    "decay": 0.95,
-    "zoom": "1.006 + 0.006*swell",
-    "blur": 0.5,
-    "edge": "mirror"
+    "decay": 0,
+    "edge": "black"
   },
   "layers": [
     {
@@ -20,26 +18,13 @@
       "alpha": 0,
       "color": "palette(choose(n, 0.2, 0.34, 0.46, 0.62, 0.83))",
       "code": "k0r = n == 0 ? r : k0r\nk0g = n == 0 ? g : k0g\nk0b = n == 0 ? b : k0b\nk1r = n == 1 ? r : k1r\nk1g = n == 1 ? g : k1g\nk1b = n == 1 ? b : k1b\nk2r = n == 2 ? r : k2r\nk2g = n == 2 ? g : k2g\nk2b = n == 2 ? b : k2b\nk3r = n == 3 ? r : k3r\nk3g = n == 3 ? g : k3g\nk3b = n == 3 ? b : k3b\nk4r = n == 4 ? r : k4r\nk4g = n == 4 ? g : k4g\nk4b = n == 4 ? b : k4b"
-    },
-    {
-      "type": "shape",
-      "sides": 4,
-      "instances": "cols*8",
-      "x": "(n % cols - cols/2 + 0.5)/4",
-      "y": "(floor(n/cols) - 3.5)/4",
-      "radius": 0.177,
-      "color": "white",
-      "color2": "white",
-      "alpha": 0.15,
-      "alpha2": 0.15,
-      "code": "mx = floor(abs((x*4 + 400) % 4 - 2))\nmy = floor(abs((y*4 + 400) % 4 - 2))\nodd = (floor(x) + floor(y) + 400) % 2\nlit = choose(mx + 2*my, odd ? low : lowmid, highmid, presence, odd ? sub : air)\nr = 0.48 + 0.31*min(lit, 1.8)\ng = r\nb = r\nr2 = r\ng2 = r\nb2 = r"
     }
   ],
-  "shade": "X = x + (0.008 + 0.014*swell)*sin(y*2.3 + drift)\nY = y + (0.008 + 0.014*swell)*sin(x*1.9 - drift*0.8)\ngx = floor(X*4)\ngy = floor(Y*4)\nu = 2*(X*4 - gx) - 1\nw = 2*(Y*4 - gy) - 1\nu = (gx + 400) % 4 < 2 ? -u : u\nw = (gy + 400) % 4 < 2 ? -w : w\nmx = floor(abs((gx + 400.5) % 4 - 2))\nmy = floor(abs((gy + 400.5) % 4 - 2))\nodd = (floor(X) + floor(Y) + 400) % 2\ntype = mx + 2*my\nturn = choose(type, odd ? p1 : p2, p3, p4, odd ? p0 : p5)\nth = pi/4 + pi/2*(turn + type + odd)\nd = u*cos(th) + w*sin(th)\nedge = 1 - max(abs(u), abs(w))\nseam = min(edge, abs(d))\nk = d > 0 ? (type == 0 ? 4 : 3) : (type == 3 ? 0 : 1 + odd)\nprint = choose(k, 1, 0.62 + 0.43*step(0.5, fract((u + w)*4)), 0.68 + 0.4*step(length(fract(u*3) - 0.5, fract(w*3) - 0.5), 0.28), 0.74 + 0.13*(step(0.5, fract(u*4)) + step(0.5, fract(w*4))), 1)\nstitch = smoothstep(0.035, 0.015, abs(seam - 0.11))*step(0.45, fract((abs(u) + abs(w))*7))\npuff = 0.55 + 0.5*smoothstep(0, 0.3, seam)\nl = lum*1.6*puff*print*(0.95 + 0.05*sin(X*430)*sin(Y*430))\nr = l*choose(k, k0r, k1r, k2r, k3r, k4r) + stitch*0.35*k4r\ng = l*choose(k, k0g, k1g, k2g, k3g, k4g) + stitch*0.35*k4g\nb = l*choose(k, k0b, k1b, k2b, k3b, k4b) + stitch*0.35*k4b",
   "post": {
     "bloom": 0.3,
     "bloomThreshold": 0.8,
     "vignette": 0.45,
     "grain": 0.04
-  }
+  },
+  "shade": "X = x + 0.01*sin(y*2.3 + drift)\nY = y + 0.01*sin(x*1.9 - drift*0.8)\ngx = floor(X*4)\ngy = floor(Y*4)\nu = 2*(X*4 - gx) - 1\nw = 2*(Y*4 - gy) - 1\nu = (gx + 400) % 4 < 2 ? -u : u\nw = (gy + 400) % 4 < 2 ? -w : w\nmx = floor(abs((gx + 400.5) % 4 - 2))\nmy = floor(abs((gy + 400.5) % 4 - 2))\nodd = (floor(abs(X)) + floor(abs(Y))) % 2\ntype = mx + 2*my\npos = min(abs(X)*2.88, 4.999)\nquick = mix(choose(pos, e0, e1, e2, e3, e4, e5), choose(pos + 1, e0, e1, e2, e3, e4, e5), pos - floor(pos))\nlate = mix(choose(pos, s0, s1, s2, s3, s4, s5), choose(pos + 1, s0, s1, s2, s3, s4, s5), pos - floor(pos))\nrow = abs(Y)*4\nheard = mix(quick, late, min(row/3, 1))\nturn = smoothstep(-1.1, 1.1, heard*2 - 0.9 - row)\ncol = min((abs(gx + 0.5) - 0.5)*0.72, 4.999)\nspin = mix(choose(col, p0, p1, p2, p3, p4, p5), choose(col + 1, p0, p1, p2, p3, p4, p5), col - floor(col))\nth = pi/4 + pi/2*(type + odd + spin + 0.5*turn)\nd = u*cos(th) + w*sin(th)\nedge = 1 - max(abs(u), abs(w))\nseam = min(edge, abs(d))\nk = d > 0 ? (type == 0 ? 4 : 3) : (type == 3 ? 0 : 1 + odd)\nprint = choose(k, 1, 0.62 + 0.43*step(0.5, fract((u + w)*4)), 0.68 + 0.4*step(length(fract(u*3) - 0.5, fract(w*3) - 0.5), 0.28), 0.74 + 0.13*(step(0.5, fract(u*4)) + step(0.5, fract(w*4))), 1)\nstitch = smoothstep(0.035, 0.015, abs(seam - 0.11))*step(0.45, fract((abs(u) + abs(w))*7))\npuff = 0.55 + 0.5*smoothstep(0, 0.3 + 0.25*turn, seam)\nl = (0.22 + 1.05*turn + 0.1*kick)*puff*print*(0.95 + 0.05*sin(X*430)*sin(Y*430))\npr = choose(k, k0r, k1r, k2r, k3r, k4r)\npg = choose(k, k0g, k1g, k2g, k3g, k4g)\npb = choose(k, k0b, k1b, k2b, k3b, k4b)\nr = l*mix(pr, k == 3 ? k4r : k3r, turn*(k < 3 ? 0.55 : 0.35)) + stitch*0.35*k4r\ng = l*mix(pg, k == 3 ? k4g : k3g, turn*(k < 3 ? 0.55 : 0.35)) + stitch*0.35*k4g\nb = l*mix(pb, k == 3 ? k4b : k3b, turn*(k < 3 ? 0.55 : 0.35)) + stitch*0.35*k4b"
 }

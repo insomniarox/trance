@@ -1564,17 +1564,6 @@
             "name": "Event Horizon"
         },
         {
-            "family": "many",
-            "features": [
-                "shape",
-                "mesh",
-                "particles",
-                "ranges",
-                "stages"
-            ],
-            "name": "Ferrofluid Crown"
-        },
-        {
             "family": "gray",
             "features": [
                 "shape",
@@ -1789,7 +1778,8 @@
         {
             "family": "gray",
             "features": [
-                "shape"
+                "shape",
+                "stages"
             ],
             "name": "Halftone"
         },
@@ -1820,6 +1810,7 @@
             "family": "violet",
             "features": [
                 "wave",
+                "particles",
                 "ranges",
                 "stages"
             ],
@@ -1882,8 +1873,8 @@
         {
             "family": "red",
             "features": [
-                "wave",
                 "wireframe",
+                "mesh",
                 "particles",
                 "ranges",
                 "stages"
@@ -2275,6 +2266,17 @@
             "name": "Moons"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Morning Star"
+        },
+        {
             "family": "violet",
             "features": [
                 "shape",
@@ -2516,7 +2518,6 @@
             "family": "violet",
             "features": [
                 "wave",
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
