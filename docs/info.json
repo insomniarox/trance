@@ -2946,6 +2946,7 @@
         {
             "family": "many",
             "features": [
+                "wave",
                 "shape",
                 "ranges"
             ],
@@ -3084,7 +3085,9 @@
             "family": "violet",
             "features": [
                 "wave",
-                "ranges"
+                "particles",
+                "ranges",
+                "stages"
             ],
             "name": "String Art"
         },
