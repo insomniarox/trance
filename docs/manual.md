@@ -163,6 +163,24 @@ resting value + how much it moves * loudness
 for example `"zoom": "1.01 + 0.02*bass_att"`: a zoom of 1.03 on an ordinary
 bar, a little more on a hit, 1.01 in a pause.
 
+**When the music stops.** Every loudness falls to 0, and motion that is only
+multiplied by one falls to 0 with it: the picture freezes, or goes empty. It is
+easy to miss, because a preset is always tried with music on. A resting value
+is the first cure. Where that leaves too little moving, add a slow
+swell that is there only in silence:
+
+```json
+"frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.9))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))"
+```
+
+`idle` climbs to 1 within a few seconds of silence and drops as soon as the
+sound is back, and at 0 it adds nothing, so with music playing the picture is
+the one you made. The layers then read `low_s` and `air_s` instead of the
+loudness; give each range its own delay (the `- 2`) and the swell passes from
+one to the next. A quiet passage is not silence and doesn't set it off. To see
+it, pause the music and wait a few seconds, or render against a file that ends
+in silence with `--audio`.
+
 **Plain or smoothed.** The plain ones (`bass`) jump: use them for things
 that should flash, such as brightness or thickness. The smoothed ones
 (`bass_att`) glide: use them for things that should move, such as size,
@@ -1216,17 +1234,42 @@ the one that makes particles belong to the picture: at 1 a spark is moved
 exactly as the feedback moves the pixel under it, so sparks stream down the
 same tunnel and round the same whirlpools as everything else.
 
-*How long, and how do they look?* *Lifetime* and *Most alive* together cap
-how busy the layer gets: once that many are alive no more are born. Each
-spark fades as it ages. *Streak* draws a line back along the way it came,
-which turns dots into rain or tracer fire. In the color, `t` is the spark's
-age and `i` a random number it keeps for life, so `palette(i)` gives each
-its own color and `palette(t)` changes all of them as they age. `r`, `g` and
-`b` hold the color drawn where it was born, so `"color": "rgb(r, g, b)"`
-gives sparks born at a wave the wave's own color at that point: a line in
-six colors sheds sparks in six colors. Born at bars they take the tip's
-color, at a wireframe or a mesh that of the point there; born at a point,
-the edges or anywhere on the screen they are white.
+*How long, and how do they look?* *Lifetime* and *Most alive* together cap how
+busy the layer gets: once that many are alive no more are born. Each spark
+fades as it ages. *Streak* draws a line back along the way it came, which
+turns dots into rain or tracer fire. It knows only the spark's own speed: with
+*Speed* 0 and only *ride the flow* to move it, the line has no length and
+nothing is drawn. In the color, `t` is the spark's age and `i` a random number
+it keeps for life, so `palette(i)` gives each its own color and `palette(t)`
+changes all of them as they age. `r`, `g` and `b` hold the color drawn where
+it was born, so `"color": "rgb(r, g, b)"` gives sparks born at a wave the
+wave's own color at that point: a line in six colors sheds sparks in six
+colors. Born at bars they take the tip's color, at a wireframe or a mesh that
+of the point there; born at a point, the edges or anywhere on the screen they
+are white.
+
+**Sparks from a shape.** A shape has no birth place of its own, so lay a wave
+with an opacity of 0 over it and let the sparks be born there. Its point code
+visits every corner of every copy, and nothing of it shows:
+
+```json
+"layers": [
+  { "type": "shape", "sides": 6, "instances": 6, "alpha": 0, "borderAlpha": 1, "border": "palette(t)",
+    "code": "x = (n - 2.5)*0.5\nradius = 0.15" },
+  { "type": "wave", "shape": "custom", "samples": 36, "alpha": 0, "color": "palette(floor(i/6)/5)",
+    "point": "k = floor(i/6)\nloud = choose(k, sub_att, low_att, lowmid_att, highmid_att, presence_att, air_att)\nx = (k - 2.5)*0.5 + 0.15*cos(i*pi/3)\ny = 0.15*sin(i*pi/3)\nx = fract(i*0.618 + time*3.7) < 0.5*loud ? x : 9" },
+  { "type": "particles", "emit": "wave", "rate": 400, "speed": 0.3, "color": "rgb(r, g, b)" }
+]
+```
+
+Six hexagons of six corners make 36 points: `k` is the copy, and `i` steps round
+it. The formulas that place the copies are written out again for the points, so
+change them in both. The last line chooses who sheds: a corner is sent off the
+screen (`x = 9`) more often the quieter its range, so the loudest hexagon gives
+the most sparks. Those born out there still count toward *Birth rate* and *Most
+alive*. For another number of sides, the first corner is at `pi/2` when it is odd
+and at `pi/2 - pi/sides` when it is even, each plus the shape's *Angle*. In a
+change of preset a wave like this is left out, so no other wave bends toward it.
 
 ### Vectors
 
@@ -1523,6 +1566,7 @@ one layer for each of the six ranges.
 | It burns out into flat patches | `add` light piling up on a long decay | Give the dense layers `"blend": "max"`, or lower `decay`, the layers' `alpha` or `bloom`; turn on `darkenCenter` if it is the middle. `trance render --json` reports `clipped`, the share at the top |
 | It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 65000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time. Point code run for thousands of points costs as well. To find what is slow, take out one layer at a time |
 | It is nearly black | Decay too low for thin lines, or opacity tied to a range that is silent | Raise `decay` or `thickness`; give the opacity a resting value (`0.3 + 0.5*x`) |
+| It freezes when the music stops | All its motion is multiplied by a loudness, which is 0 in silence | Give it a resting value, or a swell for silence ([section 3](#3-listening-to-the-music)) |
 | It jitters | Motion driven by a plain loudness | Use the `_att` one |
 | It hardly reacts | The amounts are too small beside the resting values | Double the number in front of the loudness |
 | One layer sometimes leaps off the screen | A narrow range that was empty has just sounded | `min(range_att, 2)` |
