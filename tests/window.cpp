@@ -517,8 +517,7 @@ void TranceTests::windowLoadsEveryPanel()
     QVERIFY(app.show().select("Aurora"));
     QTRY_VERIFY(shows("Aurora"));
     // A mash-up is lit on the row of its first part, naming the second,
-    // and followed there like any other preset.
-    presetList->setProperty("contentY", 0);
+    // and followed there like any other preset: Aurora's row is in sight.
     QVERIFY(app.show().select("Aurora"));
     QVERIFY(app.show().mashup());
     const QStringList parts = app.show().mashupParts();
