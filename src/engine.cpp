@@ -2108,7 +2108,6 @@ void Engine::drawShape(const Block &layer) {
 // front.
 void Engine::drawTerrain(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     const int rows = countFrom(layer.num("rows", V), 8, 64), cols = countFrom(layer.num("cols", V), 16, 128);
     const QString style = layer.choice("style");
     const float height = float(layer.num("height", V)), width = float(layer.num("width", V));
@@ -2141,21 +2140,29 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
     // it by the phase, so the scroll is smooth between pushes.
     static thread_local std::vector<Point> grid;
     grid.resize(size_t(rows + 1) * size_t(cols));
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V}, {}, color, nullptr);
     for (int row = 0; row <= rows; ++row) {
         const float d = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
         const float s = 1.f / (1.f + d * depth);
         const float fadeOut = alpha * std::pow(std::max(0.f, 1.f - d), 1.4f);
         const float *values = row == 0 ? live.data() : &state.history[size_t(row - 1) * size_t(cols)];
-        for (int col = 0; col < cols; ++col) {
-            const float t = float(col) / float(cols - 1);
-            V[m_s.t] = t;
-            V[m_s.i] = d;
-            V[m_s.v] = values[col];
-            float rgb[3];
-            evalColor(color, rgb);
-            grid[size_t(row) * size_t(cols) + size_t(col)] =
-                Point{(t * 2 - 1) * width * s, horizon + (front - horizon) * s + values[col] * height * s, rgb[0],
-                      rgb[1], rgb[2], fadeOut};
+        for (int from = 0; from < cols; from += L::Most) {
+            const int count = std::min(cols - from, int(L::Most));
+            for (int k = 0; k < count; ++k) {
+                run.lanes[L::T][k] = float(from + k) / float(cols - 1);
+                run.lanes[L::I][k] = d;
+                run.lanes[L::V][k] = values[from + k];
+            }
+            workOut(run, count);
+            for (int k = 0; k < count; ++k) {
+                const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
+                grid[size_t(row) * size_t(cols) + size_t(from + k)] =
+                    Point{(lane(L::T) * 2 - 1) * width * s,
+                          horizon + (front - horizon) * s + lane(L::V) * height * s, lane(L::R), lane(L::G),
+                          lane(L::B), fadeOut};
+            }
         }
     }
     for (int row = 0; row <= rows; ++row) {
