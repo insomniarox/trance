@@ -1105,6 +1105,25 @@ const MashupParts &mashupParts() {
     return parts;
 }
 
+double trailGain(const CompiledPreset &preset) {
+    std::vector<double> values = preset.vars.values;
+    const auto set = [&](const QString &name, double value) {
+        if (const int slot = preset.vars.find(name); slot >= 0)
+            values[size_t(slot)] = value;
+    };
+    // The levels are measured against the music's own average, so 1 is normal.
+    QStringList levels{"bass", "mid", "treb", "vol"};
+    for (int band = 0; band < AudioFrame::Bands; ++band)
+        levels << bandInfo(band).name;
+    for (const QString &level : levels) {
+        set(level, 1);
+        set(level + "_att", 1);
+    }
+    const double decay = std::clamp(preset.feedback.num("decay", values), 0.0, 1.0);
+    const double zoom = preset.feedback.num("zoom", values);
+    return decay * zoom * zoom;
+}
+
 bool draws(const QJsonObject &json) {
     for (const QJsonValue &layer : json.value("layers").toArray()) {
         const QJsonValue enabled = layer.toObject().value("enabled");

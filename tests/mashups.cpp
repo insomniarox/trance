@@ -908,6 +908,64 @@ void TranceTests::mashupsTakeTheLightWithTheLayers()
     QVERIFY(checked > 0);
 }
 
+// Umbra's layers are a plain plate its shade paints on; under another
+// preset's shade the screen was blank.
+void TranceTests::mashupsKeepAShadeWithItsLayers()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    int kept = 0;
+    for (int i = 0; i < 40 || (kept == 0 && i < 400); ++i) {
+        if (!app.show().mashup())
+            continue;
+        const QStringList parts = app.show().mashupParts();
+        const auto shadeOf = [&](const QString &name) {
+            return app.library().load(app.library().indexOf(name)).value("shade");
+        };
+        const QJsonValue own = shadeOf(parts[1]);
+        QCOMPARE(app.editor().json().value("shade"), own.isUndefined() ? shadeOf(parts[2]) : own);
+        kept += !own.isUndefined();
+    }
+    QVERIFY(kept > 0);
+}
+
+// Neon Tunnel's zoom under Accretion's slow fade burned the screen white:
+// each frame spread the light wider than the fade took it away.
+void TranceTests::mashupsThrowBackTrailsThatGatherLight()
+{
+    const auto gain = [](const QJsonObject &json) { return presets::trailGain(presets::compile(json)); };
+    QCOMPARE(gain(fixture("{ 'feedback': { 'decay': 0.5, 'zoom': 1 } }")), 0.5);
+    QVERIFY(std::abs(gain(fixture("{ 'feedback': { 'decay': 0.5, 'zoom': '1 + 0.1*bass_att' } }")) - 0.605) < 1e-9);
+
+    QTemporaryDir dir;
+    QVERIFY(QDir().mkpath(dir.path() + "/presets"));
+    for (int i = 0; i < 50; ++i) {
+        QFile file(dir.path() + QString("/presets/rush-%1.json").arg(i));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QString(R"({ "name": "Rush %1", "feedback": { "zoom": 1.1, "decay": 0.99 },)"
+                           R"( "layers": [ { "type": "wave" } ] })")
+                       .arg(i)
+                       .toUtf8());
+    }
+    App app(dir.path(), false);
+    QJsonObject burning = app.library().load(app.library().indexOf("Neon Tunnel"));
+    QJsonObject feedback = burning.value("feedback").toObject();
+    const int accretion = app.library().indexOf("Accretion");
+    feedback["decay"] = app.library().load(accretion).value("feedback").toObject().value("decay");
+    burning["feedback"] = feedback;
+    QVERIFY(gain(burning) > 1.1);
+    int lent = 0;
+    for (int i = 0; i < 60 || (lent == 0 && i < 400); ++i) {
+        if (!app.show().mashup())
+            continue;
+        const QString name = app.editor().name();
+        QVERIFY2(gain(app.editor().json()) <= 1.02, qPrintable(name));
+        lent += name.startsWith("Rush");
+    }
+    // Over layers with a quick fade their zoom is still taken.
+    QVERIFY(lent > 0);
+}
+
 // The debug overlay names a mash-up's four sources, and each kind of
 // layer with its blend.
 void TranceTests::overlayNamesTheMashupsPartsAndBlends()
@@ -945,7 +1003,9 @@ void TranceTests::mashupsBorrowLayersOnlyFromPresetsThatDraw()
     }
     App app(dir.path(), false);
     int lent = 0;
-    for (int i = 0; i < 40; ++i) {
+    // At least 40 draws, and on until one has lent: chance alone can keep
+    // them all out of 40.
+    for (int i = 0; i < 40 || (lent == 0 && i < 400); ++i) {
         if (!app.show().mashup())
             continue;
         const QString name = app.editor().name();
@@ -973,7 +1033,9 @@ void TranceTests::mashupsBorrowNoMotionThatSetsItsOwnDecay()
     App app(dir.path(), false);
     QVERIFY(app.library().indexOf("Self Fade 0") >= 0);
     int lent = 0;
-    for (int i = 0; i < 40; ++i) {
+    // At least 40 draws, and on until one has lent: chance alone can keep
+    // them all out of 40.
+    for (int i = 0; i < 40 || (lent == 0 && i < 400); ++i) {
         if (!app.show().mashup())
             continue;
         const QString name = app.editor().name();

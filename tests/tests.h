@@ -239,6 +239,8 @@ private slots:
     void mashupsHoldTogether();
     void mashupsBorrowMotionOnlyFromPresetsThatMove();
     void mashupsTakeTheLightWithTheLayers();
+    void mashupsKeepAShadeWithItsLayers();
+    void mashupsThrowBackTrailsThatGatherLight();
     void overlayNamesTheMashupsPartsAndBlends();
     void mashupsBorrowLayersOnlyFromPresetsThatDraw();
     void mashupsBorrowNoMotionThatSetsItsOwnDecay();

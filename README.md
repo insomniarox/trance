@@ -59,9 +59,9 @@ Every preset can be changed while it runs. See them move on
   desktop compositor that does the see-through part.
 - **Mash-ups and visitors.** `X` builds a new preset from parts of others,
   the motion from one, the layers from another, the look and the
-  background from two more; how bright it gets, and whether it is colored
-  by brightness, goes with the layers, so a mash-up is as balanced as the
-  presets it came from. Small extras drop in
+  background from two more; how bright it gets, whether it is colored by
+  brightness, and any shade code of their own go with the layers, so a
+  mash-up is as balanced as the presets it came from. Small extras drop in
   over any preset for a while: a comet, fireflies, a ripple on every kick.
 - **Track titles** from whatever player is running, in the corner or written
   into the picture for the flow to carry off.
