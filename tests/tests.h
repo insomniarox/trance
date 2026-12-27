@@ -187,6 +187,7 @@ private slots:
     void layersLayDownTheSameLightAtAnyFrameRate();
     void leavingSparksKeepTheirFlow();
     void vectorsFollowThePicturesFlow();
+    void shapesOpacityReadsItsColor();
     void layerLimitsAreToldAndHeld();
     void lightThatPilesUpKeepsItsHue();
     void barsKeepTheirOwnValues();

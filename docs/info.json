@@ -3424,6 +3424,15 @@
                 "ranges",
                 "stages"
             ],
+            "name": "Thermochrome"
+        },
+        {
+            "family": "red",
+            "features": [
+                "shape",
+                "ranges",
+                "stages"
+            ],
             "name": "Thinking Ocean"
         },
         {
@@ -3487,6 +3496,15 @@
                 "vectors"
             ],
             "name": "Torrent"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "ranges",
+                "stages"
+            ],
+            "name": "Torsion"
         },
         {
             "family": "blue",

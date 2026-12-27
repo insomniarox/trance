@@ -269,6 +269,7 @@
         <file alias="presets/terrace-drift.json">presets/terrace-drift.json</file>
         <file alias="presets/terraces.json">presets/terraces.json</file>
         <file alias="presets/tesseract.json">presets/tesseract.json</file>
+        <file alias="presets/thermochrome.json">presets/thermochrome.json</file>
         <file alias="presets/thinking-ocean.json">presets/thinking-ocean.json</file>
         <file alias="presets/thunderhead.json">presets/thunderhead.json</file>
         <file alias="presets/tidal-flats.json">presets/tidal-flats.json</file>
@@ -277,6 +278,7 @@
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
         <file alias="presets/tintype.json">presets/tintype.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
+        <file alias="presets/torsion.json">presets/torsion.json</file>
         <file alias="presets/trampoline.json">presets/trampoline.json</file>
         <file alias="presets/trefoil.json">presets/trefoil.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>

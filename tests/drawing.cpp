@@ -1266,6 +1266,41 @@ void TranceTests::vectorsFollowThePicturesFlow()
     QVERIFY(draw("total = total + x; dx = 0.01*total", "x = x") == draw("dx = 0.01*x", "x = x"));
 }
 
+// A copy's color is worked out before its opacity, which may read it: the
+// center's its own color, the rim's both colors and the center's opacity.
+void TranceTests::shapesOpacityReadsItsColor()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    const auto draw = [](const QString &alpha, const QString &alpha2, const QString &code) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'name': 'Clear', 'feedback': { 'decay': 0 }, 'layers': [ { 'type': 'shape', 'instances': 100,"
+                    " 'radius': 0.1, 'x': '3*t - 1.5', 'y': '0.8*sin(n)', 'color': 'hsv(t, 1, 1)',"
+                    " 'color2': 'hsv(1 - t, 1, 1)', 'alpha': '%1', 'alpha2': '%2', 'code': '%3' } ] }")
+                .arg(alpha, alpha2, code).toUtf8().constData()));
+        QOpenGLFramebufferObject target(256, 144);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 2; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 256, 144);
+        return preset.ok() ? target.toImage() : QImage();
+    };
+    const QImage inCode = draw("1", "1", "a = 0.8*r\\na2 = 0.5*g2 + 0.5*a");
+    QVERIFY(!inCode.isNull());
+    QVERIFY(inCode != draw("1", "1", "x = x"));
+    QCOMPARE(draw("0.8*r", "0.5*g2 + 0.5*a", "x = x"), inCode);
+}
+
 // A layer's number past what the engine draws is told by check, and draws
 // as the end it is held to.
 void TranceTests::layerLimitsAreToldAndHeld()

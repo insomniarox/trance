@@ -843,6 +843,14 @@ screen, `"x": "0.5*cos(t*tau)"` with `"y": "0.5*sin(t*tau)"` rings them.
 Each copy also gets `v`, the spectrum at its place in the row, so
 `"radius": "0.03 + 0.1*v"` makes every copy answer a different pitch.
 
+A copy's color is worked out before its opacity, so *Center opacity* can read
+the center color in `r`, `g` and `b`, and *Rim opacity* those and the center's
+opacity in `a`, with the rim color in `r2`, `g2` and `b2`. That lets a color
+decide how solid it is: `"alpha": "smoothstep(0, 0.5, r - b)"` makes warm copies
+solid and cold ones clear, as in Thermochrome, and
+`"alpha": "0.3*r + 0.59*g + 0.11*b"` bright ones solid and dark ones clear,
+whatever the palette, as in Torsion.
+
 *Show the picture* fills the shape with the previous frame instead of a
 color. The shape becomes a window onto the feedback, and since the feedback
 then contains the window, it repeats inside itself.
