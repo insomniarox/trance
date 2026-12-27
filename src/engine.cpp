@@ -556,7 +556,10 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
         scene->s.band[band] = slot(bandInfo(band).name);
         scene->s.bandAtt[band] = slot(QString(bandInfo(band).name) + "_att");
     }
-    scene->pixelReadsAngle = scene->p.pixel.reads(scene->s.ang);
+    scene->flowNames = {scene->s.x, scene->s.y, scene->s.rad, scene->s.ang};
+    for (int name = 0; name < vars.size(); ++name)
+        if (scene->p.pixel.assigns(name) && !std::count(scene->flowNames.begin(), scene->flowNames.end(), name))
+            scene->flowNames.push_back(name);
     // The lists below point into these tables, which this scene now owns
     // alone and never changes again.
     scene->p.feedback.numbers.detach();
@@ -894,6 +897,9 @@ void Engine::workOut(PointRun &run, int count) {
             run.lanes[PointRun::R + c][k] = double(rgb[c]);
     };
     if (run.together) {
+        // Before the color is written: it may be read from r, g and b.
+        for (size_t n = 0; n < run.given.size(); ++n)
+            V[size_t(run.given[n])] = run.at[n][count - 1];
         double parts[3][PointRun::Most];
         for (int k = 0; k < partsOf(*run.color); ++k)
             run.colorPlans[k]->run(V, run.at.data(), count, parts[k]);
@@ -905,9 +911,6 @@ void Engine::workOut(PointRun &run, int count) {
         }
         if (run.codePlan)
             run.codePlan->run(V, run.at.data(), count, nullptr);
-        else
-            for (size_t n = 0; n < run.given.size(); ++n)
-                V[size_t(run.given[n])] = run.at[n][count - 1];
         return;
     }
     // One after the other: a point needs what the one before it left.
@@ -1687,28 +1690,47 @@ void Engine::overlayText(GLuint fbo, int width, int height) {
 }
 
 // The feedback pass asks, for every pixel, where its color comes from. This
-// asks the same of one point on the CPU and turns the answer round: if the
+// asks the same of some places on the CPU and turns the answer round: if the
 // color here came from over there, then what is here is headed the same
 // distance the other way. Particles that follow it ride the picture.
-void Engine::flowAt(Scene &scene, float x, float y, float *toX, float *toY) {
-    const Slots &s = scene.s;
-    const std::vector<double> *V = &scene.warpValues;
-    double px = x, py = y;
-    double rad = std::hypot(double(x), double(y));
-    if (!scene.p.pixel.isEmpty()) {
-        scene.scratch = *V;
-        scene.scratch[size_t(s.x)] = x;
-        scene.scratch[size_t(s.y)] = y;
-        scene.scratch[size_t(s.rad)] = rad;
-        if (scene.pixelReadsAngle)
-            scene.scratch[size_t(s.ang)] = (x == 0 && y == 0) ? 0.0 : std::atan2(double(y), double(x));
-        scene.p.pixel.run(scene.scratch);
-        V = &scene.scratch;
-        px = (*V)[size_t(s.x)];
-        py = (*V)[size_t(s.y)];
-        rad = (*V)[size_t(s.rad)];
+void Engine::flowAt(Scene &scene, float *x, float *y, int count) {
+    // Every place starts from the frame's values, as every pixel does: what
+    // the code leaves in a name at one doesn't reach the next.
+    const std::vector<int> &names = scene.flowNames;
+    static thread_local std::vector<double> lanes;
+    static thread_local std::vector<double *> at;
+    lanes.resize(names.size() * expr::Plan::Most);
+    at.resize(names.size());
+    for (size_t n = 0; n < names.size(); ++n) {
+        at[n] = &lanes[n * expr::Plan::Most];
+        std::fill_n(at[n], count, scene.warpValues[size_t(names[n])]);
     }
-    const auto value = [&](int slot) { return (*V)[size_t(slot)]; };
+    const expr::Program &code = scene.p.pixel;
+    const bool readsAngle = code.reads(scene.s.ang);
+    for (int k = 0; k < count; ++k) {
+        const double px = at[0][k] = x[k], py = at[1][k] = y[k];
+        at[2][k] = std::hypot(px, py);
+        if (readsAngle)
+            at[3][k] = px == 0 && py == 0 ? 0.0 : std::atan2(py, px);
+    }
+    scene.scratch = scene.warpValues;
+    const expr::Plan *plan = code.isEmpty() ? nullptr : code.together(names);
+    if (plan)
+        plan->run(scene.scratch, at.data(), count, nullptr);
+    for (int k = 0; k < count; ++k) {
+        for (size_t n = 0; n < names.size(); ++n)
+            scene.scratch[size_t(names[n])] = at[n][k];
+        if (!plan)
+            code.run(scene.scratch);
+        carry(scene, &x[k], &y[k]);
+    }
+}
+
+// One place, moved by the settings the pixel code left for it.
+void Engine::carry(Scene &scene, float *x, float *y) const {
+    const Slots &s = scene.s;
+    const auto value = [&](int slot) { return scene.scratch[size_t(slot)]; };
+    const double px = value(s.x), py = value(s.y), rad = value(s.rad);
     const double k = m_dt * 60.0;
     // What follows from the settings alone, worked out again only when one
     // of them differs from the last point's.
@@ -1758,8 +1780,8 @@ void Engine::flowAt(Scene &scene, float x, float y, float *toX, float *toY) {
         qx += w * std::cos(t * 0.753 - (mx * f1 - my * f2));
         qy += w * std::sin(t * 0.825 + (mx * f0 + my * f3));
     }
-    *toX = float(2 * double(x) - qx);
-    *toY = float(2 * double(y) - qy);
+    *x = float(2 * double(*x) - qx);
+    *y = float(2 * double(*y) - qy);
 }
 
 // ----------------------------------------------------------------- geometry
@@ -2479,7 +2501,6 @@ Brush::SheetView Engine::placeMesh(const Block &layer, const mesh::Geometry &g, 
 // swung around a point.
 void Engine::drawParticles(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     const size_t limit = size_t(countFrom(layer.num("count", V), 16, 4000));
     const QString origin = layer.choice("emit"), edge = layer.choice("edge");
     const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V)), area = float(layer.num("area", V));
@@ -2546,8 +2567,9 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
     const float slow = std::exp(-drag * dt);
     const float edgeX = m_aspect + 0.05f, edgeY = 1.05f;
     const double fieldTime = m_on.scene->time * fieldSpeed;
+    std::vector<Particle> &sparks = state.particles;
     size_t kept = 0;
-    for (Particle &p : state.particles) {
+    for (Particle &p : sparks) {
         p.age += dt;
         if (p.age >= p.life)
             continue;
@@ -2569,48 +2591,65 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
         p.vy = p.vy * slow - gravity * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        if (flow != 0) {
-            float fx, fy;
-            flowAt(host, p.x, p.y, &fx, &fy);
-            p.x += (fx - p.x) * flow;
-            p.y += (fy - p.y) * flow;
-        }
-        if (edge == "wrap") {
-            if (p.x > edgeX) p.x -= 2 * edgeX; else if (p.x < -edgeX) p.x += 2 * edgeX;
-            if (p.y > edgeY) p.y -= 2 * edgeY; else if (p.y < -edgeY) p.y += 2 * edgeY;
-        } else if (edge == "bounce") {
-            if (std::abs(p.x) > m_aspect) { p.x = clampTo(p.x, -m_aspect, m_aspect); p.vx = -p.vx; }
-            if (std::abs(p.y) > 1) { p.y = clampTo(p.y, -1.f, 1.f); p.vy = -p.vy; }
-        }
-        const float t = p.age / p.life;
-        V[m_s.t] = t;
-        V[m_s.i] = p.seed;
-        V[m_s.v] = std::sqrt(p.vx * p.vx + p.vy * p.vy);
-        V[m_s.r] = p.r;
-        V[m_s.g] = p.g;
-        V[m_s.b] = p.b;
-        float rgb[3];
-        evalColor(color, rgb);
-        const float shown = alpha * (1 - t * t);
-        if (streak > 0) {
-            // A short line back along the way it came, fading to nothing.
-            m_points.clear();
-            m_points.push_back(Point{p.x - p.vx * streak, p.y - p.vy * streak, rgb[0], rgb[1], rgb[2], 0});
-            m_points.push_back(Point{p.x, p.y, rgb[0], rgb[1], rgb[2], shown});
-            m_brush.polyline(m_points, false, halfSize);
-        } else {
-            m_brush.dot(Point{p.x, p.y, rgb[0], rgb[1], rgb[2], shown}, halfSize);
-        }
-        state.particles[kept++] = p;
+        sparks[kept++] = p;
     }
-    state.particles.resize(kept);
+    sparks.resize(kept);
+
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, color, nullptr);
+    for (size_t from = 0; from < kept; from += L::Most) {
+        const int count = int(std::min(kept - from, size_t(L::Most)));
+        Particle *const some = &sparks[from];
+        if (flow != 0) {
+            float x[L::Most], y[L::Most];
+            for (int k = 0; k < count; ++k) {
+                x[k] = some[k].x;
+                y[k] = some[k].y;
+            }
+            flowAt(host, x, y, count);
+            for (int k = 0; k < count; ++k) {
+                some[k].x += (x[k] - some[k].x) * flow;
+                some[k].y += (y[k] - some[k].y) * flow;
+            }
+        }
+        for (int k = 0; k < count; ++k) {
+            Particle &p = some[k];
+            if (edge == "wrap") {
+                if (p.x > edgeX) p.x -= 2 * edgeX; else if (p.x < -edgeX) p.x += 2 * edgeX;
+                if (p.y > edgeY) p.y -= 2 * edgeY; else if (p.y < -edgeY) p.y += 2 * edgeY;
+            } else if (edge == "bounce") {
+                if (std::abs(p.x) > m_aspect) { p.x = clampTo(p.x, -m_aspect, m_aspect); p.vx = -p.vx; }
+                if (std::abs(p.y) > 1) { p.y = clampTo(p.y, -1.f, 1.f); p.vy = -p.vy; }
+            }
+            run.lanes[L::T][k] = p.age / p.life;
+            run.lanes[L::I][k] = p.seed;
+            run.lanes[L::V][k] = std::sqrt(p.vx * p.vx + p.vy * p.vy);
+            run.lanes[L::R][k] = p.r;
+            run.lanes[L::G][k] = p.g;
+            run.lanes[L::B][k] = p.b;
+        }
+        workOut(run, count);
+        for (int k = 0; k < count; ++k) {
+            const Particle &p = some[k];
+            const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
+            const float t = lane(L::T);
+            const Point head{p.x, p.y, lane(L::R), lane(L::G), lane(L::B), alpha * (1 - t * t)};
+            if (streak > 0) {
+                // A short line back along the way it came, fading to nothing.
+                m_points = {Point{p.x - p.vx * streak, p.y - p.vy * streak, head.r, head.g, head.b, 0}, head};
+                m_brush.polyline(m_points, false, halfSize);
+            } else {
+                m_brush.dot(head, halfSize);
+            }
+        }
+    }
 }
 
 // A grid of strokes, each pointing where the picture at its foot is being
 // carried: the flow itself, made visible, as motion vectors.
 void Engine::drawVectors(const Block &layer) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     const int cols = countFrom(layer.num("cols", V), 2, 64), rows = countFrom(layer.num("rows", V), 2, 48);
     const float length = float(layer.num("length", V)), alpha = float(layer.num("alpha", V));
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 24.f) / 1080.f;
@@ -2619,34 +2658,46 @@ void Engine::drawVectors(const Block &layer) {
     Scene &host = flowing();
     const float cellX = 2 * m_aspect / float(cols), cellY = 2.f / float(rows);
     const float longest = 1.6f * std::max(cellX, cellY);
+    static thread_local PointRun run;
+    using L = PointRun;
+    static_assert(L::Most >= 64, "a row is worked out in one go");
+    beginPoints(run, {L::T, L::I, L::V, L::X, L::Y}, {}, color, nullptr);
+    float dx[L::Most], dy[L::Most], reach[L::Most];
     for (int row = 0; row < rows; ++row) {
+        const float y = -1 + (float(row) + 0.5f) * cellY;
         for (int col = 0; col < cols; ++col) {
-            const float x = -m_aspect + (float(col) + 0.5f) * cellX, y = -1 + (float(row) + 0.5f) * cellY;
-            float tx, ty;
-            flowAt(host, x, y, &tx, &ty);
+            dx[col] = -m_aspect + (float(col) + 0.5f) * cellX;
+            dy[col] = y;
+        }
+        flowAt(host, dx, dy, cols);
+        for (int col = 0; col < cols; ++col) {
+            const float x = -m_aspect + (float(col) + 0.5f) * cellX;
             // One frame's movement is tiny; twelve sixtieths of a second of it
             // make a stroke. The flow comes scaled to the frame's length, so
             // a stroke is as long at 240 frames a second as at 60.
             const float frames = 12 * length / std::max(float(m_dt * 60.0), 0.05f);
-            float dx = (tx - x) * frames, dy = (ty - y) * frames;
-            const float reach = std::sqrt(dx * dx + dy * dy);
-            if (reach > longest) {
-                dx *= longest / reach;
-                dy *= longest / reach;
+            dx[col] = (dx[col] - x) * frames;
+            dy[col] = (dy[col] - y) * frames;
+            reach[col] = std::sqrt(dx[col] * dx[col] + dy[col] * dy[col]);
+            if (reach[col] > longest) {
+                dx[col] *= longest / reach[col];
+                dy[col] *= longest / reach[col];
             }
-            V[m_s.t] = double(col) / (cols - 1);
-            V[m_s.i] = double(row) / (rows - 1);
-            V[m_s.v] = double(reach) / std::max(0.01, double(length)) * 5;
-            V[m_s.x] = x;
-            V[m_s.y] = y;
-            float rgb[3];
-            evalColor(color, rgb);
-            if (dots || reach < 2.f / float(m_height)) {
-                m_brush.dot(Point{x, y, rgb[0], rgb[1], rgb[2], alpha}, halfWidth * 1.4f);
+            run.lanes[L::T][col] = double(col) / (cols - 1);
+            run.lanes[L::I][col] = double(row) / (rows - 1);
+            run.lanes[L::V][col] = double(reach[col]) / std::max(0.01, double(length)) * 5;
+            run.lanes[L::X][col] = x;
+            run.lanes[L::Y][col] = y;
+        }
+        workOut(run, cols);
+        for (int col = 0; col < cols; ++col) {
+            const auto lane = [&](L::Lane n) { return float(run.lanes[n][col]); };
+            const Point foot{lane(L::X), y, lane(L::R), lane(L::G), lane(L::B), alpha};
+            if (dots || reach[col] < 2.f / float(m_height)) {
+                m_brush.dot(foot, halfWidth * 1.4f);
             } else {
-                m_points.clear();
-                m_points.push_back(Point{x, y, rgb[0], rgb[1], rgb[2], 0});
-                m_points.push_back(Point{x + dx, y + dy, rgb[0], rgb[1], rgb[2], alpha});
+                m_points = {foot, Point{foot.x + dx[col], y + dy[col], foot.r, foot.g, foot.b, alpha}};
+                m_points[0].a = 0;
                 m_brush.polyline(m_points, false, halfWidth);
             }
         }

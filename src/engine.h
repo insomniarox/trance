@@ -221,6 +221,9 @@ private:
         // Visitors only: when it came, how long it stays, how much it shows.
         double age = 0, life = 0;
         std::vector<double> scratch;
+        // What flowAt gives each place a value of its own: x, y, rad, ang
+        // and every name the pixel code sets.
+        std::vector<int> flowNames;
         // What flowAt worked out last and the settings it was from, as it is
         // asked point after point and they seldom differ from one to the
         // next. Not a number to begin with, which nothing equals.
@@ -230,7 +233,6 @@ private:
             double zoomK = 0, sxK = 0, syK = 0, ca = 1, sa = 0;
             double f0 = 0, f1 = 0, f2 = 0, f3 = 0;
         } flow;
-        bool pixelReadsAngle = true;
     };
 
     void initialize();
@@ -274,8 +276,10 @@ private:
                      const expr::Program *code) const;
     void workOut(PointRun &run, int count);
     void uploadVariables(GLuint program, const Scene &scene);
-    // Where the picture at (x, y) is carried to by this frame's feedback.
-    void flowAt(Scene &scene, float x, float y, float *toX, float *toY);
+    // Moves up to expr::Plan::Most places to where the picture there is
+    // carried by this frame's feedback.
+    void flowAt(Scene &scene, float *x, float *y, int count);
+    void carry(Scene &scene, float *x, float *y) const;
 
     void buildWave(const Block &layer, WaveShape &shape);
     void emitWave(const WaveShape &shape);

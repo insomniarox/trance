@@ -1260,6 +1260,10 @@ void TranceTests::vectorsFollowThePicturesFlow()
     // rad at 0.5 everywhere takes the zoom curve away: any curve draws alike.
     QVERIFY(draw("rad = 0.5", "x = x") == draw("zoomexp = 1", "x = x"));
     QVERIFY(plain != draw("zoomexp = 1", "x = x"));
+    // Each arrow starts from the frame's values, as each pixel does: a name
+    // the pixel code adds to counts from there, not from the arrow before.
+    QVERIFY(draw("total = total + 1; dx = 0.01*total", "x = x") == draw("dx = 0.01", "x = x"));
+    QVERIFY(draw("total = total + x; dx = 0.01*total", "x = x") == draw("dx = 0.01*x", "x = x"));
 }
 
 // A layer's number past what the engine draws is told by check, and draws
