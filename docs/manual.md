@@ -851,6 +851,12 @@ solid and cold ones clear, as in Thermochrome, and
 `"alpha": "0.3*r + 0.59*g + 0.11*b"` bright ones solid and dark ones clear,
 whatever the palette, as in Torsion.
 
+Copies laid one inside the other cover each other, so a clear one shows the
+bigger one behind it and never the background. To open it to the background,
+make it dark instead, since the background shows where the picture is dark:
+`r = r*a`, the same for `g` and `b`, then `a = 1` in the copy code. Torsion
+does this for center and rim, with stars behind.
+
 *Show the picture* fills the shape with the previous frame instead of a
 color. The shape becomes a window onto the feedback, and since the feedback
 then contains the window, it repeats inside itself.
