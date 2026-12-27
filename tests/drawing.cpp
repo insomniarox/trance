@@ -409,6 +409,56 @@ void TranceTests::sparksAreBornAtAShapesCorners()
     QVERIFY2(second.right > 1.5 * second.left, qPrintable(QString("%1 %2").arg(second.left).arg(second.right)));
 }
 
+// What doesn't show sheds no sparks, whatever hides it: the layer's opacity
+// or its own code. A wave does, so that they can come from any line.
+void TranceTests::onlyAWaveShedsSparksUnseen()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // The green pixels of the sparks born at a red layer.
+    const auto sparks = [](const char *layer, const char *place) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ { %1 }, "
+                    "{ 'type': 'particles', 'emit': '%2', 'rate': 2000, 'count': 400, 'speed': 0, 'size': 6, "
+                    "  'color': '#00ff00', 'blend': 'over' } ] }")
+                .arg(QLatin1String(layer), QLatin1String(place)).toUtf8().constData()));
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 6; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        const QImage image = target.toImage();
+        int count = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                count += qGreen(image.pixel(x, y)) > 64;
+        return count;
+    };
+    for (const auto &[type, place] : {std::pair("bars", "bars"), std::pair("wireframe", "wave"),
+                                      std::pair("mesh", "wave"), std::pair("wave", "wave")}) {
+        const auto with = [&, type = type, place = place](const char *alpha, const char *point) {
+            const QString layer = QString("'type': '%1', 'color': '#ff0000', 'alpha': %2, 'point': '%3'")
+                                      .arg(QLatin1String(type), QLatin1String(alpha), QLatin1String(point));
+            return sparks(layer.toUtf8().constData(), place);
+        };
+        const bool wave = QLatin1String(type) == QLatin1String("wave");
+        QVERIFY2(with("1", "") > 0, type);
+        QVERIFY2((with("0", "") > 0) == wave, type);
+        QVERIFY2((with("1", "a = 0") > 0) == wave, type);
+    }
+}
+
 // A solid wireframe paints black under its lines, so what is behind it
 // (here a white layer drawn first) is hidden, in every style.
 void TranceTests::solidWireframeHidesWhatIsBehindIt()

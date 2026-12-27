@@ -1949,6 +1949,11 @@ void Engine::emitWave(const WaveShape &shape) {
         draw(-1, -1);
 }
 
+void Engine::shed(std::vector<Spot> &spots, float opacity, const Spot &spot) {
+    if (opacity > 0)
+        spots.push_back(spot);
+}
+
 void Engine::drawBars(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const int count = countFrom(layer.num("count", V), 4, 128);
@@ -2014,7 +2019,8 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
                      x0 + to * std::cos(a + half), y0 + to * std::sin(a + half), foot, head);
             };
             ring(inner, outer, base, tip);
-            m_on.scene->barSpots.push_back(Spot{x0 + outer * std::cos(a), y0 + outer * std::sin(a), value, tip[0], tip[1], tip[2]});
+            shed(m_on.scene->barSpots, tip[3],
+                 Spot{x0 + outer * std::cos(a), y0 + outer * std::sin(a), value, tip[0], tip[1], tip[2]});
             if (peaks)
                 ring(radius + held * height + pixel * 2, radius + held * height + pixel * 5, tip, tip);
         } else {
@@ -2029,7 +2035,8 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
                     quad(left, ground - from, right, ground - from, left, ground - to, right, ground - to, foot, head);
             };
             column(0, value * reach, base, tip);
-            m_on.scene->barSpots.push_back(Spot{(left + right) / 2, ground + value * reach * direction, value, tip[0], tip[1], tip[2]});
+            shed(m_on.scene->barSpots, tip[3],
+                 Spot{(left + right) / 2, ground + value * reach * direction, value, tip[0], tip[1], tip[2]});
             if (peaks)
                 column(held * reach + pixel * 2, held * reach + pixel * 5, tip, tip);
         }
@@ -2123,12 +2130,12 @@ void Engine::drawShape(const Block &layer) {
             }
             m_brush.polyline(m_points, true, clampTo(float(layer.num("borderWidth", V)), 0.f, 40.f) / 1080.f);
         }
-        // Particles can be born at the corners of a copy that shows, in the
-        // color drawn there. Its code can set v, how readily it sheds them.
-        const float *const shed = borderAlpha > 0 ? edge : rim[3] > 0 ? rim : center[3] > 0 ? center : nullptr;
-        for (size_t k = 0; shed && k < m_points.size(); ++k)
-            m_on.scene->shapeSpots.push_back(
-                Spot{m_points[k].x, m_points[k].y, float(V[m_s.v]), shed[0], shed[1], shed[2]});
+        // Particles can be born at a copy's corners, in the color drawn there.
+        // Its code can set v, how readily it sheds them.
+        const float *const drawn = borderAlpha > 0 ? edge : rim[3] > 0 ? rim : center;
+        const float opacity = std::max({borderAlpha, rim[3], center[3]});
+        for (const Point &p : m_points)
+            shed(m_on.scene->shapeSpots, opacity, Spot{p.x, p.y, float(V[m_s.v]), drawn[0], drawn[1], drawn[2]});
     }
 }
 
@@ -2260,7 +2267,8 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         const Point on = view.project(p);
         const float s = float(col) / float(across - 1);
         const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
-        m_on.scene->waveSpots.push_back(Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))], on.r, on.g, on.b});
+        shed(m_on.scene->waveSpots, on.a,
+             Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))], on.r, on.g, on.b});
     }
 }
 
@@ -2438,7 +2446,7 @@ void Engine::drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins 
     for (size_t k = 0; k < points.size(); ++k)
         if (view.shows(points[k])) {
             const Point on = view.project(points[k]);
-            m_on.scene->waveSpots.push_back(Spot{on.x, on.y, levels[k], on.r, on.g, on.b});
+            shed(m_on.scene->waveSpots, on.a, Spot{on.x, on.y, levels[k], on.r, on.g, on.b});
         }
 }
 

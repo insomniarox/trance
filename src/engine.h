@@ -196,6 +196,9 @@ private:
         float x, y, level;
         float r, g, b; // the color drawn there, for the sparks born at it
     };
+    // Makes a spot of a place on a layer. What doesn't show sheds no sparks;
+    // only a wave does, unseen too, so that they can come from any line.
+    static void shed(std::vector<Spot> &spots, float opacity, const Spot &spot);
     // One preset, running.
     struct Scene {
         CompiledPreset p;

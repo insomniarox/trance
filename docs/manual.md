@@ -860,9 +860,8 @@ does this for center and rim, with stars behind.
 Particles with `"emit": "shape"` are born at its corners, more of them at the
 copies with a high `v`. The copy code may set `v` to choose who sheds:
 `v = choose(n, sub_att, low_att, lowmid_att, highmid_att, presence_att, air_att)`
-gives six copies a range each, and the loudest throws the most sparks. A copy
-drawn with no opacity at all sheds none. Put a shape that should keep its
-corners to itself after the particles.
+gives six copies a range each, and the loudest throws the most sparks. Put a
+shape that should keep its corners to itself after the particles.
 
 *Show the picture* fills the shape with the previous frame instead of a
 color. The shape becomes a window onto the feedback, and since the feedback
@@ -1244,9 +1243,14 @@ along the wave layers listed **before** this one, mostly where the sound is
 loudest, so the line seems to shed them (a wireframe counts: they come from
 its newest sample; so does a mesh, from its corners). `bars` puts them on the tips of the
 bars, and `shape` at the corners of the shapes listed before this one, every
-copy that shows. `edges` starts them on the border heading for X, Y. `screen` is
+copy. `edges` starts them on the border heading for X, Y. `screen` is
 anywhere. *Birth rate* decides how many; tie it to the beat or to a range
 and the sparks become that instrument.
+
+What doesn't show sheds no sparks: a bar, a copy of a shape, or a point of a
+wireframe or a mesh with an opacity of 0. A wave is the exception. It sheds them
+unseen too, so a wave with *Opacity* 0 is a line of any form for sparks to come
+from, and a change of preset leaves it out instead of drawing it on the way.
 
 *What moves them?* Their own speed and direction at first. Then any of:
 *gravity* (rain, embers), *drag* (a puff that hangs in the air), *pull* and

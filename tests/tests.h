@@ -168,6 +168,7 @@ private slots:
     void engineHoldsLineWidths();
     void sparksTakeTheColorWhereTheyAreBorn();
     void sparksAreBornAtAShapesCorners();
+    void onlyAWaveShedsSparksUnseen();
     void solidWireframeHidesWhatIsBehindIt();
     void meshShapesAreClosed();
     void solidMeshHidesWhatIsBehindIt();

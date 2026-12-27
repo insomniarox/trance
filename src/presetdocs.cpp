@@ -317,9 +317,10 @@ const QHash<QString, Entry> &entries() {
         {"particles.count", {"Most alive", "The most sparks alive at once. No more are born until some die."}},
         {"particles.rate", {"Birth rate", "Sparks born every second. 50 + 2000*beat bursts on the beat."}},
         {"particles.emit", {"Born at", "point (at X, Y), wave (along the waves drawn before this layer, mostly where "
-                                       "they are loud, along a wireframe's newest sample, or at a mesh's corners), bars (on the tips of the bars), shape (at "
-                                       "the corners of the shapes drawn before this layer), edges (the screen's border, "
-                                       "heading for X, Y) or screen (anywhere)."}},
+                                       "they are loud, along a wireframe's newest sample, or at a mesh's corners), "
+                                       "bars (on the tips of the bars), shape (at the corners of the shapes drawn "
+                                       "before this layer), edges (the screen's border, heading for X, Y) or screen "
+                                       "(anywhere). Only a wave sheds sparks at opacity 0."}},
         {"particles.x", {"X", "The birth point, and the point that pull and swirl work around."}},
         {"particles.y", {"Y", "The birth point, and the point that pull and swirl work around."}},
         {"particles.area", {"Birth area", "How far from the point a spark may be born."}},
