@@ -338,12 +338,25 @@ const QHash<QString, Entry> &entries() {
         {"particles.fieldSpeed", {"Current change", "How fast the currents shift."}},
         {"particles.pull", {"Pull", "Draws them toward X, Y. Negative pushes them away; -3*beat scatters them on the "
                                     "beat."}},
-        {"particles.swirl", {"Swirl", "Swings them around X, Y. The sign sets which way."}},
+        {"particles.swirl", {"Swirl", "Swings them around X, Y. The sign sets which way. With Depth it goes round an "
+                                      "upright axis there, like a carousel."}},
         {"particles.edge", {"At the border", "none (they fly off), wrap (they come back on the other side) or bounce."}},
         {"particles.life", {"Lifetime", "Seconds a spark lives. Each gets a little more or less, and fades as it ages."}},
         {"particles.size", {"Size", "In pixels on a 1080-line screen."}},
         {"particles.streak", {"Streak", "Draws each as a line this many seconds long, back the way it came. 0 draws "
                                         "dots."}},
+        {"particles.depth", {"Depth", "Lets them fly in space: how far their room goes behind the picture and in front "
+                                      "of it. 0 is flat. A solid layer drawn before this one hides the sparks "
+                                      "behind it."}},
+        {"particles.yaw", {"Turn", "Turns their room about its upright axis, in radians. time*0.2 keeps it turning. "
+                                   "Needs Depth."}},
+        {"particles.pitch", {"Tip", "Tips their room toward you, in radians. 0 looks at it from the side, 1.57 from "
+                                    "straight above. Needs Depth."}},
+        {"particles.roll", {"Roll", "Turns the view itself, in radians, like tilting your head. Needs Depth."}},
+        {"particles.distance", {"Distance", "How far away the camera stands. Close makes near sparks loom and rush "
+                                            "past; far away flattens the room. Give it what the mesh they circle "
+                                            "has. Needs Depth."}},
+        {"particles.fog", {"Fog", "How much the far sparks are dimmed. 0 draws them all alike. Needs Depth."}},
         {"particles.color", {"Color", "A color, worked out for every spark: t is its age from 0 to 1, i a random number "
                                       "it keeps for life, v its speed, and r, g, b the color where it was born: "
                                       "rgb(r, g, b) gives sparks the color of the wave they come from."}},

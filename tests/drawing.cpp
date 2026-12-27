@@ -1,5 +1,6 @@
 // What the engine draws: every preset, wireframes, meshes, solid, check.
 #include "tests.h"
+#include "cover.h"
 
 #include <QOpenGLFunctions>
 
@@ -457,6 +458,158 @@ void TranceTests::onlyAWaveShedsSparksUnseen()
         QVERIFY2((with("0", "") > 0) == wave, type);
         QVERIFY2((with("1", "a = 0") > 0) == wave, type);
     }
+}
+
+// The map of what is solid, by its own: a ball turned every way covers all of
+// its disc, whichever way round its faces go, and hides only what is behind.
+void TranceTests::coverHasNoHoles()
+{
+    const mesh::Geometry ball = mesh::build("sphere", 2);
+    constexpr float Distance = 3, Radius = 0.6f;
+    for (int turn = 0; turn < 24; ++turn) {
+        const float yaw = float(turn) * 0.37f, pitch = float(turn) * 0.23f;
+        const auto corner = [&](int k) {
+            const float *p = &ball.place[size_t(ball.corners[size_t(k)]) * 3];
+            const float x = p[0] * std::cos(yaw) + p[2] * std::sin(yaw), back = p[2] * std::cos(yaw) - p[0] * std::sin(yaw);
+            const float y = p[1] * std::cos(pitch) + back * std::sin(pitch), z = back * std::cos(pitch) - p[1] * std::sin(pitch);
+            const float scale = Radius * Distance / (Distance + z * Radius);
+            return Cover::Corner{x * scale, y * scale, z * Radius};
+        };
+        Cover cover;
+        QVERIFY(!cover.hides(0, 0, 100));
+        for (int f = 0; f < ball.faces(); ++f) {
+            const int at = ball.first[size_t(f)];
+            if (f % 2)
+                cover.add(corner(at), corner(at + 1), corner(at + 2), Distance);
+            else
+                cover.add(corner(at), corner(at + 2), corner(at + 1), Distance);
+        }
+        for (float r = 0; r < Radius * 0.9f; r += 0.013f)
+            for (float a = 0; a < 6.28f; a += 0.1f) {
+                const float x = r * std::cos(a), y = r * std::sin(a);
+                QVERIFY2(cover.hides(x, y, 0), qPrintable(QString("a hole at %1, %2, turn %3").arg(x).arg(y).arg(turn)));
+                QVERIFY(!cover.hides(x, y, -Radius));
+            }
+        QVERIFY(!cover.hides(0.8f, 0, 100));
+        cover.clear();
+        QVERIFY(!cover.hides(0, 0, 100));
+    }
+    // A face that leans away hides more on its near side than on its far one.
+    Cover leaning;
+    leaning.add({-0.9f, -0.9f, -1}, {-0.9f, 0.9f, -1}, {0.9f, 0, 2}, Distance);
+    QVERIFY(leaning.hides(-0.85f, 0, -0.7f));
+    QVERIFY(!leaning.hides(0.7f, 0, 0));
+    QVERIFY(leaning.hides(0.7f, 0, 2));
+}
+
+// Sparks left in the middle of a solid ball are behind its near side: only
+// with depth do they know it, and only a ball that shows and paints hides them.
+void TranceTests::solidLayersHideDeepSparksBehindThem()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // The sparks are some pixels wide in a picture this small, so that the one
+    // looked at is well inside them, whoever draws.
+    const char *body = "";
+    const auto shown = [&body](const char *ball, const char *room) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ "
+                    "{ %3, 'color': '#ff0000', 'fill': 1, %1 }, "
+                    "{ 'type': 'particles', 'rate': 2000, 'count': 100, 'speed': 0, 'size': 40, "
+                    "  'color': '#00ff00', 'blend': 'over', %2 } ] }")
+                .arg(QLatin1String(ball), QLatin1String(room), QLatin1String(body)).toUtf8().constData()));
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 6; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        return qGreen(target.toImage().pixel(64, 64)) > 64;
+    };
+    const char *const solid = "'solid': true, 'blend': 'over'";
+    for (const char *const each : {"'type': 'mesh', 'shape': 'sphere'", "'type': 'wireframe', 'form': 'sphere'"}) {
+        body = each;
+        QVERIFY(shown(solid, "'depth': 0"));
+        QVERIFY(!shown(solid, "'depth': 1"));
+        QVERIFY(!shown(solid, "'depth': 1, 'streak': 0.1"));
+        QVERIFY(shown("'solid': false, 'blend': 'over'", "'depth': 1"));
+        QVERIFY(shown("'solid': true, 'blend': 'add'", "'depth': 1"));
+        QVERIFY(shown("'solid': true, 'blend': 'over', 'alpha': 0", "'depth': 1"));
+        // Beside the ball nothing hides them.
+        QVERIFY(shown("'solid': true, 'blend': 'over', 'x': 0.9, 'radius': 0.3", "'depth': 1"));
+    }
+}
+
+// Sparks sent to the right fly to the right, and away once the room is turned
+// a quarter: then they stay in the middle. Born on a mesh, they start as far
+// away as the corner is, so turned with it they stay on it.
+void TranceTests::sparksWithDepthTurnWithTheirRoom()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // The columns from the first green pixel to the last.
+    const auto columns = [](const char *layers) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ %1 ] }")
+                .arg(QLatin1String(layers)).toUtf8().constData()));
+        QOpenGLFramebufferObject target(128, 128);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 30; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 128, 128);
+        const QImage image = target.toImage();
+        int first = 128, last = -1;
+        for (int y = 0; y < 128; ++y)
+            for (int x = 0; x < 128; ++x)
+                if (qGreen(image.pixel(x, y)) > 64) {
+                    first = std::min(first, x);
+                    last = std::max(last, x);
+                }
+        return std::pair(first, last);
+    };
+    const auto sent = [&](const char *room) {
+        return columns(QString("{ 'type': 'particles', 'rate': 2000, 'count': 1000, 'speed': 1, 'angle': 0, "
+                               "  'spread': 0, 'drag': 0, 'size': 4, 'fog': 0, 'color': '#00ff00', %1 }")
+                           .arg(QLatin1String(room)).toUtf8().constData());
+    };
+    QVERIFY(sent("'depth': 2").second > 85);
+    const auto [first, last] = sent("'depth': 2, 'yaw': 1.5708");
+    QVERIFY2(first > 58 && last < 70, qPrintable(QString("%1 to %2").arg(first).arg(last)));
+
+    const auto shed = [&](const char *turned) {
+        return columns(QString("{ 'type': 'mesh', 'shape': 'sphere', 'color': '#ff0000', 'radius': 0.5, 'pitch': 0, "
+                               "  'thickness': 0 }, "
+                               "{ 'type': 'particles', 'emit': 'wave', 'rate': 2000, 'count': 1000, 'speed': 0, "
+                               "  'size': 4, 'fog': 0, 'color': '#00ff00', 'depth': 1, %1 }")
+                           .arg(QLatin1String(turned)).toUtf8().constData());
+    };
+    // Spun fast enough to leave the corners' places on the screen, a ball of
+    // sparks is as wide as ever; sparks on a flat disc would narrow to a line.
+    const auto still = shed("'yaw': 0"), spun = shed("'yaw': 'above(time, 0.4)*1.5708'");
+    QVERIFY(still.second - still.first > 50);
+    QVERIFY2(std::abs((spun.second - spun.first) - (still.second - still.first)) < 8,
+             qPrintable(QString("%1 to %2, %3 to %4").arg(still.first).arg(still.second).arg(spun.first).arg(spun.second)));
 }
 
 // A solid wireframe paints black under its lines, so what is behind it
@@ -1019,6 +1172,11 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
              QStringList{"layers.1.emit"});
     QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'shape', 'code': 'v = bass' },"
                   "  { 'type': 'particles', 'emit': 'shape' } ] }"),
+             QStringList());
+
+    // Their camera shows only with depth.
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'pitch': 1 } ] }"), QStringList{"layers.0.pitch"});
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'pitch': 1, 'depth': 'bass' } ] }"),
              QStringList());
 }
 

@@ -76,6 +76,7 @@ add_library(trance_core STATIC
     src/awake.h
     src/brush.cpp src/brush.h
     src/catalog.cpp src/catalog.h
+    src/cover.cpp src/cover.h
     src/desktop.cpp src/desktop.h
     src/editor.cpp src/editor.h
     src/cli.cpp src/cli.h

@@ -10,6 +10,7 @@
 
 #include "audio.h"
 #include "brush.h"
+#include "cover.h"
 #include "mesh.h"
 #include "preset.h"
 #include "wake.h"
@@ -151,7 +152,9 @@ private:
     struct Particle {
         float x, y, vx, vy, age, life, seed;
         float r, g, b; // the color where it was born: its color code reads it as r, g, b
+        float z = 0, vz = 0; // away from the viewer, in a layer with depth
     };
+    struct Sparks;
     struct LayerState {
         std::vector<Particle> particles;
         double owed = 0; // fractional particles still to be born
@@ -195,6 +198,7 @@ private:
     struct Spot {
         float x, y, level;
         float r, g, b; // the color drawn there, for the sparks born at it
+        float z = 0;   // how far behind the picture's plane it is
     };
     // Makes a spot of a place on a layer. What doesn't show sheds no sparks;
     // only a wave does, unseen too, so that they can come from any line.
@@ -221,6 +225,9 @@ private:
         float lut[256][3] = {}, lutFrom[256][3] = {}, lutTo[256][3] = {};
         float lutFade = 1, paletteSpan = 1;
         std::vector<Spot> waveSpots, barSpots, shapeSpots;
+        // The solid layers drawn so far, kept only for sparks with depth.
+        Cover cover;
+        bool covers = false;
         // Visitors only: when it came, how long it stays, how much it shows.
         double age = 0, life = 0;
         std::vector<double> scratch;
@@ -297,7 +304,14 @@ private:
     void drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins &hearing);
     SheetView placeMesh(const Block &layer, const mesh::Geometry &g, Bins &hearing,
                         std::vector<SheetPoint> &points, std::vector<float> &levels);
+    bool hidesSparks(const Block &layer) const;
+    void coverSparks(const SheetPoint &a, const SheetPoint &b, const SheetPoint &c, const SheetView &view);
     void drawParticles(const Block &layer, LayerState &state);
+    Particle bornSpark(const Sparks &s, const std::vector<Spot> &spots);
+    void sendSpark(const Sparks &s, Particle &p, float angle, float lean, float rise);
+    void moveSparks(const Sparks &s, std::vector<Particle> &sparks) const;
+    void carrySparks(const Sparks &s, Particle *some, int count);
+    void drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks);
     void drawVectors(const Block &layer);
     void darkenCenter();
 

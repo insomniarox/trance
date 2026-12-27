@@ -1234,6 +1234,12 @@ Sparks. `"type": "particles"`.
 | Lifetime | `life` | 2 | 0.1 to 10 | Seconds a spark lives |
 | Size | `size` | 3 | 0.5 to 30 | In pixels |
 | Streak | `streak` | 0 | 0 to 0.5 | Draws each as a line this many seconds long |
+| Depth | `depth` | 0 | 0 to 4 | How far the room they fly in goes, behind the picture and in front of it; 0 is flat |
+| Turn | `yaw` | 0 | | With *Depth*: turns the room about its upright axis |
+| Tip | `pitch` | 0 | -1.57 to 1.57 | With *Depth*: tips it toward you |
+| Roll | `roll` | 0 | | With *Depth*: turns the view itself |
+| Distance | `distance` | 3 | 0.5 to 20 | With *Depth*: how far away the camera stands |
+| Fog | `fog` | 0.5 | 0 to 1 | With *Depth*: how much the far sparks are dimmed |
 
 Particles have the most settings because they answer three separate
 questions.
@@ -1274,6 +1280,30 @@ colors. Born at bars they take the tip's color, at a wireframe or a mesh that
 of the point there, at a shape its outline's, or its fill's when it has no
 outline; born at a point, the edges or anywhere on the screen they
 are white.
+
+*Do they fly in space?* With *Depth* above 0 they do: in a room that goes that
+far behind the picture and in front of it, turns about X, Y and is seen through
+the camera a wireframe has. Near sparks are larger and pass faster, far ones
+sink into the *Fog*. Every setting keeps its meaning, with a third direction
+to work in:
+
+- `point` is a ball of *Birth area*, and *Spread* a cone instead of a fan.
+- A wave, bars and shapes lie in the picture's own plane. A wireframe and a
+  mesh give each spark the depth of the point it is born at.
+- `edges` and `screen` are at any depth.
+- *Swirl* goes round the upright axis, like a carousel, so *Tip* shows it as a
+  ring, and with *Pull* the ring holds together: `"swirl": 1.3, "pull": 2.2`.
+- *Ride the flow* moves a spark with the picture under it, as far away as it is.
+- *At the border* also counts the room's front and back wall.
+
+A **solid** mesh or wireframe listed before them hides the sparks behind it, so
+they can circle a planet, fall through a ring or sink behind hills. It needs
+*Solid* and `"blend": "over"`, as for hiding anything; what has no *Solid* hides
+none. Its outline is a little coarse, a few pixels on a 1080-line screen. Give
+the solid layer and the sparks the same *Distance*, or they don't move as one.
+
+Depth pays where something shows it: an orbit, a turning camera, a solid in the
+middle. A round burst looks the same with it and without.
 
 ### Vectors
 

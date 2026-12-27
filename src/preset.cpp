@@ -233,6 +233,8 @@ const QHash<QString, QList<Field>> &allFields() {
             number("field", 0, 0, 4), number("fieldScale", 1.5, 0.2, 8), number("fieldSpeed", 0.2, 0, 3),
             number("pull", 0, -6, 6), number("swirl", 0, -6, 6), choice("edge", {"none", "wrap", "bounce"}),
             held(number("life", 2, 0.1, 10), 0.05), held(number("size", 3, 0.5, 30), 0, 60), number("streak", 0, 0, 0.5),
+            held(number("depth", 0, 0, 4), 0), number("yaw", 0, -3.1416, 3.1416), number("pitch", 0, -1.5708, 1.5708),
+            number("roll", 0, -3.1416, 3.1416), held(number("distance", 3, 0.5, 20), 0.2), held(number("fog", 0.5, 0, 1), 0, 1),
             color("color", "palette(i)"), held(number("alpha", 1, 0, 1), 0, 1), blend("add"),
         }},
     };
@@ -1362,6 +1364,15 @@ void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &la
                          false);
 }
 
+// The camera of a particle layer turns nothing while its sparks fly flat.
+void lintDepth(Compiler &compiler, const Block &layer, const QJsonObject &object, const QString &path) {
+    if (layer.type != "particles" || object.contains("depth"))
+        return;
+    for (const char *key : {"yaw", "pitch", "roll", "distance", "fog"})
+        if (object.contains(key))
+            compiler.problem(path + "." + key, "Only sparks with Depth are seen through a camera: set Depth", false);
+}
+
 // Outside a shape's copies, only the color and the point code are worked
 // out point by point; the engine sets these names to 0 for everything
 // else, which is never what was meant.
@@ -1407,6 +1418,7 @@ void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, 
                                              "no formula", false);
     lintSolid(compiler, layer, object, path);
     lintBirthplace(compiler, p, layer, path);
+    lintDepth(compiler, layer, object, path);
     lintPointNames(compiler, p, layer, path);
 }
 

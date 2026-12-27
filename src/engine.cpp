@@ -167,6 +167,14 @@ struct Turn {
         out[1] = x1 * sr + y2 * cr;
         out[2] = z2;
     }
+    // The other way: from as the camera sees it to where it is.
+    void undo(const float p[3], float out[3]) const {
+        const float x1 = p[0] * cr + p[1] * sr, y2 = p[1] * cr - p[0] * sr;
+        const float z1 = p[2] * cp + y2 * sp;
+        out[0] = x1 * cy - z1 * sy;
+        out[1] = y2 * cp - p[2] * sp;
+        out[2] = z1 * cy + x1 * sy;
+    }
 };
 
 // Where a form puts the point in this column `age` of the way back in time,
@@ -1013,6 +1021,10 @@ void Engine::updateScene(Scene &scene, double progress) {
     scene.waveSpots.clear();
     scene.barSpots.clear();
     scene.shapeSpots.clear();
+    scene.cover.clear();
+    scene.covers = std::any_of(scene.p.layers.begin(), scene.p.layers.end(), [&V](const Block &layer) {
+        return layer.type == "particles" && layer.num("depth", V) > 0;
+    });
 }
 
 // Visitors come and go by chance: once a second the dice are rolled, with
@@ -2249,7 +2261,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     // Read before the point code runs, which may change what they read.
     const QString style = layer.choice("style");
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
-    const bool solid = layer.flag("solid", V);
+    const bool solid = layer.flag("solid", V), hides = hidesSparks(layer);
     const Brush::Fill fill = fillOf(layer, V);
 
     static thread_local std::vector<SheetPoint> grid;
@@ -2258,6 +2270,11 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         m_brush.drawSolidSheet(grid, rows, across, view, style, halfWidth, fill);
     else
         m_brush.drawSheetLines(grid, rows, across, view, style, halfWidth);
+    for (int k = 0; hides && k < rows * across; ++k)
+        if (k % across + 1 < across) {
+            coverSparks(grid[size_t(k)], grid[size_t(k + 1)], grid[size_t(k + across)], view);
+            coverSparks(grid[size_t(k + 1)], grid[size_t(k + across)], grid[size_t(k + across + 1)], view);
+        }
 
     // Particles born "at the wave" can be born along the newest sample too.
     for (int col = 0; col < across; ++col) {
@@ -2268,7 +2285,8 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         const float s = float(col) / float(across - 1);
         const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
         shed(m_on.scene->waveSpots, on.a,
-             Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))], on.r, on.g, on.b});
+             Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))], on.r, on.g, on.b,
+                  p.z * view.size});
     }
 }
 
@@ -2431,7 +2449,7 @@ void Engine::drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins 
     // Read before the point code runs, which may change what they read.
     const bool dots = layer.choice("style") == "dots";
     const float halfWidth = clampTo(float(layer.num("thickness", V)), 0.f, 20.f) / 1080.f;
-    const bool solid = layer.flag("solid", V);
+    const bool solid = layer.flag("solid", V), hides = hidesSparks(layer);
     const Brush::Fill fill = fillOf(layer, V);
 
     static thread_local std::vector<SheetPoint> points;
@@ -2441,12 +2459,18 @@ void Engine::drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins 
         m_brush.drawSolidMesh(shape, points, view, dots, halfWidth, fill);
     else
         m_brush.drawMeshLines(shape, points, view, dots, halfWidth);
+    if (hides)
+        for (int f = 0; f < shape.faces(); ++f) {
+            const auto corner = [&](int k) { return points[size_t(shape.corners[size_t(k)])]; };
+            for (int k = shape.first[size_t(f)] + 1; k + 1 < shape.first[size_t(f) + 1]; ++k)
+                coverSparks(corner(shape.first[size_t(f)]), corner(k), corner(k + 1), view);
+        }
 
     // Particles born "at the wave" can be born at its corners too.
     for (size_t k = 0; k < points.size(); ++k)
         if (view.shows(points[k])) {
             const Point on = view.project(points[k]);
-            shed(m_on.scene->waveSpots, on.a, Spot{on.x, on.y, levels[k], on.r, on.g, on.b});
+            shed(m_on.scene->waveSpots, on.a, Spot{on.x, on.y, levels[k], on.r, on.g, on.b, points[k].z * view.size});
         }
 }
 
@@ -2509,139 +2533,276 @@ Brush::SheetView Engine::placeMesh(const Block &layer, const mesh::Geometry &g, 
     return view;
 }
 
+// Whether sparks with depth pass behind this layer: it paints its faces over
+// what is there, and there are such sparks.
+bool Engine::hidesSparks(const Block &layer) const {
+    return m_on.scene->covers && layer.flag("solid", m_on.scene->p.vars.values) && layer.choice("blend") == "over";
+}
+
+// Notes where a face of a solid layer is, so that sparks with depth can pass
+// behind it. The smaller it is drawn, the shallower it is.
+void Engine::coverSparks(const SheetPoint &a, const SheetPoint &b, const SheetPoint &c, const SheetView &view) {
+    for (const SheetPoint *p : {&a, &b, &c})
+        if (view.size <= 0 || !view.shows(*p) || p->a <= 0)
+            return;
+    const auto corner = [&](const SheetPoint &p) {
+        const Point on = view.project(p);
+        return Cover::Corner{on.x / m_aspect, on.y, p.z * view.size};
+    };
+    m_on.scene->cover.add(corner(a), corner(b), corner(c), view.distance * view.size);
+}
+
+// What a particle layer's settings come to this frame. With no depth its
+// sparks fly in the picture's own plane. With some they fly in a room that
+// deep on either side of it, which turns about X, Y and is seen through the
+// camera a wireframe has; x, y and z are then places in that room.
+struct Engine::Sparks {
+    float x, y, area, speed, angle, spread, gravity, drag, life, flow, field, fieldScale, fieldSpeed, pull, swirl,
+        streak, halfSize, alpha, depth, fog;
+    QString origin, edge;
+    Turn turn;
+    SheetView view;
+
+    bool deep() const { return depth > 0; }
+    // How far away a spark born anywhere in sight is: in front of the lens.
+    float someDepth(float random) const {
+        const float front = std::max(-depth, 0.1f - view.distance);
+        return front + random * (depth - front);
+    }
+    // From a place in the room to what the camera sees.
+    void see(const Particle &p, float out[3]) const {
+        const float from[3] = {p.x - x, p.y - y, p.z};
+        turn.apply(from, out);
+    }
+    // To the place in the room seen at sx, sy on the screen, z away.
+    void put(Particle &p, float sx, float sy, float z) const {
+        const float k = (view.distance + z) / view.distance;
+        const float seen[3] = {(sx - x) * k, (sy - y) * k, z};
+        float at[3];
+        turn.undo(seen, at);
+        p.x = x + at[0];
+        p.y = y + at[1];
+        p.z = at[2];
+    }
+};
+
 // Sparks. Besides flying on their own they can be born where the sound is
-// (along a wave, on top of the bars) or at a shape's corners, ride the
-// picture's own flow, drift through a slowly changing field of currents, and
-// be pulled toward or swung around a point.
+// loud, ride the flow of the feedback so they move with the picture, follow a
+// slowly changing field of currents, or be pulled to and swung around a point.
 void Engine::drawParticles(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
+    const auto num = [&](const char *key) { return float(layer.num(key, V)); };
     const size_t limit = size_t(countFrom(layer.num("count", V), 16, 4000));
-    const QString origin = layer.choice("emit"), edge = layer.choice("edge");
-    const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V)), area = float(layer.num("area", V));
-    const float speed = float(layer.num("speed", V)), angle = float(layer.num("angle", V));
-    const float spread = float(layer.num("spread", V)), gravity = float(layer.num("gravity", V));
-    const float drag = float(layer.num("drag", V)), life = std::max(0.05f, float(layer.num("life", V)));
-    const float flow = float(layer.num("flow", V)), field = float(layer.num("field", V));
-    const float fieldScale = float(layer.num("fieldScale", V)), fieldSpeed = float(layer.num("fieldSpeed", V));
-    const float pull = float(layer.num("pull", V)), swirl = float(layer.num("swirl", V));
-    const float streak = float(layer.num("streak", V));
-    const float halfSize = clampTo(float(layer.num("size", V)), 0.f, 60.f) / 1080.f,
-                alpha = float(layer.num("alpha", V));
-    const ColorSpec *color = layer.color("color");
-    const float dt = float(m_dt);
+    // Braces work these out in order, so formulas roll the dice in order.
+    Sparks s{num("x"), num("y"), num("area"), num("speed"), num("angle"), num("spread"), num("gravity"),
+                   num("drag"), std::max(0.05f, num("life")), num("flow"), num("field"), num("fieldScale"),
+                   num("fieldSpeed"), num("pull"), num("swirl"), num("streak"),
+                   clampTo(num("size"), 0.f, 60.f) / 1080.f, num("alpha"), std::max(0.f, num("depth")),
+                   clampTo(num("fog"), 0.f, 1.f), layer.choice("emit"), layer.choice("edge"),
+                   Turn(num("yaw"), num("pitch"), num("roll")),
+                   SheetView{std::max(0.2f, num("distance")), 1, 0, 0, 0, 0, 1}};
+    s.view.x = s.x;
+    s.view.y = s.y;
 
     // A visitor may have no wave, bars or shape of its own to be born at: it
     // borrows the preset's.
-    Scene &host = flowing();
-    const bool fromBars = origin == "bars", fromShape = origin == "shape";
+    const bool fromBars = s.origin == "bars", fromShape = s.origin == "shape";
     const auto spotsIn = [&](const Scene &scene) -> const std::vector<Spot> & {
         return fromBars ? scene.barSpots : fromShape ? scene.shapeSpots : scene.waveSpots;
     };
-    const std::vector<Spot> &spots = !spotsIn(*m_on.scene).empty() ? spotsIn(*m_on.scene) : spotsIn(host);
-    const bool fromSpots = origin == "wave" || fromBars || fromShape;
+    const std::vector<Spot> &spots = !spotsIn(*m_on.scene).empty() ? spotsIn(*m_on.scene) : spotsIn(flowing());
+    const bool nowhere = (s.origin == "wave" || fromBars || fromShape) && spots.empty();
 
     state.owed += std::max(0.0, layer.num("rate", V)) * m_dt;
     int born = 0;
     while (state.owed >= 1 && born++ < 400) {
         state.owed -= 1;
-        if (state.particles.size() >= limit)
-            continue;
-        float x = x0, y = y0, direction = angle + (random() - 0.5f) * spread;
-        float red = 1, green = 1, blue = 1; // born where nothing is drawn: white
-        if (fromSpots) {
-            if (spots.empty())
-                continue;
-            // The louder of two random places, so sparks gather on the peaks
-            // without leaving the quiet stretches bare.
-            const Spot &a = spots[size_t(random() * float(spots.size())) % spots.size()];
-            const Spot &b = spots[size_t(random() * float(spots.size())) % spots.size()];
-            const Spot &spot = a.level >= b.level ? a : b;
-            x = spot.x;
-            y = spot.y;
-            red = spot.r;
-            green = spot.g;
-            blue = spot.b;
-        } else if (origin == "edges") {
-            const float along = random() * 2 - 1;
-            const int side = int(random() * 4) % 4;
-            x = side == 0 ? -m_aspect : side == 1 ? m_aspect : along * m_aspect;
-            y = side == 2 ? -1.f : side == 3 ? 1.f : along;
-            direction = std::atan2(y0 - y, x0 - x) + (random() - 0.5f) * spread;
-        } else if (origin == "screen") {
-            x = (random() * 2 - 1) * m_aspect;
-            y = random() * 2 - 1;
-        } else {
-            const float offset = area * std::sqrt(random()), around = random() * Tau;
-            x += offset * std::cos(around);
-            y += offset * std::sin(around);
-        }
-        const float pace = speed * (0.55f + 0.9f * random());
-        state.particles.push_back(Particle{x, y, pace * std::cos(direction), pace * std::sin(direction), 0.f,
-                                           life * (0.6f + 0.8f * random()), random(), red, green, blue});
+        if (state.particles.size() < limit && !nowhere)
+            state.particles.push_back(bornSpark(s, spots));
     }
     state.owed = std::min(state.owed, 400.0);
 
-    const float slow = std::exp(-drag * dt);
-    const float edgeX = m_aspect + 0.05f, edgeY = 1.05f;
-    const double fieldTime = m_on.scene->time * fieldSpeed;
-    std::vector<Particle> &sparks = state.particles;
+    moveSparks(s, state.particles);
+    drawSparks(s, layer, state.particles);
+}
+
+Engine::Particle Engine::bornSpark(const Sparks &s, const std::vector<Spot> &spots) {
+    Particle p{};
+    p.r = p.g = p.b = 1; // born where nothing is drawn: white
+    float angle = s.angle, lean = (random() - 0.5f) * s.spread, rise = 0;
+    const auto put = [&](float x, float y, float z) {
+        p.x = x;
+        p.y = y;
+        if (s.deep())
+            s.put(p, x, y, z);
+    };
+    const auto anyDepth = [&] { return s.deep() ? s.someDepth(random()) : 0.f; };
+    if (s.origin == "wave" || s.origin == "bars" || s.origin == "shape") {
+        // The louder of two random places, so sparks gather on the peaks
+        // without leaving the quiet stretches bare.
+        const Spot &a = spots[size_t(random() * float(spots.size())) % spots.size()];
+        const Spot &b = spots[size_t(random() * float(spots.size())) % spots.size()];
+        const Spot &spot = a.level >= b.level ? a : b;
+        put(spot.x, spot.y, std::max(spot.z, 0.1f - s.view.distance));
+        p.r = spot.r;
+        p.g = spot.g;
+        p.b = spot.b;
+    } else if (s.origin == "edges") {
+        const float along = random() * 2 - 1;
+        const int side = int(random() * 4) % 4;
+        const float x = side == 0 ? -m_aspect : side == 1 ? m_aspect : along * m_aspect;
+        const float y = side == 2 ? -1.f : side == 3 ? 1.f : along;
+        put(x, y, anyDepth());
+        angle = std::atan2(s.y - p.y, s.x - p.x);
+        rise = std::atan2(-p.z, std::hypot(s.x - p.x, s.y - p.y));
+        lean = (random() - 0.5f) * s.spread;
+    } else if (s.origin == "screen") {
+        const float x = (random() * 2 - 1) * m_aspect;
+        const float y = random() * 2 - 1;
+        put(x, y, anyDepth());
+    } else {
+        // Evenly over a disc, or all through a ball.
+        const float share = random(), around = random() * Tau;
+        const float up = s.deep() ? random() * 2 - 1 : 0, ring = std::sqrt(1 - up * up);
+        const float offset = s.area * (s.deep() ? std::cbrt(share) * ring : std::sqrt(share));
+        p.x = s.x + offset * std::cos(around);
+        p.y = s.y + offset * std::sin(around);
+        p.z = s.area * (s.deep() ? std::cbrt(share) : 0) * up;
+    }
+    sendSpark(s, p, angle, lean, rise);
+    p.life = s.life * (0.6f + 0.8f * random());
+    p.seed = random();
+    return p;
+}
+
+// Sets a spark off in the picture's plane, `lean` away from `angle`. In a room
+// it leaves anywhere in a cone as wide as the fan (every way at 6.28) around
+// `angle`, `rise` out of that plane.
+void Engine::sendSpark(const Sparks &s, Particle &p, float angle, float lean, float rise) {
+    const float pace = s.speed * (0.55f + 0.9f * random());
+    if (!s.deep()) {
+        p.vx = pace * std::cos(angle + lean);
+        p.vy = pace * std::sin(angle + lean);
+        return;
+    }
+    const float widest = std::cos(clampTo(s.spread, 0.f, Tau) / 2);
+    const float ahead = 1 - random() * (1 - widest), around = random() * Tau;
+    const float aside = std::sqrt(std::max(0.f, 1 - ahead * ahead));
+    const float left = aside * std::cos(around), over = aside * std::sin(around);
+    const float level = ahead * std::cos(rise) - over * std::sin(rise);
+    p.vx = pace * (level * std::cos(angle) - left * std::sin(angle));
+    p.vy = pace * (level * std::sin(angle) + left * std::cos(angle));
+    p.vz = pace * (ahead * std::sin(rise) + over * std::cos(rise));
+}
+
+// Ages them, lets the forces work on them and drops the dead.
+void Engine::moveSparks(const Sparks &s, std::vector<Particle> &sparks) const {
+    const float dt = float(m_dt), slow = std::exp(-s.drag * dt);
+    const double fieldTime = m_on.scene->time * s.fieldSpeed;
     size_t kept = 0;
     for (Particle &p : sparks) {
         p.age += dt;
         if (p.age >= p.life)
             continue;
-        if (field != 0) {
+        if (s.field != 0) {
             // Two layers of smooth noise read as a heading: neighbours head
             // the same way, so the sparks trace out currents.
-            const double nx = p.x * fieldScale, ny = p.y * fieldScale;
-            const double heading = (expr::noise(nx + 31.7, ny + fieldTime) +
-                                    0.5 * expr::noise(nx * 2.1 - fieldTime, ny * 2.1 + 5.3)) * double(Tau) * 1.6;
-            p.vx += float(std::cos(heading)) * field * dt;
-            p.vy += float(std::sin(heading)) * field * dt;
+            const double nx = p.x * s.fieldScale, ny = p.y * s.fieldScale, nz = p.z * s.fieldScale;
+            const double heading = (expr::noise(nx + 31.7 + nz, ny + fieldTime) +
+                                    0.5 * expr::noise(nx * 2.1 - fieldTime, ny * 2.1 + 5.3 + nz)) * double(Tau) * 1.6;
+            const double rise = s.deep() ? (expr::noise(nz + 11.3, nx - ny + fieldTime) - 0.5) * double(Tau) : 0;
+            const double along = std::cos(rise);
+            p.vx += float(std::cos(heading) * along) * s.field * dt;
+            p.vy += float(std::sin(heading) * along) * s.field * dt;
+            p.vz += float(std::sin(rise)) * s.field * dt;
         }
-        if (pull != 0 || swirl != 0) {
-            const float tx = x0 - p.x, ty = y0 - p.y, distance = std::sqrt(tx * tx + ty * ty) + 0.05f;
-            p.vx += (tx * pull - ty * swirl) / distance * dt;
-            p.vy += (ty * pull + tx * swirl) / distance * dt;
+        if (s.pull != 0 || s.swirl != 0) {
+            // Around the middle of a flat picture, and around an upright
+            // axis in a room.
+            const float tx = s.x - p.x, ty = s.y - p.y, tz = 0 - p.z;
+            const float distance = std::sqrt(tx * tx + ty * ty + tz * tz) + 0.05f;
+            const float across = s.deep() ? tz : ty, up = s.deep() ? 0 : tx, away = s.deep() ? tx : 0;
+            p.vx += (tx * s.pull - across * s.swirl) / distance * dt;
+            p.vy += (ty * s.pull + up * s.swirl) / distance * dt;
+            p.vz += (tz * s.pull + away * s.swirl) / distance * dt;
         }
         p.vx *= slow;
-        p.vy = p.vy * slow - gravity * dt;
+        p.vy = p.vy * slow - s.gravity * dt;
+        p.vz *= slow;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
+        p.z += p.vz * dt;
         sparks[kept++] = p;
     }
     sparks.resize(kept);
+}
 
-    static thread_local PointRun run;
-    using L = PointRun;
-    beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, color, nullptr);
-    for (size_t from = 0; from < kept; from += L::Most) {
-        const int count = int(std::min(kept - from, size_t(L::Most)));
-        Particle *const some = &sparks[from];
-        if (flow != 0) {
-            float x[L::Most], y[L::Most];
-            for (int k = 0; k < count; ++k) {
-                x[k] = some[k].x;
-                y[k] = some[k].y;
-            }
-            flowAt(host, x, y, count);
-            for (int k = 0; k < count; ++k) {
-                some[k].x += (x[k] - some[k].x) * flow;
-                some[k].y += (y[k] - some[k].y) * flow;
+// Moves them as the feedback moves the picture under them, then holds them to
+// the borders. In a room a spark rides what is under it on the screen, and
+// stays as far away as it is.
+void Engine::carrySparks(const Sparks &s, Particle *some, int count) {
+    const float edgeX = m_aspect + 0.05f, edgeY = 1.05f;
+    if (s.flow != 0) {
+        float x[PointRun::Most], y[PointRun::Most], fromX[PointRun::Most], fromY[PointRun::Most], away[PointRun::Most];
+        for (int k = 0; k < count; ++k) {
+            fromX[k] = some[k].x;
+            fromY[k] = some[k].y;
+            if (s.deep()) {
+                float at[3];
+                s.see(some[k], at);
+                const float scale = s.view.distance / std::max(s.view.distance + at[2], SheetView::lens);
+                fromX[k] = s.x + at[0] * scale;
+                fromY[k] = s.y + at[1] * scale;
+                away[k] = at[2];
             }
         }
+        std::copy_n(fromX, count, x);
+        std::copy_n(fromY, count, y);
+        flowAt(flowing(), x, y, count);
         for (int k = 0; k < count; ++k) {
-            Particle &p = some[k];
-            if (edge == "wrap") {
-                if (p.x > edgeX) p.x -= 2 * edgeX; else if (p.x < -edgeX) p.x += 2 * edgeX;
-                if (p.y > edgeY) p.y -= 2 * edgeY; else if (p.y < -edgeY) p.y += 2 * edgeY;
-            } else if (edge == "bounce") {
-                if (std::abs(p.x) > m_aspect) { p.x = clampTo(p.x, -m_aspect, m_aspect); p.vx = -p.vx; }
-                if (std::abs(p.y) > 1) { p.y = clampTo(p.y, -1.f, 1.f); p.vy = -p.vy; }
+            const float toX = fromX[k] + (x[k] - fromX[k]) * s.flow, toY = fromY[k] + (y[k] - fromY[k]) * s.flow;
+            if (!s.deep()) {
+                some[k].x = toX;
+                some[k].y = toY;
+            } else if (s.view.distance + away[k] >= SheetView::lens) {
+                s.put(some[k], toX, toY, away[k]);
             }
+        }
+    }
+    for (int k = 0; k < count; ++k) {
+        Particle &p = some[k];
+        if (s.edge == "wrap") {
+            if (p.x > edgeX) p.x -= 2 * edgeX; else if (p.x < -edgeX) p.x += 2 * edgeX;
+            if (p.y > edgeY) p.y -= 2 * edgeY; else if (p.y < -edgeY) p.y += 2 * edgeY;
+            if (p.z > s.depth) p.z -= 2 * s.depth; else if (p.z < -s.depth) p.z += 2 * s.depth;
+        } else if (s.edge == "bounce") {
+            if (std::abs(p.x) > m_aspect) { p.x = clampTo(p.x, -m_aspect, m_aspect); p.vx = -p.vx; }
+            if (std::abs(p.y) > 1) { p.y = clampTo(p.y, -1.f, 1.f); p.vy = -p.vy; }
+            if (std::abs(p.z) > s.depth) { p.z = clampTo(p.z, -s.depth, s.depth); p.vz = -p.vz; }
+        }
+    }
+}
+
+void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks) {
+    // In a room, a spark as the camera sees it: its head, and where its
+    // streak ends.
+    struct Seen {
+        SheetPoint head, tail;
+    };
+    static thread_local std::vector<Seen> seen;
+    seen.clear();
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, layer.color("color"), nullptr);
+    for (size_t from = 0; from < sparks.size(); from += L::Most) {
+        const int count = int(std::min(sparks.size() - from, size_t(L::Most)));
+        Particle *const some = &sparks[from];
+        carrySparks(s, some, count);
+        for (int k = 0; k < count; ++k) {
+            const Particle &p = some[k];
             run.lanes[L::T][k] = p.age / p.life;
             run.lanes[L::I][k] = p.seed;
-            run.lanes[L::V][k] = std::sqrt(p.vx * p.vx + p.vy * p.vy);
+            run.lanes[L::V][k] = std::sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
             run.lanes[L::R][k] = p.r;
             run.lanes[L::G][k] = p.g;
             run.lanes[L::B][k] = p.b;
@@ -2651,14 +2812,56 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
             const Particle &p = some[k];
             const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
             const float t = lane(L::T);
-            const Point head{p.x, p.y, lane(L::R), lane(L::G), lane(L::B), alpha * (1 - t * t)};
-            if (streak > 0) {
-                // A short line back along the way it came, fading to nothing.
-                m_points = {Point{p.x - p.vx * streak, p.y - p.vy * streak, head.r, head.g, head.b, 0}, head};
-                m_brush.polyline(m_points, false, halfSize);
+            const Point head{p.x, p.y, lane(L::R), lane(L::G), lane(L::B), s.alpha * (1 - t * t)};
+            // A streak is a short line back along the way it came, fading to
+            // nothing.
+            Particle tail = p;
+            tail.x = p.x - p.vx * s.streak;
+            tail.y = p.y - p.vy * s.streak;
+            tail.z = p.z - p.vz * s.streak;
+            if (s.deep()) {
+                float at[3], back[3];
+                s.see(p, at);
+                s.see(tail, back);
+                const float dim = 1 - s.fog * clampTo((at[2] + s.depth) / (2 * s.depth), 0.f, 1.f);
+                const float r = head.r * dim, g = head.g * dim, b = head.b * dim;
+                seen.push_back(Seen{SheetPoint{at[0], at[1], at[2], r, g, b, head.a},
+                                    SheetPoint{back[0], back[1], back[2], r, g, b, 0}});
+            } else if (s.streak > 0) {
+                m_points = {Point{tail.x, tail.y, head.r, head.g, head.b, 0}, head};
+                m_brush.polyline(m_points, false, s.halfSize);
             } else {
-                m_brush.dot(head, halfSize);
+                m_brush.dot(head, s.halfSize);
             }
+        }
+    }
+
+    // Light adds up in any order. Paint goes on from the farthest to the
+    // nearest.
+    if (layer.choice("blend") == "over")
+        std::sort(seen.begin(), seen.end(), [](const Seen &a, const Seen &b) { return a.head.z > b.head.z; });
+    const SheetView &view = s.view;
+    const auto half = [&](const SheetPoint &p) {
+        return s.halfSize * std::min(4.f, view.distance / std::max(view.distance + p.z, SheetView::lens));
+    };
+    const auto hidden = [&](const SheetPoint &p) {
+        if (!view.shows(p))
+            return true;
+        const Point on = view.project(p);
+        return m_on.scene->cover.hides(on.x / m_aspect, on.y, p.z);
+    };
+    static thread_local std::vector<float> widths(2);
+    for (const auto &[head, tail] : seen) {
+        // Where its streak meets the lens it is cut off, as lines are.
+        if (hidden(head) || (s.streak > 0 && view.shows(tail) && hidden(tail)))
+            continue;
+        if (s.streak > 0) {
+            const SheetPoint end = view.shows(tail) ? tail : view.cut(head, tail);
+            m_points = {view.project(end), view.project(head)};
+            widths = {half(end), half(head)};
+            m_brush.polyline(m_points, false, 0, &widths);
+        } else {
+            m_brush.dot(view.project(head), half(head));
         }
     }
 }
