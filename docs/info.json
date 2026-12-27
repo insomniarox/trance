@@ -1419,6 +1419,16 @@
             "name": "Crimson Pendula"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "mesh",
+                "particles",
+                "stages"
+            ],
+            "name": "Crossed Orbits"
+        },
+        {
             "family": "gray",
             "features": [
                 "wave",
@@ -2958,6 +2968,27 @@
             "name": "Ridgeline"
         },
         {
+            "family": "red",
+            "features": [
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "stages"
+            ],
+            "name": "Ring Bearer"
+        },
+        {
+            "family": "orange",
+            "features": [
+                "shape",
+                "mesh",
+                "particles",
+                "stages"
+            ],
+            "name": "Ringfall"
+        },
+        {
             "family": "blue",
             "features": [
                 "shape",
@@ -3475,6 +3506,16 @@
                 "particles"
             ],
             "name": "Tidewater"
+        },
+        {
+            "family": "red",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "stages"
+            ],
+            "name": "Tilted Galaxy"
         },
         {
             "family": "many",

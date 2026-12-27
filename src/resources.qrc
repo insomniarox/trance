@@ -49,6 +49,7 @@
         <file alias="presets/counterpoint.json">presets/counterpoint.json</file>
         <file alias="presets/counterspell.json">presets/counterspell.json</file>
         <file alias="presets/crimson-pendula.json">presets/crimson-pendula.json</file>
+        <file alias="presets/crossed-orbits.json">presets/crossed-orbits.json</file>
         <file alias="presets/crosshatch.json">presets/crosshatch.json</file>
         <file alias="presets/crosswinds.json">presets/crosswinds.json</file>
         <file alias="presets/crusher.json">presets/crusher.json</file>
@@ -217,6 +218,8 @@
         <file alias="presets/ribbon.json">presets/ribbon.json</file>
         <file alias="presets/ribbon-weave.json">presets/ribbon-weave.json</file>
         <file alias="presets/ridgeline.json">presets/ridgeline.json</file>
+        <file alias="presets/ring-bearer.json">presets/ring-bearer.json</file>
+        <file alias="presets/ringfall.json">presets/ringfall.json</file>
         <file alias="presets/ripple-tank.json">presets/ripple-tank.json</file>
         <file alias="presets/riptide.json">presets/riptide.json</file>
         <file alias="presets/rose-engine.json">presets/rose-engine.json</file>
@@ -276,6 +279,7 @@
         <file alias="presets/tidal-rings.json">presets/tidal-rings.json</file>
         <file alias="presets/tide-pool.json">presets/tide-pool.json</file>
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
+        <file alias="presets/tilted-galaxy.json">presets/tilted-galaxy.json</file>
         <file alias="presets/tintype.json">presets/tintype.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/torsion.json">presets/torsion.json</file>
