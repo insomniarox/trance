@@ -123,14 +123,16 @@ public:
                     m_worker.reset();
             }
         }
-        const double dt = m_clock.isValid() ? m_clock.nsecsElapsed() / 1e9 : 1.0 / 60;
-        m_clock.start();
         // NVIDIA's driver on Windows may hold this thread until the monitor
         // has taken a frame, at the first call that needs an answer. Asking
         // here lets it wait now: before the music is read, so the picture
         // isn't drawn from older sound, and outside the engine's time below,
         // which would read a whole refresh for every preset.
         QOpenGLContext::currentContext()->functions()->glGetError();
+        // From one wait's end to the next, so that the step a frame moves by
+        // doesn't take in how long the work before the wait happened to run.
+        const double dt = m_clock.isValid() ? m_clock.nsecsElapsed() / 1e9 : 1.0 / 60;
+        m_clock.start();
         // The music as it stands, analysed here rather than in synchronize(),
         // so the window's thread isn't held for it. The Show, and with it
         // what it hears, outlives the window and so this thread. A copy, as
