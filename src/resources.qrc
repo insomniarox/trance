@@ -76,11 +76,13 @@
         <file alias="presets/equinox.json">presets/equinox.json</file>
         <file alias="presets/event-horizon.json">presets/event-horizon.json</file>
         <file alias="presets/ferrofluid.json">presets/ferrofluid.json</file>
+        <file alias="presets/fire-basket.json">presets/fire-basket.json</file>
         <file alias="presets/fireworks.json">presets/fireworks.json</file>
         <file alias="presets/fizz.json">presets/fizz.json</file>
         <file alias="presets/flashbulb.json">presets/flashbulb.json</file>
         <file alias="presets/flow-state.json">presets/flow-state.json</file>
         <file alias="presets/foam-party.json">presets/foam-party.json</file>
+        <file alias="presets/foxfire.json">presets/foxfire.json</file>
         <file alias="presets/fractal-bloom.json">presets/fractal-bloom.json</file>
         <file alias="presets/fumarole.json">presets/fumarole.json</file>
         <file alias="presets/galaxy.json">presets/galaxy.json</file>
@@ -108,6 +110,7 @@
         <file alias="presets/heartbeat.json">presets/heartbeat.json</file>
         <file alias="presets/heath.json">presets/heath.json</file>
         <file alias="presets/heliograph.json">presets/heliograph.json</file>
+        <file alias="presets/helter-skelter.json">presets/helter-skelter.json</file>
         <file alias="presets/hero.json">presets/hero.json</file>
         <file alias="presets/hibiscus.json">presets/hibiscus.json</file>
         <file alias="presets/horizon.json">presets/horizon.json</file>

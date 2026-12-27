@@ -1667,6 +1667,17 @@
             "name": "Ferrofluid"
         },
         {
+            "family": "orange",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Fire Basket"
+        },
+        {
             "family": "many",
             "features": [
                 "particles"
@@ -1705,6 +1716,17 @@
                 "stages"
             ],
             "name": "Foam Party"
+        },
+        {
+            "family": "green",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Foxfire"
         },
         {
             "family": "many",
@@ -1943,6 +1965,16 @@
                 "wireframe"
             ],
             "name": "Heliograph"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "stages"
+            ],
+            "name": "Helter Skelter"
         },
         {
             "family": "red",
