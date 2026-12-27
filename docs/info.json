@@ -1967,16 +1967,6 @@
             "name": "Heliograph"
         },
         {
-            "family": "many",
-            "features": [
-                "shape",
-                "wireframe",
-                "particles",
-                "stages"
-            ],
-            "name": "Helter Skelter"
-        },
-        {
             "family": "red",
             "features": [
                 "wave",
@@ -3557,6 +3547,16 @@
                 "particles"
             ],
             "name": "Tintype"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "stages"
+            ],
+            "name": "Toboggan"
         },
         {
             "family": "many",

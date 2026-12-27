@@ -1,7 +1,7 @@
 {
   "name": "Ring Bearer",
   "author": "Trance",
-  "description": "A world of cut stone close by, in the light of a far sun, its surface stirring with the spectrum. Its ring is three bands of ice, the low notes nearest, then the middle, then the high, and grains come loose where a band is loud and run round with it, behind the world and past your eyes. The ring fills up as the music goes on, and a hard beat sends it out wide before it falls back.",
+  "description": "A world of cut stone close by, its surface stirring with the spectrum, and a moon that plays the music: it swells with every sound and its color travels on as long as the music does, and the side of the world it stands on takes its light. The world's ring is three bands of ice, the low notes nearest, then the middle, then the high, and grains come loose where a band is loud and run round with it, behind the world and past your eyes. The ring fills up as the music goes on, and a hard beat sends it out wide before it falls back.",
   "palette": [
     "#0b0a1e",
     "#2b2350",
@@ -10,7 +10,7 @@
     "#f2c98a",
     "#fff3d8"
   ],
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nhi = hi + (min(treb, 2) - hi)*min(1, dt*(min(treb, 2) > hi ? 20 : 4))\nhi_s = hi + idle*(0.45 + 0.4*sin(time*0.9 - 4))\ncharge = min(charge + dt*0.075*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(charge, 1)\ncharge = charge*(1 - go)\nburst = max(burst*exp(-dt*1.5), go)\nspin = spin + dt*(0.10 + 0.12*min(bass_att, 2))\ntip = 0.30 + 0.10*sin(time*0.13)",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nhi = hi + (min(treb, 2) - hi)*min(1, dt*(min(treb, 2) > hi ? 20 : 4))\nhi_s = hi + idle*(0.45 + 0.4*sin(time*0.9 - 4))\ncharge = min(charge + dt*0.075*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(charge, 1)\ncharge = charge*(1 - go)\nburst = max(burst*exp(-dt*1.5), go)\nspin = spin + dt*(0.10 + 0.12*min(bass_att, 2))\ntip = 0.30 + 0.10*sin(time*0.13)\nloud = min(max(bass, max(mid, treb)), 2)\nswell = swell + (loud - swell)*min(1, dt*(loud > swell ? 9 : 2.5))\nglow = swell + idle*(0.45 + 0.4*sin(time*0.9))\nlean = lean + (clamp(treb_att - bass_att, -1, 1) - lean)*min(1, dt*1.5)\ndrift = drift + dt*(0.01 + 0.035*min(vol_att, 2))\nhue = 0.05 + drift + 0.12*lean\nlr = 0.28 + 0.72*clamp(abs(fract(hue + 0)*6 - 3) - 1, 0, 1)\nlg = 0.28 + 0.72*clamp(abs(fract(hue + 0.6667)*6 - 3) - 1, 0, 1)\nlb = 0.28 + 0.72*clamp(abs(fract(hue + 0.3333)*6 - 3) - 1, 0, 1)\nnear = 0.045*sin(tip) - 0.338*cos(tip)\ntoY = 0.045*cos(tip) + 0.338*sin(tip)\ntoX = 0.940*cos(spin) - near*sin(spin)\ntoZ = near*cos(spin) + 0.940*sin(spin)",
   "background": {
     "style": "stars",
     "intensity": 0.3,
@@ -28,10 +28,10 @@
       "sides": 64,
       "x": "0.72*aspect",
       "y": 0.62,
-      "radius": "0.42 + 0.06*hi_s + 0.2*burst",
-      "color": "palette(0.6)",
-      "alpha": "0.45 + 0.3*burst",
-      "color2": "palette(0.4)",
+      "radius": "0.34 + 0.24*glow + 0.25*burst",
+      "color": "rgb(lr, lg, lb)",
+      "alpha": "0.25 + 0.2*glow + 0.25*burst",
+      "color2": "rgb(lr, lg, lb)",
       "alpha2": 0,
       "blend": "max"
     },
@@ -40,12 +40,12 @@
       "sides": 48,
       "x": "0.72*aspect",
       "y": 0.62,
-      "radius": "0.13 + 0.02*hi_s",
-      "color": "white",
+      "radius": "0.10 + 0.065*glow",
+      "color": "rgb(0.6 + 0.4*lr, 0.6 + 0.4*lg, 0.6 + 0.4*lb)",
       "alpha": 1,
-      "color2": "#ffd9a0",
-      "alpha2": 0,
-      "blend": "max"
+      "color2": "rgb(lr, lg, lb)",
+      "alpha2": 0.9,
+      "blend": "over"
     },
     {
       "type": "mesh",
@@ -73,7 +73,8 @@
       "lightY": 5,
       "lightZ": -4,
       "color": "palette(0.40 + 0.26*sin(t*13) + 0.16*min(v, 1))",
-      "alpha": 1
+      "alpha": 1,
+      "point": "side = smoothstep(0.2, 0.95, (x*toX + y*toY + z*toZ)/0.51)\nlum = (0.08 + 1.1*max(r, max(g, b)))*(0.8 + 0.2*glow)\nr = mix(r, lr*lum, 0.8*side)\ng = mix(g, lg*lum, 0.8*side)\nb = mix(b, lb*lum, 0.8*side)"
     },
     {
       "type": "wireframe",

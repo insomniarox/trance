@@ -110,7 +110,6 @@
         <file alias="presets/heartbeat.json">presets/heartbeat.json</file>
         <file alias="presets/heath.json">presets/heath.json</file>
         <file alias="presets/heliograph.json">presets/heliograph.json</file>
-        <file alias="presets/helter-skelter.json">presets/helter-skelter.json</file>
         <file alias="presets/hero.json">presets/hero.json</file>
         <file alias="presets/hibiscus.json">presets/hibiscus.json</file>
         <file alias="presets/horizon.json">presets/horizon.json</file>
@@ -284,6 +283,7 @@
         <file alias="presets/tidewater.json">presets/tidewater.json</file>
         <file alias="presets/tilted-galaxy.json">presets/tilted-galaxy.json</file>
         <file alias="presets/tintype.json">presets/tintype.json</file>
+        <file alias="presets/toboggan.json">presets/toboggan.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/torsion.json">presets/torsion.json</file>
         <file alias="presets/trampoline.json">presets/trampoline.json</file>

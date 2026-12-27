@@ -1302,6 +1302,12 @@ they can circle a planet, fall through a ring or sink behind hills. It needs
 none. Its outline is a little coarse, a few pixels on a 1080-line screen. Give
 the solid layer and the sparks the same *Distance*, or they don't move as one.
 
+Sparks keep to no path of their own: *Swirl* and *Pull* only bend their way. To
+have them run along something, lay a wireframe in `dots` on it with an opacity
+of 0.002, too faint to see but enough to shed sparks, and give them a short
+*Lifetime*, so they are gone before they stray. Toboggan's run down its slides
+that way.
+
 Depth pays where something shows it: an orbit, a turning camera, a solid in the
 middle. A round burst looks the same with it and without.
 
