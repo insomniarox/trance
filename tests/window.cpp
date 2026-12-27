@@ -1062,7 +1062,8 @@ void TranceTests::overlayKeepsItsSize()
 }
 
 // The screen is kept on in full screen only, only while the picture is
-// drawn, and for a while after the last sound; never in a window.
+// drawn, and for a while after the last sound; never in a window. It is asked
+// for once, not again at every report of the drawing or every pause.
 void TranceTests::screenStaysOnWhileThereIsSomethingToWatch()
 {
     TestWindow test;
@@ -1071,21 +1072,39 @@ void TranceTests::screenStaysOnWhileThereIsSomethingToWatch()
         QSKIP("No OpenGL context here");
     QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
     const auto wanted = [&] { return test.evaluate("awake.wanted").toBool(); };
+    // What the picture and the sound say, through the window's own handlers.
+    const auto draw = [&] { test.evaluate("picture.statsChanged()"); };
+    const auto pause = [&] { test.evaluate("Audio.silentChanged()"); };
     // Nothing has been playing.
-    test.evaluate("win.visibility = Window.FullScreen; drawn.restart()");
+    test.evaluate("win.visibility = Window.FullScreen");
     QTRY_VERIFY(test.evaluate("win.fullScreen").toBool());
+    draw();
     QVERIFY(!wanted());
-    // The pause after a song.
-    test.evaluate("lately.restart(); drawn.restart()");
+    // Music, then a pause: still wanted, and not let go in between.
+    test.evaluate("awake.heard = true");
     QVERIFY(wanted());
-    // On a workspace out of sight, where nothing is drawn.
-    test.evaluate("drawn.stop()");
-    QVERIFY(!wanted());
-    test.evaluate("drawn.restart()");
+    QSignalSpy changes(qvariant_cast<QObject *>(test.evaluate("awake")), SIGNAL(wantedChanged()));
+    QVERIFY(changes.isValid());
+    for (int i = 0; i < 20; ++i)
+        draw();
+    pause();
+    pause();
     QVERIFY(wanted());
-    test.evaluate("lately.stop()");
-    QVERIFY(!wanted());
-    test.evaluate("lately.restart(); drawn.restart(); win.visibility = Window.Windowed");
+    QCOMPARE(changes.size(), 0);
+    // On a workspace out of sight, where nothing is drawn any more.
+    test.evaluate("drawn.interval = 50; drawn.restart()");
+    QTRY_VERIFY(!wanted());
+    test.evaluate("drawn.interval = 5000");
+    draw();
+    QVERIFY(wanted());
+    // The pause went on.
+    test.evaluate("lately.interval = 50");
+    pause();
+    QTRY_VERIFY(!wanted());
+    test.evaluate("awake.heard = true");
+    draw();
+    QVERIFY(wanted());
+    test.evaluate("win.visibility = Window.Windowed");
     QTRY_VERIFY(!wanted());
     QVERIFY(!test.evaluate("win.fullScreen").toBool());
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
