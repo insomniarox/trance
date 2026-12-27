@@ -29,13 +29,7 @@ endif()
 # build/compile_commands.json, from which editors (clangd) know the flags.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_AUTORCC ON)
-# C++20 on Windows, for C++/WinRT, which the media controls are asked
-# through: under C++17 it leans on a coroutine header Microsoft is taking
-# away.
-set(CMAKE_CXX_STANDARD 17)
-if(WIN32)
-    set(CMAKE_CXX_STANDARD 20)
-endif()
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Not with -ffast-math or /fp:fast: the engine and formulas rely on NaN

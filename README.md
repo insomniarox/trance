@@ -110,7 +110,7 @@ It needs:
 
 - Qt 6.8 or newer, with Qt Quick, Quick Controls and the Wayland platform
   plugin (on Arch: `qt6-base qt6-declarative qt6-wayland`, which Omarchy
-  already has), and a C++17 compiler with CMake 3.21 or newer and `make` to
+  already has), and a C++20 compiler with CMake 3.21 or newer and `make` to
   build it.
 - PipeWire (its library to build against, as `libpipewire-0.3-dev` or the
   like, and its `pw-dump` tool), which is how it hears the music. Most

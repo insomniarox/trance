@@ -1066,7 +1066,7 @@ Plan::Ref Plan::node(const Program &program, int index) {
         return step(op, a, b, c);
     if (fn == FnRand) {
         m_usable = m_varying.empty(); // each point's comes after the last's
-        return step(OpCall + FnRand, n.a < 0 ? constant(1) : a);
+        return step(OpCall + int(FnRand), n.a < 0 ? constant(1) : a);
     }
     if (fn == FnNoise && n.b < 0)
         b = constant(0);
