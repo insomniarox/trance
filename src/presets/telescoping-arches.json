@@ -15,18 +15,6 @@
   "layers": [
     {
       "type": "shape",
-      "sides": 12,
-      "instances": 288,
-      "blend": "max",
-      "alpha": 0,
-      "alpha2": 0,
-      "border": "palette(ta_pal + 0.24 + 0.62*t)",
-      "borderAlpha": "(0.94)*(0.74 + 0.26*min(dt*60, 1))",
-      "borderWidth": "2.2 + 1.4*min(presence, 2)",
-      "code": "rid = int(n/48)\nk = mod(n, 48)\naid = int(k/12)\nu = mod(k, 12)/11\nlv = choose(rid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\ny_base = ((rid + 0.5)/6*2 - 1)*0.90 - 0.14\narch_h = 0.10 + 0.34*lv + 0.07*ta_hit\nx = -aspect + (aid + u)*(aspect*0.5)\ny = y_base + arch_h*sin(u*3.14159)\nradius = 0.038\nangle = 0"
-    },
-    {
-      "type": "shape",
       "sides": 4,
       "instances": 30,
       "blend": "max",
@@ -35,24 +23,13 @@
       "border": "palette(ta_pal + 0.82)",
       "borderAlpha": "(0.88)*(0.74 + 0.26*min(dt*60, 1))",
       "borderWidth": "2.4 + 1.2*min(air, 2)",
-      "code": "rid = int(n/5)\ncol = mod(n, 5)\ny_base = ((rid + 0.5)/6*2 - 1)*0.90 - 0.14\nx = -aspect + col*(aspect*0.5)\ny = y_base\nradius = 0.044\nangle = 0.7854"
-    },
-    {
-      "type": "wave",
-      "source": "mix",
-      "shape": "custom",
-      "samples": 120,
-      "thickness": 1,
-      "blend": "max",
-      "alpha": 0,
-      "color": "palette(ta_pal + 0.82)",
-      "point": "dn = floor(i/4)\nrid = floor(dn/5)\ncol = dn - 5*rid\ny_base = ((rid + 0.5)/6*2 - 1)*0.90 - 0.14\nx = -aspect + col*(aspect*0.5)\ny = y_base\nradius = 0.044\nlv = choose(rid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\nx = x + radius*cos(i*1.5708)\ny = y + radius*sin(i*1.5708)\nx = fract(i*0.618 + time*3.7) < 0.12 + 0.44*lv ? x : 9\na = 0"
+      "code": "rid = int(n/5)\ncol = mod(n, 5)\ny_base = ((rid + 0.5)/6*2 - 1)*0.90 - 0.14\nx = -aspect + col*(aspect*0.5)\ny = y_base\nradius = 0.044\nangle = 0.7854\nv = choose(rid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)"
     },
     {
       "type": "particles",
-      "emit": "wave",
-      "count": 1600,
-      "rate": "240 + 420*min(vol_att, 2) + 900*ta_hit",
+      "emit": "shape",
+      "count": 900,
+      "rate": "135 + 235*min(vol_att, 2) + 500*ta_hit",
       "speed": "0.42 + 0.35*ta_hit",
       "angle": 1.5708,
       "spread": 1.7,
@@ -64,6 +41,18 @@
       "blend": "max",
       "alpha": 1,
       "color": "rgb(0.35 + 0.65*r, 0.35 + 0.65*g, 0.35 + 0.65*b)"
+    },
+    {
+      "type": "shape",
+      "sides": 12,
+      "instances": 288,
+      "blend": "max",
+      "alpha": 0,
+      "alpha2": 0,
+      "border": "palette(ta_pal + 0.24 + 0.62*t)",
+      "borderAlpha": "(0.94)*(0.74 + 0.26*min(dt*60, 1))",
+      "borderWidth": "2.2 + 1.4*min(presence, 2)",
+      "code": "rid = int(n/48)\nk = mod(n, 48)\naid = int(k/12)\nu = mod(k, 12)/11\nlv = choose(rid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\ny_base = ((rid + 0.5)/6*2 - 1)*0.90 - 0.14\narch_h = 0.10 + 0.34*lv + 0.07*ta_hit\nx = -aspect + (aid + u)*(aspect*0.5)\ny = y_base + arch_h*sin(u*3.14159)\nradius = 0.038\nangle = 0"
     }
   ],
   "background": {

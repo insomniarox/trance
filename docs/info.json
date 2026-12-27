@@ -1065,7 +1065,6 @@
         {
             "family": "gray",
             "features": [
-                "wave",
                 "shape",
                 "wireframe",
                 "particles",
@@ -3386,7 +3385,6 @@
         {
             "family": "theme",
             "features": [
-                "wave",
                 "shape",
                 "particles",
                 "ranges"

@@ -12,21 +12,24 @@
   },
   "layers": [
     {
-      "type": "wave",
-      "source": "mix",
-      "shape": "custom",
-      "samples": 108,
-      "thickness": 1,
+      "type": "shape",
+      "sides": 6,
+      "instances": 18,
       "blend": "max",
-      "alpha": 0,
       "color": "palette(oc_pal + 0.80)",
-      "point": "hx = floor(i/6)\ncid = floor(hx/3)\nbid = hx - 3*cid\nlv = choose(cid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\ns = clamp((bid - 1)*0.48 + 0.22*sin(oc_ph*0.55 + cid*1.4 + bid), -0.92, 0.92)\ny0 = ((cid + 0.5)/6*2 - 1)*0.82 + 0.18\nsag = (0.04 + 0.24*lv - 0.08*oc_hit)*(1 - s*s)\nrip = 0.025*sin(s*6.283 + oc_ph + cid*1.2)*(1 - s*s)*lv\nx = s*aspect*1.04\ny = y0 - sag + rip\nradius = clamp(0.022 + 0.032*lv + 0.01*oc_hit, 0.018, 0.08)\nangle = s*0.8 + oc_ph*0.2\nx = x + radius*cos(angle + i*1.0472)\ny = y + radius*sin(angle + i*1.0472)\nx = fract(i*0.618 + time*3.7) < 0.12 + 0.44*lv ? x : 9\na = 0"
+      "alpha": "(0.78)*(0.7 + 0.3*min(dt*60, 1))",
+      "color2": "black",
+      "alpha2": 0,
+      "border": "white",
+      "borderAlpha": "(0.88)*(0.7 + 0.3*min(dt*60, 1))",
+      "borderWidth": "1.2 + 1.6*min(presence, 2)",
+      "code": "cid = int(n/3)\nbid = mod(n, 3)\nlv = choose(cid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\ns = clamp((bid - 1)*0.48 + 0.22*sin(oc_ph*0.55 + cid*1.4 + bid), -0.92, 0.92)\ny0 = ((cid + 0.5)/6*2 - 1)*0.82 + 0.18\nsag = (0.04 + 0.24*lv - 0.08*oc_hit)*(1 - s*s)\nrip = 0.025*sin(s*6.283 + oc_ph + cid*1.2)*(1 - s*s)*lv\nx = s*aspect*1.04\ny = y0 - sag + rip\nradius = clamp(0.022 + 0.032*lv + 0.01*oc_hit, 0.018, 0.08)\nangle = s*0.8 + oc_ph*0.2\nv = lv"
     },
     {
       "type": "particles",
-      "emit": "wave",
-      "count": 1600,
-      "rate": "260 + 420*min(vol_att, 2) + 900*oc_hit",
+      "emit": "shape",
+      "count": 900,
+      "rate": "140 + 230*min(vol_att, 2) + 490*oc_hit",
       "speed": "0.3 + 0.35*oc_hit",
       "spread": 6.28,
       "gravity": 0.6,
@@ -61,20 +64,6 @@
       "alpha": "(0.96)*(0.7 + 0.3*min(dt*60, 1))",
       "color": "palette(oc_pal + 0.68 + 0.22*t)",
       "point": "cid = floor(i/40)\nlp = i - cid*40\nkeep = above(lp, 0.5)*below(lp, 38.5)\ns = clamp((lp - 1)/37, 0, 1)*2 - 1\nlv = choose(cid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\ny0 = ((cid + 0.5)/6*2 - 1)*0.82 + 0.18\nsag = (0.04 + 0.24*lv - 0.08*oc_hit)*(1 - s*s)\nrip = 0.025*sin(s*6.283 + oc_ph + cid*1.2)*(1 - s*s)*lv\nx = s*aspect*1.04\ny = y0 - sag + rip\nsize = clamp(3.5 + 5.0*lv + 2.0*oc_hit, 3.0, 16)\na = a*keep"
-    },
-    {
-      "type": "shape",
-      "sides": 6,
-      "instances": 18,
-      "blend": "max",
-      "color": "palette(oc_pal + 0.80)",
-      "alpha": "(0.78)*(0.7 + 0.3*min(dt*60, 1))",
-      "color2": "black",
-      "alpha2": 0,
-      "border": "white",
-      "borderAlpha": "(0.88)*(0.7 + 0.3*min(dt*60, 1))",
-      "borderWidth": "1.2 + 1.6*min(presence, 2)",
-      "code": "cid = int(n/3)\nbid = mod(n, 3)\nlv = choose(cid, sub_s, low_s, lm_s, hm_s, pr_s, air_s)\ns = clamp((bid - 1)*0.48 + 0.22*sin(oc_ph*0.55 + cid*1.4 + bid), -0.92, 0.92)\ny0 = ((cid + 0.5)/6*2 - 1)*0.82 + 0.18\nsag = (0.04 + 0.24*lv - 0.08*oc_hit)*(1 - s*s)\nrip = 0.025*sin(s*6.283 + oc_ph + cid*1.2)*(1 - s*s)*lv\nx = s*aspect*1.04\ny = y0 - sag + rip\nradius = clamp(0.022 + 0.032*lv + 0.01*oc_hit, 0.018, 0.08)\nangle = s*0.8 + oc_ph*0.2"
     }
   ],
   "background": {
