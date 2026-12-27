@@ -189,6 +189,7 @@ private slots:
     void vectorsFollowThePicturesFlow();
     void layerLimitsAreToldAndHeld();
     void lightThatPilesUpKeepsItsHue();
+    void barsKeepTheirOwnValues();
     void additiveBecomesBlend();
     void engineRunsThePresetsOwnCode();
 

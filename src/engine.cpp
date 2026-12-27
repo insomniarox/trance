@@ -1950,7 +1950,6 @@ void Engine::emitWave(const WaveShape &shape) {
 
 void Engine::drawBars(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     const int count = countFrom(layer.num("count", V), 4, 128);
     const QString layout = layer.choice("layout");
     const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V));
@@ -1959,8 +1958,6 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
     const float angle = float(layer.num("angle", V)), alpha = float(layer.num("alpha", V));
     const float fade = clampTo(float(layer.num("fade", V)), 0.f, 1.f);
     const bool peaks = layer.flag("peaks", V), symmetric = layer.flag("symmetric", V);
-    const ColorSpec *color = layer.color("color");
-    const expr::Program *code = layer.program("point");
 
     // Symmetric: bass in the middle, treble out to both sides.
     static thread_local std::vector<float> bands;
@@ -1971,23 +1968,25 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
 
     const float span = 2 * m_aspect * width, slot = span / float(count);
     const float pixel = 2.f / float(m_height);
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V, L::V2}, {L::R, L::G, L::B, L::A}, layer.color("color"), layer.program("point"));
     for (int i = 0; i < count; ++i) {
-        const int band = symmetric ? std::abs(i * 2 + 1 - count) / 2 : i;
-        const float t = count > 1 ? float(i) / float(count - 1) : 0;
-        V[m_s.t] = t;
-        V[m_s.i] = i;
-        V[m_s.v] = bands[size_t(std::min(band, int(bands.size()) - 1))];
-        V[m_s.v2] = V[m_s.v];
-        float rgb[3];
-        evalColor(color, rgb);
-        V[m_s.r] = rgb[0];
-        V[m_s.g] = rgb[1];
-        V[m_s.b] = rgb[2];
-        V[m_s.a] = alpha;
-        if (code)
-            code->run(V);
-        const float value = std::max(0.f, float(V[m_s.v]));
-        const float tip[4] = {float(V[m_s.r]), float(V[m_s.g]), float(V[m_s.b]), float(V[m_s.a])};
+        const int k = i % L::Most;
+        if (k == 0) {
+            const int some = std::min(count - i, int(L::Most));
+            for (int j = 0; j < some; ++j) {
+                const int bar = i + j, band = symmetric ? std::abs(bar * 2 + 1 - count) / 2 : bar;
+                run.lanes[L::T][j] = float(bar) / float(count - 1);
+                run.lanes[L::I][j] = bar;
+                run.lanes[L::V][j] = run.lanes[L::V2][j] = bands[size_t(std::min(band, int(bands.size()) - 1))];
+                run.lanes[L::A][j] = alpha;
+            }
+            workOut(run, some);
+        }
+        const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
+        const float value = std::max(0.f, lane(L::V));
+        const float tip[4] = {lane(L::R), lane(L::G), lane(L::B), lane(L::A)};
         const float base[4] = {tip[0] * (1 - fade), tip[1] * (1 - fade), tip[2] * (1 - fade), tip[3]};
         float &held = state.peaks[size_t(i)];
         held = std::max(value, held - float(m_dt) * 0.45f);

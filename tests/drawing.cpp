@@ -1320,6 +1320,54 @@ void TranceTests::lightThatPilesUpKeepsItsHue()
              qPrintable(seen.name()));
 }
 
+// Bars are worked out many at a time, and each still has its own place, height
+// and color, whichever lot it falls into.
+void TranceTests::barsKeepTheirOwnValues()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    AudioFrame sound;
+    for (int k = 0; k < AudioFrame::SpectrumSize; ++k)
+        sound.spectrum[k] = float(k % 100) / 100;
+    // More than are worked out at once, so that they go on into the next lot.
+    const auto bars = [&](const QString &color, const QString &code) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'name': 'Own', 'frame': 'sum = 0', 'feedback': { 'decay': 0 }, 'layers': ["
+                    "{ 'type': 'bars', 'count': 100, 'color': '%1', 'point': '%2' } ] }")
+                .arg(color, code).toUtf8().constData()));
+        QOpenGLFramebufferObject target(256, 144);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 2; ++frame)
+            engine.render(sound, 1.0 / 60, target.handle(), 256, 144);
+        return preset.ok() ? target.toImage() : QImage();
+    };
+    const QString shorter = "v = 0.2 + 0.5*v";
+    // The color goes by the height the bar was given, whatever its code makes of that.
+    const QImage wanted = bars("hsv(v, 1, 1)", shorter);
+    QVERIFY(!wanted.isNull());
+    QCOMPARE(bars("hsv(v2, 1, 1)", shorter), wanted);
+    QVERIFY(bars("hsv(0.2 + 0.5*v, 1, 1)", shorter) != wanted);
+    // Its number goes on counting past the first lot.
+    const QImage halves = bars("hsv(0.5*above(t, 63.5/99), 1, 1)", shorter);
+    QCOMPARE(bars("hsv(0.5*above(i, 63.5), 1, 1)", shorter), halves);
+    QVERIFY(bars("hsv(0, 1, 1)", shorter) != halves);
+    // A sum from bar to bar has them worked out one after the other: the same bars.
+    const QString adding = shorter + "\\nsum = sum + 1\\n";
+    QCOMPARE(bars("hsv(0.5*above(t, 63.5/99), 1, 1)", adding + "a = 1 - 0.5*above(sum, 64.5)"),
+             bars("hsv(0.5*above(t, 63.5/99), 1, 1)", shorter + "\\na = 1 - 0.5*above(i, 63.5)"));
+}
+
 // Before blend, a layer said additive, true or false. Such a preset
 // still opens, and edits as if it said blend.
 void TranceTests::additiveBecomesBlend()
