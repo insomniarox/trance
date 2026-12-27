@@ -199,6 +199,7 @@ private slots:
     void powerOfZeroIsTheSameOnTheCpuAndTheGpu();
     void hugeNumbersNeverSpoilThePicture();
     void glassKeepsTheDesktopThroughAChange();
+    void darkGradientsShowNoSteps();
     void aPaletteFadesOnWhileASliderIsDragged();
     void aWindowWiderThanTheCardStillHasAPicture();
     void blurSpreadsTheSameAtAnyRateAndSize();

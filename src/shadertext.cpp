@@ -459,7 +459,10 @@ void main() {
     c += max(f_background(screen), vec3(0.0)) * behind * (1.0 - clamp(max(c.r, max(c.g, c.b)) * 1.5, 0.0, 1.0));
   c *= 1.0 - clamp(%vignette%, 0.0, 2.0) * smoothstep(0.55, 1.75, length(screen / vec2(max(u_aspect, 1.0), 1.0)) * 1.4);
   c *= 1.0 - clamp(%scanlines%, 0.0, 1.0) * 0.5 * (0.5 + 0.5 * sin(gl_FragCoord.y * 2.0943951));
-  c += (f_hash(gl_FragCoord.xy + vec2(u_seed * 91.0, u_seed * 47.0)) - 0.5) * %grain%;
+  // Without grain, still as much noise as one of the screen's 256 levels:
+  // rounded to those alone, a dark gradient shows as steps. Not in glass,
+  // where it would speckle the desktop.
+  c += (f_hash(gl_FragCoord.xy + vec2(u_seed * 91.0, u_seed * 47.0)) - 0.5) * max(%grain%, (1.0 - u_glass) / 255.0);
   c = clamp(c, 0.0, 1.0);
   // During a change of preset, u_snapshot is this frame as the old one shows it.
   float w = f_blendKept() ? texture(u_tex, v_uv).a : f_blendAt(v_uv);

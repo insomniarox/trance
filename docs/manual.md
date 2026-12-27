@@ -1474,6 +1474,8 @@ detail for nothing.
 
 *Vignette*, *grain* and *scanlines* are the frame round the picture. A
 little vignette (0.4 to 0.6) holds the eye in the middle.
+Grain at 0 still leaves noise of a single step of brightness, too faint to
+see, which keeps dark gradients smooth. Glass mode goes without it.
 
 ## 12. Building one from nothing
 
