@@ -167,6 +167,7 @@ private slots:
     void maxBlendNeverGrowsPastTheLayer();
     void engineHoldsLineWidths();
     void sparksTakeTheColorWhereTheyAreBorn();
+    void sparksAreBornAtAShapesCorners();
     void solidWireframeHidesWhatIsBehindIt();
     void meshShapesAreClosed();
     void solidMeshHidesWhatIsBehindIt();

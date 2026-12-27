@@ -4651,6 +4651,7 @@
                         "point",
                         "wave",
                         "bars",
+                        "shape",
                         "edges",
                         "screen"
                     ],

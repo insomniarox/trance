@@ -1012,6 +1012,7 @@ void Engine::updateScene(Scene &scene, double progress) {
     scene.warpValues = V;
     scene.waveSpots.clear();
     scene.barSpots.clear();
+    scene.shapeSpots.clear();
 }
 
 // Visitors come and go by chance: once a second the dice are rolled, with
@@ -2122,6 +2123,12 @@ void Engine::drawShape(const Block &layer) {
             }
             m_brush.polyline(m_points, true, clampTo(float(layer.num("borderWidth", V)), 0.f, 40.f) / 1080.f);
         }
+        // Particles can be born at the corners of a copy that shows, in the
+        // color drawn there. Its code can set v, how readily it sheds them.
+        const float *const shed = borderAlpha > 0 ? edge : rim[3] > 0 ? rim : center[3] > 0 ? center : nullptr;
+        for (size_t k = 0; shed && k < m_points.size(); ++k)
+            m_on.scene->shapeSpots.push_back(
+                Spot{m_points[k].x, m_points[k].y, float(V[m_s.v]), shed[0], shed[1], shed[2]});
     }
 }
 
@@ -2495,9 +2502,9 @@ Brush::SheetView Engine::placeMesh(const Block &layer, const mesh::Geometry &g, 
 }
 
 // Sparks. Besides flying on their own they can be born where the sound is
-// (along a wave, on top of the bars), ride the picture's own flow, drift
-// through a slowly changing field of currents, and be pulled toward or
-// swung around a point.
+// (along a wave, on top of the bars) or at a shape's corners, ride the
+// picture's own flow, drift through a slowly changing field of currents, and
+// be pulled toward or swung around a point.
 void Engine::drawParticles(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const size_t limit = size_t(countFrom(layer.num("count", V), 16, 4000));
@@ -2515,12 +2522,15 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
     const ColorSpec *color = layer.color("color");
     const float dt = float(m_dt);
 
-    // A visitor may have no wave or bars of its own to be born at: it
+    // A visitor may have no wave, bars or shape of its own to be born at: it
     // borrows the preset's.
     Scene &host = flowing();
-    const std::vector<Spot> &ownSpots = origin == "bars" ? m_on.scene->barSpots : m_on.scene->waveSpots;
-    const std::vector<Spot> &spots = !ownSpots.empty() ? ownSpots : origin == "bars" ? host.barSpots : host.waveSpots;
-    const bool fromSpots = origin == "wave" || origin == "bars";
+    const bool fromBars = origin == "bars", fromShape = origin == "shape";
+    const auto spotsIn = [&](const Scene &scene) -> const std::vector<Spot> & {
+        return fromBars ? scene.barSpots : fromShape ? scene.shapeSpots : scene.waveSpots;
+    };
+    const std::vector<Spot> &spots = !spotsIn(*m_on.scene).empty() ? spotsIn(*m_on.scene) : spotsIn(host);
+    const bool fromSpots = origin == "wave" || fromBars || fromShape;
 
     state.owed += std::max(0.0, layer.num("rate", V)) * m_dt;
     int born = 0;

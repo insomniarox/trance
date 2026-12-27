@@ -33,7 +33,7 @@ const PointUse &pointUse(const QString &type) {
         {"bars", {{"t", "i", "v", "v2"}, {"v", "r", "g", "b", "a"}}},
         {"shape",
          {{"t", "i", "v", "v2", "n", "count", "x", "y", "radius", "angle"},
-          {"x", "y", "radius", "angle", "r", "g", "b", "a", "r2", "g2", "b2", "a2"}}},
+          {"v", "x", "y", "radius", "angle", "r", "g", "b", "a", "r2", "g2", "b2", "a2"}}},
         {"terrain", {{"t", "i", "v"}, {}}},
         {"wireframe", {{"t", "i", "v", "count", "travel"}, {"x", "y", "z", "r", "g", "b", "a"}}},
         {"mesh", {{"t", "i", "v", "n", "count"}, {"x", "y", "z", "r", "g", "b", "a"}}},
@@ -226,7 +226,7 @@ const QHash<QString, QList<Field>> &allFields() {
         }},
         {"particles", {
             toggle("enabled", true), held(integer("count", 600, 16, 4000), 16, 4000), number("rate", 120, 0, 2000),
-            choice("emit", {"point", "wave", "bars", "edges", "screen"}),
+            choice("emit", {"point", "wave", "bars", "shape", "edges", "screen"}),
             number("x", 0, -2, 2), number("y", 0, -1, 1), number("area", 0, 0, 2), number("speed", 0.6, 0, 4),
             number("angle", 0, -3.1416, 3.1416), number("spread", 6.2832, 0, 6.2832),
             number("gravity", 0, -3, 3), number("drag", 0.4, -3, 6), number("flow", 0, 0, 2),
@@ -1345,14 +1345,14 @@ void lintSolid(Compiler &compiler, const Block &layer, const QJsonObject &object
         compiler.problem(path + ".fill", "Fill colors the faces of a solid layer: turn on Solid", false);
 }
 
-// Particles born at the wave or the bars take their places from the layers
-// drawn before them, which are the ones in p.layers so far.
+// Particles born at the wave, the bars or a shape take their places from the
+// layers drawn before them, which are the ones in p.layers so far.
 void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
     if (layer.type != "particles")
         return;
     const QString origin = layer.choice("emit");
     const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe", "mesh"}
-                             : origin == "bars" ? QStringList{"bars"}
+                             : origin == "bars" || origin == "shape" ? QStringList{origin}
                                                 : QStringList{};
     if (!from.isEmpty() && std::none_of(p.layers.begin(), p.layers.end(),
                                         [&](const Block &before) { return from.contains(before.type); }))

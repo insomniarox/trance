@@ -191,7 +191,8 @@ const QHash<QString, Entry> &entries() {
         {"shape.texZoom", {"Picture zoom", "How far into the picture that window looks. Above 1 is closer."}},
         {"shape.texAngle", {"Picture angle", "Turns the picture inside the shape."}},
         {"shape.code", {"Copy code", "Runs for every copy after its settings are worked out. May change x, y, "
-                                     "radius, angle, the center's r g b a and the rim's r2 g2 b2 a2. Your own "
+                                     "radius, angle, the center's r g b a and the rim's r2 g2 b2 a2, and v: "
+                                     "sparks born at the shape leave mostly where it is high. Your own "
                                      "variables from init and frame can be read; a name it makes is for this copy "
                                      "only."}},
 
@@ -316,7 +317,8 @@ const QHash<QString, Entry> &entries() {
         {"particles.count", {"Most alive", "The most sparks alive at once. No more are born until some die."}},
         {"particles.rate", {"Birth rate", "Sparks born every second. 50 + 2000*beat bursts on the beat."}},
         {"particles.emit", {"Born at", "point (at X, Y), wave (along the waves drawn before this layer, mostly where "
-                                       "they are loud, along a wireframe's newest sample, or at a mesh's corners), bars (on the tips of the bars), edges (the screen's border, "
+                                       "they are loud, along a wireframe's newest sample, or at a mesh's corners), bars (on the tips of the bars), shape (at "
+                                       "the corners of the shapes drawn before this layer), edges (the screen's border, "
                                        "heading for X, Y) or screen (anywhere)."}},
         {"particles.x", {"X", "The birth point, and the point that pull and swirl work around."}},
         {"particles.y", {"Y", "The birth point, and the point that pull and swirl work around."}},
@@ -373,7 +375,7 @@ const QHash<QString, Entry> &entries() {
         {"type.vectors", {"Vectors", "A grid of strokes showing which way the picture is flowing."}},
         {"type.mesh", {"Mesh", "A solid or a torus, its corners pushed out by the sound as it turns, see-through or "
                                "solid."}},
-        {"type.particles", {"Particles", "Sparks that can be born on a wave or the bars and ride the flow."}},
+        {"type.particles", {"Particles", "Sparks that can be born on a wave, the bars or a shape and ride the flow."}},
     };
     return all;
 }

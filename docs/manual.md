@@ -857,6 +857,13 @@ make it dark instead, since the background shows where the picture is dark:
 `r = r*a`, the same for `g` and `b`, then `a = 1` in the copy code. Torsion
 does this for center and rim, with stars behind.
 
+Particles with `"emit": "shape"` are born at its corners, more of them at the
+copies with a high `v`. The copy code may set `v` to choose who sheds:
+`v = choose(n, sub_att, low_att, lowmid_att, highmid_att, presence_att, air_att)`
+gives six copies a range each, and the loudest throws the most sparks. A copy
+drawn with no opacity at all sheds none. Put a shape that should keep its
+corners to itself after the particles.
+
 *Show the picture* fills the shape with the previous frame instead of a
 color. The shape becomes a window onto the feedback, and since the feedback
 then contains the window, it repeats inside itself.
@@ -1210,7 +1217,7 @@ Sparks. `"type": "particles"`.
 |---|---|---|---|---|
 | Most alive | `count` | 600 | 16 to 4000 | The most sparks alive at once |
 | Birth rate | `rate` | 120 | 0 to 2000 | Sparks born every second |
-| Born at | `emit` | `point` | | `point`, `wave`, `bars`, `edges` or `screen` |
+| Born at | `emit` | `point` | | `point`, `wave`, `bars`, `shape`, `edges` or `screen` |
 | X, Y | `x` `y` | 0 | | The birth point, and the point pull and swirl work around |
 | Birth area | `area` | 0 | 0 to 2 | How far from that point a spark may be born |
 | Speed | `speed` | 0.6 | 0 to 4 | How fast they set off, in screen-heights a second |
@@ -1236,7 +1243,8 @@ questions.
 along the wave layers listed **before** this one, mostly where the sound is
 loudest, so the line seems to shed them (a wireframe counts: they come from
 its newest sample; so does a mesh, from its corners). `bars` puts them on the tips of the
-bars. `edges` starts them on the border heading for X, Y. `screen` is
+bars, and `shape` at the corners of the shapes listed before this one, every
+copy that shows. `edges` starts them on the border heading for X, Y. `screen` is
 anywhere. *Birth rate* decides how many; tie it to the beat or to a range
 and the sparks become that instrument.
 
@@ -1259,31 +1267,9 @@ changes all of them as they age. `r`, `g` and `b` hold the color drawn where
 it was born, so `"color": "rgb(r, g, b)"` gives sparks born at a wave the
 wave's own color at that point: a line in six colors sheds sparks in six
 colors. Born at bars they take the tip's color, at a wireframe or a mesh that
-of the point there; born at a point, the edges or anywhere on the screen they
+of the point there, at a shape its outline's, or its fill's when it has no
+outline; born at a point, the edges or anywhere on the screen they
 are white.
-
-**Sparks from a shape.** A shape has no birth place of its own, so lay a wave
-with an opacity of 0 over it and let the sparks be born there. Its point code
-visits every corner of every copy, and nothing of it shows:
-
-```json
-"layers": [
-  { "type": "shape", "sides": 6, "instances": 6, "alpha": 0, "borderAlpha": 1, "border": "palette(t)",
-    "code": "x = (n - 2.5)*0.5\nradius = 0.15" },
-  { "type": "wave", "shape": "custom", "samples": 36, "alpha": 0, "color": "palette(floor(i/6)/5)",
-    "point": "k = floor(i/6)\nloud = choose(k, sub_att, low_att, lowmid_att, highmid_att, presence_att, air_att)\nx = (k - 2.5)*0.5 + 0.15*cos(i*pi/3)\ny = 0.15*sin(i*pi/3)\nx = fract(i*0.618 + time*3.7) < 0.5*loud ? x : 9" },
-  { "type": "particles", "emit": "wave", "rate": 400, "speed": 0.3, "color": "rgb(r, g, b)" }
-]
-```
-
-Six hexagons of six corners make 36 points: `k` is the copy, and `i` steps round
-it. The formulas that place the copies are written out again for the points, so
-change them in both. The last line chooses who sheds: a corner is sent off the
-screen (`x = 9`) more often the quieter its range, so the loudest hexagon gives
-the most sparks. Those born out there still count toward *Birth rate* and *Most
-alive*. For another number of sides, the first corner is at `pi/2` when it is odd
-and at `pi/2 - pi/sides` when it is even, each plus the shape's *Angle*. In a
-change of preset a wave like this is left out, so no other wave bends toward it.
 
 ### Vectors
 

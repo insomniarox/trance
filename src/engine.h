@@ -217,7 +217,7 @@ private:
         qint64 frames = 0;
         float lut[256][3] = {}, lutFrom[256][3] = {}, lutTo[256][3] = {};
         float lutFade = 1, paletteSpan = 1;
-        std::vector<Spot> waveSpots, barSpots;
+        std::vector<Spot> waveSpots, barSpots, shapeSpots;
         // Visitors only: when it came, how long it stays, how much it shows.
         double age = 0, life = 0;
         std::vector<double> scratch;

@@ -289,7 +289,7 @@ def make():
         {"type": "vectors", "cols": 64, "rows": 48, "length": 8, "thickness": 12, "alpha": 0.2},
         {"type": "vectors", "cols": 64, "rows": 48, "length": 8, "thickness": 12, "alpha": 0.2, "dots": True},
     ]
-    for emit in ["wave", "bars", "edges", "screen", "point", "wave", "screen", "point"]:
+    for emit in ["wave", "bars", "edges", "screen", "point", "shape", "screen", "point"]:
         crowd.append({"type": "particles", "emit": emit, "count": 4000, "rate": 2000, "streak": 0.5, "size": 4,
                       "life": 3, "field": 4, "fieldScale": 8, "fieldSpeed": 3, "swirl": 2, "flow": 2, "area": 2,
                       "alpha": 0.3})

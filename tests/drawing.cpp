@@ -349,6 +349,66 @@ void TranceTests::sparksTakeTheColorWhereTheyAreBorn()
     QVERIFY(green("screen", "rgb(r, g, b)") > 0);   // born where nothing is drawn: white
 }
 
+// Sparks born at a shape start at the corners of its copies, in the color
+// drawn there, more of them where the copy code sets a higher v and none
+// where nothing of the copy shows.
+void TranceTests::sparksAreBornAtAShapesCorners()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // The green pixels left and right of the middle, and at the middle of
+    // either copy: two red squares, 0 on the left and 1 on the right.
+    struct Green {
+        int left = 0, right = 0, inside = 0;
+    };
+    const auto green = [](const char *outline, const char *code, const char *color, double speed) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [ "
+                    "{ 'type': 'shape', 'sides': 4, 'instances': 2, 'x': 'n - 0.5', 'radius': 0.3, 'alpha': 0, "
+                    "  'border': '#ff0000', 'borderAlpha': '%1', 'code': '%2' }, "
+                    "{ 'type': 'particles', 'emit': 'shape', 'rate': 2000, 'count': 400, 'speed': %4, 'size': 6, "
+                    "  'color': '%3', 'blend': 'over' } ] }")
+                .arg(QLatin1String(outline), QLatin1String(code), QLatin1String(color)).arg(speed)
+                .toUtf8().constData()));
+        QOpenGLFramebufferObject target(256, 256);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 12; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 256, 256);
+        const QImage image = target.toImage();
+        Green count;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                if (qGreen(image.pixel(x, y)) > 64) {
+                    ++(x < 128 ? count.left : count.right);
+                    count.inside += std::abs(y - 128) < 12 && std::abs(std::abs(x - 128) - 64) < 12;
+                }
+        return count;
+    };
+    const Green still = green("1", "", "#00ff00", 0);
+    QVERIFY(still.left > 0 && still.right > 0);
+    QCOMPARE(still.inside, 0);
+    const Green own = green("1", "", "rgb(r, g, b)", 0); // the outline's red
+    QCOMPARE(own.left + own.right, 0);
+    const Green half = green("n", "", "#00ff00", 0);     // copy 0 doesn't show
+    QCOMPARE(half.left, 0);
+    QVERIFY(half.right > 0);
+    const Green first = green("1", "v = 1 - n", "#00ff00", 0.5), second = green("1", "v = n", "#00ff00", 0.5);
+    QVERIFY2(first.left > 1.5 * first.right, qPrintable(QString("%1 %2").arg(first.left).arg(first.right)));
+    QVERIFY2(second.right > 1.5 * second.left, qPrintable(QString("%1 %2").arg(second.left).arg(second.right)));
+}
+
 // A solid wireframe paints black under its lines, so what is behind it
 // (here a white layer drawn first) is hidden, in every style.
 void TranceTests::solidWireframeHidesWhatIsBehindIt()
@@ -904,6 +964,11 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
                   "  { 'type': 'bars' }, { 'type': 'particles', 'emit': 'screen' } ] }"),
              QStringList());
     QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'mesh' }, { 'type': 'particles', 'emit': 'wave' } ] }"),
+             QStringList());
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wave' }, { 'type': 'particles', 'emit': 'shape' } ] }"),
+             QStringList{"layers.1.emit"});
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'shape', 'code': 'v = bass' },"
+                  "  { 'type': 'particles', 'emit': 'shape' } ] }"),
              QStringList());
 }
 
