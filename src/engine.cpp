@@ -562,6 +562,13 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
     scene->p.feedback.numbers.detach();
     scene->p.post.numbers.detach();
     scene->p.background.numbers.detach();
+    // The layers' too: a program keeps how its points are worked out
+    // together, and another window drawing this preset on a thread of its own
+    // was handed the same ones.
+    for (Block &layer : scene->p.layers) {
+        layer.colors.detach();
+        layer.code.detach();
+    }
     const auto collect = [&](const Block &block, const QString &prefix,
                              std::vector<std::pair<int, const expr::Program *>> &into) {
         for (auto it = block.numbers.constBegin(); it != block.numbers.constEnd(); ++it) {

@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <atomic>
 #include <functional>
+#include <mutex>
 #include <numeric>
 #include <chrono>
 #include <cmath>
@@ -175,6 +176,7 @@ private slots:
     void meshCopiesDrawAsLayers();
     void chooseIsTheSameInAShader();
     void clocksStartWithThePreset();
+    void twoWindowsDrawOnePresetApart();
     void solidNeedsBlendOver();
     void checkWarnsOfCodeThatDoesNothing();
     void checkWarnsWhereTheEngineHoldsAValue();

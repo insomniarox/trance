@@ -627,6 +627,61 @@ void TranceTests::meshCopiesDrawAsLayers()
     QVERIFY(together != draw({layers[0]}));
 }
 
+// Two windows, each drawing the preset of the moment on a thread of its own,
+// as two screens' wallpapers do. They are handed the same compiled preset,
+// and what one keeps in it to draw faster the other must not see: the
+// ThreadSanitizer run fails if it does.
+void TranceTests::twoWindowsDrawOnePresetApart()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOffscreenSurface surfaces[2];
+    for (QOffscreenSurface &surface : surfaces) {
+        surface.setFormat(format);
+        surface.create();
+    }
+    const CompiledPreset preset = presets::compile(fixture(
+        "{ 'name': 'Shared', 'pixel': 'zoom = 1 + 0.01*rad', 'layers': ["
+        "  { 'type': 'wave', 'color': 'palette(t)', 'point': 'y = y + 0.1*sin(9*t)' },"
+        "  { 'type': 'terrain', 'color': 'hsv(t, 1, v)' },"
+        "  { 'type': 'particles', 'color': 'palette(t)', 'rate': 600, 'flow': 1 },"
+        "  { 'type': 'vectors', 'color': 'palette(v)' } ] }"));
+    QVERIFY(preset.ok());
+    // Made here in turn, as Qt makes windows, and only drawn with there.
+    QOpenGLContext contexts[2];
+    for (QOpenGLContext &context : contexts) {
+        context.setFormat(format);
+        if (!context.create())
+            QSKIP("No OpenGL context here");
+    }
+    std::atomic<int> drawn = 0;
+    std::mutex turn;
+    const auto draw = [&](int window) {
+        std::unique_lock lock(turn);
+        QVERIFY(contexts[window].makeCurrent(&surfaces[window]));
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        lock.unlock();
+        for (int frame = 0; frame < 10; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        drawn += engine.error().isEmpty();
+        lock.lock();
+    };
+    QThread *threads[2];
+    for (int window = 0; window < 2; ++window) {
+        threads[window] = QThread::create(draw, window);
+        contexts[window].moveToThread(threads[window]);
+        threads[window]->start();
+    }
+    for (QThread *thread : threads) {
+        thread->wait();
+        delete thread;
+    }
+    QCOMPARE(drawn.load(), 2);
+}
+
 // Four stripes, each a brightness choose() takes by where the pixel is, with
 // the numbers below the first and past the last held to those there are.
 void TranceTests::chooseIsTheSameInAShader()
