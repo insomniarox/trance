@@ -84,8 +84,8 @@ public:
     // from point to point. Null when a point needs what the one before it
     // left, or a random number; then run() goes point by point.
     const Plan *together(const std::vector<int> &varying) const;
-    // Whether it assigns to anything the other reads.
-    bool feeds(const Program &other) const;
+    // Whether it assigns to anything the other reads, but for these slots.
+    bool feeds(const Program &other, const std::vector<int> &except) const;
 
     // The statements as GLSL. An assigned name becomes a local, declared on
     // first use and seeded from the frame's value when it has one.

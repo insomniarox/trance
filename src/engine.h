@@ -41,21 +41,32 @@ public:
     virtual bool take(Result *result) = 0;
 };
 
-// Some of a layer's points on their way through its color and its point code:
-// a lane for each name that differs from point to point, in doubles as the
-// formulas have them.
+// Some of a layer's points, bars or copies on their way through its colors and
+// its point code: a lane for each name that differs from one to the next, in
+// doubles as the formulas have them.
 struct PointRun {
-    enum Lane { T, I, V, V2, X, Y, Z, R, G, B, A, Size, Lanes };
+    enum Lane {
+        T, I, V, V2, X, Y, Z, R, G, B, A, Size, N, Count, Radius, Angle, R2, G2, B2, A2,
+        EdgeR, EdgeG, EdgeB, Lanes // a shape's outline has no names of its own
+    };
     static constexpr int Most = expr::Plan::Most;
     double lanes[Lanes][Most];
-    const ColorSpec *color = nullptr;
+    // A layer's colors, a shape having three, and the lanes each goes into,
+    // from this one on.
+    struct Paint {
+        const ColorSpec *color;
+        Lane into;
+        const expr::Plan *plans[3];
+    };
+    std::vector<Paint> paints;
+    std::vector<double> own; // the lanes of names of the preset's own
     const expr::Program *code = nullptr;
     std::vector<int> names; // their slots, those the color can read first
     std::vector<int> given; // and only those
     std::vector<double *> at; // each name's lane
     // Whether the points can be worked out together, and how.
     bool together = false;
-    const expr::Plan *codePlan = nullptr, *colorPlans[3] = {};
+    const expr::Plan *codePlan = nullptr;
 };
 
 class Engine : protected QOpenGLExtraFunctions {
@@ -196,6 +207,12 @@ private:
         float x, y, level;
         float r, g, b; // the color drawn there, for the sparks born at it
     };
+    // How a shape's settings, worked out for each copy, lean on its copy code.
+    struct CopyUse {
+        bool later = false;   // a setting asked for after the code is a formula
+        std::vector<int> own; // the preset's own names those read and the code makes
+        int batch = PointRun::Most; // 1 when one reads what the copy before left
+    };
     // One preset, running.
     struct Scene {
         CompiledPreset p;
@@ -210,6 +227,7 @@ private:
         // picture's flow must follow the one the picture was moved by.
         std::vector<double> warpValues;
         std::vector<LayerState> layers;
+        std::vector<CopyUse> copies; // each layer's
         bool ranInit = false, colorsDirty = true, hasColors = false;
         // Its clocks: `time` and `frame` as its code sees them, and how far
         // its warp and background have moved. They start with the preset.
@@ -272,8 +290,8 @@ private:
     // A color from the numbers its formulas gave.
     void toColor(const ColorSpec &spec, const double part[3], float out[3]) const;
     void beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given,
-                     const std::vector<PointRun::Lane> &changed, const ColorSpec *color,
-                     const expr::Program *code) const;
+                     const std::vector<PointRun::Lane> &changed, const std::vector<const ColorSpec *> &colors,
+                     const expr::Program *code, const std::vector<int> &own = {}) const;
     void workOut(PointRun &run, int count);
     void uploadVariables(GLuint program, const Scene &scene);
     // Moves up to expr::Plan::Most places to where the picture there is
@@ -284,7 +302,10 @@ private:
     void buildWave(const Block &layer, WaveShape &shape);
     void emitWave(const WaveShape &shape);
     void drawBars(const Block &layer, LayerState &state);
-    void drawShape(const Block &layer);
+    static CopyUse copyUse(const Block &layer, const expr::Vars &vars, const Slots &s);
+    void drawShape(const Block &layer, const CopyUse &use);
+    void workOutCopies(const Block &layer, PointRun &run, int from, int count, int instances);
+    void drawCopy(const Block &layer, const PointRun &run, int k, int sides, bool textured);
     void drawTerrain(const Block &layer, LayerState &state);
     void drawWireframe(const Block &layer, LayerState &state);
     const std::vector<float> &takeSamples(const Block &layer, LayerState &state, int rows, int bins);

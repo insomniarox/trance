@@ -571,6 +571,7 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
     for (Block &layer : scene->p.layers) {
         layer.colors.detach();
         layer.code.detach();
+        scene->copies.push_back(layer.type == "shape" ? copyUse(layer, vars, scene->s) : CopyUse());
     }
     const auto collect = [&](const Block &block, const QString &prefix,
                              std::vector<std::pair<int, const expr::Program *>> &into) {
@@ -856,11 +857,11 @@ void Engine::evalColor(const ColorSpec *spec, float out[3]) {
 // Gets a layer's points ready to be worked out: which lanes it fills before
 // the color is asked for, and which others its code can change.
 void Engine::beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given,
-                         const std::vector<PointRun::Lane> &changed, const ColorSpec *color,
-                         const expr::Program *code) const {
+                         const std::vector<PointRun::Lane> &changed, const std::vector<const ColorSpec *> &colors,
+                         const expr::Program *code, const std::vector<int> &own) const {
     const Slots &m_s = m_on.scene->s;
-    const int slotOf[PointRun::Lanes] = {m_s.t, m_s.i, m_s.v, m_s.v2, m_s.x, m_s.y, m_s.z, m_s.r, m_s.g, m_s.b, m_s.a, m_s.size};
-    run.color = color;
+    const int slotOf[] = {m_s.t, m_s.i, m_s.v, m_s.v2, m_s.x, m_s.y, m_s.z, m_s.r, m_s.g, m_s.b,
+                          m_s.a, m_s.size, m_s.n, m_s.count, m_s.radius, m_s.angle, m_s.r2, m_s.g2, m_s.b2, m_s.a2};
     run.code = code;
     run.names.clear();
     run.at.clear();
@@ -873,41 +874,53 @@ void Engine::beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given
     run.given = run.names;
     for (const auto lane : changed)
         add(lane);
+    run.own.resize(own.size() * PointRun::Most);
+    for (size_t n = 0; n < own.size(); ++n) {
+        run.names.push_back(own[n]);
+        run.at.push_back(&run.own[n * PointRun::Most]);
+    }
 
     run.codePlan = code ? code->together(run.names) : nullptr;
     run.together = !code || run.codePlan;
-    const expr::Program *const programs[3] = {&color->a, &color->b, &color->c};
-    for (int k = 0; k < partsOf(*color) && run.together; ++k) {
-        // A color that sets a name, or reads what the code sets or the point's
-        // own place or color, has to come between one point's code and the
-        // next's.
-        bool late = programs[k]->firstAssigned() >= 0 || (code && code->feeds(*programs[k]));
-        for (size_t n = run.given.size(); n < run.names.size(); ++n)
-            late = late || programs[k]->reads(run.names[n]);
-        run.colorPlans[k] = late ? nullptr : programs[k]->together(run.given);
-        run.together = run.colorPlans[k];
+    static constexpr PointRun::Lane into[] = {PointRun::R, PointRun::R2, PointRun::EdgeR};
+    run.paints.clear();
+    for (const ColorSpec *color : colors) {
+        run.paints.push_back({color, into[run.paints.size()], {}});
+        const expr::Program *const programs[3] = {&color->a, &color->b, &color->c};
+        for (int k = 0; k < partsOf(*color) && run.together; ++k) {
+            // A color that sets a name, or reads what the code left in one the
+            // point isn't given, has to come between one point's code and the
+            // next's.
+            bool late = programs[k]->firstAssigned() >= 0 || (code && code->feeds(*programs[k], run.given));
+            for (size_t n = run.given.size(); n < run.names.size(); ++n)
+                late = late || programs[k]->reads(run.names[n]);
+            run.paints.back().plans[k] = late ? nullptr : programs[k]->together(run.given);
+            run.together = run.paints.back().plans[k];
+        }
     }
 }
 
-// The color, then the code, of the first `count` points in the lanes.
+// The colors, then the code, of the first `count` points in the lanes.
 void Engine::workOut(PointRun &run, int count) {
     auto &V = m_on.scene->p.vars.values;
-    const auto paint = [&](int k, const float rgb[3]) {
+    const auto put = [&](const PointRun::Paint &paint, int k, const float rgb[3]) {
         for (int c = 0; c < 3; ++c)
-            run.lanes[PointRun::R + c][k] = double(rgb[c]);
+            run.lanes[paint.into + c][k] = double(rgb[c]);
     };
     if (run.together) {
         // Before the color is written: it may be read from r, g and b.
         for (size_t n = 0; n < run.given.size(); ++n)
             V[size_t(run.given[n])] = run.at[n][count - 1];
         double parts[3][PointRun::Most];
-        for (int k = 0; k < partsOf(*run.color); ++k)
-            run.colorPlans[k]->run(V, run.at.data(), count, parts[k]);
-        for (int k = 0; k < count; ++k) {
-            const double part[3] = {parts[0][k], parts[1][k], parts[2][k]};
-            float rgb[3];
-            toColor(*run.color, part, rgb);
-            paint(k, rgb);
+        for (const PointRun::Paint &paint : run.paints) {
+            for (int k = 0; k < partsOf(*paint.color); ++k)
+                paint.plans[k]->run(V, run.at.data(), count, parts[k]);
+            for (int k = 0; k < count; ++k) {
+                const double part[3] = {parts[0][k], parts[1][k], parts[2][k]};
+                float rgb[3];
+                toColor(*paint.color, part, rgb);
+                put(paint, k, rgb);
+            }
         }
         if (run.codePlan)
             run.codePlan->run(V, run.at.data(), count, nullptr);
@@ -917,9 +930,11 @@ void Engine::workOut(PointRun &run, int count) {
     for (int k = 0; k < count; ++k) {
         for (size_t n = 0; n < run.given.size(); ++n)
             V[size_t(run.names[n])] = run.at[n][k];
-        float rgb[3];
-        evalColor(run.color, rgb);
-        paint(k, rgb);
+        for (const PointRun::Paint &paint : run.paints) {
+            float rgb[3];
+            evalColor(paint.color, rgb);
+            put(paint, k, rgb);
+        }
         if (!run.code)
             continue;
         for (size_t n = run.given.size(); n < run.names.size(); ++n)
@@ -1577,7 +1592,7 @@ void Engine::drawLayers(Scene &scene, float alpha, bool stashWaves, bool morphWa
         } else if (layer.type == "bars") {
             drawBars(layer, state);
         } else if (layer.type == "shape") {
-            drawShape(layer);
+            drawShape(layer, scene.copies[size_t(i)]);
         } else if (layer.type == "terrain") {
             drawTerrain(layer, state);
         } else if (layer.type == "wireframe") {
@@ -1873,7 +1888,7 @@ void Engine::buildWave(const Block &layer, WaveShape &out) {
     out.levels.clear();
     static thread_local PointRun run;
     using L = PointRun;
-    beginPoints(run, {L::T, L::I, L::V, L::V2}, {L::X, L::Y, L::R, L::G, L::B, L::A, L::Size}, color, code);
+    beginPoints(run, {L::T, L::I, L::V, L::V2}, {L::X, L::Y, L::R, L::G, L::B, L::A, L::Size}, {color}, code);
     auto &spots = m_on.scene->waveSpots;
     for (int from = 0; from < count; from += L::Most) {
         const int points = std::min(count - from, int(L::Most));
@@ -1950,7 +1965,6 @@ void Engine::emitWave(const WaveShape &shape) {
 
 void Engine::drawBars(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     const int count = countFrom(layer.num("count", V), 4, 128);
     const QString layout = layer.choice("layout");
     const float x0 = float(layer.num("x", V)), y0 = float(layer.num("y", V));
@@ -1971,23 +1985,26 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
 
     const float span = 2 * m_aspect * width, slot = span / float(count);
     const float pixel = 2.f / float(m_height);
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::T, L::I, L::V, L::V2}, {L::R, L::G, L::B, L::A}, {color}, code);
+    const auto hear = [&](int from, int some) {
+        for (int k = 0; k < some; ++k) {
+            const int i = from + k, band = symmetric ? std::abs(i * 2 + 1 - count) / 2 : i;
+            run.lanes[L::T][k] = float(i) / float(count - 1);
+            run.lanes[L::I][k] = i;
+            run.lanes[L::V][k] = run.lanes[L::V2][k] = bands[size_t(std::min(band, int(bands.size()) - 1))];
+            run.lanes[L::A][k] = alpha;
+        }
+        workOut(run, some);
+    };
     for (int i = 0; i < count; ++i) {
-        const int band = symmetric ? std::abs(i * 2 + 1 - count) / 2 : i;
-        const float t = count > 1 ? float(i) / float(count - 1) : 0;
-        V[m_s.t] = t;
-        V[m_s.i] = i;
-        V[m_s.v] = bands[size_t(std::min(band, int(bands.size()) - 1))];
-        V[m_s.v2] = V[m_s.v];
-        float rgb[3];
-        evalColor(color, rgb);
-        V[m_s.r] = rgb[0];
-        V[m_s.g] = rgb[1];
-        V[m_s.b] = rgb[2];
-        V[m_s.a] = alpha;
-        if (code)
-            code->run(V);
-        const float value = std::max(0.f, float(V[m_s.v]));
-        const float tip[4] = {float(V[m_s.r]), float(V[m_s.g]), float(V[m_s.b]), float(V[m_s.a])};
+        const int k = i % L::Most;
+        if (k == 0)
+            hear(i, std::min(count - i, int(L::Most)));
+        const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
+        const float value = std::max(0.f, lane(L::V));
+        const float tip[4] = {lane(L::R), lane(L::G), lane(L::B), lane(L::A)};
         const float base[4] = {tip[0] * (1 - fade), tip[1] * (1 - fade), tip[2] * (1 - fade), tip[3]};
         float &held = state.peaks[size_t(i)];
         held = std::max(value, held - float(m_dt) * 0.45f);
@@ -2036,93 +2053,150 @@ void Engine::drawBars(const Block &layer, LayerState &state) {
     }
 }
 
-void Engine::drawShape(const Block &layer) {
+// A shape's settings that are worked out for each copy: those its copy code
+// starts from, and those asked for once the code has run.
+static constexpr const char *CopyFirst[] = {"x", "y", "radius", "angle", "alpha", "alpha2"};
+static constexpr const char *CopyLater[] = {"texZoom", "texAngle", "stretch", "borderAlpha", "borderWidth"};
+
+Engine::CopyUse Engine::copyUse(const Block &layer, const expr::Vars &vars, const Slots &s) {
+    using Formulas = std::vector<const expr::Program *>;
+    const auto formulas = [&layer](const auto &keys) {
+        Formulas found;
+        for (const char *key : keys) {
+            const auto it = layer.numbers.constFind(key);
+            if (it != layer.numbers.constEnd() && !it->isConstant())
+                found.push_back(&*it);
+        }
+        return found;
+    };
+    const auto read = [](const Formulas &in, int name) {
+        return std::any_of(in.begin(), in.end(), [name](const expr::Program *formula) { return formula->reads(name); });
+    };
+    const Formulas first = formulas(CopyFirst), later = formulas(CopyLater);
+    const std::vector<int> given = {s.n, s.i, s.count, s.t, s.v, s.v2};
+    const std::vector<int> lanes = {s.x, s.y, s.radius, s.angle, s.r, s.g, s.b, s.a, s.r2, s.g2, s.b2, s.a2};
+    const auto among = [](const std::vector<int> &names, int name) {
+        return std::find(names.begin(), names.end(), name) != names.end();
+    };
+    const expr::Program *code = layer.program("code");
+    CopyUse use;
+    use.later = !later.empty();
+    for (int name = 0; code && name < vars.size(); ++name) {
+        if (!code->assigns(name) || among(given, name))
+            continue;
+        const bool wanted = read(later, name) && !among(lanes, name);
+        // One that builds up from copy to copy can't have a lane.
+        if (read(first, name) || (wanted && code->readsBeforeSetting(name)))
+            use.batch = 1;
+        else if (wanted)
+            use.own.push_back(name);
+    }
+    return use;
+}
+
+void Engine::drawShape(const Block &layer, const CopyUse &use) {
     auto &V = m_on.scene->p.vars.values;
-    const Slots &m_s = m_on.scene->s;
     const int instances = countFrom(layer.num("instances", V), 1, 512);
     const int sides = countFrom(layer.num("sides", V), 3, 64);
     const bool textured = layer.flag("textured", V);
-    const ColorSpec *color = layer.color("color"), *color2 = layer.color("color2"), *border = layer.color("border");
-    const expr::Program *code = layer.program("code");
+    static thread_local PointRun run;
+    using L = PointRun;
+    beginPoints(run, {L::N, L::I, L::Count, L::T, L::V, L::V2, L::X, L::Y, L::Radius, L::Angle},
+                {L::R, L::G, L::B, L::A, L::R2, L::G2, L::B2, L::A2},
+                {layer.color("color"), layer.color("color2"), layer.color("border")}, layer.program("code"), use.own);
+    for (int from = 0; from < instances; from += use.batch) {
+        const int count = std::min(instances - from, use.batch);
+        workOutCopies(layer, run, from, count, instances);
+        for (int k = 0; k < count; ++k) {
+            if (use.later)
+                for (size_t n = 0; n < run.names.size(); ++n)
+                    V[size_t(run.names[n])] = run.at[n][k];
+            drawCopy(layer, run, k, sides, textured);
+        }
+    }
+}
+
+// Some copies' settings, colors and code.
+void Engine::workOutCopies(const Block &layer, PointRun &run, int from, int count, int instances) {
+    auto &V = m_on.scene->p.vars.values;
+    const Slots &m_s = m_on.scene->s;
+    using L = PointRun;
+    for (int k = 0; k < count; ++k) {
+        const int n = from + k;
+        const double t = instances > 1 ? double(n) / (instances - 1) : 0.0;
+        // Each copy also hears its own slice of the music: v is the spectrum
+        // and v2 the waveform at the copy's place along the row.
+        const double v = m_audio.spectrum[int(t * (AudioFrame::SpectrumSize - 1))];
+        const double v2 = m_audio.wave[0][int(t * (AudioFrame::WaveSize - 1))];
+        const auto give = [&](L::Lane lane, int slot, double value) { run.lanes[lane][k] = V[size_t(slot)] = value; };
+        give(L::N, m_s.n, n);
+        give(L::I, m_s.i, n);
+        give(L::Count, m_s.count, instances);
+        give(L::T, m_s.t, t);
+        give(L::V, m_s.v, v);
+        give(L::V2, m_s.v2, v2);
+        const std::pair<L::Lane, int> settings[] = {{L::X, m_s.x},         {L::Y, m_s.y}, {L::Radius, m_s.radius},
+                                                    {L::Angle, m_s.angle}, {L::A, m_s.a}, {L::A2, m_s.a2}};
+        for (size_t at = 0; at < std::size(settings); ++at)
+            give(settings[at].first, settings[at].second, layer.num(CopyFirst[at], V));
+    }
+    workOut(run, count);
+}
+
+// The k-th of the copies worked out.
+void Engine::drawCopy(const Block &layer, const PointRun &run, int k, int sides, bool textured) {
+    auto &V = m_on.scene->p.vars.values;
+    using L = PointRun;
+    const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
     // Even-sided shapes sit flat (a square is a square, not a diamond); odd
     // ones point up.
     const float rest = Pi / 2 - (sides % 2 == 0 ? Pi / float(sides) : 0.f);
+    const float x = lane(L::X), y = lane(L::Y), radius = lane(L::Radius), angle = lane(L::Angle);
+    const float center[4] = {lane(L::R), lane(L::G), lane(L::B), lane(L::A)};
+    const float rim[4] = {lane(L::R2), lane(L::G2), lane(L::B2), lane(L::A2)};
+    const float texZoom = std::max(0.05f, float(layer.num("texZoom", V)));
+    const float texAngle = float(layer.num("texAngle", V));
+    // Stretched sideways toward the screen's own shape, after turning: at
+    // 1 a square of radius 1.414 lies on the screen's edges.
+    const float wide = 1 + (m_aspect - 1) * clampTo(float(layer.num("stretch", V)), 0.f, 1.f);
 
-    for (int n = 0; n < instances; ++n) {
-        V[m_s.n] = n;
-        V[m_s.i] = n;
-        V[m_s.count] = instances;
-        V[m_s.t] = instances > 1 ? double(n) / (instances - 1) : 0.0;
-        // Each copy also hears its own slice of the music: v is the spectrum
-        // and v2 the waveform at the copy's place along the row.
-        V[m_s.v] = m_audio.spectrum[int(V[m_s.t] * (AudioFrame::SpectrumSize - 1))];
-        V[m_s.v2] = m_audio.wave[0][int(V[m_s.t] * (AudioFrame::WaveSize - 1))];
-        V[m_s.x] = layer.num("x", V);
-        V[m_s.y] = layer.num("y", V);
-        V[m_s.radius] = layer.num("radius", V);
-        V[m_s.angle] = layer.num("angle", V);
-        float inner[3], outer[3], edge[3];
-        evalColor(color, inner);
-        evalColor(color2, outer);
-        evalColor(border, edge);
-        V[m_s.r] = inner[0];
-        V[m_s.g] = inner[1];
-        V[m_s.b] = inner[2];
-        V[m_s.a] = layer.num("alpha", V);
-        V[m_s.r2] = outer[0];
-        V[m_s.g2] = outer[1];
-        V[m_s.b2] = outer[2];
-        V[m_s.a2] = layer.num("alpha2", V);
-        if (code)
-            code->run(V);
-        const float x = float(V[m_s.x]), y = float(V[m_s.y]), radius = float(V[m_s.radius]);
-        const float angle = float(V[m_s.angle]);
-        const float center[4] = {float(V[m_s.r]), float(V[m_s.g]), float(V[m_s.b]), float(V[m_s.a])};
-        const float rim[4] = {float(V[m_s.r2]), float(V[m_s.g2]), float(V[m_s.b2]), float(V[m_s.a2])};
-        const float texZoom = std::max(0.05f, float(layer.num("texZoom", V)));
-        const float texAngle = float(layer.num("texAngle", V));
-        // Stretched sideways toward the screen's own shape, after turning: at
-        // 1 a square of radius 1.414 lies on the screen's edges.
-        const float wide = 1 + (m_aspect - 1) * clampTo(float(layer.num("stretch", V)), 0.f, 1.f);
-
-        m_points.clear();
+    m_points.clear();
+    for (int k = 0; k < sides; ++k) {
+        const float a = angle + rest + float(k) / float(sides) * Tau;
+        m_points.push_back(Point{x + radius * std::cos(a) * wide, y + radius * std::sin(a), 0, 0, 0, 0});
+    }
+    if (center[3] > 0 || rim[3] > 0) {
         for (int k = 0; k < sides; ++k) {
-            const float a = angle + rest + float(k) / float(sides) * Tau;
-            m_points.push_back(Point{x + radius * std::cos(a) * wide, y + radius * std::sin(a), 0, 0, 0, 0});
-        }
-        if (center[3] > 0 || rim[3] > 0) {
-            for (int k = 0; k < sides; ++k) {
-                const Point &p = m_points[size_t(k)], &q = m_points[size_t((k + 1) % sides)];
-                if (textured) {
-                    // The shape shows last frame's picture, zoomed and turned.
-                    auto tex = [&](int corner, float *u, float *v) {
-                        const float a = rest + float(corner) / float(sides) * Tau + texAngle;
-                        *u = 0.5f + 0.5f * std::cos(a) * wide / texZoom / m_aspect;
-                        *v = 0.5f + 0.5f * std::sin(a) / texZoom;
-                    };
-                    float u1, v1, u2, v2;
-                    tex(k, &u1, &v1);
-                    tex(k + 1, &u2, &v2);
-                    m_brush.vertex(x, y, center, 0, 0, 0.5f, 0.5f);
-                    m_brush.vertex(p.x, p.y, rim, 1, 0, u1, v1);
-                    m_brush.vertex(q.x, q.y, rim, 1, 0, u2, v2);
-                } else {
-                    m_brush.vertex(x, y, center, 0, 0);
-                    m_brush.vertex(p.x, p.y, rim, 1, 0);
-                    m_brush.vertex(q.x, q.y, rim, 1, 0);
-                }
+            const Point &p = m_points[size_t(k)], &q = m_points[size_t((k + 1) % sides)];
+            if (textured) {
+                // The shape shows last frame's picture, zoomed and turned.
+                auto tex = [&](int corner, float *u, float *v) {
+                    const float a = rest + float(corner) / float(sides) * Tau + texAngle;
+                    *u = 0.5f + 0.5f * std::cos(a) * wide / texZoom / m_aspect;
+                    *v = 0.5f + 0.5f * std::sin(a) / texZoom;
+                };
+                float u1, v1, u2, v2;
+                tex(k, &u1, &v1);
+                tex(k + 1, &u2, &v2);
+                m_brush.vertex(x, y, center, 0, 0, 0.5f, 0.5f);
+                m_brush.vertex(p.x, p.y, rim, 1, 0, u1, v1);
+                m_brush.vertex(q.x, q.y, rim, 1, 0, u2, v2);
+            } else {
+                m_brush.vertex(x, y, center, 0, 0);
+                m_brush.vertex(p.x, p.y, rim, 1, 0);
+                m_brush.vertex(q.x, q.y, rim, 1, 0);
             }
         }
-        const float borderAlpha = float(layer.num("borderAlpha", V));
-        if (borderAlpha > 0) {
-            for (Point &p : m_points) {
-                p.r = edge[0];
-                p.g = edge[1];
-                p.b = edge[2];
-                p.a = borderAlpha;
-            }
-            m_brush.polyline(m_points, true, clampTo(float(layer.num("borderWidth", V)), 0.f, 40.f) / 1080.f);
+    }
+    const float borderAlpha = float(layer.num("borderAlpha", V));
+    if (borderAlpha > 0) {
+        for (Point &p : m_points) {
+            p.r = lane(L::EdgeR);
+            p.g = lane(L::EdgeG);
+            p.b = lane(L::EdgeB);
+            p.a = borderAlpha;
         }
+        m_brush.polyline(m_points, true, clampTo(float(layer.num("borderWidth", V)), 0.f, 40.f) / 1080.f);
     }
 }
 
@@ -2164,7 +2238,7 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
     grid.resize(size_t(rows + 1) * size_t(cols));
     static thread_local PointRun run;
     using L = PointRun;
-    beginPoints(run, {L::T, L::I, L::V}, {}, color, nullptr);
+    beginPoints(run, {L::T, L::I, L::V}, {}, {color}, nullptr);
     for (int row = 0; row <= rows; ++row) {
         const float d = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
         const float s = 1.f / (1.f + d * depth);
@@ -2342,7 +2416,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
     // The age is a whole row's, unless the code changes it at a point.
     const bool ownAge = code && code->assigns(m_s.i);
     beginPoints(run, ownAge ? std::vector{L::T, L::V, L::I} : std::vector{L::T, L::V},
-                {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, color, code);
+                {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, {color}, code);
     for (int row = 0; row <= rows; ++row) {
         const float age = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
         const float *values = row == 0 ? live.data() : &state.history[size_t(row - 1) * size_t(bins)];
@@ -2465,7 +2539,7 @@ Brush::SheetView Engine::placeMesh(const Block &layer, const mesh::Geometry &g, 
     float nearest = 1e9f, farthest = -1e9f;
     static thread_local PointRun run;
     using L = PointRun;
-    beginPoints(run, {L::T, L::I, L::V}, {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, color, code);
+    beginPoints(run, {L::T, L::I, L::V}, {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, {color}, code);
     for (int from = 0; from < n; from += L::Most) {
         const int count = std::min(n - from, int(L::Most));
         for (int j = 0; j < count; ++j) {
@@ -2597,7 +2671,7 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 
     static thread_local PointRun run;
     using L = PointRun;
-    beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, color, nullptr);
+    beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, {color}, nullptr);
     for (size_t from = 0; from < kept; from += L::Most) {
         const int count = int(std::min(kept - from, size_t(L::Most)));
         Particle *const some = &sparks[from];
@@ -2661,7 +2735,7 @@ void Engine::drawVectors(const Block &layer) {
     static thread_local PointRun run;
     using L = PointRun;
     static_assert(L::Most >= 64, "a row is worked out in one go");
-    beginPoints(run, {L::T, L::I, L::V, L::X, L::Y}, {}, color, nullptr);
+    beginPoints(run, {L::T, L::I, L::V, L::X, L::Y}, {}, {color}, nullptr);
     float dx[L::Most], dy[L::Most], reach[L::Most];
     for (int row = 0; row < rows; ++row) {
         const float y = -1 + (float(row) + 0.5f) * cellY;

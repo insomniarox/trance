@@ -808,9 +808,10 @@ bool Program::compile(QString *error, int *where) {
 
 double Program::run(std::vector<double> &values) const { return m_plan ? m_plan->run(values) : 0; }
 
-bool Program::feeds(const Program &other) const {
+bool Program::feeds(const Program &other, const std::vector<int> &except) const {
     for (const Statement &statement : m_statements)
-        if (statement.target >= 0 && other.reads(statement.target))
+        if (statement.target >= 0 && other.reads(statement.target) &&
+            std::find(except.begin(), except.end(), statement.target) == except.end())
             return true;
     return false;
 }

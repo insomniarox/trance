@@ -1266,6 +1266,61 @@ void TranceTests::vectorsFollowThePicturesFlow()
     QVERIFY(draw("total = total + x; dx = 0.01*total", "x = x") == draw("dx = 0.01*x", "x = x"));
 }
 
+// Bars and a shape's copies are worked out many at a time, and each still has
+// values of its own: what its code makes reaches its own outline and no
+// other's, and what builds up from copy to copy goes on doing so.
+void TranceTests::copiesAndBarsKeepTheirOwnValues()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    AudioFrame sound;
+    for (int k = 0; k < AudioFrame::SpectrumSize; ++k)
+        sound.spectrum[k] = float(k % 100) / 100;
+    const auto draw = [&](const QString &layer) {
+        const CompiledPreset preset = presets::compile(fixture(
+            QString("{ 'name': 'Own', 'frame': 'sum = 0\\nown = 0', 'feedback': { 'decay': 0 }, 'layers': [ { %1 } ] }")
+                .arg(layer).toUtf8().constData()));
+        QOpenGLFramebufferObject target(256, 144);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        for (int frame = 0; frame < 2; ++frame)
+            engine.render(sound, 1.0 / 60, target.handle(), 256, 144);
+        return preset.ok() ? target.toImage() : QImage();
+    };
+    // More than are worked out at once, so that it goes on into the next lot.
+    const auto copies = [&](const QString &x, const QString &code, const QString &outline) {
+        return draw(QString("'type': 'shape', 'instances': 150, 'radius': 0.1, 'alpha': 0, 'x': '%1', 'code': '%2',"
+                            "'borderAlpha': '%3', 'borderWidth': '1 + 4*(%3)'").arg(x, code, outline));
+    };
+    const QString row = "3*t - 1.5";
+    const QImage wanted = copies(row, "y = 0.5 - t", "(n + 1)/150");
+    QVERIFY(!wanted.isNull());
+    QVERIFY(wanted != copies(row, "y = 0.5 - t", "1"));
+    QCOMPARE(copies(row, "y = 0.5 - t\\nown = (n + 1)/150", "own"), wanted);
+    QCOMPARE(copies(row, "y = 0.5 - t\\na2 = 0\\nr2 = (n + 1)/150", "r2"), wanted);
+    QCOMPARE(copies(row, "y = 0.5 - t\\nsum = sum + 1", "sum/150"), wanted);
+    QCOMPARE(copies("3*sum/149 - 1.5", "y = 0.5 - t\\nsum = sum + 1", "(n + 1)/150"), wanted);
+
+    // A bar's color is worked out from the height it was given, whatever its
+    // code makes of that.
+    const auto bars = [&](const QString &color) {
+        return draw(QString("'type': 'bars', 'count': 100, 'color': '%1', 'point': 'v = 0.2 + 0.5*v'").arg(color));
+    };
+    QVERIFY(!bars("hsv(v, 1, 1)").isNull());
+    QCOMPARE(bars("hsv(v, 1, 1)"), bars("hsv(v2, 1, 1)"));
+    QVERIFY(bars("hsv(v, 1, 1)") != bars("hsv(0.2 + 0.5*v, 1, 1)"));
+}
+
 // A layer's number past what the engine draws is told by check, and draws
 // as the end it is held to.
 void TranceTests::layerLimitsAreToldAndHeld()
