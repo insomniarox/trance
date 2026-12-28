@@ -248,6 +248,30 @@ static void merge(std::vector<Share> &shares) {
     shares.erase(std::unique(shares.begin(), shares.end(), same), shares.end());
 }
 
+namespace {
+
+// How much light a line lays down, added up point by point: as a stroke, by its
+// length and width, and as dots, by their area.
+struct LightSum {
+    double stroke = 0, dots = 0;
+    Point last{};
+    float lastHalf = 0;
+    bool begun = false;
+
+    void add(const Point &p, float half, float strokeShare, float dotShare) {
+        const auto bright = [](const Point &at) { return at.a * (at.r + at.g + at.b); };
+        if (begun)
+            stroke += strokeShare * std::hypot(p.x - last.x, p.y - last.y) * (half + lastHalf) * (bright(p) + bright(last)) / 2;
+        dots += dotShare * Tau / 2 * half * half * bright(p);
+        last = p;
+        lastHalf = half;
+        begun = true;
+    }
+    double all() const { return stroke + dots; }
+};
+
+} // namespace
+
 void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke &out) const {
     const Piece a = piece(k, m_count, m_from), b = piece(k, m_count, m_into);
     const Lines::Line &la = from.lines[size_t(a.line)], &lb = into.lines[size_t(b.line)];
@@ -287,13 +311,13 @@ void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke
         outY = (q.x - p.x) * swing;
     }
     // Lines that stand in for a layer drawn as itself come as it steps back.
-    // Cut into many, a line has more length to show on the way than at either
-    // end, so it is drawn finer there, or it would be much the brighter.
-    const float fine = m_count > 1 ? 1 - 0.6f * std::sin(w * Tau / 2) : 1.f;
     const float shown = (from.whole ? 1.f : ramp(0, Shown, mix)) * (into.whole ? 1.f : ramp(0, Shown, 1 - mix));
     out.points.clear();
     out.halves.clear();
     out.dots.clear();
+    const float strokeA = la.dots ? 0.f : 1.f, strokeB = lb.dots ? 0.f : 1.f;
+    out.line = lerp(strokeA, strokeB, w);
+    LightSum lightA, lightB, light;
     for (const auto &[s, ofA, ofB] : shares) {
         const Place p = along(from, la, shareA(s)), q = along(into, lb, shareB(s));
         Point here = lerp(p.point, q.point, w);
@@ -301,11 +325,20 @@ void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke
         here.y += outY;
         here.a *= shown;
         out.points.push_back(here);
-        out.halves.push_back(lerp(p.half, q.half, w) * fine);
-        out.dots.push_back(lerp(ofA && la.dots ? 1.f : 0.f, ofB && lb.dots ? 1.f : 0.f, w));
+        out.halves.push_back(lerp(p.half, q.half, w));
+        const float dotA = ofA ? 1 - strokeA : 0.f, dotB = ofB ? 1 - strokeB : 0.f;
+        out.dots.push_back(lerp(dotA, dotB, w));
+        lightA.add(p.point, p.half, strokeA, dotA);
+        lightB.add(q.point, q.half, strokeB, dotB);
+        light.add(here, out.halves.back(), out.line, out.dots.back());
     }
+    // On the way a line can be longer than at either end, and the gaps of a
+    // dotted one fill in. So the stroke gets no more light than the dots leave
+    // it of what the two lines have that it goes between.
+    const double room = shown * (lightA.all() + (lightB.all() - lightA.all()) * w) - light.dots;
+    if (light.stroke > room)
+        out.line *= float(std::max(0.0, room / light.stroke));
     out.over = ramp(0.2f, 0.8f, w);
-    out.line = 1 - lerp(la.dots ? 1.f : 0.f, lb.dots ? 1.f : 0.f, w);
 }
 
 namespace {

@@ -310,7 +310,7 @@ void TranceTests::changesStartAsThePresetWas_data()
     for (const char *layer : {
              "'type': 'wireframe', 'style': 'dots', 'pitch': 0.4, 'distance': 1.5", "'type': 'wireframe', 'style': 'strands', 'pitch': 0.4",
              "'type': 'wireframe', 'style': 'mesh', 'pitch': 0.4", "'type': 'terrain', 'style': 'lines'",
-             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'distance': 1.5, 'thickness': 3", "'type': 'mesh', 'style': 'edges'",
+             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'shape': 'sphere', 'thickness': 3", "'type': 'mesh', 'style': 'edges'",
              "'type': 'vectors', 'dots': true, 'thickness': 6", "'type': 'shape', 'radius': 0.5, 'alpha2': 0.3",
              "'type': 'bars'"})
         QTest::newRow(layer) << QByteArray(layer);
@@ -367,6 +367,44 @@ void TranceTests::changesStartAsThePresetWas()
             QVERIFY2(k > 0 || std::abs(part - 1) < 0.05, qPrintable(told));
             QVERIFY2(filled || (part < 1.2 && part > 0.8), qPrintable(told));
         }
+    }
+}
+
+// A dotted line fills its gaps as it turns into a drawn one, and many lines that
+// close in on a few are longer on the way than at either end. The picture must
+// not light up for it, as neither preset is as bright as that.
+void TranceTests::changesOutshineNeitherPreset()
+{
+    const auto preset = [](const QByteArray &decay, const QByteArray &layer) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': " + decay + " }, 'post': { 'bloom': 0, "
+                                        "'vignette': 0, 'grain': 0 }, 'layers': [ { " + layer + ", 'color': '#ffffff' } ] }"));
+    };
+    const auto light = [](const QImage &image) {
+        double sum = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                sum += qGray(image.pixel(x, y));
+        return sum;
+    };
+    const CompiledPreset dots = preset("0.6", "'type': 'wireframe', 'style': 'dots', 'rows': 48, 'pitch': 0.3, 'width': 2, "
+                                              "'depth': 1.8, 'distance': 2.8, 'thickness': 2.2");
+    for (const QByteArray layer : {"'type': 'wave', 'thickness': 3", "'type': 'mesh', 'size': 0.6"}) {
+        const CompiledPreset into = preset("0.9", layer);
+        QVERIFY2(dots.ok() && into.ok(), qPrintable(dots.firstError() + into.firstError()));
+        Film film(480, 270);
+        if (!film.ready())
+            QSKIP("No OpenGL context here");
+        film.style("dissolve");
+        film.engine->setPreset(dots, 0);
+        const double before = light(film.play(60));
+        film.engine->setPreset(into, 2.0);
+        double most = 0;
+        for (int k = 0; k < 11; ++k)
+            most = std::max(most, light(film.play(10)));
+        const double after = light(film.play(70));
+        // Above 1, as the trails go over to the new one's length. It was 6 to 8.
+        QVERIFY2(most < 3 * std::max(before, after),
+                 qPrintable(QString("%1: %2 before, %3 at most, %4 after").arg(layer).arg(before).arg(most).arg(after)));
     }
 }
 

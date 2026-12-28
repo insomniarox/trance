@@ -263,6 +263,7 @@ private slots:
     void layersTurnIntoOneAnother();
     void changesStartAsThePresetWas_data();
     void changesStartAsThePresetWas();
+    void changesOutshineNeitherPreset();
     void hiddenLinesDoNotJumpInFront();
     void sparksFlyOnInTheNextPreset();
     void sparksKeepTheirLooks();
