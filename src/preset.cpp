@@ -1356,19 +1356,21 @@ void lintSolid(Compiler &compiler, const Block &layer, const QJsonObject &object
         compiler.problem(path + ".fill", "Fill colors the faces of a solid layer: turn on Solid", false);
 }
 
+// Whether a setting is 0 whatever the music does.
+bool stays0(const CompiledPreset &p, const Block &layer, const char *key) {
+    const auto setting = layer.numbers.constFind(key);
+    std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+    return setting != layer.numbers.constEnd() && setting->isConstant() && setting->run(scratch) == 0;
+}
+
 // Whether a layer sheds no sparks whatever the music does: it is switched off,
 // or its opacity stays 0. A wave sheds them unseen, and a shape has other
 // opacities that can show.
 bool neverSheds(const CompiledPreset &p, const Block &layer) {
-    const auto stays0 = [&](const char *key) {
-        const auto setting = layer.numbers.constFind(key);
-        std::vector<double> scratch(size_t(p.vars.size()), 0.0);
-        return setting != layer.numbers.constEnd() && setting->isConstant() && setting->run(scratch) == 0;
-    };
-    if (stays0("enabled"))
+    if (stays0(p, layer, "enabled"))
         return true;
     const expr::Program *code = layer.program("point");
-    return layer.type != "wave" && layer.type != "shape" && stays0("alpha") &&
+    return layer.type != "wave" && layer.type != "shape" && stays0(p, layer, "alpha") &&
            !(code && code->assigns(p.vars.find("a")));
 }
 
@@ -1401,8 +1403,9 @@ void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &la
 }
 
 // The camera of a particle layer turns nothing while its sparks fly flat.
-void lintDepth(Compiler &compiler, const Block &layer, const QJsonObject &object, const QString &path) {
-    if (layer.type != "particles" || object.contains("depth"))
+void lintDepth(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QJsonObject &object,
+               const QString &path) {
+    if (layer.type != "particles" || !stays0(p, layer, "depth"))
         return;
     for (const char *key : {"yaw", "pitch", "roll", "distance", "fog"})
         if (object.contains(key))
@@ -1454,7 +1457,7 @@ void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, 
                                              "no formula", false);
     lintSolid(compiler, layer, object, path);
     lintBirthplace(compiler, p, layer, path);
-    lintDepth(compiler, layer, object, path);
+    lintDepth(compiler, p, layer, object, path);
     lintPointNames(compiler, p, layer, path);
 }
 

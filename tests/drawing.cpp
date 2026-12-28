@@ -1293,6 +1293,8 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
 
     // Their camera shows only with depth.
     QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'pitch': 1 } ] }"), QStringList{"layers.0.pitch"});
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'depth': 0, 'yaw': 'time' } ] }"),
+             QStringList{"layers.0.yaw"});
     QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'particles', 'pitch': 1, 'depth': 'bass' } ] }"),
              QStringList());
 }
