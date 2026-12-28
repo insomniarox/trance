@@ -502,6 +502,26 @@ void TranceTests::coverHasNoHoles()
     QVERIFY(leaning.hides(0.7f, 0, 2));
 }
 
+// A formula that runs away throws a mesh's corners past what a float holds.
+// Such a face is left out; it used to write outside the map and crash.
+void TranceTests::coverOutlivesHugeNumbers()
+{
+    constexpr float Endless = std::numeric_limits<float>::infinity(), Nothing = std::numeric_limits<float>::quiet_NaN();
+    const float values[] = {0, -0.5f, 1, 1e8f, -3e38f, 3e38f, Endless, -Endless, Nothing};
+    Cover cover;
+    for (float a : values)
+        for (float b : values)
+            for (float c : values)
+                for (float d : values)
+                    for (float e : values)
+                        for (float f : values)
+                            cover.add({a, b, 0}, {c, d, 0.5f}, {e, f, -1}, 3);
+    cover.clear();
+    cover.add({-0.5f, -0.5f, 0}, {0.5f, -0.5f, 0}, {0, 0.5f, 0}, 3);
+    QVERIFY(cover.hides(0, 0, 1));
+    QVERIFY(!cover.hides(0, 0, -1));
+}
+
 // Sparks left in the middle of a solid ball are behind its near side: only
 // with depth do they know it, and only a ball that shows and paints hides them.
 void TranceTests::solidLayersHideDeepSparksBehindThem()
@@ -1171,6 +1191,21 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
     QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'wave' }, { 'type': 'particles', 'emit': 'shape' } ] }"),
              QStringList{"layers.1.emit"});
     QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'shape', 'code': 'v = bass' },"
+                  "  { 'type': 'particles', 'emit': 'shape' } ] }"),
+             QStringList());
+
+    // One that never shows sheds none, unless it is a wave with opacity 0.
+    for (const auto &[layer, warned] :
+         {std::pair("'type': 'mesh', 'alpha': 0", true), std::pair("'type': 'wireframe', 'alpha': 0", true),
+          std::pair("'type': 'wave', 'enabled': false", true), std::pair("'type': 'wave', 'alpha': 0", false),
+          std::pair("'type': 'mesh', 'alpha': 'bass'", false), std::pair("'type': 'mesh', 'enabled': 'beat'", false),
+          std::pair("'type': 'mesh', 'alpha': 0, 'point': 'a = v'", false),
+          std::pair("'type': 'mesh', 'alpha': 0 }, { 'type': 'wave'", false)}) {
+        const QStringList paths = said(QString("{ 'name': 'Sparks', 'layers': [ { %1 }, { 'type': 'particles', 'emit': 'wave' } ] }")
+                                           .arg(QLatin1String(layer)).toUtf8().constData());
+        QVERIFY2(paths.join(' ').contains(".emit") == warned, layer);
+    }
+    QCOMPARE(said("{ 'name': 'Sparks', 'layers': [ { 'type': 'shape', 'alpha': 0, 'borderAlpha': 1 },"
                   "  { 'type': 'particles', 'emit': 'shape' } ] }"),
              QStringList());
 

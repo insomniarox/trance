@@ -155,6 +155,7 @@ private slots:
     void saveMindsAFileChangedOnDisk();
     void ownPresetOpenedByItsPathIsYours();
     void failedSaveAsChangesNothing();
+    void undoStaysWithTheCopy();
     void showMovesThroughPresets();
     void previousGoesBackToWhatWasShowing();
 
@@ -170,6 +171,7 @@ private slots:
     void sparksAreBornAtAShapesCorners();
     void onlyAWaveShedsSparksUnseen();
     void coverHasNoHoles();
+    void coverOutlivesHugeNumbers();
     void solidLayersHideDeepSparksBehindThem();
     void sparksWithDepthTurnWithTheirRoom();
     void solidWireframeHidesWhatIsBehindIt();
@@ -235,6 +237,8 @@ private slots:
     void sparksFlyOnInTheNextPreset();
     void sparksKeepTheirLooks();
     void sparksLastThroughAChange();
+    void changesInARowKeepTheirSparksInBounds();
+    void sparksThrownTooFarAreGone();
     void gatherBreaksUpAndSettles();
     void changesCutShortLeaveNothingBehind();
     void changesThatRememberKeepTheirPlace();

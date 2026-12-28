@@ -941,10 +941,31 @@ void TranceTests::failedSaveAsChangesNothing()
     QVERIFY(editor.save());
     QCOMPARE(QDir(dir.filePath("presets")).entryList(QDir::Files), QStringList{"mine.json"});
     QCOMPARE(editor.name(), QString("Mine"));
-    // One that is written is a step undo takes back, as it was.
-    QVERIFY(editor.saveAs("Other"));
-    QCOMPARE(editor.name(), QString("Other"));
-    QVERIFY(editor.canUndo());
+}
+
+// The steps before a Save as go along to the copy: taken back and saved, they
+// are still the copy's, in its own file.
+void TranceTests::undoStaysWithTheCopy()
+{
+    QTemporaryDir dir;
+    App app(dir.path(), false);
+    Editor &editor = app.editor();
+    QVERIFY(app.show().select("Aurora"));
+    const QJsonValue before = editor.json().value("feedback");
+    editor.setParam("feedback.decay", 0.5);
+    QVERIFY(editor.saveAs("Mine"));
+    QVERIFY(!editor.dirty());
+    editor.undo();
+    QCOMPARE(editor.json().value("feedback"), before);
+    QCOMPARE(editor.json().value("name").toString(), QString("Mine"));
+    QVERIFY(!editor.json().contains("author"));
+    QVERIFY(editor.dirty());
+    QVERIFY(editor.save());
+    QCOMPARE(QDir(dir.filePath("presets")).entryList(QDir::Files), QStringList{"mine.json"});
+    QCOMPARE(editor.name(), QString("Mine"));
+    editor.redo();
+    QCOMPARE(editor.json().value("name").toString(), QString("Mine"));
+    QVERIFY(editor.json().value("feedback") != before);
 }
 
 void TranceTests::showMovesThroughPresets()

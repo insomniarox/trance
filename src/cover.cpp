@@ -20,7 +20,8 @@ void Cover::add(const Corner &a, const Corner &b, const Corner &c, float distanc
     };
     const Seen o = see(a), p = see(b), q = see(c);
     const float area = (p.x - o.x) * (q.y - o.y) - (q.x - o.x) * (p.y - o.y);
-    if (!(std::abs(area) > 1e-6f)) // edge on
+    // Edge on, or with a corner a formula threw past what a float holds.
+    if (!(std::abs(area) > 1e-6f && std::isfinite(area)))
         return;
     if (m_far.empty())
         m_far.assign(size_t(Across) * Down, std::numeric_limits<float>::infinity());

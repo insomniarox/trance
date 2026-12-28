@@ -124,6 +124,9 @@ template <typename T> T clampTo(T value, T low, T high) { return std::min(std::m
 // anything at all (the fewest, on x86).
 int countFrom(double value, int low, int high) { return int(clampTo(value, double(low), double(high))); }
 
+// The most sparks a layer sheds, and the most it takes over besides.
+constexpr int MostSparks = 4000;
+
 // The four forms a wireframe's sheet can take.
 enum Form { Sheet, Tube, Ring, Sphere };
 int formOf(const QString &name) {
@@ -2791,14 +2794,17 @@ void Engine::handOverSparks(float share) {
             !m_old->p.layers.at(from).flag("enabled", m_old->p.vars.values))
             continue;
         std::vector<Particle> &left = m_old->layers[size_t(from)].particles, &came = m_scene->layers[i].particles;
+        // Changes that come one on another would pile up all their sparks.
+        auto room = MostSparks - std::count_if(came.begin(), came.end(), [](const Particle &p) { return p.guest; });
         size_t kept = 0;
         for (Particle &p : left) {
-            if (random() >= share) {
+            if (random() >= share || room <= 0) {
                 left[kept++] = p;
                 continue;
             }
             p.guest = p.landing = p.turning = true;
             came.push_back(p);
+            --room;
         }
         left.resize(kept);
     }
@@ -2829,7 +2835,7 @@ void Engine::landSparks(const Sparks &s, std::vector<Particle> &sparks) {
 void Engine::drawParticles(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const auto num = [&](const char *key) { return float(layer.num(key, V)); };
-    const size_t limit = size_t(countFrom(layer.num("count", V), 16, 4000));
+    const size_t limit = size_t(countFrom(layer.num("count", V), 16, MostSparks));
     // Braces work these out in order, so formulas roll the dice in order.
     Sparks s{num("x"), num("y"), num("area"), num("speed"), num("angle"), num("spread"), num("gravity"),
                    num("drag"), std::max(0.05f, num("life")), num("flow"), num("field"), num("fieldScale"),
@@ -3087,6 +3093,12 @@ void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particl
             const float t = lane(L::T), rgb[3] = {lane(L::R), lane(L::G), lane(L::B)};
             const SheetPoint at = lookOf(s, p, rgb, shown, m_old && p.turning ? m_step : 1);
             const auto &[x, y, z, r, g, b, alpha, half, streak] = p.look;
+            // Thrown past what a float holds, by the flow or its own forces,
+            // it is gone for good.
+            if (!std::isfinite(x + y + z)) {
+                p.age = p.life;
+                continue;
+            }
             const Point head{x, y, r, g, b, alpha * (1 - t * t)};
             // A streak is a short line back along the way it came, fading to
             // nothing.

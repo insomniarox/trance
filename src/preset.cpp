@@ -1366,6 +1366,22 @@ void lintSolid(Compiler &compiler, const Block &layer, const QJsonObject &object
         compiler.problem(path + ".fill", "Fill colors the faces of a solid layer: turn on Solid", false);
 }
 
+// Whether a layer sheds no sparks whatever the music does: it is switched off,
+// or its opacity stays 0. A wave sheds them unseen, and a shape has other
+// opacities that can show.
+bool neverSheds(const CompiledPreset &p, const Block &layer) {
+    const auto stays0 = [&](const char *key) {
+        const auto setting = layer.numbers.constFind(key);
+        std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+        return setting != layer.numbers.constEnd() && setting->isConstant() && setting->run(scratch) == 0;
+    };
+    if (stays0("enabled"))
+        return true;
+    const expr::Program *code = layer.program("point");
+    return layer.type != "wave" && layer.type != "shape" && stays0("alpha") &&
+           !(code && code->assigns(p.vars.find("a")));
+}
+
 // Particles born at the wave, the bars or a shape take their places from the
 // layers drawn before them, which are the ones in p.layers so far.
 void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
@@ -1375,12 +1391,23 @@ void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &la
     const QStringList from = origin == "wave" ? QStringList{"wave", "wireframe", "mesh"}
                              : origin == "bars" || origin == "shape" ? QStringList{origin}
                                                 : QStringList{};
-    if (!from.isEmpty() && std::none_of(p.layers.begin(), p.layers.end(),
-                                        [&](const Block &before) { return from.contains(before.type); }))
-        compiler.problem(path + ".emit", QString("Born at the %1, but no %2 layer comes before this one to be "
-                                                 "born at")
-                                             .arg(origin, from.join(" or ")),
-                         false);
+    if (from.isEmpty())
+        return;
+    bool any = false;
+    for (const Block &before : p.layers) {
+        if (!from.contains(before.type))
+            continue;
+        if (!neverSheds(p, before))
+            return;
+        any = true;
+    }
+    compiler.problem(path + ".emit",
+                     any ? QString("Born at the %1, but no layer before this one that it could be born at ever shows: "
+                                   "what doesn't show sheds no sparks, unless it is a wave with opacity 0")
+                               .arg(origin)
+                         : QString("Born at the %1, but no %2 layer comes before this one to be born at")
+                               .arg(origin, from.join(" or ")),
+                     false);
 }
 
 // The camera of a particle layer turns nothing while its sparks fly flat.

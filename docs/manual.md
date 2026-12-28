@@ -1291,6 +1291,7 @@ What doesn't show sheds no sparks: a bar, a copy of a shape, or a point of a
 wireframe or a mesh with an opacity of 0. A wave is the exception. It sheds them
 unseen too, so a wave with *Opacity* 0 is a line of any form for sparks to come
 from, and a change of preset leaves it out instead of drawing it on the way.
+`check` warns when sparks have nothing to be born at but layers that never show.
 
 *What moves them?* Their own speed and direction at first. Then any of:
 *gravity* (rain, embers), *drag* (a puff that hangs in the air), *pull* and

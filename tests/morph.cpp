@@ -474,3 +474,45 @@ void TranceTests::sparksLastThroughAChange()
     const int still = lit(film.play(80), 0, 1);
     QVERIFY2(still > flying / 3, qPrintable(QString("%1 of %2 fly").arg(still).arg(flying)));
 }
+
+// Presets skipped one after another hand all their sparks on. No layer takes
+// over more than one can shed, or they pile up until the frames stutter.
+void TranceTests::changesInARowKeepTheirSparksInBounds()
+{
+    const CompiledPreset busy = presets::compile(
+        fixture("{ 'name': 'Test', 'layers': [ { 'type': 'particles', 'rate': 2000, 'count': 4000, 'life': 10 } ] }"));
+    QVERIFY2(busy.ok(), qPrintable(busy.firstError()));
+    Film film;
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    film.engine->setPreset(busy, 0);
+    film.play(180);
+    int most = 0;
+    for (int skip = 0; skip < 80; ++skip) {
+        film.engine->setPreset(busy, 1.2);
+        film.play(6);
+        most = std::max(most, film.engine->particleCount());
+    }
+    // It has to come near the limit, or this says nothing: one layer's own and
+    // as many guests, in each of the two presets of a change.
+    QVERIFY2(most > 4000 && most <= 16000, qPrintable(QString::number(most)));
+    QVERIFY2(film.engine->particleCount() < 9000, qPrintable(QString::number(film.engine->particleCount())));
+}
+
+// Sparks that a runaway force or flow throws past what a float holds are gone,
+// not kept without a place until they die.
+void TranceTests::sparksThrownTooFarAreGone()
+{
+    for (const QByteArray thrown : {"'drag': -3000", "'drag': -3000, 'depth': 1, 'blend': 'over'", "'flow': 1e30"}) {
+        const CompiledPreset preset = presets::compile(
+            fixture("{ 'name': 'Test', 'feedback': { 'zoom': 1.05 }, 'layers': [ { 'type': 'particles', 'emit': 'screen', "
+                    "'rate': 600, 'count': 4000, 'life': 60, 'speed': 1, " + thrown + " } ] }"));
+        QVERIFY2(preset.ok(), qPrintable(preset.firstError()));
+        Film film;
+        if (!film.ready())
+            QSKIP("No OpenGL context here");
+        film.engine->setPreset(preset, 0);
+        film.play(180); // 1800 are born
+        QVERIFY2(film.engine->particleCount() < 200, qPrintable(QString("%1: %2").arg(QString(thrown)).arg(film.engine->particleCount())));
+    }
+}
