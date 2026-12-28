@@ -1274,11 +1274,21 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     // own color at any rate. At 60 frames a second g is 1.
     {
         const double k = m_dt * 60.0;
-        const int slot = m_scene->p.vars.find("decay");
-        const double decay = slot >= 0 ? clampTo(m_scene->p.vars.values[size_t(slot)], 0.0, 1.0) : 0.96;
-        m_rateGain = float(decay < 0.9999 ? (1 - std::pow(decay, k)) / (1 - decay) : k);
-        const double kept = std::min(decay, 0.9999);
-        glUniform2f(m_primKeep, float(kept), float(std::pow(kept, k)));
+        const auto decayOf = [](const Scene &scene) {
+            const int slot = scene.p.vars.find("decay");
+            return slot >= 0 ? clampTo(scene.p.vars.values[size_t(slot)], 0.0, 0.9999) : 0.96;
+        };
+        // What the picture keeps in a 60th of a second, and in this frame.
+        // Through a change each preset fades it its own way first and the two
+        // are mixed after, so what they keep is mixed as well.
+        double kept = decayOf(*m_scene), now = std::pow(kept, k);
+        if (m_old) {
+            const double was = decayOf(*m_old);
+            kept = was + (kept - was) * mix;
+            now = std::pow(was, k) + (now - std::pow(was, k)) * mix;
+        }
+        m_rateGain = float((1 - now) / (1 - kept));
+        glUniform2f(m_primKeep, float(kept), float(now));
     }
     m_step = m_mix < 1 ? (mix - m_mix) / (1 - m_mix) : 1;
     m_mix = mix;

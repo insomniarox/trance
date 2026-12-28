@@ -240,6 +240,7 @@ private slots:
     void sparksLastThroughAChange();
     void changesInARowKeepTheirSparksInBounds();
     void sparksThrownTooFarAreGone();
+    void changesAreAsBrightAtAnyFrameRate();
     void gatherBreaksUpAndSettles();
     void changesCutShortLeaveNothingBehind();
     void changesThatRememberKeepTheirPlace();

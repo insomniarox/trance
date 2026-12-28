@@ -516,3 +516,45 @@ void TranceTests::sparksThrownTooFarAreGone()
         QVERIFY2(film.engine->particleCount() < 200, qPrintable(QString("%1: %2").arg(QString(thrown)).arg(film.engine->particleCount())));
     }
 }
+
+// Through a change the picture fades partly the old preset's way and partly the
+// new one's, and the layers make up for the frame's length by both. By the new
+// one's alone, a change out of a preset without trails went dark at 144.
+void TranceTests::changesAreAsBrightAtAnyFrameRate()
+{
+    // The same light on the whole screen, laid down at once or built up in trails.
+    const auto preset = [](const char *decay, const char *alpha) {
+        return presets::compile(fixture(QString("{ 'name': 'Test', 'feedback': { 'decay': %1 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
+                                                "'layers': [ { 'type': 'shape', 'sides': 4, 'radius': 6, 'color': '#ffffff', "
+                                                "'color2': '#ffffff', 'alpha': %2, 'alpha2': %2, 'borderAlpha': 0, 'blend': 'add' } ] }")
+                                            .arg(QLatin1String(decay), QLatin1String(alpha)).toUtf8().constData()));
+    };
+    const CompiledPreset bare = preset("0", "0.4"), trails = preset("0.95", "0.02");
+    QVERIFY2(bare.ok(), qPrintable(bare.firstError()));
+    QVERIFY2(trails.ok(), qPrintable(trails.firstError()));
+    Film film(32, 32);
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    film.style("dissolve");
+    // Every tenth of a second of a change that takes one.
+    const auto through = [&](const CompiledPreset &from, const CompiledPreset &into, int fps) {
+        film.engine->setPreset(from, 0);
+        film.play(3 * fps, 1.0 / fps);
+        film.engine->setPreset(into, 1.0);
+        QList<int> seen;
+        for (int tenth = 0; tenth < 10; ++tenth)
+            seen << qGray(film.play(fps / 10, 1.0 / fps).pixel(16, 16));
+        return seen;
+    };
+    for (const auto &[from, into] : {std::pair(&bare, &trails), std::pair(&trails, &bare)}) {
+        const QList<int> at60 = through(*from, *into, 60);
+        for (const int fps : {30, 150, 240}) {
+            const QList<int> seen = through(*from, *into, fps);
+            for (int tenth = 0; tenth < 10; ++tenth)
+                // Near, not exact: the more frames, the sooner the light follows.
+                QVERIFY2(std::abs(seen[tenth] - at60[tenth]) <= 20,
+                         qPrintable(QString("%1 tenths in: %2 at 60, %3 at %4")
+                                        .arg(tenth + 1).arg(at60[tenth]).arg(seen[tenth]).arg(fps)));
+        }
+    }
+}
