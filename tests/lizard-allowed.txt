@@ -12,7 +12,6 @@ src/brush.cpp:Brush::drawSolidSheet
 src/cli.cpp:render
 src/editor.cpp:Editor::setParam
 src/engine.cpp:Engine::buildWave
-src/engine.cpp:Engine::drawLayers
 src/expr.cpp:expr::applyFunction
 src/expr.cpp:expr::applyOperator
 src/expr.cpp:expr::Program::glslNode

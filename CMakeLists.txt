@@ -78,6 +78,7 @@ add_library(trance_core STATIC
     src/expr.cpp src/expr.h
     src/library.cpp src/library.h
     src/mesh.cpp src/mesh.h
+    src/morph.cpp src/morph.h
     src/nowplaying.cpp src/nowplaying.h
     src/preset.cpp src/preset.h
     src/qmlsingletons.h
@@ -218,7 +219,7 @@ if(BUILD_TESTING)
     # One binary, its test bodies split by subject so that a change to one
     # compiles only that file; tests.h declares them all.
     add_executable(trance_tests tests/tests.h tests/presets.cpp tests/music.cpp tests/filters.cpp
-        tests/drawing.cpp tests/rates.cpp tests/mashups.cpp tests/show.cpp tests/commands.cpp
+        tests/drawing.cpp tests/rates.cpp tests/mashups.cpp tests/morph.cpp tests/show.cpp tests/commands.cpp
         tests/window.cpp ${TRANCE_TSAN_SHIM})
     target_link_libraries(trance_tests PRIVATE trance_core trance_coreplugin Qt6::Test)
     # Each test file would otherwise compile tests.h's headers again (3.2 s);

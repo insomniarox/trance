@@ -719,6 +719,26 @@ as it recedes, so they don't need it. Shapes are the exception: with
 several copies, every setting is worked out once per copy and may use them.
 A mesh's settings may use `n` and `count` the same way, its `t`, `i` and `v` not.
 
+### What a change of preset does with them
+
+When one preset takes over from another, what the old one draws turns into what
+the new one draws, by way of lines. A wave is a line already, a shape or a bar
+is its outline, and a wireframe or a terrain its rows, a mesh its edges and
+vectors their strokes. The layers pair up like with like (first wave to first
+wave, first shape to first shape), and what is left over pairs up in the order of
+the list. So **the order of your layers decides what becomes what**: put the one
+that carries the picture first. Where one side has more pieces, the other's
+lines are cut into as many, and one wave breaks up into twelve triangles.
+Fills fade out before the lines set off and in once they are there.
+
+Particles go over as they are: the first particle layer takes on the sparks of
+the last preset's first, and your gravity, pull and currents take hold of them
+from where they were. What has no partner simply fades. In the *Gather*
+transition nothing pairs up: everything drawn breaks up into sparks, which
+settle where the new preset draws.
+
+To see it: `trance render "Iris Lattice" --then Aurora --blend 4 --seconds 11 --sheet 24`.
+
 ### Wave
 
 The sound drawn as a line. `"type": "wave"`.

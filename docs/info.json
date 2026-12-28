@@ -6390,6 +6390,7 @@
         "ink",
         "light",
         "melt",
-        "ripples"
+        "ripples",
+        "gather"
     ]
 }

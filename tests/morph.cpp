@@ -1,0 +1,332 @@
+// What a change of preset turns into what: lines, sparks and gathering.
+#include "tests.h"
+
+#include "morph.h"
+
+namespace {
+
+morph::Lines ring(int sides, float x, float y, float radius) {
+    morph::Lines lines;
+    lines.begin(true, false);
+    for (int k = 0; k < sides; ++k) {
+        const float a = float(k) / float(sides) * 6.2831853f;
+        lines.add({x + radius * std::cos(a), y + radius * std::sin(a), 1, 0, 0, 1}, 0.01f);
+    }
+    return lines;
+}
+
+void join(morph::Lines &into, const morph::Lines &more) {
+    for (const auto &line : more.lines) {
+        into.begin(line.closed, line.dots);
+        for (int k = 0; k < line.count; ++k)
+            into.add(more.points[size_t(line.first + k)], more.halves[size_t(line.first + k)]);
+    }
+}
+
+morph::Lines waveLine(int points) {
+    morph::Lines lines;
+    lines.begin(false, false);
+    for (int k = 0; k < points; ++k) {
+        const float t = float(k) / float(points - 1);
+        lines.add({t * 2 - 1, 0.3f * std::sin(t * 9), 0, 0, 1, 1}, 0.01f);
+    }
+    return lines;
+}
+
+float toSegment(const morph::Point &p, const morph::Point &a, const morph::Point &b) {
+    const float dx = b.x - a.x, dy = b.y - a.y, all = dx * dx + dy * dy;
+    const float t = all > 0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / all, 0.f, 1.f) : 0.f;
+    return std::hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+}
+
+// How far the points of some lines lie from other lines, at the most.
+float apart(const std::vector<morph::Stroke> &points, const std::vector<morph::Stroke> &lines) {
+    float most = 0;
+    for (const auto &stroke : points)
+        for (const morph::Point &p : stroke.points) {
+            float least = 1e9f;
+            for (const auto &line : lines)
+                for (size_t k = 0; k + (line.closed ? 0 : 1) < line.points.size(); ++k)
+                    least = std::min(least, toSegment(p, line.points[k], line.points[(k + 1) % line.points.size()]));
+            most = std::max(most, least);
+        }
+    return most;
+}
+
+std::vector<morph::Stroke> asStrokes(const morph::Lines &lines) {
+    std::vector<morph::Stroke> strokes;
+    for (const auto &line : lines.lines) {
+        morph::Stroke stroke;
+        stroke.closed = line.closed;
+        stroke.points.assign(lines.points.begin() + line.first, lines.points.begin() + line.first + line.count);
+        strokes.push_back(stroke);
+    }
+    return strokes;
+}
+
+// Draws frames of a change and hands each picture over.
+class Film {
+public:
+    explicit Film(int width = 160, int height = 90) : m_width(width), m_height(height) {
+        QSurfaceFormat format;
+        format.setVersion(3, 3);
+        format.setProfile(QSurfaceFormat::CoreProfile);
+        m_context.setFormat(format);
+        if (!m_context.create())
+            return;
+        m_surface.setFormat(m_context.format());
+        m_surface.create();
+        if (!m_context.makeCurrent(&m_surface))
+            return;
+        m_target = std::make_unique<QOpenGLFramebufferObject>(width, height);
+        engine = std::make_unique<Engine>();
+    }
+    bool ready() const { return bool(engine); }
+    QImage play(int frames, double dt = 1.0 / 60) {
+        for (int k = 0; k < frames; ++k)
+            engine->render(AudioFrame(), dt, m_target->handle(), m_width, m_height);
+        return m_target->toImage();
+    }
+    void style(const char *name) { engine->setTransitionStyle(int(presets::transitionStyles().indexOf(name))); }
+
+private:
+    QOpenGLContext m_context;
+    QOffscreenSurface m_surface;
+    std::unique_ptr<QOpenGLFramebufferObject> m_target;
+    int m_width, m_height;
+
+public:
+    std::unique_ptr<Engine> engine; // after the context, so gone before it
+};
+
+// How many pixels are lit between two shares of the picture's width.
+int lit(const QImage &image, double from, double to, int level = 24) {
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = int(from * image.width()); x < int(to * image.width()); ++x)
+            count += qMax(qRed(image.pixel(x, y)), qMax(qGreen(image.pixel(x, y)), qBlue(image.pixel(x, y)))) > level;
+    return count;
+}
+
+} // namespace
+
+// Whatever the two sides are, a change sets off from the old lines and
+// arrives at the new ones, every corner of them, and nothing else is drawn at
+// either end: that is what keeps it from jumping there.
+void TranceTests::linesSetOffAndArriveAsTheyAre()
+{
+    morph::Lines triangles, rings;
+    for (int k = 0; k < 12; ++k)
+        join(triangles, ring(3, float(k % 4) * 0.4f - 0.6f, float(k / 4) * 0.5f - 0.5f, 0.15f));
+    for (int k = 0; k < 5; ++k)
+        join(rings, ring(6, float(k) * 0.4f - 0.8f, 0, 0.18f));
+    const morph::Lines wave = waveLine(100), triangle = ring(3, 0, 0, 0.5f), pentagon = ring(5, 0.4f, 0.2f, 0.3f);
+    const std::pair<const morph::Lines *, const morph::Lines *> pairs[] = {
+        {&triangle, &pentagon}, {&wave, &triangles}, {&triangles, &wave}, {&triangles, &rings},
+        {&rings, &triangles},   {&wave, &pentagon},  {&pentagon, &rings}};
+    for (const auto &[a, b] : pairs) {
+        morph::Lines from = *a, into = *b;
+        from.whole = into.whole = true;
+        morph::Plan plan;
+        plan.fit(from, into);
+        QCOMPARE(plan.count(), std::max(from.count(), into.count()));
+        for (const float mix : {0.f, 1.f}) {
+            std::vector<morph::Stroke> strokes(size_t(plan.count()));
+            for (int k = 0; k < plan.count(); ++k)
+                plan.stroke(k, mix, from, into, strokes[size_t(k)]);
+            const std::vector<morph::Stroke> end = asStrokes(mix < 0.5f ? from : into);
+            QVERIFY2(apart(strokes, end) < 1e-3f, "it draws what is not there");
+            QVERIFY2(apart(end, strokes) < 1e-3f, "it leaves some of it out");
+        }
+    }
+}
+
+// The pairs are settled as a change begins. Copies that move past each other
+// afterwards keep their partners, and one more or fewer moves none of the
+// others.
+void TranceTests::linesKeepTheirPartners()
+{
+    morph::Lines from, into;
+    for (int k = 0; k < 6; ++k) {
+        join(from, ring(3, float(k) * 0.3f - 0.75f, -0.5f, 0.1f));
+        join(into, ring(4, float(k) * 0.3f - 0.75f, 0.5f, 0.1f));
+    }
+    morph::Plan plan;
+    plan.fit(from, into);
+    const auto middles = [&] {
+        std::vector<float> x;
+        morph::Stroke stroke;
+        for (int k = 0; k < plan.count(); ++k) {
+            plan.stroke(k, 0.5f, from, into, stroke);
+            float sum = 0;
+            for (const auto &p : stroke.points)
+                sum += p.x;
+            x.push_back(sum / float(stroke.points.size()));
+        }
+        return x;
+    };
+    // The old ones now run the other way round, so each line's middle moves by
+    // half of what its old end did; with new partners none would.
+    const std::vector<float> before = middles();
+    for (auto &p : from.points)
+        p.x = -p.x;
+    plan.fit(from, into);
+    const std::vector<float> after = middles();
+    QVERIFY(std::abs(after.front() - before.front()) > 0.2f);
+    join(into, ring(4, 0, 0.9f, 0.1f));
+    plan.fit(from, into);
+    QCOMPARE(plan.count(), 7);
+}
+
+void TranceTests::likeLayersPairUpFirst()
+{
+    using List = std::vector<int>;
+    QCOMPARE(morph::pairUp({"wave", "shape"}, {"shape", "wave"}), (List{1, 0}));
+    QCOMPARE(morph::pairUp({"wave", "wave"}, {"wave", "wave", "wave"}), (List{0, 1, -1}));
+    QCOMPARE(morph::pairUp({"bars"}, {"", "terrain"}), (List{-1, 0}));
+    QCOMPARE(morph::pairUp({"", "mesh", "wave"}, {"wave", "bars"}), (List{2, 1}));
+    QCOMPARE(morph::pairUp({}, {"wave"}), (List{-1}));
+}
+
+// One preset's shape is on the left and the other's bars, grid or strokes are on
+// the right: halfway there, something is lit between them, where neither ever
+// draws. The even fade the layers had before leaves the middle black.
+void TranceTests::layersTurnIntoOneAnother()
+{
+    const auto preset = [](const QByteArray &layer) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
+                                        "'layers': [ { 'color': '#ffffff', 'alpha': 1, " + layer + " } ] }"));
+    };
+    const CompiledPreset left = preset("'type': 'shape', 'x': -1.5, 'radius': 0.15, 'sides': 6, 'alpha2': 1");
+    const QList<CompiledPreset> rights{
+        preset("'type': 'shape', 'x': 1.5, 'radius': 0.15, 'sides': 3, 'instances': 4, 'y': 'n*0.2-0.3', 'alpha2': 1"),
+        preset("'type': 'wave', 'shape': 'circle', 'x': 1.5, 'radius': 0.15, 'thickness': 6"),
+        preset("'type': 'bars', 'layout': 'radial', 'x': 1.5, 'radius': 0.15"),
+        preset("'type': 'mesh', 'x': 1.5, 'size': 0.15"),
+        preset("'type': 'wireframe', 'x': 1.5, 'size': 0.12")};
+    Film film;
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    film.style("dissolve");
+    QVERIFY2(left.ok(), qPrintable(left.firstError()));
+    for (const CompiledPreset &right : rights) {
+        QVERIFY2(right.ok(), qPrintable(right.firstError()));
+        for (const auto &[from, into] : {std::pair{&left, &right}, std::pair{&right, &left}}) {
+            film.engine->setPreset(*from, 0);
+            QCOMPARE(lit(film.play(5), 0.3, 0.7), 0);
+            film.engine->setPreset(*into, 1.0);
+            const int between = lit(film.play(30), 0.3, 0.7);
+            QVERIFY2(between > 15, qPrintable(right.name + QString(": %1 lit").arg(between)));
+            QCOMPARE(lit(film.play(40), 0.3, 0.7), 0);
+        }
+    }
+    QVERIFY2(film.engine->error().isEmpty(), qPrintable(film.engine->error()));
+}
+
+// The next preset's particles are none of its own here, so every spark it
+// shows was the last one's. They are there on the change's first frame as they
+// were, and fall by its gravity until long after the change.
+void TranceTests::sparksFlyOnInTheNextPreset()
+{
+    const auto preset = [](const QByteArray &sparks) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
+                                        "'layers': [ { 'type': 'particles', 'color': '#ffffff', 'alpha': 1, "
+                                        "'size': 6, 'speed': 0, 'drag': 0, 'life': 6, " + sparks + " } ] }"));
+    };
+    const CompiledPreset still = preset("'rate': 200, 'emit': 'point', 'area': 0.2, 'y': 0.4, 'gravity': 0");
+    for (const QByteArray room : {"", ", 'depth': 0.5"}) {
+        const CompiledPreset falling = preset("'rate': 0, 'gravity': 0.4" + room);
+        QVERIFY2(still.ok(), qPrintable(still.firstError()));
+        QVERIFY2(falling.ok(), qPrintable(falling.firstError()));
+        Film film;
+        if (!film.ready())
+            QSKIP("No OpenGL context here");
+        film.style("dissolve");
+        film.engine->setPreset(still, 0);
+        const QImage before = film.play(60);
+        const int many = lit(before, 0, 1);
+        QVERIFY(many > 100);
+        film.engine->setPreset(falling, 1.0);
+        const QImage first = film.play(1);
+        QVERIFY2(std::abs(lit(first, 0, 1) - many) < many / 5, qPrintable(QString::number(lit(first, 0, 1))));
+        const auto height = [](const QImage &image) {
+            double sum = 0, count = 0;
+            for (int y = 0; y < image.height(); ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    if (qRed(image.pixel(x, y)) > 24)
+                        sum += y, ++count;
+            return count ? sum / count : -1;
+        };
+        const QImage after = film.play(80);
+        QVERIFY(!film.engine->changing());
+        QVERIFY2(height(after) > height(before) + 10,
+                 qPrintable(QString("%1 to %2").arg(height(before)).arg(height(after))));
+    }
+}
+
+// Gather leaves both presets' own layers out halfway: what is lit there is
+// sparks, all over the way between the two, and none are left at the end.
+void TranceTests::gatherBreaksUpAndSettles()
+{
+    const auto preset = [](const char *x) {
+        return presets::compile(fixture(QByteArray("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
+                                                   "'layers': [ { 'type': 'shape', 'color': '#ffffff', 'alpha': 1, "
+                                                   "'alpha2': 1, 'radius': 0.2, 'x': ") + x + " } ] }"));
+    };
+    Film film;
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    film.style("gather");
+    film.engine->setPreset(preset("-1.4"), 0);
+    film.play(5);
+    film.engine->setPreset(preset("1.4"), 1.0);
+    const QImage half = film.play(30);
+    QVERIFY2(lit(half, 0.3, 0.7) > 100, qPrintable(QString::number(lit(half, 0.3, 0.7))));
+    const QImage after = film.play(40);
+    QCOMPARE(lit(after, 0, 0.7), 0);
+    QVERIFY(lit(after, 0.7, 1) > 50);
+}
+
+// Changes cut short by others, in windows changing size, at uneven rates, in
+// every transition, between presets of every kind of layer, some switched off
+// and on or changing how many copies they have as they go. The picture must
+// come out of it as the last preset's, whatever went before.
+void TranceTests::changesCutShortLeaveNothingBehind()
+{
+    const char *const layers[] = {
+        "'type': 'wave', 'mirror': 'quad'", "'type': 'wave', 'shape': 'circle', 'enabled': 'sin(time*40)'",
+        "'type': 'shape', 'instances': '3+frame%7', 'sides': '3+frame%5'", "'type': 'bars', 'layout': 'radial'",
+        "'type': 'bars', 'count': '8+frame%9'", "'type': 'terrain', 'rows': '8+frame%3'",
+        "'type': 'wireframe', 'style': 'strands', 'solid': true", "'type': 'wireframe', 'distance': 0.3, 'pitch': 1.4",
+        "'type': 'mesh', 'solid': true, 'instances': '1+frame%2'", "'type': 'particles', 'depth': 1, 'rate': 300",
+        "'type': 'particles', 'emit': 'wave', 'rate': 300", "'type': 'vectors', 'enabled': 'cos(time*30)'"};
+    constexpr int Count = int(std::size(layers));
+    QList<CompiledPreset> all;
+    for (int k = 0; k < Count; ++k) {
+        all << presets::compile(fixture(QByteArray("{ 'name': 'Test', 'layers': [ { ") + layers[k] + " }, { " +
+                                        layers[(k * 5 + 3) % Count] + " } ] }"));
+        QVERIFY2(all.last().ok(), qPrintable(all.last().firstError()));
+    }
+    const CompiledPreset last = presets::compile(
+        fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0, 'grain': 0 }, 'layers': [ { "
+                "'type': 'shape', 'color': '#00ff00', 'color2': '#00ff00', 'alpha': 1, 'alpha2': 1 } ] }"));
+    Film film(96, 54);
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject small(64, 64);
+    for (const QString &style : presets::transitionStyles()) {
+        film.style(style.toLatin1().constData());
+        for (int k = 0; k < Count; ++k) {
+            film.engine->setPreset(all[(k * 7 + 1) % Count], 0.3);
+            film.play(5 + k, k % 2 ? 1.0 / 144 : 1.0 / 24);
+            if (k % 4 == 0)
+                film.engine->render(AudioFrame(), 0.01, small.handle(), 64, 64);
+        }
+    }
+    film.engine->setPreset(last, 0.3);
+    const QImage image = film.play(60);
+    QVERIFY2(film.engine->error().isEmpty(), qPrintable(film.engine->error()));
+    QCOMPARE(lit(image, 0, 0.2), 0);
+    const QRgb middle = image.pixel(48, 27);
+    QVERIFY2(qGreen(middle) > 200 && qRed(middle) < 20 && qBlue(middle) < 20, qPrintable(QColor(middle).name()));
+}

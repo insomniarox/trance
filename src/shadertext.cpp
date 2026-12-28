@@ -15,7 +15,7 @@ struct Transition {
 const Transition Transitions[] = {
     {"dissolve", false}, {"center", false}, {"edges", false},  {"sweep", false},  {"clouds", false}, {"wipe", false},
     {"blinds", false},   {"tiles", false},  {"spiral", false}, {"shards", false}, {"ink", true},     {"light", true},
-    {"melt", true},      {"ripples", false},
+    {"melt", true},      {"ripples", false}, {"gather", false},
 };
 
 // While one preset hands over to the next, both are drawn every frame and
@@ -96,6 +96,10 @@ float f_blendAt(vec2 uv) {
                 vec2(u_aspect, 1.0);
     g = length(p - drop) / (reach + length(drop));
     soft = 0.25;
+  } else if (f_is(T_GATHER)) {
+    // Gather: everywhere alike but early, so that the sparks the layers
+    // break up into (see morph.h) fly by the new preset's motion.
+    return smoothstep(0.0, 0.6, u_blend);
   } else {
     return u_blend;
   }

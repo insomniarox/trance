@@ -227,6 +227,13 @@ private slots:
     void engineChangesPresetsWithoutACut();
     void engineDrawsWireframes();
     void changesLeaveUnseenWavesAlone();
+    void linesSetOffAndArriveAsTheyAre();
+    void linesKeepTheirPartners();
+    void likeLayersPairUpFirst();
+    void layersTurnIntoOneAnother();
+    void sparksFlyOnInTheNextPreset();
+    void gatherBreaksUpAndSettles();
+    void changesCutShortLeaveNothingBehind();
     void changesThatRememberKeepTheirPlace();
     void texturedShapesStaySolidDuringInk();
     void transitionsDrawTheirOwnPatterns();

@@ -19,8 +19,9 @@ Every preset can be changed while it runs. See them move on
 ![Sixteen presets built on the wireframe layer](docs/gallery-wireframes.jpg)
 
 - **312 presets** built in, changing on the beat. A change is not a cut: for
-  a few seconds both presets run on the one picture, and the wave of one
-  reshapes itself into the wave of the next. Search them, filter them by
+  a few seconds both presets run on the one picture, and what one draws
+  turns into what the next one does: a wave breaks up into triangles, bars
+  lie down as a landscape, sparks fly on. Search them, filter them by
   color or by what they are made of, gather them into lists of your own,
   and keep the changes to what matches.
 - **A layer for every part of the sound.** Besides bass, mid and treble,

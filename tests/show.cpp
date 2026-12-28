@@ -629,7 +629,7 @@ void TranceTests::partsUseEachOtherOneWay()
 // new one is a decision, not a detail.
 void TranceTests::engineKnowsNothingOfTheWindow()
 {
-    const QStringList engine{"audio", "brush", "cover", "engine", "expr", "mesh",
+    const QStringList engine{"audio", "brush", "cover", "engine", "expr", "mesh", "morph",
                              "preset", "presetdocs", "shadertext", "wake"};
     const QStringList qt{"QByteArray", "QColor", "QHash", "QImage", "QJsonArray", "QJsonObject",
                          "QList", "QOpenGLContext", "QOpenGLExtraFunctions", "QRandomGenerator",
