@@ -965,6 +965,7 @@ void TranceTests::typedTextIsKept()
 
 // The debug overlay keeps its size while a preset runs, however its numbers
 // change, and whatever the window's width and the panels beside the picture.
+// From one preset to the next only its last rows move, not the ones above.
 void TranceTests::overlayKeepsItsSize()
 {
     TestWindow test;
@@ -1016,6 +1017,20 @@ void TranceTests::overlayKeepsItsSize()
     QVERIFY2(std::abs(shown->property("letter").toDouble() - letter) < 0.5,
              qPrintable(QString("%1, not %2").arg(shown->property("letter").toDouble()).arg(letter)));
     const auto size = [&] { return QSizeF(test.evaluate("debug.width").toDouble(), test.evaluate("debug.height").toDouble()); };
+    // Where the rows that stay in place are, down to the first that needn't.
+    const auto places = [&] {
+        const QStringList steady{"Frame", "Load", "Passes", "Memory", "Size", "Graphics", "Tempo",
+                                 "Levels", "Bands", "Clock", "Colors", "Visitors", "Next", "Preset"};
+        QList<double> tops(steady.size(), -1);
+        for (const QQuickItem *column : shown->childItems())
+            for (const QQuickItem *row : column->childItems())
+                if (const qsizetype at = steady.indexOf(row->property("text").toString()); at >= 0)
+                    tops[at] = row->y();
+        return tops;
+    };
+    report("Governor", 3, 0.1);
+    const QList<double> placed = places();
+    QVERIFY(!placed.contains(-1) && std::is_sorted(placed.begin(), placed.end()));
     for (const QString &name : QStringList{"Governor", "Torrent", "Koi", "Loom"}) {
         QVERIFY(test.app->show().select(name));
         // The overlay asks the Show for its side a few times a second, so for
@@ -1028,6 +1043,7 @@ void TranceTests::overlayKeepsItsSize()
             report(name, 40, loud);
             QCOMPARE(size(), before);
         }
+        QCOMPARE(places(), placed);
         // Every one driven is there, by name, in columns of one width.
         const QVariantList driven = test.evaluate("debug.driven").toList();
         const QString table = test.evaluate("debug.table(debug.driven)").toString();
@@ -1037,6 +1053,23 @@ void TranceTests::overlayKeepsItsSize()
         if (!grabs.isEmpty())
             test.window->grabWindow().save(grabs + "/" + name + ".png");
     }
+    // Nor do they move with as much to say as they ever have.
+    test.evaluate("Settings.blendSeconds = 20");
+    test.evaluate("Settings.transition = 'dissolve'");
+    test.evaluate("Settings.colorDrift = true");
+    shown->setProperty("view", QVariantMap{
+        {"fps", 1000}, {"frameMs", 100.5}, {"worstMs", 1000.5}, {"pictureWidth", 3840}, {"pictureHeight", 2160},
+        {"pixelWidth", 7680}, {"pixelHeight", 4320}, {"graphics", "A graphics card"}, {"blending", true},
+        {"details", QVariantMap{{"engineMs", 100.25}, {"vertices", 12345678}, {"particles", 123456},
+                                {"passes", QVariantMap{{"ripples", true}, {"softCopy", true}, {"change", true}, {"bloomLevels", 6}}},
+                                {"bufferBytes", 4e9}, {"wide", true}, {"glVersion", "4.6"}, {"building", true},
+                                {"changePattern", "dissolve"}, {"changeProgress", 0.5},
+                                {"visitorNames", QStringList{"Second Voice", "Hummingbird", "Paper Planes"}},
+                                {"live", QVariantMap{{"time", 65535.5}, {"frame", 12345678}}}}}});
+    QTest::qWait(20);
+    QCOMPARE(places(), placed);
+    if (!grabs.isEmpty())
+        test.window->grabWindow().save(grabs + "/fullest.png");
     // The window and its panels don't change its size either: it is cut off at
     // the picture's edge, and goes along with it.
     QVERIFY(test.app->show().select("Governor"));
