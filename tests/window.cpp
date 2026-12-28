@@ -1091,6 +1091,12 @@ void TranceTests::overlayKeepsItsSize()
         if (!grabs.isEmpty())
             test.window->grabWindow().save(QString("%1/panels-%2.png").arg(grabs).arg(wide));
     }
+    // Glass is named only where it works, which full screen on Windows isn't.
+    test.evaluate("Settings.glass = true");
+    QVERIFY(test.evaluate("debug.sizeLine").toString().contains("glass"));
+    test.evaluate("win.visibility = Window.FullScreen");
+    QTRY_VERIFY(test.evaluate("win.fullScreen").toBool());
+    QCOMPARE(test.evaluate("debug.sizeLine").toString().contains("glass"), !test.evaluate("win.glassHeld").toBool());
     QVERIFY2(test.said.isEmpty(), qPrintable(test.said.join('\n')));
 }
 

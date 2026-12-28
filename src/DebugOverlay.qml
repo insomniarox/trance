@@ -129,9 +129,11 @@ Item {
             return ""
         const drawn = view.pictureWidth + "×" + view.pictureHeight
         const shown = view.pixelWidth + "×" + view.pixelHeight
+        // On, but held back: in full screen on Windows, where it can't work.
+        const glass = Settings.glass && !(Ui.window && Ui.window.glassHeld)
         return join([drawn === shown ? drawn : qsTr("%1 drawn, %2 shown").arg(drawn).arg(shown),
                      qsTr("quality %1 %").arg(Math.round(100 * Settings.quality)),
-                     Settings.glass ? qsTr("glass %1 %").arg(Math.round(100 * Settings.glassOpacity)) : ""])
+                     glass ? qsTr("glass %1 %").arg(Math.round(100 * Settings.glassOpacity)) : ""])
     }
     readonly property string graphicsLine: view
         ? join([view.graphics, details.glVersion,
