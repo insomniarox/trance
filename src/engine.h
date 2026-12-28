@@ -156,15 +156,19 @@ private:
         float r, g, b; // the color where it was born: its color code reads it as r, g, b
         float z = 0, vz = 0; // away from the viewer, in a layer with depth
         bool handed = false; // it was the last preset's, and flies on in this one
+        // How it was last drawn, and where on the screen, z away. That is all
+        // a change of preset needs to know to have it fly on.
+        struct Look {
+            float x, y, z, r, g, b, alpha, half, streak;
+        } look = {};
     };
     struct Sparks;
     struct LayerState {
         std::vector<Particle> particles;
         double owed = 0; // fractional particles still to be born
-        // During a change: the old preset's particle layer whose sparks these
-        // were, until the change is over; and, on that one, that they are gone.
-        int from = -1;
-        bool landed = false, gone = false; // landed: they are in this layer's own room
+        // During a change: it has the old preset's sparks and is yet to take
+        // them in; and, on the layer they were from, that they are gone.
+        bool landing = false, gone = false;
         std::vector<float> history; // terrain and wireframe rows, newest first
         int rows = 0, cols = 0;
         double phase = 0;
@@ -327,16 +331,14 @@ private:
     bool hidesSparks(const Block &layer) const;
     void coverSparks(const SheetPoint &a, const SheetPoint &b, const SheetPoint &c, const SheetView &view);
     void drawParticles(const Block &layer, LayerState &state);
-    Sparks sparksOf(const Block &layer);
-    void handOverSparks(Scene &from, Scene &to);
-    void landSparks(const Sparks &was, const Sparks &s, std::vector<Particle> &sparks);
+    static void handOverSparks(Scene &from, Scene &to);
+    static void landSparks(const Sparks &s, std::vector<Particle> &sparks);
     Particle bornSpark(const Sparks &s, const std::vector<Spot> &spots);
     void sendSpark(const Sparks &s, Particle &p, float angle, float lean, float rise);
     void moveSparks(const Sparks &s, std::vector<Particle> &sparks) const;
     void carrySparks(const Sparks &s, Particle *some, int count);
-    void drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks, const Sparks *was,
-                    const Block *wasLayer, float born);
-    void colorSparks(const Block &layer, const Particle *some, int count, PointRun &run);
+    static SheetPoint lookOf(const Sparks &s, Particle &p, const float rgb[3], float shown, float step);
+    void drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks);
     void drawVectors(const Block &layer);
     void darkenCenter();
 
@@ -380,6 +382,7 @@ private:
     // must not take up what the picture's alpha held before it.
     bool m_freshChange = false;
     float m_mix = 1;
+    float m_step = 1; // the share of what was left of the change that this frame took
     // What the change turns into what: the layers that pair up, the lines
     // each of the old ones lent this frame and how they go over. Gathering is
     // the transition in which they all break up into sparks instead.

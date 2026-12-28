@@ -195,7 +195,9 @@ void TranceTests::layersTurnIntoOneAnother()
 {
     const auto preset = [](const QByteArray &layer) {
         return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
-                                        "'layers': [ { 'color': '#ffffff', 'alpha': 1, " + layer + " } ] }"));
+                                        "'layers': [ { 'alpha': 1, " +
+                                        QByteArray(layer.contains("'color'") ? "" : "'color': '#ffffff', ") + layer +
+                                        " } ] }"));
     };
     const CompiledPreset left = preset("'type': 'shape', 'x': -1.5, 'radius': 0.15, 'sides': 6, 'alpha2': 1");
     const QList<CompiledPreset> rights{
@@ -203,7 +205,19 @@ void TranceTests::layersTurnIntoOneAnother()
         preset("'type': 'wave', 'shape': 'circle', 'x': 1.5, 'radius': 0.15, 'thickness': 6"),
         preset("'type': 'bars', 'layout': 'radial', 'x': 1.5, 'radius': 0.15"),
         preset("'type': 'mesh', 'x': 1.5, 'size': 0.15"),
-        preset("'type': 'wireframe', 'x': 1.5, 'size': 0.12")};
+        preset("'type': 'wireframe', 'x': 1.5, 'size': 0.12"),
+        // These two have no place of their own, so only their right end is lit.
+        preset("'type': 'terrain', 'width': 1.6, 'depth': 0.05, 'color': 'hsv(0, 0, t > 0.9 ? 1 : 0)'"),
+        preset("'type': 'vectors', 'cols': 8, 'rows': 6, 'thickness': 6, 'color': 'hsv(0, 0, t > 0.8 ? 1 : 0)'")};
+    // Every kind of layer that is made of lines: one that didn't lend them
+    // would only fade, and nobody would notice.
+    QStringList kinds = presets::layerTypes(), tried;
+    kinds.removeOne("particles");
+    for (const CompiledPreset &right : rights)
+        tried << right.layers.first().type;
+    kinds.sort();
+    tried.sort();
+    QCOMPARE(tried, kinds);
     Film film;
     if (!film.ready())
         QSKIP("No OpenGL context here");
@@ -216,7 +230,8 @@ void TranceTests::layersTurnIntoOneAnother()
             QCOMPARE(lit(film.play(5), 0.3, 0.7), 0);
             film.engine->setPreset(*into, 1.0);
             const int between = lit(film.play(30), 0.3, 0.7);
-            QVERIFY2(between > 15, qPrintable(right.name + QString(": %1 lit").arg(between)));
+            QVERIFY2(between > 5, qPrintable(from->layers.first().type + " to " + into->layers.first().type +
+                                              QString(": %1 lit").arg(between)));
             QCOMPARE(lit(film.play(40), 0.3, 0.7), 0);
         }
     }
@@ -329,4 +344,58 @@ void TranceTests::changesCutShortLeaveNothingBehind()
     QCOMPARE(lit(image, 0, 0.2), 0);
     const QRgb middle = image.pixel(48, 27);
     QVERIFY2(qGreen(middle) > 200 && qRed(middle) < 20 && qBlue(middle) < 20, qPrintable(QColor(middle).name()));
+}
+
+// All a spark takes along is how it was last drawn. So it looks no different
+// in the first frame of a change, or of one that cuts another short, and like
+// the new layer's own by the end.
+void TranceTests::sparksKeepTheirLooks()
+{
+    const auto preset = [](const QByteArray &sparks) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
+                                        "'layers': [ { 'type': 'particles', 'speed': 0, 'drag': 0, 'life': 10, "
+                                        "'gravity': 0, 'blend': 'max', " + sparks + " } ] }"));
+    };
+    const CompiledPreset red = preset("'rate': 200, 'emit': 'screen', 'color': '#ff0000', 'size': 8, 'alpha': 1"),
+                         green = preset("'rate': 0, 'color': '#00ff00', 'size': 4, 'alpha': 0.8, 'depth': 0.5"),
+                         blue = preset("'rate': 0, 'color': '#0000ff', 'size': 6, 'alpha': 1");
+    for (const CompiledPreset *one : {&red, &green, &blue})
+        QVERIFY2(one->ok(), qPrintable(one->firstError()));
+    Film film;
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    film.style("dissolve");
+    // The light of each color in the picture.
+    const auto light = [](const QImage &image) {
+        std::array<double, 3> sum{};
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x) {
+                const QRgb c = image.pixel(x, y);
+                sum[0] += qRed(c);
+                sum[1] += qGreen(c);
+                sum[2] += qBlue(c);
+            }
+        return sum;
+    };
+    const auto same = [](const std::array<double, 3> &a, const std::array<double, 3> &b) {
+        const double all = a[0] + a[1] + a[2];
+        return std::abs(a[0] - b[0]) + std::abs(a[1] - b[1]) + std::abs(a[2] - b[2]) < 0.1 * all;
+    };
+    const auto told = [](const std::array<double, 3> &a, const std::array<double, 3> &b) {
+        return QString("%1 %2 %3, then %4 %5 %6").arg(a[0]).arg(a[1]).arg(a[2]).arg(b[0]).arg(b[1]).arg(b[2]);
+    };
+    film.engine->setPreset(red, 0);
+    const auto before = light(film.play(60));
+    QVERIFY(before[0] > 1000 && before[1] == 0);
+    film.engine->setPreset(green, 1.0);
+    const auto first = light(film.play(1));
+    QVERIFY2(same(before, first), qPrintable(told(before, first)));
+    const auto halfway = light(film.play(29));
+    QVERIFY2(halfway[0] > 0 && halfway[1] > 0, qPrintable(told(first, halfway)));
+    film.engine->setPreset(blue, 1.0);
+    const auto cut = light(film.play(1));
+    QVERIFY2(same(halfway, cut), qPrintable(told(halfway, cut)));
+    const auto last = light(film.play(80));
+    QVERIFY(!film.engine->changing());
+    QVERIFY2(last[2] > 1000 && last[0] == 0 && last[1] == 0, qPrintable(told(cut, last)));
 }
