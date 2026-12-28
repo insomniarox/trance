@@ -90,6 +90,7 @@ add_library(trance_core STATIC
     src/shadertext.cpp src/shadertext.h
     src/shaderworker.cpp src/shaderworker.h
     src/show.cpp src/show.h
+    src/sparks.cpp src/sparks.h
     src/theme.cpp src/theme.h
     src/tsan.h
     src/visualizeritem.cpp src/visualizeritem.h

@@ -172,6 +172,7 @@ private slots:
     void onlyAWaveShedsSparksUnseen();
     void coverHasNoHoles();
     void coverOutlivesHugeNumbers();
+    void sparksKeepToTheirRoom();
     void solidLayersHideDeepSparksBehindThem();
     void sparksWithDepthTurnWithTheirRoom();
     void solidWireframeHidesWhatIsBehindIt();

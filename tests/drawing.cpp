@@ -502,6 +502,38 @@ void TranceTests::coverHasNoHoles()
     QVERIFY(leaning.hides(0.7f, 0, 2));
 }
 
+// The flight of sparks, worked out with no graphics card and no preset.
+void TranceTests::sparksKeepToTheirRoom()
+{
+    Sparks s{0.2f, -0.1f, 0.5f, 2.f, 1.f, 6.28f, 0.5f, 0.2f, 1e6f, 0, 0.3f, 2, 0.1f, 0.4f, 0.6f, 0, 0.01f, 1, 1.5f, 0,
+             "point", "bounce", Brush::Turn(0.7f, 0.4f, 0.2f), Brush::SheetView{3, 1, 0.2f, -0.1f, 0, 0, 1}, 1.6f};
+    Dice dice;
+    std::vector<Spark> sparks;
+    for (int i = 0; i < Sparks::Run; ++i)
+        sparks.push_back(s.born({}, dice));
+    const Sparks::Flow still = [](float *, float *, int) {};
+    for (int frame = 0; frame < 600; ++frame) {
+        s.move(sparks, 1.f / 60, frame / 60.0);
+        s.carry(sparks.data(), int(sparks.size()), still);
+        for (const Spark &p : sparks)
+            QVERIFY(std::abs(p.x) <= 1.6f && std::abs(p.y) <= 1 && std::abs(p.z) <= 1.5f);
+    }
+    QCOMPARE(sparks.size(), size_t(Sparks::Run));
+    // A flow that moves nothing leaves each where it is, though its place goes
+    // to the screen and back.
+    const std::vector<Spark> before = sparks;
+    s.flow = 1;
+    s.carry(sparks.data(), int(sparks.size()), still);
+    for (size_t i = 0; i < sparks.size(); ++i)
+        QVERIFY(std::abs(sparks[i].x - before[i].x) + std::abs(sparks[i].y - before[i].y) +
+                    std::abs(sparks[i].z - before[i].z) < 1e-4f);
+    // A change hands over all that are left at a share of 1, up to the most.
+    std::vector<Spark> left(size_t(Sparks::Most) + 500, before.front()), came;
+    Sparks::handOver(left, came, 1, dice);
+    QCOMPARE(came.size(), size_t(Sparks::Most));
+    QCOMPARE(left.size(), size_t(500));
+}
+
 // A formula that runs away throws a mesh's corners past what a float holds.
 // Such a face is left out; it used to write outside the map and crash.
 void TranceTests::coverOutlivesHugeNumbers()

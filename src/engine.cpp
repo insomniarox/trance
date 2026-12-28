@@ -124,9 +124,6 @@ template <typename T> T clampTo(T value, T low, T high) { return std::min(std::m
 // anything at all (the fewest, on x86).
 int countFrom(double value, int low, int high) { return int(clampTo(value, double(low), double(high))); }
 
-// The most sparks a layer sheds, and the most it takes over besides.
-constexpr int MostSparks = 4000;
-
 // The four forms a wireframe's sheet can take.
 enum Form { Sheet, Tube, Ring, Sphere };
 int formOf(const QString &name) {
@@ -155,30 +152,6 @@ struct Column {
 };
 struct FormSize {
     float width, depth, radius;
-};
-
-// A wireframe's or a mesh's turn: about the upright axis (yaw), tipped
-// toward the viewer (pitch), then rolled.
-struct Turn {
-    float cy, sy, cp, sp, cr, sr;
-    Turn(float yaw, float pitch, float roll)
-        : cy(std::cos(yaw)), sy(std::sin(yaw)), cp(std::cos(pitch)), sp(std::sin(pitch)), cr(std::cos(roll)),
-          sr(std::sin(roll)) {}
-    void apply(const float p[3], float out[3]) const {
-        const float x1 = p[0] * cy + p[2] * sy, z1 = p[2] * cy - p[0] * sy;
-        const float y2 = p[1] * cp + z1 * sp, z2 = z1 * cp - p[1] * sp;
-        out[0] = x1 * cr - y2 * sr;
-        out[1] = x1 * sr + y2 * cr;
-        out[2] = z2;
-    }
-    // The other way: from as the camera sees it to where it is.
-    void undo(const float p[3], float out[3]) const {
-        const float x1 = p[0] * cr + p[1] * sr, y2 = p[1] * cr - p[0] * sr;
-        const float z1 = p[2] * cp + y2 * sp;
-        out[0] = x1 * cy - z1 * sy;
-        out[1] = y2 * cp - p[2] * sp;
-        out[2] = z1 * cy + x1 * sy;
-    }
 };
 
 // Where a form puts the point in this column `age` of the way back in time,
@@ -375,13 +348,6 @@ int Engine::particleCount() const {
     for (const auto &visitor : m_visitors)
         add(visitor.get());
     return int(count);
-}
-
-float Engine::random() {
-    m_random ^= m_random << 13;
-    m_random ^= m_random >> 17;
-    m_random ^= m_random << 5;
-    return float(m_random & 0xFFFFFF) / float(0x1000000);
 }
 
 // --------------------------------------------------------------- GL plumbing
@@ -714,13 +680,13 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
         if (m_transitionStyle >= 1 && m_transitionStyle <= patterns) {
             m_pattern = m_transitionStyle - 1;
         } else {
-            m_pattern = int(random() * float(patterns)) % patterns;
+            m_pattern = int(m_dice.roll() * float(patterns)) % patterns;
             if (m_pattern == m_lastPattern)
                 m_pattern = (m_pattern + 1) % patterns;
         }
         m_lastPattern = m_pattern;
         m_rippling = changePattern() == "ripples";
-        m_patternSeed = random();
+        m_patternSeed = m_dice.roll();
         m_freshChange = true;
         m_mix = 0;
     } else if (m_scene && m_scene->p.sameDocument(scene->p)) {
@@ -1055,13 +1021,13 @@ void Engine::manageVisitors() {
         m_visitorCheck = std::fmod(m_visitorCheck, 1.0);
         const double here = double(m_visitors.size());
         const double chance = 0.07 * m_visitorRate / std::pow(here + 1, 1.66);
-        if (!m_visitorPool.isEmpty() && m_visitors.size() < 3 && double(random()) < chance) {
-            int index = int(random() * float(m_visitorPool.size())) % int(m_visitorPool.size());
+        if (!m_visitorPool.isEmpty() && m_visitors.size() < 3 && double(m_dice.roll()) < chance) {
+            int index = int(m_dice.roll() * float(m_visitorPool.size())) % int(m_visitorPool.size());
             if (index == m_lastVisitor && m_visitorPool.size() > 1)
                 index = (index + 1) % int(m_visitorPool.size());
             m_lastVisitor = index;
             if (auto visitor = makeScene(m_visitorPool.at(index), false, nullptr)) {
-                visitor->life = 9 + 14 * double(random());
+                visitor->life = 9 + 14 * double(m_dice.roll());
                 m_visitors.push_back(std::move(visitor));
             }
         }
@@ -1272,10 +1238,10 @@ void Engine::warpPicture(const Target &previous, const Target &current, float mi
     // bent would cost several times as much (see Wake::advance). It takes no
     // chances of its own, or the particles would fly otherwise.
     if (wake) {
-        const auto chance = m_random;
+        const Dice chance = m_dice;
         const Target before = {m_wake.before(), 0, m_wake.width(), Wake::Lines};
         warpScene(*m_scene, previous, before, m_old ? mix : 1, m_old ? m_other.texture : 0);
-        m_random = chance;
+        m_dice = chance;
     }
     if (m_old)
         m_freshChange = false;
@@ -1450,7 +1416,7 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glUniform1f(glGetUniformLocation(scene.warp, "u_aspect"), m_aspect);
     glUniform1f(glGetUniformLocation(scene.warp, "u_k"), float(m_dt * 60.0));
     glUniform1f(glGetUniformLocation(scene.warp, "u_warpTime"), float(scene.warpTime));
-    glUniform1f(glGetUniformLocation(scene.warp, "u_seed"), random());
+    glUniform1f(glGetUniformLocation(scene.warp, "u_seed"), m_dice.roll());
     glUniform2f(glGetUniformLocation(scene.warp, "u_texel"), 1.f / m_width, 1.f / m_height);
     glUniform1f(glGetUniformLocation(scene.warp, "u_wide"), m_wide ? 1.f : 0.f);
     glUniform1f(glGetUniformLocation(scene.warp, "u_blend"), blend);
@@ -1482,7 +1448,7 @@ void Engine::compositeScene(Scene &scene, GLuint fbo, int width, int height, flo
     }
     glActiveTexture(GL_TEXTURE0);
     glUniform1f(glGetUniformLocation(scene.composite, "u_aspect"), m_aspect);
-    glUniform1f(glGetUniformLocation(scene.composite, "u_seed"), random());
+    glUniform1f(glGetUniformLocation(scene.composite, "u_seed"), m_dice.roll());
     glUniform1f(glGetUniformLocation(scene.composite, "u_blend"), blend);
     glUniform1f(glGetUniformLocation(scene.composite, "u_pattern"), float(m_pattern));
     glUniform1f(glGetUniformLocation(scene.composite, "u_patternSeed"), m_patternSeed);
@@ -1533,7 +1499,7 @@ void Engine::beginMorph() {
     for (qsizetype i = sparks(*m_scene, 0), j = sparks(*m_old, 0); j < from.size();
          i = sparks(*m_scene, i + 1), j = sparks(*m_old, j + 1)) {
         LayerState &state = m_old->layers[size_t(j)];
-        for (Particle &p : state.particles)
+        for (Spark &p : state.particles)
             p.turning = true;
         state.passing = i < into.size();
         if (state.passing)
@@ -2516,7 +2482,7 @@ const std::vector<float> &Engine::takeSamples(const Block &layer, LayerState &st
 
 // A point of a sheet or a mesh as it was worked out, once the camera has turned
 // it.
-static Brush::SheetPoint pointOf(const PointRun &run, int k, const Turn &turn) {
+static Brush::SheetPoint pointOf(const PointRun &run, int k, const Brush::Turn &turn) {
     using L = PointRun;
     const auto lane = [&](int n) { return float(run.lanes[n][k]); };
     const float place[3] = {lane(L::X), lane(L::Y), lane(L::Z)};
@@ -2748,84 +2714,15 @@ void Engine::coverSparks(const SheetPoint &a, const SheetPoint &b, const SheetPo
     m_on.scene->cover.add(corner(a), corner(b), corner(c), view.distance * view.size);
 }
 
-// What a particle layer's settings come to this frame. With no depth its
-// sparks fly in the picture's own plane. With some they fly in a room that
-// deep on either side of it, which turns about X, Y and is seen through the
-// camera a wireframe has; x, y and z are then places in that room.
-struct Engine::Sparks {
-    float x, y, area, speed, angle, spread, gravity, drag, life, flow, field, fieldScale, fieldSpeed, pull, swirl,
-        streak, halfSize, alpha, depth, fog;
-    QString origin, edge;
-    Turn turn;
-    SheetView view;
-
-    bool deep() const { return depth > 0; }
-    // How far away a spark born anywhere in sight is: in front of the lens.
-    float someDepth(float random) const {
-        const float front = std::max(-depth, 0.1f - view.distance);
-        return front + random * (depth - front);
-    }
-    // From a place in the room to what the camera sees.
-    void see(const Particle &p, float out[3]) const {
-        const float from[3] = {p.x - x, p.y - y, p.z};
-        turn.apply(from, out);
-    }
-    // To the place in the room seen at sx, sy on the screen, z away.
-    void put(Particle &p, float sx, float sy, float z) const {
-        const float k = (view.distance + z) / view.distance;
-        const float seen[3] = {(sx - x) * k, (sy - y) * k, z};
-        float at[3];
-        turn.undo(seen, at);
-        p.x = x + at[0];
-        p.y = y + at[1];
-        p.z = at[2];
-    }
-};
-
 // Through a change the new preset takes over the old one's sparks: first layer
-// to first layer, and so on. They are where they were and go on as they went,
-// and its own forces take hold of them there. They go a few at a time, and the
-// old layer sheds fewer and fewer meanwhile: many a preset's sparks are off the
-// screen within a second, and it would be empty if no more came.
+// to first layer, and so on.
 void Engine::handOverSparks(float share) {
     for (size_t i = 0; i < m_morph.partner.size() && i < m_scene->layers.size(); ++i) {
         const int from = m_morph.partner[i];
         if (from < 0 || m_scene->p.layers.at(qsizetype(i)).type != "particles" || !m_old->layers[size_t(from)].passing ||
             !m_old->p.layers.at(from).flag("enabled", m_old->p.vars.values))
             continue;
-        std::vector<Particle> &left = m_old->layers[size_t(from)].particles, &came = m_scene->layers[i].particles;
-        // Changes that come one on another would pile up all their sparks.
-        auto room = MostSparks - std::count_if(came.begin(), came.end(), [](const Particle &p) { return p.guest; });
-        size_t kept = 0;
-        for (Particle &p : left) {
-            if (random() >= share || room <= 0) {
-                left[kept++] = p;
-                continue;
-            }
-            p.guest = p.landing = p.turning = true;
-            came.push_back(p);
-            --room;
-        }
-        left.resize(kept);
-    }
-}
-
-// Brings sparks into a new layer's room so that each is seen where it was, as
-// bright as it is now. They live on as the layer's own do, but at least for
-// most of the change: few of its own show before that.
-void Engine::landSparks(const Sparks &s, std::vector<Particle> &sparks) {
-    for (Particle &p : sparks) {
-        if (!p.landing)
-            continue;
-        p.landing = false;
-        p.x = p.look.x;
-        p.y = p.look.y;
-        p.z = p.vz = 0;
-        if (s.deep())
-            s.put(p, p.x, p.y, clampTo(p.look.z, std::max(-s.depth, 0.1f - s.view.distance), s.depth));
-        const float spent = std::min(p.age / p.life, 0.999f), left = (0.6f + 0.6f * random()) * (1 - m_blend) / m_blendRate;
-        p.life = std::max(s.life * (0.6f + 0.8f * p.seed), left / (1 - spent));
-        p.age = spent * p.life;
+        Sparks::handOver(m_old->layers[size_t(from)].particles, m_scene->layers[i].particles, share, m_dice);
     }
 }
 
@@ -2835,18 +2732,18 @@ void Engine::landSparks(const Sparks &s, std::vector<Particle> &sparks) {
 void Engine::drawParticles(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const auto num = [&](const char *key) { return float(layer.num(key, V)); };
-    const size_t limit = size_t(countFrom(layer.num("count", V), 16, MostSparks));
+    const size_t limit = size_t(countFrom(layer.num("count", V), 16, Sparks::Most));
     // Braces work these out in order, so formulas roll the dice in order.
     Sparks s{num("x"), num("y"), num("area"), num("speed"), num("angle"), num("spread"), num("gravity"),
-                   num("drag"), std::max(0.05f, num("life")), num("flow"), num("field"), num("fieldScale"),
-                   num("fieldSpeed"), num("pull"), num("swirl"), num("streak"),
-                   clampTo(num("size"), 0.f, 60.f) / 1080.f, num("alpha"), std::max(0.f, num("depth")),
-                   clampTo(num("fog"), 0.f, 1.f), layer.choice("emit"), layer.choice("edge"),
-                   Turn(num("yaw"), num("pitch"), num("roll")),
-                   SheetView{std::max(0.2f, num("distance")), 1, 0, 0, 0, 0, 1}};
+             num("drag"), std::max(0.05f, num("life")), num("flow"), num("field"), num("fieldScale"),
+             num("fieldSpeed"), num("pull"), num("swirl"), num("streak"),
+             clampTo(num("size"), 0.f, 60.f) / 1080.f, num("alpha"), std::max(0.f, num("depth")),
+             clampTo(num("fog"), 0.f, 1.f), layer.choice("emit"), layer.choice("edge"),
+             Turn(num("yaw"), num("pitch"), num("roll")),
+             SheetView{std::max(0.2f, num("distance")), 1, 0, 0, 0, 0, 1}, m_aspect};
     s.view.x = s.x;
     s.view.y = s.y;
-    landSparks(s, state.particles);
+    s.land(state.particles, m_old ? (1 - m_blend) / m_blendRate : 0, m_dice);
     // A layer whose sparks go over to another fades by having fewer.
     double rate = std::max(0.0, layer.num("rate", V));
     if (state.passing)
@@ -2866,219 +2763,36 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
 
     // Those taken over leave the layer as much room for its own.
     size_t own = size_t(std::count_if(state.particles.begin(), state.particles.end(),
-                                      [](const Particle &p) { return !p.guest; }));
+                                      [](const Spark &p) { return !p.guest; }));
     state.owed += rate * m_dt;
     int born = 0;
     while (state.owed >= 1 && born++ < 400) {
         state.owed -= 1;
         if (own < limit && !nowhere) {
-            state.particles.push_back(bornSpark(s, spots));
+            state.particles.push_back(s.born(spots, m_dice));
             ++own;
         }
     }
     state.owed = std::min(state.owed, 400.0);
 
-    moveSparks(s, state.particles);
+    s.move(state.particles, float(m_dt), m_on.scene->time);
     drawSparks(s, layer, state.particles, shown);
 }
 
-Engine::Particle Engine::bornSpark(const Sparks &s, const std::vector<Spot> &spots) {
-    Particle p{};
-    p.r = p.g = p.b = 1; // born where nothing is drawn: white
-    float angle = s.angle, lean = (random() - 0.5f) * s.spread, rise = 0;
-    const auto put = [&](float x, float y, float z) {
-        p.x = x;
-        p.y = y;
-        if (s.deep())
-            s.put(p, x, y, z);
-    };
-    const auto anyDepth = [&] { return s.deep() ? s.someDepth(random()) : 0.f; };
-    if (s.origin == "wave" || s.origin == "bars" || s.origin == "shape") {
-        // The louder of two random places, so sparks gather on the peaks
-        // without leaving the quiet stretches bare.
-        const Spot &a = spots[size_t(random() * float(spots.size())) % spots.size()];
-        const Spot &b = spots[size_t(random() * float(spots.size())) % spots.size()];
-        const Spot &spot = a.level >= b.level ? a : b;
-        put(spot.x, spot.y, std::max(spot.z, 0.1f - s.view.distance));
-        p.r = spot.r;
-        p.g = spot.g;
-        p.b = spot.b;
-    } else if (s.origin == "edges") {
-        const float along = random() * 2 - 1;
-        const int side = int(random() * 4) % 4;
-        const float x = side == 0 ? -m_aspect : side == 1 ? m_aspect : along * m_aspect;
-        const float y = side == 2 ? -1.f : side == 3 ? 1.f : along;
-        put(x, y, anyDepth());
-        angle = std::atan2(s.y - p.y, s.x - p.x);
-        rise = std::atan2(-p.z, std::hypot(s.x - p.x, s.y - p.y));
-        lean = (random() - 0.5f) * s.spread;
-    } else if (s.origin == "screen") {
-        const float x = (random() * 2 - 1) * m_aspect;
-        const float y = random() * 2 - 1;
-        put(x, y, anyDepth());
-    } else {
-        // Evenly over a disc, or all through a ball.
-        const float share = random(), around = random() * Tau;
-        const float up = s.deep() ? random() * 2 - 1 : 0, ring = std::sqrt(1 - up * up);
-        const float offset = s.area * (s.deep() ? std::cbrt(share) * ring : std::sqrt(share));
-        p.x = s.x + offset * std::cos(around);
-        p.y = s.y + offset * std::sin(around);
-        p.z = s.area * (s.deep() ? std::cbrt(share) : 0) * up;
-    }
-    sendSpark(s, p, angle, lean, rise);
-    p.life = s.life * (0.6f + 0.8f * random());
-    p.seed = random();
-    return p;
-}
-
-// Sets a spark off in the picture's plane, `lean` away from `angle`. In a room
-// it leaves anywhere in a cone as wide as the fan (every way at 6.28) around
-// `angle`, `rise` out of that plane.
-void Engine::sendSpark(const Sparks &s, Particle &p, float angle, float lean, float rise) {
-    const float pace = s.speed * (0.55f + 0.9f * random());
-    if (!s.deep()) {
-        p.vx = pace * std::cos(angle + lean);
-        p.vy = pace * std::sin(angle + lean);
-        return;
-    }
-    const float widest = std::cos(clampTo(s.spread, 0.f, Tau) / 2);
-    const float ahead = 1 - random() * (1 - widest), around = random() * Tau;
-    const float aside = std::sqrt(std::max(0.f, 1 - ahead * ahead));
-    const float left = aside * std::cos(around), over = aside * std::sin(around);
-    const float level = ahead * std::cos(rise) - over * std::sin(rise);
-    p.vx = pace * (level * std::cos(angle) - left * std::sin(angle));
-    p.vy = pace * (level * std::sin(angle) + left * std::cos(angle));
-    p.vz = pace * (ahead * std::sin(rise) + over * std::cos(rise));
-}
-
-// Ages them, lets the forces work on them and drops the dead.
-void Engine::moveSparks(const Sparks &s, std::vector<Particle> &sparks) const {
-    const float dt = float(m_dt), slow = std::exp(-s.drag * dt);
-    const double fieldTime = m_on.scene->time * s.fieldSpeed;
-    size_t kept = 0;
-    for (Particle &p : sparks) {
-        p.age += dt;
-        if (p.age >= p.life)
-            continue;
-        if (s.field != 0) {
-            // Two layers of smooth noise read as a heading: neighbours head
-            // the same way, so the sparks trace out currents.
-            const double nx = p.x * s.fieldScale, ny = p.y * s.fieldScale, nz = p.z * s.fieldScale;
-            const double heading = (expr::noise(nx + 31.7 + nz, ny + fieldTime) +
-                                    0.5 * expr::noise(nx * 2.1 - fieldTime, ny * 2.1 + 5.3 + nz)) * double(Tau) * 1.6;
-            const double rise = s.deep() ? (expr::noise(nz + 11.3, nx - ny + fieldTime) - 0.5) * double(Tau) : 0;
-            const double along = std::cos(rise);
-            p.vx += float(std::cos(heading) * along) * s.field * dt;
-            p.vy += float(std::sin(heading) * along) * s.field * dt;
-            p.vz += float(std::sin(rise)) * s.field * dt;
-        }
-        if (s.pull != 0 || s.swirl != 0) {
-            // Around the middle of a flat picture, and around an upright
-            // axis in a room.
-            const float tx = s.x - p.x, ty = s.y - p.y, tz = 0 - p.z;
-            const float distance = std::sqrt(tx * tx + ty * ty + tz * tz) + 0.05f;
-            const float across = s.deep() ? tz : ty, up = s.deep() ? 0 : tx, away = s.deep() ? tx : 0;
-            p.vx += (tx * s.pull - across * s.swirl) / distance * dt;
-            p.vy += (ty * s.pull + up * s.swirl) / distance * dt;
-            p.vz += (tz * s.pull + away * s.swirl) / distance * dt;
-        }
-        p.vx *= slow;
-        p.vy = p.vy * slow - s.gravity * dt;
-        p.vz *= slow;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.z += p.vz * dt;
-        sparks[kept++] = p;
-    }
-    sparks.resize(kept);
-}
-
-// Moves them as the feedback moves the picture under them, then holds them to
-// the borders. In a room a spark rides what is under it on the screen, and
-// stays as far away as it is.
-void Engine::carrySparks(const Sparks &s, Particle *some, int count) {
-    const float edgeX = m_aspect + 0.05f, edgeY = 1.05f;
-    if (s.flow != 0) {
-        float x[PointRun::Most], y[PointRun::Most], fromX[PointRun::Most], fromY[PointRun::Most], away[PointRun::Most];
-        for (int k = 0; k < count; ++k) {
-            fromX[k] = some[k].x;
-            fromY[k] = some[k].y;
-            if (s.deep()) {
-                float at[3];
-                s.see(some[k], at);
-                const float scale = s.view.distance / std::max(s.view.distance + at[2], SheetView::lens);
-                fromX[k] = s.x + at[0] * scale;
-                fromY[k] = s.y + at[1] * scale;
-                away[k] = at[2];
-            }
-        }
-        std::copy_n(fromX, count, x);
-        std::copy_n(fromY, count, y);
-        flowAt(flowing(), x, y, count);
-        for (int k = 0; k < count; ++k) {
-            const float toX = fromX[k] + (x[k] - fromX[k]) * s.flow, toY = fromY[k] + (y[k] - fromY[k]) * s.flow;
-            if (!s.deep()) {
-                some[k].x = toX;
-                some[k].y = toY;
-            } else if (s.view.distance + away[k] >= SheetView::lens) {
-                s.put(some[k], toX, toY, away[k]);
-            }
-        }
-    }
-    for (int k = 0; k < count; ++k) {
-        Particle &p = some[k];
-        if (s.edge == "wrap") {
-            if (p.x > edgeX) p.x -= 2 * edgeX; else if (p.x < -edgeX) p.x += 2 * edgeX;
-            if (p.y > edgeY) p.y -= 2 * edgeY; else if (p.y < -edgeY) p.y += 2 * edgeY;
-            if (p.z > s.depth) p.z -= 2 * s.depth; else if (p.z < -s.depth) p.z += 2 * s.depth;
-        } else if (s.edge == "bounce") {
-            if (std::abs(p.x) > m_aspect) { p.x = clampTo(p.x, -m_aspect, m_aspect); p.vx = -p.vx; }
-            if (std::abs(p.y) > 1) { p.y = clampTo(p.y, -1.f, 1.f); p.vy = -p.vy; }
-            if (std::abs(p.z) > s.depth) { p.z = clampTo(p.z, -s.depth, s.depth); p.vz = -p.vz; }
-        }
-    }
-}
-
-// Notes how a spark looks now in its layer's color, and gives back where the
-// camera sees it. One that was there before the change goes only a step of the
-// way there from how it looked before; a step of 1 is all of it.
-Engine::SheetPoint Engine::lookOf(const Sparks &s, Particle &p, const float rgb[3], float shown, float step) {
-    using Look = Particle::Look;
-    float at[3] = {p.x, p.y, 0}, x = p.x, y = p.y, dim = 1;
-    if (s.deep()) {
-        s.see(p, at);
-        const float scale = s.view.distance / std::max(s.view.distance + at[2], SheetView::lens);
-        x = s.x + at[0] * scale;
-        y = s.y + at[1] * scale;
-        dim = 1 - s.fog * clampTo((at[2] + s.depth) / (2 * s.depth), 0.f, 1.f);
-    }
-    const Look was = p.look;
-    const float alpha = s.alpha * (step < 1 ? 1 : shown);
-    p.look = {x, y, at[2], rgb[0] * dim, rgb[1] * dim, rgb[2] * dim, alpha, s.halfSize, s.streak};
-    if (step < 1)
-        for (float Look::*part : {&Look::r, &Look::g, &Look::b, &Look::alpha, &Look::half, &Look::streak})
-            p.look.*part = was.*part + (p.look.*part - was.*part) * step;
-    return SheetPoint{at[0], at[1], at[2], p.look.r, p.look.g, p.look.b, p.look.alpha};
-}
-
-void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks, float shown) {
-    // In a room, a spark as the camera sees it: its head, and where its
-    // streak ends.
-    struct Seen {
-        SheetPoint head, tail;
-        float half;
-    };
-    static thread_local std::vector<Seen> seen;
+void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Spark> &sparks, float shown) {
+    static thread_local std::vector<Sparks::Seen> seen;
     seen.clear();
     static thread_local PointRun run;
     using L = PointRun;
+    static_assert(L::Most == Sparks::Run);
     beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, layer.color("color"), nullptr);
+    const Sparks::Flow flow = [this](float *x, float *y, int count) { flowAt(flowing(), x, y, count); };
     for (size_t from = 0; from < sparks.size(); from += L::Most) {
         const int count = int(std::min(sparks.size() - from, size_t(L::Most)));
-        Particle *const some = &sparks[from];
-        carrySparks(s, some, count);
+        Spark *const some = &sparks[from];
+        s.carry(some, count, flow);
         for (int k = 0; k < count; ++k) {
-            const Particle &p = some[k];
+            const Spark &p = some[k];
             run.lanes[L::T][k] = p.age / p.life;
             run.lanes[L::I][k] = p.seed;
             run.lanes[L::V][k] = std::sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
@@ -3088,67 +2802,11 @@ void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particl
         }
         workOut(run, count);
         for (int k = 0; k < count; ++k) {
-            Particle &p = some[k];
-            const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
-            const float t = lane(L::T), rgb[3] = {lane(L::R), lane(L::G), lane(L::B)};
-            const SheetPoint at = lookOf(s, p, rgb, shown, m_old && p.turning ? m_step : 1);
-            const auto &[x, y, z, r, g, b, alpha, half, streak] = p.look;
-            // Thrown past what a float holds, by the flow or its own forces,
-            // it is gone for good.
-            if (!std::isfinite(x + y + z)) {
-                p.age = p.life;
-                continue;
-            }
-            const Point head{x, y, r, g, b, alpha * (1 - t * t)};
-            // A streak is a short line back along the way it came, fading to
-            // nothing.
-            Particle tail = p;
-            tail.x = p.x - p.vx * streak;
-            tail.y = p.y - p.vy * streak;
-            tail.z = p.z - p.vz * streak;
-            if (s.deep()) {
-                float back[3];
-                s.see(tail, back);
-                seen.push_back(Seen{SheetPoint{at.x, at.y, at.z, r, g, b, head.a},
-                                    SheetPoint{back[0], back[1], back[2], r, g, b, 0}, half});
-            } else if (streak > 0) {
-                m_points = {Point{tail.x, tail.y, r, g, b, 0}, head};
-                m_brush.polyline(m_points, false, half);
-            } else {
-                m_brush.dot(head, half);
-            }
+            const float rgb[3] = {float(run.lanes[L::R][k]), float(run.lanes[L::G][k]), float(run.lanes[L::B][k])};
+            s.draw(some[k], rgb, shown, m_old && some[k].turning ? m_step : 1, m_brush, seen);
         }
     }
-
-    // Light adds up in any order. Paint goes on from the farthest to the
-    // nearest.
-    if (layer.choice("blend") == "over")
-        std::sort(seen.begin(), seen.end(), [](const Seen &a, const Seen &b) { return a.head.z > b.head.z; });
-    const SheetView &view = s.view;
-    const auto wide = [&](const SheetPoint &p, float half) {
-        return half * std::min(4.f, view.distance / std::max(view.distance + p.z, SheetView::lens));
-    };
-    const auto hidden = [&](const SheetPoint &p) {
-        if (!view.shows(p))
-            return true;
-        const Point on = view.project(p);
-        return m_on.scene->cover.hides(on.x / m_aspect, on.y, p.z);
-    };
-    static thread_local std::vector<float> widths(2);
-    for (const auto &[head, tail, half] : seen) {
-        const bool streaked = tail.x != head.x || tail.y != head.y || tail.z != head.z;
-        // Where its streak meets the lens it is cut off, as lines are.
-        if (hidden(head) || (streaked && view.shows(tail) && hidden(tail)))
-            continue;
-        if (streaked) {
-            const SheetPoint end = view.shows(tail) ? tail : view.cut(head, tail);
-            m_points = {view.project(end), view.project(head)};
-            widths = {wide(end, half), wide(head, half)};
-            m_brush.polyline(m_points, false, 0, &widths);
-        } else {
-            m_brush.dot(view.project(head), wide(head, half));
-        }
-    }
+    s.paint(seen, layer.choice("blend") == "over", m_brush, m_on.scene->cover);
 }
 
 // A grid of strokes, each pointing where the picture at its foot is being
