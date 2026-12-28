@@ -43,10 +43,11 @@ struct Spark {
     // It was there as the change began, so it goes from how it looked then
     // to how its layer draws it, bit by bit.
     bool turning = false;
-    // How it was last drawn, and where on the screen, z away. That is all
-    // a change of preset needs to know to have it fly on.
+    // How it was last drawn, where on the screen, z away, and which way it was
+    // seen to fly. That is all a change of preset needs to know to have it fly
+    // on.
     struct Look {
-        float x, y, z, r, g, b, alpha, half, streak;
+        float x, y, z, vx, vy, vz, r, g, b, alpha, half, streak;
     } look = {};
 };
 
@@ -81,7 +82,7 @@ struct Sparks {
     // and its own forces take hold of them there.
     static void handOver(std::vector<Spark> &left, std::vector<Spark> &came, float share, Dice &dice);
     // Brings those just taken over into this layer's room, each seen where it
-    // was, as bright as it is now. They live on as the layer's own do, but at
+    // was and to fly the way it did, as bright as it is now. They live on as the layer's own do, but at
     // least for most of what is left of the change, in seconds: few of its own
     // show before that.
     void land(std::vector<Spark> &sparks, float changeLeft, Dice &dice) const;

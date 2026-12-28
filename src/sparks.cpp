@@ -61,9 +61,20 @@ void Sparks::land(std::vector<Spark> &sparks, float changeLeft, Dice &dice) cons
         p.landing = false;
         p.x = p.look.x;
         p.y = p.look.y;
+        p.vx = p.look.vx;
+        p.vy = p.look.vy;
         p.z = p.vz = 0;
-        if (deep())
-            put(p, p.x, p.y, std::clamp(p.look.z, std::max(-depth, 0.1f - view.distance), depth));
+        if (deep()) {
+            const float z = std::clamp(p.look.z, std::max(-depth, 0.1f - view.distance), depth);
+            put(p, p.x, p.y, z);
+            // The camera shows what is farther away as slower.
+            const float k = (view.distance + z) / view.distance, seen[3] = {p.look.vx * k, p.look.vy * k, p.look.vz};
+            float to[3];
+            turn.undo(seen, to);
+            p.vx = to[0];
+            p.vy = to[1];
+            p.vz = to[2];
+        }
         const float spent = std::min(p.age / p.life, 0.999f), left = (0.6f + 0.6f * dice.roll()) * changeLeft;
         p.life = std::max(life * (0.6f + 0.8f * p.seed), left / (1 - spent));
         p.age = spent * p.life;
@@ -230,17 +241,22 @@ void Sparks::carry(Spark *some, int count, const Flow &flows) const {
 // Notes how a spark looks now, and gives back where the camera sees it.
 Brush::SheetPoint Sparks::lookOf(Spark &p, const float rgb[3], float shown, float step) const {
     using Look = Spark::Look;
-    float at[3] = {p.x, p.y, 0}, sx = p.x, sy = p.y, dim = 1;
+    float at[3] = {p.x, p.y, 0}, way[3] = {p.vx, p.vy, 0}, sx = p.x, sy = p.y, dim = 1;
     if (deep()) {
         see(p, at);
+        const float flying[3] = {p.vx, p.vy, p.vz};
+        turn.apply(flying, way);
         const float scale = view.distance / std::max(view.distance + at[2], Brush::SheetView::lens);
         sx = x + at[0] * scale;
         sy = y + at[1] * scale;
+        way[0] *= scale;
+        way[1] *= scale;
         dim = 1 - fog * std::clamp((at[2] + depth) / (2 * depth), 0.f, 1.f);
     }
     const Look was = p.look;
     const float opacity = alpha * (step < 1 ? 1 : shown);
-    p.look = {sx, sy, at[2], rgb[0] * dim, rgb[1] * dim, rgb[2] * dim, opacity, halfSize, streak};
+    p.look = {sx,           sy,           at[2],        way[0],  way[1],   way[2],
+              rgb[0] * dim, rgb[1] * dim, rgb[2] * dim, opacity, halfSize, streak};
     if (step < 1)
         for (float Look::*part : {&Look::r, &Look::g, &Look::b, &Look::alpha, &Look::half, &Look::streak})
             p.look.*part = was.*part + (p.look.*part - was.*part) * step;

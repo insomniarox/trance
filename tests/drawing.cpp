@@ -502,6 +502,56 @@ void TranceTests::coverHasNoHoles()
     QVERIFY(leaning.hides(0.7f, 0, 2));
 }
 
+// A change takes sparks out of one room into another that is turned another
+// way. On the screen they go on the way they went.
+void TranceTests::sparksFlyStraightIntoTheNextRoom()
+{
+    const auto room = [](float depth, float yaw, float pitch) {
+        return Sparks{0, 0, 0.4f, 0.4f, 0.5f, 1, 0, 0, 100, 0, 0, 1, 0, 0, 0, 0, 0.01f, 1, depth, 0,
+                      "point", "none", Brush::Turn(yaw, pitch, 0), Brush::SheetView{3, 1, 0, 0, 0, 0, 1}, 1.6f};
+    };
+    const Sparks flat = room(0, 0, 0), quarter = room(1.5f, 1.57f, 0), back = room(1.5f, 3.14f, 0.4f);
+    const float white[3] = {1, 1, 1};
+    for (const auto &[from, into] : {std::pair{&flat, &quarter}, {&flat, &back}, {&quarter, &flat}, {&back, &flat},
+                                     {&quarter, &back}, {&flat, &flat}}) {
+        Dice dice;
+        Brush brush;
+        std::vector<Sparks::Seen> seen;
+        std::vector<Spark> left, came;
+        for (int i = 0; i < 200; ++i)
+            left.push_back(from->born({}, dice));
+        // Where each is seen, frame by frame: how far it goes on the screen.
+        const auto fly = [&](const Sparks &in, std::vector<Spark> &sparks) {
+            std::vector<QPointF> before, gone;
+            for (int frame = 0; frame < 2; ++frame) {
+                in.move(sparks, 1.f / 60, 0);
+                for (size_t i = 0; i < sparks.size(); ++i) {
+                    in.draw(sparks[i], white, 1, 1, brush, seen);
+                    const QPointF at(sparks[i].look.x, sparks[i].look.y);
+                    if (frame == 0)
+                        before.push_back(at);
+                    else
+                        gone.push_back(at - before[i]);
+                }
+            }
+            return gone;
+        };
+        const std::vector<QPointF> went = fly(*from, left);
+        Sparks::handOver(left, came, 1, dice);
+        into->land(came, 4, dice);
+        const std::vector<QPointF> goes = fly(*into, came);
+        QCOMPARE(goes.size(), went.size());
+        double off = 0, all = 0;
+        for (size_t i = 0; i < went.size(); ++i) {
+            off += std::hypot(goes[i].x() - went[i].x(), goes[i].y() - went[i].y());
+            all += std::hypot(went[i].x(), went[i].y());
+        }
+        // What flies towards the camera or away seems to turn a little: a flat
+        // preset has no such way to go.
+        QVERIFY2(off < 0.2 * all, qPrintable(QString("%1 of the way is off").arg(off / all)));
+    }
+}
+
 // The flight of sparks, worked out with no graphics card and no preset.
 void TranceTests::sparksKeepToTheirRoom()
 {
