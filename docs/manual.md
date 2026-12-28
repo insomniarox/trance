@@ -476,6 +476,13 @@ them, which they then hide. A smooth band of color, such as the stripes
 across a setting sun, is also best painted here over a plain disc: drawn as
 rows of lines it steps at the edges and flickers as the rows change.
 
+Flat pieces with hard edges, such as leaded glass, are drawn here too: work
+out how far the pixel is from the nearest edge, make it dark where that is
+close to 0, and give the rest a color by a fixed random number of the piece's
+own. Fold the angle first, `th = ang - k*sec` with
+`k = floor(ang/sec + 0.5)`, and one petal becomes a whole rose; Cathedral
+Glass is made this way, with no more than the bars and the dust as layers.
+
 The bloom and everything under Color are already in what it sees. A mask that
 looks for one exact color therefore breaks as soon as something beside it
 glows; work the mask out from `x` and `y` instead.
@@ -612,6 +619,12 @@ Venation use `mid_att`). Lone small spots, such as the dots particles
 leave, are the first to feed themselves: they turn into points of pure red
 or blue that drift on long after the sparks have died. A little `drain`
 (0.004) ends them without thinning the larger growth much; Coral does this.
+What feeds the growth decides its pattern. Out of a ring of short strokes, an
+even `zoom` pulls straight rays while the strokes hold still, rows of dots when
+they come and go with the sound, and a branching labyrinth when each wanders
+sideways on its own (`th = th + 0.45*(noise(k*3.7, time*0.7) - 0.5)`). Noctiluca
+does the last, and lets the music move the ball in the middle instead of the
+strokes. It draws in white and colors the growth in `shade`.
 
 *Light flow* moves the picture along the contours of its own light, fastest
 where light gives way to dark, so the rims of bright shapes curl into veins
@@ -1044,8 +1057,8 @@ the rows stand still, so the code can count the points (`pt = 0` in `frame`,
 `col = mod(pt, bins)`, `row = int(pt/bins)` and `pt = pt + 1` in the point code)
 and give each block of them to another object. Set `a = 0` on the points round
 the edge of a block and put them on top of the block's own outer points, or a
-faded face joins it to the next. All the panes of a window in Matins are one
-sheet, and all its medallions another. For the faces alone, without their
+faded face joins it to the next. All the panes of a window can be one sheet
+that way, each turned to catch the light. For the faces alone, without their
 lines, use *Fill* with `"thickness": 0`: Paper Boat's paper is drawn that way.
 
 A face blends the colors of its corners, so faces that meet in a hard edge of
@@ -1061,7 +1074,7 @@ layer of its own.
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with
 its rows closer together than they are thick, and set `r`, `g` and `b` in the
 point code. That code runs on the processor for every point, so keep it light:
-the nearly 6000 points Matins works out for each frame take about 1.5 ms.
+nearly 6000 points worked out for each frame take about 1.5 ms.
 
 The points of a wave, a wireframe or a mesh are worked out up to 64 at a time,
 which is what makes that many possible. Code that needs the point before it

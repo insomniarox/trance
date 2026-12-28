@@ -1094,6 +1094,20 @@
             "name": "Ashfall"
         },
         {
+            "family": "blue",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "terrain",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges"
+            ],
+            "name": "Astral Orrery"
+        },
+        {
             "family": "many",
             "features": [
                 "wave"
@@ -1219,6 +1233,16 @@
             "name": "Canopy"
         },
         {
+            "family": "many",
+            "features": [
+                "bars",
+                "shape",
+                "particles",
+                "ranges"
+            ],
+            "name": "Cathedral Glass"
+        },
+        {
             "family": "orange",
             "features": [
                 "bars",
@@ -1254,6 +1278,15 @@
         {
             "family": "many",
             "features": [
+                "wave",
+                "bars",
+                "ranges"
+            ],
+            "name": "Chrome Tide"
+        },
+        {
+            "family": "many",
+            "features": [
                 "particles",
                 "ranges",
                 "stages"
@@ -1275,6 +1308,18 @@
                 "stages"
             ],
             "name": "Chrono Cathedral"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "mesh",
+                "particles",
+                "ranges"
+            ],
+            "name": "Chronometer"
         },
         {
             "family": "green",
@@ -2159,6 +2204,15 @@
             "family": "many",
             "features": [
                 "wave",
+                "vectors",
+                "ranges"
+            ],
+            "name": "Lacquer Tide"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
                 "bars",
                 "shape",
                 "terrain",
@@ -2306,18 +2360,6 @@
                 "wave"
             ],
             "name": "Marbling"
-        },
-        {
-            "family": "many",
-            "features": [
-                "wave",
-                "shape",
-                "wireframe",
-                "particles",
-                "ranges",
-                "stages"
-            ],
-            "name": "Matins"
         },
         {
             "family": "many",
@@ -2517,6 +2559,18 @@
                 "particles"
             ],
             "name": "Night Vision"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "wave",
+                "shape",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Noctiluca"
         },
         {
             "family": "many",
@@ -3243,6 +3297,17 @@
                 "particles"
             ],
             "name": "Snow Globe"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges"
+            ],
+            "name": "Solstice Horizon"
         },
         {
             "family": "blue",

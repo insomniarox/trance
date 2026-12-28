@@ -13,6 +13,7 @@
         <file alias="presets/apogee.json">presets/apogee.json</file>
         <file alias="presets/arcology-skywell.json">presets/arcology-skywell.json</file>
         <file alias="presets/ashfall.json">presets/ashfall.json</file>
+        <file alias="presets/astral-orrery.json">presets/astral-orrery.json</file>
         <file alias="presets/aurora.json">presets/aurora.json</file>
         <file alias="presets/bathysphere.json">presets/bathysphere.json</file>
         <file alias="presets/beadwork.json">presets/beadwork.json</file>
@@ -27,12 +28,15 @@
         <file alias="presets/bulkheads.json">presets/bulkheads.json</file>
         <file alias="presets/caliper-fan.json">presets/caliper-fan.json</file>
         <file alias="presets/canopy.json">presets/canopy.json</file>
+        <file alias="presets/cathedral-glass.json">presets/cathedral-glass.json</file>
         <file alias="presets/cathedral.json">presets/cathedral.json</file>
         <file alias="presets/cauldron.json">presets/cauldron.json</file>
         <file alias="presets/chladni.json">presets/chladni.json</file>
         <file alias="presets/chorus.json">presets/chorus.json</file>
+        <file alias="presets/chrome-tide.json">presets/chrome-tide.json</file>
         <file alias="presets/chrome-valley.json">presets/chrome-valley.json</file>
         <file alias="presets/chrono-cathedral.json">presets/chrono-cathedral.json</file>
+        <file alias="presets/chronometer.json">presets/chronometer.json</file>
         <file alias="presets/cicada.json">presets/cicada.json</file>
         <file alias="presets/clock-glass.json">presets/clock-glass.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
@@ -129,6 +133,7 @@
         <file alias="presets/koi.json">presets/koi.json</file>
         <file alias="presets/kundalini-prism.json">presets/kundalini-prism.json</file>
         <file alias="presets/lacework.json">presets/lacework.json</file>
+        <file alias="presets/lacquer-tide.json">presets/lacquer-tide.json</file>
         <file alias="presets/lagger.json">presets/lagger.json</file>
         <file alias="presets/lanterns.json">presets/lanterns.json</file>
         <file alias="presets/lathe.json">presets/lathe.json</file>
@@ -144,7 +149,6 @@
         <file alias="presets/main-stage.json">presets/main-stage.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
         <file alias="presets/marbling.json">presets/marbling.json</file>
-        <file alias="presets/matins.json">presets/matins.json</file>
         <file alias="presets/midnight-run.json">presets/midnight-run.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
         <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
@@ -168,6 +172,7 @@
         <file alias="presets/newsreel.json">presets/newsreel.json</file>
         <file alias="presets/night-rain.json">presets/night-rain.json</file>
         <file alias="presets/night-vision.json">presets/night-vision.json</file>
+        <file alias="presets/noctiluca.json">presets/noctiluca.json</file>
         <file alias="presets/northern-lights.json">presets/northern-lights.json</file>
         <file alias="presets/octet.json">presets/octet.json</file>
         <file alias="presets/oil-film.json">presets/oil-film.json</file>
@@ -249,6 +254,7 @@
         <file alias="presets/snare-roll.json">presets/snare-roll.json</file>
         <file alias="presets/snell-s-window.json">presets/snell-s-window.json</file>
         <file alias="presets/snow-globe.json">presets/snow-globe.json</file>
+        <file alias="presets/solstice-horizon.json">presets/solstice-horizon.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
         <file alias="presets/sovereign-lotus.json">presets/sovereign-lotus.json</file>
