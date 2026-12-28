@@ -1054,6 +1054,11 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     m_lastVertices = m_frameVertices;
     m_frameVertices = 0;
     m_audio = audio;
+    // A late frame is not a slower screen. Taken at its length the trails fade
+    // in one go and what is drawn is laid down as heavily to make up for it, a
+    // flash. So what they go by follows the frames' length a quarter at a time.
+    m_pace = clampTo(dt, m_pace * 0.8, m_pace * 1.25);
+    m_trailDt = std::min(dt, m_pace);
     m_dt = dt;
     m_time += dt;
     m_fps += (1.0 / dt - m_fps) * 0.05;
@@ -1280,7 +1285,7 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     // settles where it does at 60. The brighter of two settles at the layer's
     // own color at any rate. At 60 frames a second g is 1.
     {
-        const double k = m_dt * 60.0;
+        const double k = m_trailDt * 60.0;
         const auto decayOf = [](const Scene &scene) {
             const int slot = scene.p.vars.find("decay");
             return slot >= 0 ? clampTo(scene.p.vars.values[size_t(slot)], 0.0, 0.9999) : 0.96;
@@ -1433,7 +1438,7 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glUniform1i(glGetUniformLocation(scene.warp, "u_prev"), 0);
     glUniform1i(glGetUniformLocation(scene.warp, "u_other"), 1);
     glUniform1f(glGetUniformLocation(scene.warp, "u_aspect"), m_aspect);
-    glUniform1f(glGetUniformLocation(scene.warp, "u_k"), float(m_dt * 60.0));
+    glUniform1f(glGetUniformLocation(scene.warp, "u_k"), float(m_trailDt * 60.0));
     glUniform1f(glGetUniformLocation(scene.warp, "u_warpTime"), float(scene.warpTime));
     glUniform1f(glGetUniformLocation(scene.warp, "u_seed"), m_dice.roll());
     glUniform2f(glGetUniformLocation(scene.warp, "u_texel"), 1.f / m_width, 1.f / m_height);
@@ -1856,7 +1861,7 @@ void Engine::carry(Scene &scene, float *x, float *y) const {
     const Slots &s = scene.s;
     const auto value = [&](int slot) { return scene.scratch[size_t(slot)]; };
     const double px = value(s.x), py = value(s.y), rad = value(s.rad);
-    const double k = m_dt * 60.0;
+    const double k = m_trailDt * 60.0;
     // What follows from the settings alone, worked out again only when one
     // of them differs from the last point's.
     auto &memo = scene.flow;
@@ -2914,7 +2919,7 @@ void Engine::drawVectors(const Block &layer) {
             // One frame's movement is tiny; twelve sixtieths of a second of it
             // make a stroke. The flow comes scaled to the frame's length, so
             // a stroke is as long at 240 frames a second as at 60.
-            const float frames = 12 * length / std::max(float(m_dt * 60.0), 0.05f);
+            const float frames = 12 * length / std::max(float(m_trailDt * 60.0), 0.05f);
             dx[col] = (dx[col] - x) * frames;
             dy[col] = (dy[col] - y) * frames;
             reach[col] = std::sqrt(dx[col] * dx[col] + dy[col] * dy[col]);

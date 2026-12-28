@@ -264,6 +264,7 @@ private slots:
     void changesStartAsThePresetWas_data();
     void changesStartAsThePresetWas();
     void changesOutshineNeitherPreset();
+    void lateFramesDoNotFlash();
     void hiddenLinesDoNotJumpInFront();
     void sparksFlyOnInTheNextPreset();
     void sparksKeepTheirLooks();

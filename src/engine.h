@@ -446,6 +446,9 @@ private:
     AudioFrame m_audio;
 
     double m_time = 0, m_dt = 1.0 / 60, m_fps = 60, m_progress = 0;
+    // The frames' length without the odd late one, and what the trails, and the
+    // light laid down on them, take this frame's for.
+    double m_pace = 1.0 / 60, m_trailDt = 1.0 / 60;
     // A preset whose shaders are being built elsewhere, and the number the
     // builder knows it by; anything older that comes back is thrown away.
     ProgramBuilder *m_builder = nullptr;

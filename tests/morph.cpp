@@ -408,6 +408,38 @@ void TranceTests::changesOutshineNeitherPreset()
     }
 }
 
+// A frame that comes late, as one does while a graphics driver is busy with a
+// change of preset, passes unseen: nothing is laid down all at once for it.
+void TranceTests::lateFramesDoNotFlash()
+{
+    const CompiledPreset dots = presets::compile(fixture(
+        "{ 'name': 'Test', 'feedback': { 'decay': 0.6 }, 'post': { 'bloom': 0, 'vignette': 0, 'grain': 0 }, 'layers': [ "
+        "{ 'type': 'wireframe', 'style': 'dots', 'rows': 48, 'speed': 9, 'pitch': 0.3, 'width': 2, 'depth': 1.8, "
+        "'distance': 2.8, 'thickness': 2.2, 'color': '#ffffff', 'alpha': 0.6 } ] }"));
+    QVERIFY2(dots.ok(), qPrintable(dots.firstError()));
+    // The most pixels brightly lit in the frames from the late ones on.
+    const auto most = [&](const QList<double> &steps) {
+        Film film(480, 270);
+        if (!film.ready())
+            return -1;
+        film.engine->setPreset(dots, 0);
+        film.play(120, 1.0 / 120);
+        int count = 0;
+        for (const double step : steps)
+            count = std::max(count, lit(film.play(1, step), 0, 1, 140));
+        return count;
+    };
+    const double even = 1.0 / 120, late = 0.024;
+    const int steady = most(QList<double>(8, even));
+    if (steady < 0)
+        QSKIP("No OpenGL context here");
+    QVERIFY2(steady > 100, qPrintable(QString::number(steady)));
+    for (const QList<double> &steps : {QList<double>{late, even, even}, {late, late, even, even}, {late, 0.001, even, even}}) {
+        const int seen = most(steps);
+        QVERIFY2(seen < 1.3 * steady, qPrintable(QString("%1 lit after a late frame, %2 without").arg(seen).arg(steady)));
+    }
+}
+
 // Lines go on over all of the old preset. Those behind something filled come in
 // bit by bit, or they would jump in front of it as the change begins.
 void TranceTests::hiddenLinesDoNotJumpInFront()
