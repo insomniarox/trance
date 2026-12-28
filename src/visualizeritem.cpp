@@ -152,6 +152,13 @@ public:
             m_glVersion = QString::fromLatin1(reinterpret_cast<const char *>(gl->glGetString(GL_VERSION)));
         }
 
+        // Out of sight nothing is drawn, so a second or more since the last
+        // frame is time spent hidden: the figures start over after it.
+        if (dt >= 1) {
+            m_engineSeconds = m_elapsed = m_worst = 0;
+            m_frames = 0;
+            return;
+        }
         ++m_frames;
         m_elapsed += dt;
         m_worst = qMax(m_worst, dt);
