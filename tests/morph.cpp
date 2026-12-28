@@ -310,7 +310,7 @@ void TranceTests::changesStartAsThePresetWas_data()
     for (const char *layer : {
              "'type': 'wireframe', 'style': 'dots', 'pitch': 0.4, 'distance': 1.5", "'type': 'wireframe', 'style': 'strands', 'pitch': 0.4",
              "'type': 'wireframe', 'style': 'mesh', 'pitch': 0.4", "'type': 'terrain', 'style': 'lines'",
-             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'distance': 1.5", "'type': 'mesh', 'style': 'edges'",
+             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'distance': 1.5, 'thickness': 3", "'type': 'mesh', 'style': 'edges'",
              "'type': 'vectors', 'dots': true, 'thickness': 6", "'type': 'shape', 'radius': 0.5, 'alpha2': 0.3",
              "'type': 'bars'"})
         QTest::newRow(layer) << QByteArray(layer);
@@ -318,8 +318,9 @@ void TranceTests::changesStartAsThePresetWas_data()
 
 // Before anything moves, a layer hands its place over to its lines: at the first
 // frame the picture is as it was, and while they trade places it neither
-// brightens nor dims much, however the layer is laid down. Nothing else changes
-// here, as the next preset's one line has next to no light.
+// brightens nor dims much, however the layer is laid down. The measure is the
+// preset left alone at the same moment, as some flicker by a quarter themselves.
+// Nothing else changes here, as the next preset's one line has next to no light.
 void TranceTests::changesStartAsThePresetWas()
 {
     const auto preset = [](const QByteArray &layer) {
@@ -340,23 +341,31 @@ void TranceTests::changesStartAsThePresetWas()
         QVERIFY2(one.ok(), qPrintable(one.firstError()));
         // What is filled turns into its outline, so its light does change.
         const bool filled = layer.contains("shape") || layer.contains("bars");
-        const auto told = [&](const char *when, double a, double b) {
-            return QString("%1, %2, %3: %4 of it").arg(layer, blend, when).arg(b / a);
+        // The light just after a change begins and six times over its first fifth.
+        const auto lights = [&](bool change) {
+            QList<double> seen;
+            Film film(480, 270);
+            if (!film.ready())
+                return seen;
+            film.style("dissolve");
+            film.engine->setPreset(one, 0);
+            film.play(30);
+            if (change)
+                film.engine->setPreset(faint, 6.0);
+            seen << light(film.play(6));
+            for (int k = 0; k < 6; ++k)
+                seen << light(film.play(11));
+            return seen;
         };
-        // A new one each time, as one cut short leaves the old change running.
-        Film film(480, 270);
-        if (!film.ready())
+        const QList<double> alone = lights(false), changing = lights(true);
+        if (alone.isEmpty() || changing.isEmpty())
             QSKIP("No OpenGL context here");
-        film.style("dissolve");
-        film.engine->setPreset(one, 0);
-        const double before = light(film.play(30));
-        QVERIFY2(before > 500, qPrintable(told("alone", 1, before)));
-        film.engine->setPreset(faint, 6.0);
-        const double first = light(film.play(6));
-        QVERIFY2(std::abs(first / before - 1) < 0.05, qPrintable(told("first", before, first)));
-        for (int k = 0; k < 6; ++k) {
-            const double now = light(film.play(11));
-            QVERIFY2(filled || (now < before * 1.25 && now > before * 0.8), qPrintable(told("trading", before, now)));
+        for (int k = 0; k < alone.size(); ++k) {
+            const double part = changing.at(k) / alone.at(k);
+            const QString told = QString("%1, %2, reading %3: %4 of %5").arg(layer, blend).arg(k).arg(part).arg(alone.at(k));
+            QVERIFY2(alone.at(k) > 500, qPrintable(told));
+            QVERIFY2(k > 0 || std::abs(part - 1) < 0.05, qPrintable(told));
+            QVERIFY2(filled || (part < 1.2 && part > 0.8), qPrintable(told));
         }
     }
 }
