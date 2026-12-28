@@ -155,7 +155,12 @@ private:
         float x, y, vx, vy, age, life, seed;
         float r, g, b; // the color where it was born: its color code reads it as r, g, b
         float z = 0, vz = 0; // away from the viewer, in a layer with depth
-        bool handed = false; // it was the last preset's, and flies on in this one
+        // It was the last preset's and flies on in this one, which is yet to
+        // take it into its own room.
+        bool guest = false, landing = false;
+        // It was there as the change began, so it goes from how it looked then
+        // to how its layer draws it, bit by bit.
+        bool turning = false;
         // How it was last drawn, and where on the screen, z away. That is all
         // a change of preset needs to know to have it fly on.
         struct Look {
@@ -166,9 +171,9 @@ private:
     struct LayerState {
         std::vector<Particle> particles;
         double owed = 0; // fractional particles still to be born
-        // During a change: it has the old preset's sparks and is yet to take
-        // them in; and, on the layer they were from, that they are gone.
-        bool landing = false, gone = false;
+        // During a change: its sparks go over to a layer of the new preset, a
+        // few at a time.
+        bool passing = false;
         std::vector<float> history; // terrain and wireframe rows, newest first
         int rows = 0, cols = 0;
         double phase = 0;
@@ -331,14 +336,14 @@ private:
     bool hidesSparks(const Block &layer) const;
     void coverSparks(const SheetPoint &a, const SheetPoint &b, const SheetPoint &c, const SheetView &view);
     void drawParticles(const Block &layer, LayerState &state);
-    static void handOverSparks(Scene &from, Scene &to);
-    static void landSparks(const Sparks &s, std::vector<Particle> &sparks);
+    void handOverSparks(float share);
+    void landSparks(const Sparks &s, std::vector<Particle> &sparks);
     Particle bornSpark(const Sparks &s, const std::vector<Spot> &spots);
     void sendSpark(const Sparks &s, Particle &p, float angle, float lean, float rise);
     void moveSparks(const Sparks &s, std::vector<Particle> &sparks) const;
     void carrySparks(const Sparks &s, Particle *some, int count);
     static SheetPoint lookOf(const Sparks &s, Particle &p, const float rgb[3], float shown, float step);
-    void drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks);
+    void drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks, float shown);
     void drawVectors(const Block &layer);
     void darkenCenter();
 

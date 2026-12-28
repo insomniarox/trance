@@ -228,11 +228,13 @@ private slots:
     void engineDrawsWireframes();
     void changesLeaveUnseenWavesAlone();
     void linesSetOffAndArriveAsTheyAre();
+    void dottedLinesKeepTheirDots();
     void linesKeepTheirPartners();
     void likeLayersPairUpFirst();
     void layersTurnIntoOneAnother();
     void sparksFlyOnInTheNextPreset();
     void sparksKeepTheirLooks();
+    void sparksLastThroughAChange();
     void gatherBreaksUpAndSettles();
     void changesCutShortLeaveNothingBehind();
     void changesThatRememberKeepTheirPlace();

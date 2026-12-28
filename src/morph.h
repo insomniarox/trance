@@ -56,8 +56,10 @@ struct Stroke {
     std::vector<Point> points;
     std::vector<float> halves;
     bool closed = false;
-    // How much of it shows as a line, and how much as dots.
-    float line = 1, dots = 0;
+    // How much of it shows as a line, and how much each point as a dot: only
+    // those a dotted side has of its own, as the other side's fall between.
+    float line = 1;
+    std::vector<float> dots;
     // How much of its light is laid down the new side's way, the rest being
     // laid down the old one's: the two can differ much in brightness, so it
     // goes over bit by bit.

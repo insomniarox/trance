@@ -3,6 +3,7 @@
 #include <QOpenGLContext>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 
@@ -698,7 +699,10 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
 
     if (m_scene && blendSeconds > 0) {
         // A change that is cut short loses its older half: the preset that
-        // was arriving becomes the one that is leaving.
+        // was arriving becomes the one that is leaving. It has all the sparks
+        // by then, or those yet to go over would be lost.
+        if (m_old)
+            handOverSparks(1);
         retireScene(m_old);
         m_old = std::move(m_scene);
         m_blend = 0;
@@ -716,7 +720,6 @@ void Engine::adopt(std::unique_ptr<Scene> scene, double blendSeconds, const QStr
         m_patternSeed = random();
         m_freshChange = true;
         m_mix = 0;
-        handOverSparks(*m_old, *scene);
     } else if (m_scene && m_scene->p.sameDocument(scene->p)) {
         // The same preset with a setting changed, as the editor sends on
         // every keystroke. It carries on: its particles, its terrain, the
@@ -1315,8 +1318,10 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     std::fill(m_morph.used.begin(), m_morph.used.end(), 0);
     for (auto &lines : m_morph.lent)
         lines.clear();
-    if (m_old)
+    if (m_old) {
+        handOverSparks(m_step);
         drawLayers(*m_old, 1 - mix, Side::Leaving);
+    }
     drawFor(m_scene.get(), m_old ? mix : 1);
     // From the table, as frame code may have set it, like every other
     // motion setting.
@@ -1516,6 +1521,21 @@ void Engine::beginMorph() {
     m_morph.gathering = changePattern() == "gather";
     const QStringList from = names(*m_old), into = names(*m_scene);
     m_morph.partner = m_morph.gathering ? std::vector<int>(size_t(into.size()), -1) : morph::pairUp(from, into);
+    // Sparks go over to sparks, in order.
+    const auto sparks = [](const Scene &scene, qsizetype i) {
+        while (i < scene.p.layers.size() && scene.p.layers.at(i).type != "particles")
+            ++i;
+        return i;
+    };
+    for (qsizetype i = sparks(*m_scene, 0), j = sparks(*m_old, 0); j < from.size();
+         i = sparks(*m_scene, i + 1), j = sparks(*m_old, j + 1)) {
+        LayerState &state = m_old->layers[size_t(j)];
+        for (Particle &p : state.particles)
+            p.turning = true;
+        state.passing = i < into.size();
+        if (state.passing)
+            m_morph.partner[size_t(i)] = int(j);
+    }
     m_morph.partnerOf.assign(size_t(from.size()), -1);
     for (size_t i = 0; i < m_morph.partner.size(); ++i)
         if (m_morph.partner[i] >= 0)
@@ -1657,9 +1677,11 @@ void Engine::drawMorph(int layer) {
             m_brush.alpha = share * stroke.line;
             if (m_brush.alpha > 0)
                 m_brush.polyline(stroke.points, stroke.closed, 0, &stroke.halves);
-            m_brush.alpha = share * stroke.dots;
-            for (size_t p = 0; m_brush.alpha > 0 && p < stroke.points.size(); ++p)
-                m_brush.dot(stroke.points[p], stroke.halves[p]);
+            for (size_t p = 0; p < stroke.points.size(); ++p) {
+                m_brush.alpha = share * stroke.dots[p];
+                if (m_brush.alpha > 0)
+                    m_brush.dot(stroke.points[p], stroke.halves[p]);
+            }
         }
         flush(Blend(now ? into.blend : from.blend));
     }
@@ -2757,41 +2779,47 @@ struct Engine::Sparks {
     }
 };
 
-// As a change begins, the new preset takes over the old one's sparks: first
-// layer to first layer, and so on. They are where they were and go on as they
-// went, and its own forces take hold of them there.
-void Engine::handOverSparks(Scene &from, Scene &to) {
-    size_t next = 0;
-    for (qsizetype i = 0; i < to.p.layers.size(); ++i) {
-        if (to.p.layers.at(i).type != "particles")
+// Through a change the new preset takes over the old one's sparks: first layer
+// to first layer, and so on. They are where they were and go on as they went,
+// and its own forces take hold of them there. They go a few at a time, and the
+// old layer sheds fewer and fewer meanwhile: many a preset's sparks are off the
+// screen within a second, and it would be empty if no more came.
+void Engine::handOverSparks(float share) {
+    for (size_t i = 0; i < m_morph.partner.size() && i < m_scene->layers.size(); ++i) {
+        const int from = m_morph.partner[i];
+        if (from < 0 || m_scene->p.layers.at(qsizetype(i)).type != "particles" || !m_old->layers[size_t(from)].passing ||
+            !m_old->p.layers.at(from).flag("enabled", m_old->p.vars.values))
             continue;
-        while (next < from.layers.size() && from.p.layers.at(qsizetype(next)).type != "particles")
-            ++next;
-        if (next >= from.layers.size())
-            return;
-        LayerState &left = from.layers[next], &came = to.layers[size_t(i)];
-        came.particles = std::move(left.particles);
-        for (Particle &p : came.particles)
-            p.handed = true;
-        came.landing = true;
-        left.particles.clear();
-        left.gone = true;
-        ++next;
+        std::vector<Particle> &left = m_old->layers[size_t(from)].particles, &came = m_scene->layers[i].particles;
+        size_t kept = 0;
+        for (Particle &p : left) {
+            if (random() >= share) {
+                left[kept++] = p;
+                continue;
+            }
+            p.guest = p.landing = p.turning = true;
+            came.push_back(p);
+        }
+        left.resize(kept);
     }
 }
 
-// Brings sparks into a new layer's room so that each is seen where it was, and
-// lets them live as long as its own do, as bright as they are now.
+// Brings sparks into a new layer's room so that each is seen where it was, as
+// bright as it is now. They live on as the layer's own do, but at least for
+// most of the change: few of its own show before that.
 void Engine::landSparks(const Sparks &s, std::vector<Particle> &sparks) {
     for (Particle &p : sparks) {
+        if (!p.landing)
+            continue;
+        p.landing = false;
         p.x = p.look.x;
         p.y = p.look.y;
         p.z = p.vz = 0;
         if (s.deep())
             s.put(p, p.x, p.y, clampTo(p.look.z, std::max(-s.depth, 0.1f - s.view.distance), s.depth));
-        const float life = s.life * (0.6f + 0.8f * p.seed);
-        p.age *= life / p.life;
-        p.life = life;
+        const float spent = std::min(p.age / p.life, 0.999f), left = (0.6f + 0.6f * random()) * (1 - m_blend) / m_blendRate;
+        p.life = std::max(s.life * (0.6f + 0.8f * p.seed), left / (1 - spent));
+        p.age = spent * p.life;
     }
 }
 
@@ -2799,8 +2827,6 @@ void Engine::landSparks(const Sparks &s, std::vector<Particle> &sparks) {
 // loud, ride the flow of the feedback so they move with the picture, follow a
 // slowly changing field of currents, or be pulled to and swung around a point.
 void Engine::drawParticles(const Block &layer, LayerState &state) {
-    if (state.gone)
-        return;
     auto &V = m_on.scene->p.vars.values;
     const auto num = [&](const char *key) { return float(layer.num(key, V)); };
     const size_t limit = size_t(countFrom(layer.num("count", V), 16, 4000));
@@ -2814,9 +2840,14 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
                    SheetView{std::max(0.2f, num("distance")), 1, 0, 0, 0, 0, 1}};
     s.view.x = s.x;
     s.view.y = s.y;
-    if (state.landing)
-        landSparks(s, state.particles);
-    state.landing = false;
+    landSparks(s, state.particles);
+    // A layer whose sparks go over to another fades by having fewer.
+    double rate = std::max(0.0, layer.num("rate", V));
+    if (state.passing)
+        rate *= std::exchange(m_brush.alpha, 1.f);
+    // The new preset's own fade in one by one, as those it takes over are there
+    // already.
+    const float shown = m_on.scene == m_scene.get() ? std::exchange(m_brush.alpha, 1.f) : 1;
 
     // A visitor may have no wave, bars or shape of its own to be born at: it
     // borrows the preset's.
@@ -2827,17 +2858,22 @@ void Engine::drawParticles(const Block &layer, LayerState &state) {
     const std::vector<Spot> &spots = !spotsIn(*m_on.scene).empty() ? spotsIn(*m_on.scene) : spotsIn(flowing());
     const bool nowhere = (s.origin == "wave" || fromBars || fromShape) && spots.empty();
 
-    state.owed += std::max(0.0, layer.num("rate", V)) * m_dt;
+    // Those taken over leave the layer as much room for its own.
+    size_t own = size_t(std::count_if(state.particles.begin(), state.particles.end(),
+                                      [](const Particle &p) { return !p.guest; }));
+    state.owed += rate * m_dt;
     int born = 0;
     while (state.owed >= 1 && born++ < 400) {
         state.owed -= 1;
-        if (state.particles.size() < limit && !nowhere)
+        if (own < limit && !nowhere) {
             state.particles.push_back(bornSpark(s, spots));
+            ++own;
+        }
     }
     state.owed = std::min(state.owed, 400.0);
 
     moveSparks(s, state.particles);
-    drawSparks(s, layer, state.particles);
+    drawSparks(s, layer, state.particles, shown);
 }
 
 Engine::Particle Engine::bornSpark(const Sparks &s, const std::vector<Spot> &spots) {
@@ -2998,9 +3034,8 @@ void Engine::carrySparks(const Sparks &s, Particle *some, int count) {
 }
 
 // Notes how a spark looks now in its layer's color, and gives back where the
-// camera sees it. One taken over from the last preset goes only a step of the
-// way there from how it looked before; a step of 1 is all of it. Only the
-// layer's own fade in with a change: the others are there already.
+// camera sees it. One that was there before the change goes only a step of the
+// way there from how it looked before; a step of 1 is all of it.
 Engine::SheetPoint Engine::lookOf(const Sparks &s, Particle &p, const float rgb[3], float shown, float step) {
     using Look = Particle::Look;
     float at[3] = {p.x, p.y, 0}, x = p.x, y = p.y, dim = 1;
@@ -3020,7 +3055,7 @@ Engine::SheetPoint Engine::lookOf(const Sparks &s, Particle &p, const float rgb[
     return SheetPoint{at[0], at[1], at[2], p.look.r, p.look.g, p.look.b, p.look.alpha};
 }
 
-void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks) {
+void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particle> &sparks, float shown) {
     // In a room, a spark as the camera sees it: its head, and where its
     // streak ends.
     struct Seen {
@@ -3032,9 +3067,6 @@ void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particl
     static thread_local PointRun run;
     using L = PointRun;
     beginPoints(run, {L::T, L::I, L::V, L::R, L::G, L::B}, {}, layer.color("color"), nullptr);
-    const float shown = m_brush.alpha;
-    const bool arriving = m_old && m_on.scene == m_scene.get();
-    m_brush.alpha = 1;
     for (size_t from = 0; from < sparks.size(); from += L::Most) {
         const int count = int(std::min(sparks.size() - from, size_t(L::Most)));
         Particle *const some = &sparks[from];
@@ -3053,7 +3085,7 @@ void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particl
             Particle &p = some[k];
             const auto lane = [&](L::Lane n) { return float(run.lanes[n][k]); };
             const float t = lane(L::T), rgb[3] = {lane(L::R), lane(L::G), lane(L::B)};
-            const SheetPoint at = lookOf(s, p, rgb, shown, arriving && p.handed ? m_step : 1);
+            const SheetPoint at = lookOf(s, p, rgb, shown, m_old && p.turning ? m_step : 1);
             const auto &[x, y, z, r, g, b, alpha, half, streak] = p.look;
             const Point head{x, y, r, g, b, alpha * (1 - t * t)};
             // A streak is a short line back along the way it came, fading to
@@ -3105,7 +3137,6 @@ void Engine::drawSparks(const Sparks &s, const Block &layer, std::vector<Particl
             m_brush.dot(view.project(head), wide(head, half));
         }
     }
-    m_brush.alpha = shown;
 }
 
 // A grid of strokes, each pointing where the picture at its foot is being

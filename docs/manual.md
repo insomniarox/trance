@@ -731,9 +731,10 @@ that carries the picture first. Where one side has more pieces, the other's
 lines are cut into as many, and one wave breaks up into twelve triangles.
 Fills fade out before the lines set off and in once they are there.
 
-Particles go over as they are: the first particle layer takes on the sparks of
-the last preset's first, and your gravity, pull and currents take hold of them
-from where they were. What has no partner simply fades. In the *Gather*
+Particles go over as they are, a few at a time: the first particle layer takes on
+the sparks of the last preset's first, which sheds fewer and fewer meanwhile, and
+your gravity, pull and currents take hold of them from where they were. They
+don't count towards your `count`. What has no partner simply fades. In the *Gather*
 transition nothing pairs up: everything drawn breaks up into sparks, which
 settle where the new preset draws.
 

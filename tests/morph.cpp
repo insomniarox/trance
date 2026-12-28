@@ -3,6 +3,8 @@
 
 #include "morph.h"
 
+#include <numeric>
+
 namespace {
 
 morph::Lines ring(int sides, float x, float y, float radius) {
@@ -141,6 +143,38 @@ void TranceTests::linesSetOffAndArriveAsTheyAre()
     }
 }
 
+// A dotted line has its own dots at its own end of the change, however many
+// points the other side brings: with a dot at each of those it would be a solid
+// line at once.
+void TranceTests::dottedLinesKeepTheirDots()
+{
+    morph::Lines triangles;
+    for (int k = 0; k < 12; ++k)
+        join(triangles, ring(3, float(k % 4) * 0.4f - 0.6f, float(k / 4) * 0.5f - 0.5f, 0.15f));
+    for (const morph::Lines &lines : {waveLine(100), ring(32, 0, 0, 0.5f)}) {
+        morph::Lines dotted = lines;
+        dotted.lines[0].dots = true;
+        for (const morph::Lines &other : {triangles, waveLine(777), ring(200, 0.4f, 0, 0.3f)}) {
+            morph::Plan going, coming;
+            going.fit(dotted, other);
+            coming.fit(other, dotted);
+            const auto dots = [](const morph::Plan &plan, float mix, const morph::Lines &from, const morph::Lines &into) {
+                double sum = 0;
+                morph::Stroke stroke;
+                for (int k = 0; k < plan.count(); ++k) {
+                    plan.stroke(k, mix, from, into, stroke);
+                    sum += std::accumulate(stroke.dots.begin(), stroke.dots.end(), 0.0);
+                }
+                return int(std::lround(sum));
+            };
+            QCOMPARE(dots(going, 0, dotted, other), dotted.lines[0].count);
+            QCOMPARE(dots(going, 1, dotted, other), 0);
+            QCOMPARE(dots(coming, 0, other, dotted), 0);
+            QCOMPARE(dots(coming, 1, other, dotted), dotted.lines[0].count);
+        }
+    }
+}
+
 // The pairs are settled as a change begins. Copies that move past each other
 // afterwards keep their partners, and one more or fewer moves none of the
 // others.
@@ -272,7 +306,7 @@ void TranceTests::sparksFlyOnInTheNextPreset()
                         sum += y, ++count;
             return count ? sum / count : -1;
         };
-        const QImage after = film.play(80);
+        const QImage after = film.play(120);
         QVERIFY(!film.engine->changing());
         QVERIFY2(height(after) > height(before) + 10,
                  qPrintable(QString("%1 to %2").arg(height(before)).arg(height(after))));
@@ -398,4 +432,45 @@ void TranceTests::sparksKeepTheirLooks()
     const auto last = light(film.play(80));
     QVERIFY(!film.engine->changing());
     QVERIFY2(last[2] > 1000 && last[0] == 0 && last[1] == 0, qPrintable(told(cut, last)));
+}
+
+// Sparks taken over last until the change is well on, however short-lived the
+// new layer's own are, and don't keep those from being born. Where they are off
+// the screen in no time, more have to come, or it would be empty at once.
+void TranceTests::sparksLastThroughAChange()
+{
+    const auto preset = [](const QByteArray &sparks) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, "
+                                        "'layers': [ { 'type': 'particles', 'color': '#ffffff', 'alpha': 1, 'size': 6, "
+                                        "'drag': 0, 'gravity': 0, 'emit': 'point', 'area': 0.3, " +
+                                        QByteArray(sparks.contains("'speed'") ? "" : "'speed': 0, ") + sparks + " } ] }"));
+    };
+    const CompiledPreset many = preset("'rate': 400, 'x': -1, 'life': 8"),
+                         brief = preset("'rate': 400, 'x': 1, 'life': 0.2, 'count': 100");
+    QVERIFY2(many.ok(), qPrintable(many.firstError()));
+    QVERIFY2(brief.ok(), qPrintable(brief.firstError()));
+    Film film;
+    if (!film.ready())
+        QSKIP("No OpenGL context here");
+    film.style("dissolve");
+    film.engine->setPreset(many, 0);
+    const int before = lit(film.play(60), 0, 0.5);
+    QVERIFY(before > 200);
+    film.engine->setPreset(brief, 2.0);
+    const QImage halfway = film.play(60);
+    const int left = lit(halfway, 0, 0.5), born = lit(halfway, 0.5, 1);
+    QVERIFY2(left > before / 2, qPrintable(QString("%1 of %2 left").arg(left).arg(before)));
+    QVERIFY2(born > 50, qPrintable(QString("%1 born").arg(born)));
+    const int last = lit(film.play(90), 0, 0.5);
+    QVERIFY2(last == 0, qPrintable(QString("%1 stay").arg(last)));
+
+    const CompiledPreset fast = preset("'rate': 400, 'x': 0, 'life': 8, 'speed': 4"),
+                         none = preset("'rate': 0, 'x': 0, 'life': 8");
+    QVERIFY2(fast.ok(), qPrintable(fast.firstError()));
+    QVERIFY2(none.ok(), qPrintable(none.firstError()));
+    film.engine->setPreset(fast, 0);
+    const int flying = lit(film.play(90), 0, 1);
+    film.engine->setPreset(none, 3.0);
+    const int still = lit(film.play(80), 0, 1);
+    QVERIFY2(still > flying / 3, qPrintable(QString("%1 of %2 fly").arg(still).arg(flying)));
 }

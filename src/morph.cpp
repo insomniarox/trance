@@ -208,6 +208,37 @@ Plan::Piece Plan::piece(int k, int count, const std::vector<int> &order) {
     return {order[size_t(line)], float(k - first) / float(pieces), float(k - first + 1) / float(pieces)};
 }
 
+// A point of a line partway, as a share of its length, and whose it is: the old
+// line's, the new one's or both's.
+struct Share {
+    float at;
+    bool a, b;
+};
+
+// Adds the points a line has of its own from one share of its length to
+// another. Where two pieces of it meet, the point is the second one's.
+static void addPoints(std::vector<Share> &shares, const Lines::Line &line, float start, float end, bool Share::*whose) {
+    const float all = float(steps(line)), over = !line.closed && end >= 1 ? 1e-3f : -1e-3f;
+    for (float n = std::ceil(start * all - 1e-3f); n < end * all + over; ++n) {
+        Share share{clamped((n / all - start) / (end - start)), false, false};
+        share.*whose = true;
+        shares.push_back(share);
+    }
+}
+
+// In order, and those in the same place made one.
+static void merge(std::vector<Share> &shares) {
+    std::sort(shares.begin(), shares.end(), [](const Share &x, const Share &y) { return x.at < y.at; });
+    const auto same = [](Share &x, const Share &y) {
+        if (y.at - x.at >= 1e-4f)
+            return false;
+        x.a = x.a || y.a;
+        x.b = x.b || y.b;
+        return true;
+    };
+    shares.erase(std::unique(shares.begin(), shares.end(), same), shares.end());
+}
+
 void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke &out) const {
     const Piece a = piece(k, m_count, m_from), b = piece(k, m_count, m_into);
     const Lines::Line &la = from.lines[size_t(a.line)], &lb = into.lines[size_t(b.line)];
@@ -225,22 +256,15 @@ void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke
     // so the ring unrolls instead of snapping open halfway.
     out.closed = a.whole() && b.whole() && la.closed && lb.closed;
     const float turned = out.closed ? m_twist[size_t(k)] : 0.f;
-    const float na = float(steps(la)), nb = float(steps(lb));
     const auto shareA = [&](float s) { return lerp(a.start, a.end, s); };
     const auto shareB = [&](float s) { return lerp(b.start, b.end, s) + turned; };
     // Every point of either line is a point of this one, so that both ends of
     // the way are the lines themselves, corners and all.
-    static thread_local std::vector<float> shares;
-    shares.assign({0.f, 1.f});
-    const auto corners = [&](float start, float end, float all) {
-        for (float n = std::ceil(start * all + 1e-3f); n < end * all - 1e-3f; ++n)
-            shares.push_back((n / all - start) / (end - start));
-    };
-    corners(a.start, a.end, na);
-    corners(b.start + turned, b.end + turned, nb);
-    std::sort(shares.begin(), shares.end());
-    shares.erase(std::unique(shares.begin(), shares.end(), [](float x, float y) { return y - x < 1e-4f; }),
-                 shares.end());
+    static thread_local std::vector<Share> shares;
+    shares.assign({{0, false, false}, {1, false, false}});
+    addPoints(shares, la, a.start, a.end, &Share::a);
+    addPoints(shares, lb, b.start + turned, b.end + turned, &Share::b);
+    merge(shares);
     if (out.closed)
         shares.pop_back(); // it is the first one again
 
@@ -260,7 +284,8 @@ void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke
     const float shown = (from.whole ? 1.f : ramp(0, 0.2f, mix)) * (into.whole ? 1.f : 1 - ramp(0.8f, 1, mix));
     out.points.clear();
     out.halves.clear();
-    for (const float s : shares) {
+    out.dots.clear();
+    for (const auto &[s, ofA, ofB] : shares) {
         const Place p = along(from, la, shareA(s)), q = along(into, lb, shareB(s));
         Point here = lerp(p.point, q.point, w);
         here.x += outX;
@@ -268,10 +293,10 @@ void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke
         here.a *= shown;
         out.points.push_back(here);
         out.halves.push_back(lerp(p.half, q.half, w) * fine);
+        out.dots.push_back(lerp(ofA && la.dots ? 1.f : 0.f, ofB && lb.dots ? 1.f : 0.f, w));
     }
     out.over = ramp(0.2f, 0.8f, w);
-    out.dots = lerp(la.dots ? 1.f : 0.f, lb.dots ? 1.f : 0.f, w);
-    out.line = 1 - out.dots;
+    out.line = 1 - lerp(la.dots ? 1.f : 0.f, lb.dots ? 1.f : 0.f, w);
 }
 
 namespace {
