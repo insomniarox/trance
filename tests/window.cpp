@@ -1064,10 +1064,12 @@ void TranceTests::overlayKeepsItsSize()
                                 {"passes", QVariantMap{{"ripples", true}, {"softCopy", true}, {"change", true}, {"bloomLevels", 6}}},
                                 {"bufferBytes", 4e9}, {"wide", true}, {"glVersion", "4.6"}, {"building", true},
                                 {"changePattern", "dissolve"}, {"changeProgress", 0.5},
+                                {"layersPaired", 12}, {"layersArriving", 14},
                                 {"visitorNames", QStringList{"Second Voice", "Hummingbird", "Paper Planes"}},
                                 {"live", QVariantMap{{"time", 65535.5}, {"frame", 12345678}}}}}});
     QTest::qWait(20);
     QCOMPARE(places(), placed);
+    QVERIFY(test.evaluate("debug.changeLine").toString().contains(QString("12 of 14 layers paired").replace(' ', QChar(0xa0))));
     if (!grabs.isEmpty())
         test.window->grabWindow().save(grabs + "/fullest.png");
     // The window and its panels don't change its size either: it is cut off at

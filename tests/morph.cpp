@@ -269,6 +269,27 @@ void TranceTests::layersTurnIntoOneAnother()
             QCOMPARE(lit(film.play(40), 0.3, 0.7), 0);
         }
     }
+    // The debug overlay's count: the wave from the wave and the sparks from the
+    // sparks, while the shape and the bars have nothing left to come from. When
+    // all breaks up into sparks, only those that were sparks are paired.
+    const auto kindsOf = [](const QByteArray &layers) {
+        return presets::compile(fixture("{ 'name': 'Test', 'layers': [ " + layers + " ] }"));
+    };
+    const CompiledPreset two = kindsOf("{ 'type': 'wave' }, { 'type': 'particles' }");
+    const CompiledPreset four = kindsOf("{ 'type': 'shape' }, { 'type': 'wave' }, { 'type': 'particles' }, { 'type': 'bars' }");
+    QVERIFY(two.ok() && four.ok());
+    for (const auto &[style, paired] : {std::pair{"dissolve", 2}, std::pair{"gather", 1}}) {
+        film.style(style);
+        film.engine->setPreset(two, 0);
+        film.play(5);
+        QCOMPARE(film.engine->pairedLayers(), std::pair(0, 0));
+        film.engine->setPreset(four, 1.0);
+        film.play(5);
+        QCOMPARE(film.engine->pairedLayers(), std::pair(paired, 4));
+        film.play(70);
+        QCOMPARE(film.engine->pairedLayers(), std::pair(0, 0));
+    }
+    film.style("dissolve");
     // A layer that turns into one switched off fades where it is.
     const CompiledPreset line = preset("'type': 'wave', 'shape': 'circle', 'x': -1.5, 'radius': 0.15, 'thickness': 6");
     const CompiledPreset off = preset("'type': 'wave', 'shape': 'circle', 'x': 1.5, 'radius': 0.15, 'enabled': 0");

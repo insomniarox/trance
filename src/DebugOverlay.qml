@@ -114,6 +114,9 @@ Item {
     }
     readonly property string changeLine: join([
         view && view.blending ? qsTr("%1 %2 %").arg(details.changePattern || "").arg(Math.round(100 * (details.changeProgress || 0))) : "",
+        // How many of the arriving preset's layers are made from the last one's.
+        view && view.blending && details.layersArriving > 0
+            ? qsTr("%1 of %2 paired").arg(details.layersPaired).arg(Ui.count(details.layersArriving, qsTr("1 layer"), qsTr("%1 layers"))) : "",
         details.building ? qsTr("building shaders") : ""])
     readonly property string drawingLine: view
         ? join([qsTr("%1 fps").arg(Math.round(view.fps)),

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <limits>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "audio.h"
@@ -118,6 +119,10 @@ public:
     // whether a preset's shaders are still being built.
     double changeProgress() const { return m_old ? double(m_blend) : 1.0; }
     QString changePattern() const;
+    // How many of the arriving preset's layers are made from one of the leaving
+    // preset's, sparks from sparks included, and how many it has. Settled as the
+    // change begins; 0 and 0 when none is under way.
+    std::pair<int, int> pairedLayers() const;
     QStringList visitorNames() const;
     int particleCount() const;
     int vertexCount() const { return m_lastVertices; }

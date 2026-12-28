@@ -172,12 +172,15 @@ public:
             m_stats.pictureHeight = m_engine.pictureHeight();
             m_stats.blending = m_engine.changing();
             m_stats.visitors = m_engine.visitorCount();
+            const auto [paired, arriving] = m_engine.pairedLayers();
             m_stats.details = QVariantMap{{"engineMs", 1000 * m_engineSeconds / m_frames},
                                           {"vertices", m_engine.vertexCount()},
                                           {"particles", m_engine.particleCount()},
                                           {"building", m_engine.building()},
                                           {"changeProgress", m_engine.changeProgress()},
                                           {"changePattern", m_engine.changePattern()},
+                                          {"layersPaired", paired},
+                                          {"layersArriving", arriving},
                                           {"visitorNames", m_engine.visitorNames()},
                                           {"live", m_engine.liveSettings()},
                                           {"passes", m_engine.passes()},

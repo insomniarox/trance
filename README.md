@@ -340,7 +340,8 @@ another:
   background came from, the file and any problems in it;
 - what is being listened to and the track;
 - the preset that comes next and how many the shuffle has yet to show, and,
-  last, how a change is coming along.
+  last, how a change is coming along and how many of the new preset's layers
+  are made from one of the last one's.
 
 Moving the pointer over the picture brings up a row of buttons for the same
 things the keys do.

@@ -279,6 +279,13 @@ QString Engine::changePattern() const {
     return m_old ? styles.value(m_pattern + 1) : QString();
 }
 
+std::pair<int, int> Engine::pairedLayers() const {
+    if (!m_old)
+        return {0, 0};
+    const std::vector<int> &partner = m_morph.partner;
+    return {int(std::count_if(partner.begin(), partner.end(), [](int old) { return old >= 0; })), int(partner.size())};
+}
+
 QVariantMap Engine::liveSettings() const {
     if (!m_scene)
         return {};
