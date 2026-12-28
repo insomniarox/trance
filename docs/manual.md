@@ -743,6 +743,10 @@ the list. So **the order of your layers decides what becomes what**: put the one
 that carries the picture first. Where one side has more pieces, the other's
 lines are cut into as many, and one wave breaks up into twelve triangles.
 Fills fade out before the lines set off and in once they are there.
+The lines are drawn over all of the old preset. So the rows, edges or strokes of
+a layer with a solid form, a shape or bars over it fade in as lines rather than
+jump in front. A wave doesn't wait: one that was behind a fill comes in front as
+the change begins.
 
 Particles go over as they are, a few at a time: the first particle layer takes on
 the sparks of the last preset's first, which sheds fewer and fewer meanwhile, and

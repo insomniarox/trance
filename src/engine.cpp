@@ -2074,6 +2074,9 @@ void Engine::emitWave(const WaveShape &shape) {
 }
 
 // A wave is lines and nothing else. Its mirror images are lines of their own.
+// It gives way at once even with something filled over it, unlike the layers
+// findCovered() holds back: it comes in front for a moment, but moves from the
+// change's first frame. Held back, the waves of 40 presets would stand still first.
 void Engine::lendWave(const WaveShape &shape) {
     m_lend->whole = !m_morph.gathering;
     const bool x = shape.mirror == "x" || shape.mirror == "quad", y = shape.mirror == "y" || shape.mirror == "quad";
