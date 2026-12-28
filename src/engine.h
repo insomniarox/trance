@@ -278,6 +278,7 @@ private:
     void drawLayer(const Block &layer, LayerState &state);
     static QString lends(Scene &scene, const Block &layer);
     void beginMorph();
+    void findCovered();
     morph::Lines *lendsTo(Side side, int layer);
     float shareOf(Side side, int layer, float alpha) const;
     void drawMorph(int layer);
@@ -306,6 +307,9 @@ private:
     void lendShape(const float center[4], const float rim[4], float half, const Point &border);
     void lendSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
                    const QString &style, float halfWidth);
+    void drawGround(const std::vector<Point> &grid, int rows, int cols, const QString &style, float halfWidth);
+    void lendMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
+                  bool dots, float halfWidth);
     void drawBars(const Block &layer, LayerState &state);
     void drawShape(const Block &layer);
     void drawTerrain(const Block &layer, LayerState &state);
@@ -372,6 +376,7 @@ private:
         bool gathering = false;
         std::vector<int> partner;     // of each new layer, the old one it is made from or -1
         std::vector<int> partnerOf;   // of each old layer, the new one
+        std::vector<char> covered;    // whether something filled lies over an old layer; empty until settled
         std::vector<morph::Lines> lent; // by each old layer
         std::vector<char> used;       // whether a new layer took them up this frame
         std::vector<morph::Plan> plans; // of each new layer
@@ -379,9 +384,10 @@ private:
         morph::Stroke stroke;
     } m_morph;
     // Where the layer being drawn puts its lines, if a change wants them, and
-    // whether as one line where it could give one for each of its parts.
+    // whether as one line where it could give one for each of its parts, and
+    // whether they may take its place at once.
     morph::Lines *m_lend = nullptr;
-    bool m_lendOne = false;
+    bool m_lendOne = false, m_lendWhole = false;
     // How a frame's layers make up for its length; see drawLayerPass().
     float m_rateGain = 1;
     GLint m_primCover = -1, m_primGain = -1, m_primKeep = -1, m_primTexAlpha = -1;

@@ -1306,6 +1306,8 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
         lines.clear();
     if (m_old) {
         handOverSparks(m_step);
+        if (m_morph.covered.empty())
+            findCovered();
         drawLayers(*m_old, 1 - mix, Side::Leaving);
     }
     drawFor(m_scene.get(), m_old ? mix : 1);
@@ -1531,10 +1533,31 @@ void Engine::beginMorph() {
     m_morph.plans.resize(size_t(into.size()));
 }
 
+// Which of the old preset's layers have something filled over them. Lines go on
+// over all of the old preset, so theirs would jump in front of that if they took
+// the layer's place at once. Settled in the change's first frame, once the
+// preset's code has run, or a formula that switches a fill would make them jump.
+void Engine::findCovered() {
+    auto &V = m_old->p.vars.values;
+    const QList<Block> &layers = m_old->p.layers;
+    const Slots &s = m_old->s;
+    V[size_t(s.t)] = V[size_t(s.i)] = V[size_t(s.v)] = V[size_t(s.v2)] = 0; // as drawLayers() has them
+    bool filled = false;
+    m_morph.covered.assign(size_t(layers.size()), 0);
+    for (qsizetype i = layers.size() - 1; i >= 0; --i) {
+        const Block &layer = layers.at(i);
+        m_morph.covered[size_t(i)] = filled;
+        const bool sheet = layer.type == "wireframe" || layer.type == "mesh";
+        filled = filled || ((layer.type == "shape" || layer.type == "bars" || (sheet && layer.flag("solid", V))) &&
+                            layer.choice("blend") == "over" && layer.flag("enabled", V));
+    }
+}
+
 // Where a layer is to put its lines this frame: nowhere, unless a change is
 // under way that has a use for them.
 morph::Lines *Engine::lendsTo(Side side, int layer) {
     m_lendOne = false;
+    m_lendWhole = !m_morph.gathering && !(side == Side::Leaving && m_morph.covered[size_t(layer)]);
     if (side == Side::Alone || (side == Side::Leaving ? m_old : m_scene)->p.layers.at(layer).type == "particles")
         return nullptr;
     if (m_morph.gathering)
@@ -1565,7 +1588,10 @@ float Engine::shareOf(Side side, int layer, float alpha) const {
     const QList<Block> &layers = (side == Side::Leaving ? m_old : m_scene)->p.layers;
     if (!m_morph.gathering && layers.at(layer).type == "wave")
         return 0;
-    return side == Side::Leaving ? morph::leaving(m_mix) : morph::arriving(m_mix);
+    using morph::Light;
+    const Blend blend = Blend(m_lend->blend);
+    const Light light = blend == Blend::Add ? Light::Adds : blend == Blend::Max ? Light::Brightest : Light::Covers;
+    return side == Side::Leaving ? morph::leaving(m_mix, light) : morph::arriving(m_mix, light);
 }
 
 void Engine::drawLayers(Scene &scene, float alpha, Side side) {
@@ -1613,8 +1639,8 @@ void Engine::drawLayers(Scene &scene, float alpha, Side side) {
             was.dots = line.dots;
             was.mirror.clear();
             emitWave(was);
-            flush(Blend(lines.blend));
         }
+        flush(Blend(lines.blend));
     }
 }
 
@@ -2356,6 +2382,14 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
             }
         }
     }
+    drawGround(grid, rows, cols, style, halfWidth);
+}
+
+// A terrain's rows, drawn, lent or both, and its strands where it has them.
+void Engine::drawGround(const std::vector<Point> &grid, int rows, int cols, const QString &style, float halfWidth) {
+    if (m_lend)
+        m_lend->whole = m_lendWhole && halfWidth > 0;
+    const bool lent = m_lend && m_lend->whole;
     for (int row = 0; row <= rows; ++row) {
         m_points.assign(grid.begin() + row * cols, grid.begin() + (row + 1) * cols);
         if (m_lend) {
@@ -2363,6 +2397,8 @@ void Engine::drawTerrain(const Block &layer, LayerState &state) {
             for (const Point &p : m_points)
                 m_lend->add(p, style == "dots" ? halfWidth * 1.5f : halfWidth);
         }
+        if (lent)
+            continue;
         if (style == "dots") {
             for (const Point &p : m_points)
                 m_brush.dot(p, halfWidth * 1.5f);
@@ -2415,12 +2451,16 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
 
     static thread_local std::vector<SheetPoint> grid;
     const SheetView view = buildSheet(layer, state, live, rows, across, folded, grid);
+    if (m_lend) {
+        m_lend->whole = m_lendWhole && !solid && halfWidth > 0;
+        lendSheet(grid, rows, across, view, style, halfWidth);
+    }
     if (solid)
         m_brush.drawSolidSheet(grid, rows, across, view, style, halfWidth, fill);
-    else
+    else if (!m_lend || !m_lend->whole)
         m_brush.drawSheetLines(grid, rows, across, view, style, halfWidth);
-    if (m_lend)
-        lendSheet(grid, rows, across, view, style, halfWidth);
+    else if (style == "mesh") // its rows are lent, its strands are left
+        m_brush.drawSheetLines(grid, rows, across, view, "strands", halfWidth * 0.7f);
     for (int k = 0; hides && k < rows * across; ++k)
         if (k % across + 1 < across) {
             coverSparks(grid[size_t(k)], grid[size_t(k + 1)], grid[size_t(k + across)], view);
@@ -2456,7 +2496,7 @@ void Engine::lendSheet(const std::vector<SheetPoint> &grid, int rows, int across
             // One just in front of the lens lands far off the screen.
             on.x = clampTo(on.x, -4.f, 4.f);
             on.y = clampTo(on.y, -4.f, 4.f);
-            m_lend->add(on, style == "dots" ? halfWidth * 1.5f : halfWidth);
+            m_lend->add(on, style == "dots" ? view.dotHalf(halfWidth, p.z) : halfWidth);
         }
     }
 }
@@ -2626,18 +2666,14 @@ void Engine::drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins 
     static thread_local std::vector<SheetPoint> points;
     static thread_local std::vector<float> levels;
     const SheetView view = placeMesh(layer, shape, hearing, points, levels);
+    if (m_lend) {
+        m_lend->whole = m_lendWhole && !solid && halfWidth > 0;
+        lendMesh(shape, points, view, dots, m_lend->whole ? halfWidth : std::max(halfWidth, LentHalf));
+    }
     if (solid)
         m_brush.drawSolidMesh(shape, points, view, dots, halfWidth, fill);
-    else
+    else if (!m_lend || !m_lend->whole)
         m_brush.drawMeshLines(shape, points, view, dots, halfWidth);
-    // Its edges, each a line of its own.
-    for (size_t e = 0; m_lend && e + 1 < shape.edges.size(); e += 2) {
-        m_lend->begin(false, dots);
-        for (const size_t end : {e, e + 1}) {
-            const SheetPoint &p = points[size_t(shape.edges[end])];
-            m_lend->add(view.shows(p) ? view.project(p) : Point{view.x, view.y, 0, 0, 0, 0}, std::max(halfWidth, LentHalf));
-        }
-    }
     if (hides)
         for (int f = 0; f < shape.faces(); ++f) {
             const auto corner = [&](int k) { return points[size_t(shape.corners[size_t(k)])]; };
@@ -2651,6 +2687,24 @@ void Engine::drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins 
             const Point on = view.project(points[k]);
             shed(m_on.scene->waveSpots, on.a, Spot{on.x, on.y, levels[k], on.r, on.g, on.b, points[k].z * view.size});
         }
+}
+
+// A mesh's edges, each a line of its own. As dots it is its corners instead, two
+// to a line: by its edges each would be drawn once for every edge it has.
+void Engine::lendMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
+                      bool dots, float halfWidth) {
+    const size_t ends = dots ? points.size() : shape.edges.size();
+    for (size_t end = 0; end < ends; ++end) {
+        const SheetPoint &p = points[dots ? end : size_t(shape.edges[end])];
+        if (end % 2 == 0)
+            m_lend->begin(false, dots);
+        // An edge that passes behind the lens ends there, as it is drawn.
+        const SheetPoint &far = points[dots ? end : size_t(shape.edges[end ^ 1])];
+        m_lend->add(view.shows(p) ? view.project(p)
+                    : !dots && view.shows(far) ? view.project(view.cut(far, p))
+                                               : Point{view.x, view.y, 0, 0, 0, 0},
+                    dots ? view.dotHalf(halfWidth, p.z) : halfWidth);
+    }
 }
 
 // Every corner as the camera sees it, before perspective, and the level of
@@ -2843,6 +2897,8 @@ void Engine::drawVectors(const Block &layer) {
     static_assert(L::Most >= 64, "a row is worked out in one go");
     beginPoints(run, {L::T, L::I, L::V, L::X, L::Y}, {}, color, nullptr);
     float dx[L::Most], dy[L::Most], reach[L::Most];
+    if (m_lend)
+        m_lend->whole = m_lendWhole && halfWidth > 0;
     for (int row = 0; row < rows; ++row) {
         const float y = -1 + (float(row) + 0.5f) * cellY;
         for (int col = 0; col < cols; ++col) {
@@ -2872,18 +2928,26 @@ void Engine::drawVectors(const Block &layer) {
         workOut(run, cols);
         for (int col = 0; col < cols; ++col) {
             const auto lane = [&](L::Lane n) { return float(run.lanes[n][col]); };
-            const Point foot{lane(L::X), y, lane(L::R), lane(L::G), lane(L::B), alpha};
+            // A stroke comes up from nothing at its foot; a dot is all foot.
+            const bool dot = dots || reach[col] < 2.f / float(m_height);
+            const float half = dot ? halfWidth * 1.4f : halfWidth;
+            const Point foot{lane(L::X), y, lane(L::R), lane(L::G), lane(L::B), dot ? alpha : 0};
+            Point tip = foot;
+            tip.x += dx[col];
+            tip.y += dy[col];
+            tip.a = dot ? 0 : alpha;
             if (m_lend) {
-                m_lend->begin(false, dots);
-                m_lend->add(foot, halfWidth);
-                m_lend->add(Point{foot.x + dx[col], y + dy[col], foot.r, foot.g, foot.b, alpha}, halfWidth);
+                m_lend->begin(false, dot);
+                m_lend->add(foot, half);
+                m_lend->add(tip, half);
             }
-            if (dots || reach[col] < 2.f / float(m_height)) {
-                m_brush.dot(foot, halfWidth * 1.4f);
+            if (m_lend && m_lend->whole)
+                continue;
+            if (dot) {
+                m_brush.dot(foot, half);
             } else {
-                m_points = {foot, Point{foot.x + dx[col], y + dy[col], foot.r, foot.g, foot.b, alpha}};
-                m_points[0].a = 0;
-                m_brush.polyline(m_points, false, halfWidth);
+                m_points = {foot, tip};
+                m_brush.polyline(m_points, false, half);
             }
         }
     }

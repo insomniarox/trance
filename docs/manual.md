@@ -736,8 +736,8 @@ A mesh's settings may use `n` and `count` the same way, its `t`, `i` and `v` not
 
 When one preset takes over from another, what the old one draws turns into what
 the new one draws, by way of lines. A wave is a line already, a shape or a bar
-is its outline, and a wireframe or a terrain its rows, a mesh its edges and
-vectors their strokes. The layers pair up like with like (first wave to first
+is its outline, and a wireframe or a terrain its rows, a mesh its edges, or its
+corners as dots, and vectors their strokes. The layers pair up like with like (first wave to first
 wave, first shape to first shape), and what is left over pairs up in the order of
 the list. So **the order of your layers decides what becomes what**: put the one
 that carries the picture first. Where one side has more pieces, the other's

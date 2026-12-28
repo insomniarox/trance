@@ -261,6 +261,8 @@ private slots:
     void linesKeepTheirPartners();
     void likeLayersPairUpFirst();
     void layersTurnIntoOneAnother();
+    void changesStartAsThePresetWas();
+    void hiddenLinesDoNotJumpInFront();
     void sparksFlyOnInTheNextPreset();
     void sparksKeepTheirLooks();
     void sparksLastThroughAChange();

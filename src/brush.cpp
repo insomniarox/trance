@@ -90,7 +90,7 @@ void Brush::drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int ac
     if (style == "dots") {
         for (const SheetPoint &p : grid)
             if (view.shows(p))
-                dot(view.project(p), halfWidth * 1.5f * std::min(4.f, view.distance / (view.distance + p.z)));
+                dot(view.project(p), view.dotHalf(halfWidth, p.z));
     }
     if (style == "mesh" || style == "lines")
         for (int row = 0; row <= rows; ++row)
@@ -334,10 +334,10 @@ void Brush::meshEdge(const SheetPoint &a, const SheetPoint &b, const SheetView &
     polyline(m_points, false, half);
 }
 
-// One corner as a dot, larger near the camera, as a wireframe's are.
+// One corner as a dot, as a wireframe's are.
 void Brush::meshDot(const SheetPoint &p, const SheetView &view, float halfWidth) {
     if (view.shows(p))
-        dot(view.project(p), halfWidth * 1.5f * std::min(4.f, view.distance / (view.distance + p.z)));
+        dot(view.project(p), view.dotHalf(halfWidth, p.z));
 }
 
 // See-through: every edge, or every corner.

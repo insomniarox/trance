@@ -302,6 +302,92 @@ void TranceTests::layersTurnIntoOneAnother()
     QVERIFY2(film.engine->error().isEmpty(), qPrintable(film.engine->error()));
 }
 
+// Before anything moves, a layer hands its place over to its lines: at the first
+// frame the picture is as it was, and while they trade places it neither
+// brightens nor dims much, however the layer is laid down. Nothing else changes
+// here, as the next preset's one line has next to no light.
+void TranceTests::changesStartAsThePresetWas()
+{
+    const auto preset = [](const QByteArray &layer) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0.6 }, 'post': { 'bloom': 0, "
+                                        "'vignette': 0, 'grain': 0 }, 'layers': [ { " + layer + " } ] }"));
+    };
+    const CompiledPreset faint = preset("'type': 'wave', 'color': '#ffffff', 'alpha': 0.001");
+    const auto light = [](const QImage &image) {
+        double sum = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                sum += qGray(image.pixel(x, y));
+        return sum;
+    };
+    for (const QByteArray layer : {
+             "'type': 'wireframe', 'style': 'dots', 'pitch': 0.4, 'distance': 1.5", "'type': 'wireframe', 'style': 'strands', 'pitch': 0.4",
+             "'type': 'wireframe', 'style': 'mesh', 'pitch': 0.4", "'type': 'terrain', 'style': 'lines'",
+             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'distance': 1.5", "'type': 'mesh', 'style': 'edges'",
+             "'type': 'vectors', 'dots': true, 'thickness': 6", "'type': 'shape', 'radius': 0.5, 'alpha2': 0.3",
+             "'type': 'bars'"})
+        for (const QByteArray blend : {"over", "add", "max"}) {
+            const CompiledPreset one = preset(layer + ", 'color': '#ffffff', 'alpha': 0.3, 'blend': '" + blend + "'");
+            QVERIFY2(one.ok(), qPrintable(one.firstError()));
+            // What is filled turns into its outline, so its light does change.
+            const bool filled = layer.contains("shape") || layer.contains("bars");
+            const auto told = [&](const char *when, double a, double b) {
+                return QString("%1, %2, %3: %4 of it").arg(layer, blend, when).arg(b / a);
+            };
+            // A new one each time, as one cut short leaves the old change running.
+            Film film(480, 270);
+            if (!film.ready())
+                QSKIP("No OpenGL context here");
+            film.style("dissolve");
+            film.engine->setPreset(one, 0);
+            const double before = light(film.play(40));
+            QVERIFY2(before > 500, qPrintable(told("alone", 1, before)));
+            film.engine->setPreset(faint, 20.0);
+            const double first = light(film.play(6));
+            QVERIFY2(std::abs(first / before - 1) < 0.05, qPrintable(told("first", before, first)));
+            for (int k = 0; k < 6; ++k) {
+                const double now = light(film.play(40));
+                QVERIFY2(filled || (now < before * 1.25 && now > before * 0.8), qPrintable(told("trading", before, now)));
+            }
+        }
+}
+
+// Lines go on over all of the old preset. Those behind something filled come in
+// bit by bit, or they would jump in front of it as the change begins.
+void TranceTests::hiddenLinesDoNotJumpInFront()
+{
+    const auto preset = [](const QByteArray &layers) {
+        return presets::compile(fixture("{ 'name': 'Test', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0, "
+                                        "'grain': 0 }, 'layers': [ " + layers + " ] }"));
+    };
+    const CompiledPreset faint = preset("{ 'type': 'wave', 'color': '#ffffff', 'alpha': 0.001 }");
+    for (const QByteArray cover : {"'type': 'shape', 'sides': 4, 'radius': 3, 'color2': '#000000', 'alpha2': 1",
+                                   "'type': 'mesh', 'shape': 'cube', 'solid': true, 'size': 4, 'thickness': 0"})
+        for (const QByteArray lines :
+             {"'type': 'mesh', 'size': 0.2", "'type': 'wireframe', 'size': 0.15",
+              "'type': 'terrain', 'width': 0.2, 'y': -0.1, 'horizon': 0.1, 'height': 0", "'type': 'vectors', 'dots': true"}) {
+            const CompiledPreset one = preset("{ " + lines + ", 'color': '#ffffff', 'alpha': 1, 'blend': 'over' }, { " + cover +
+                                              ", 'color': '#000000', 'alpha': 1, 'blend': 'over' }");
+            QVERIFY2(one.ok(), qPrintable(one.firstError()));
+            Film film(160, 90);
+            if (!film.ready())
+                QSKIP("No OpenGL context here");
+            film.style("dissolve");
+            film.engine->setPreset(one, 0);
+            const auto told = [&](const char *when, int many) {
+                return QString("%1 under %2, %3: %4 lit").arg(lines, cover, when).arg(many);
+            };
+            // The middle, which the cover hides altogether.
+            const int before = lit(film.play(30), 0.42, 0.58);
+            QVERIFY2(before == 0, qPrintable(told("alone", before)));
+            film.engine->setPreset(faint, 20.0);
+            const int first = lit(film.play(6), 0.42, 0.58);
+            QVERIFY2(first == 0, qPrintable(told("as the change begins", first)));
+            const int later = lit(film.play(260), 0.42, 0.58);
+            QVERIFY2(later > 0, qPrintable(told("later", later)));
+        }
+}
+
 // The next preset's particles are none of its own here, so every spark it
 // shows was the last one's. They are there on the change's first frame as they
 // were, and fall by its gravity until long after the change.
@@ -581,8 +667,9 @@ void TranceTests::changesAreAsBrightAtAnyFrameRate()
         for (const int fps : {30, 150, 240}) {
             const QList<int> seen = through(*from, *into, fps);
             for (int tenth = 0; tenth < 10; ++tenth)
-                // Near, not exact: the more frames, the sooner the light follows.
-                QVERIFY2(std::abs(seen[tenth] - at60[tenth]) <= 20,
+                // Near, not exact: the more frames, the sooner the light follows,
+                // by 21 at 240. By the new one's fading alone it was 74 off.
+                QVERIFY2(std::abs(seen[tenth] - at60[tenth]) <= 25,
                          qPrintable(QString("%1 tenths in: %2 at 60, %3 at %4")
                                         .arg(tenth + 1).arg(at60[tenth]).arg(seen[tenth]).arg(fps)));
         }

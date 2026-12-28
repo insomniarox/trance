@@ -49,6 +49,10 @@ public:
         static constexpr float lens = 0.05f; // nearer than this is cut off
         bool shows(const SheetPoint &p) const { return distance + p.z >= lens; }
         Point project(const SheetPoint &p) const;
+        // Half the width of a dot at that depth: larger near the camera.
+        float dotHalf(float halfWidth, float z) const {
+            return halfWidth * 1.5f * std::min(4.f, distance / (distance + z));
+        }
         SheetPoint cut(const SheetPoint &a, const SheetPoint &b) const;
     };
     // How a solid layer's faces are painted: black, or with amount above 0 in

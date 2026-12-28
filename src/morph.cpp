@@ -13,6 +13,8 @@ constexpr float Tau = 6.28318530718f;
 // When the lines that are not all there is to their layer set off, and when
 // they are there: the layer steps back before and in after.
 constexpr float Off = 0.1f, There = 0.9f;
+// By when the lines of such a layer show in full.
+constexpr float Shown = 0.2f;
 // How much of the way the last line leaves after the first.
 constexpr float Spread = 0.4f;
 // How far a line swings out to the side on its way, in lengths of the way.
@@ -162,8 +164,15 @@ void Lines::clear() {
     blend = 0;
 }
 
-float leaving(float mix) { return 1 - ramp(0, 0.3f, mix); }
-float arriving(float mix) { return ramp(0.7f, 1, mix); }
+float leaving(float mix, Light light) {
+    switch (light) {
+    case Light::Adds: return 1 - ramp(0, Shown, mix);
+    case Light::Brightest: return 1 - ramp(Shown / 2, Shown * 1.5f, mix);
+    case Light::Covers: break;
+    }
+    return 1 - ramp(0, Shown * 1.5f, mix);
+}
+float arriving(float mix, Light light) { return leaving(1 - mix, light); }
 
 std::vector<int> pairUp(const QStringList &from, const QStringList &into) {
     std::vector<int> partner(size_t(into.size()), -1);
@@ -281,7 +290,7 @@ void Plan::stroke(int k, float mix, const Lines &from, const Lines &into, Stroke
     // Cut into many, a line has more length to show on the way than at either
     // end, so it is drawn finer there, or it would be much the brighter.
     const float fine = m_count > 1 ? 1 - 0.6f * std::sin(w * Tau / 2) : 1.f;
-    const float shown = (from.whole ? 1.f : ramp(0, 0.2f, mix)) * (into.whole ? 1.f : 1 - ramp(0.8f, 1, mix));
+    const float shown = (from.whole ? 1.f : ramp(0, Shown, mix)) * (into.whole ? 1.f : ramp(0, Shown, 1 - mix));
     out.points.clear();
     out.halves.clear();
     out.dots.clear();

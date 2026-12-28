@@ -25,8 +25,8 @@ struct Lines {
     std::vector<Line> lines;
     std::vector<Point> points;
     std::vector<float> halves; // each point's half width
-    // They are all there is to the layer, as for a wave: it need not be drawn
-    // beside them, nor faded into them.
+    // They look just as the layer draws them, as a wave's do. So they take their
+    // own place in it at once, and only what is left of it, if anything, fades.
     bool whole = false;
     int blend = 0; // the caller's number for how their light is laid down
 
@@ -42,9 +42,13 @@ struct Lines {
 
 // How much a layer that lends its lines still shows as itself, as the change
 // goes from 0 to 1: it steps back early and the new one steps in late, and in
-// between there are only the lines.
-float leaving(float mix);
-float arriving(float mix);
+// between there are only the lines. The two show at once for a while, so how
+// it goes depends on how they are laid down, or the picture would brighten or
+// dim before anything in it moved: added light goes as the lines' comes, and
+// where the brighter of two is kept the lines are there first.
+enum class Light { Covers, Adds, Brightest };
+float leaving(float mix, Light light);
+float arriving(float mix, Light light);
 
 // Which layer of the old preset each layer of the new one is made from, -1 for
 // none: like from like in the order they are drawn, then whatever is left in
