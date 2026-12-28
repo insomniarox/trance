@@ -302,6 +302,20 @@ void TranceTests::layersTurnIntoOneAnother()
     QVERIFY2(film.engine->error().isEmpty(), qPrintable(film.engine->error()));
 }
 
+// A row for each kind of layer: Qt Test stops a row after five minutes, and
+// Windows draws these in software.
+void TranceTests::changesStartAsThePresetWas_data()
+{
+    QTest::addColumn<QByteArray>("layer");
+    for (const char *layer : {
+             "'type': 'wireframe', 'style': 'dots', 'pitch': 0.4, 'distance': 1.5", "'type': 'wireframe', 'style': 'strands', 'pitch': 0.4",
+             "'type': 'wireframe', 'style': 'mesh', 'pitch': 0.4", "'type': 'terrain', 'style': 'lines'",
+             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'distance': 1.5", "'type': 'mesh', 'style': 'edges'",
+             "'type': 'vectors', 'dots': true, 'thickness': 6", "'type': 'shape', 'radius': 0.5, 'alpha2': 0.3",
+             "'type': 'bars'"})
+        QTest::newRow(layer) << QByteArray(layer);
+}
+
 // Before anything moves, a layer hands its place over to its lines: at the first
 // frame the picture is as it was, and while they trade places it neither
 // brightens nor dims much, however the layer is laid down. Nothing else changes
@@ -320,36 +334,31 @@ void TranceTests::changesStartAsThePresetWas()
                 sum += qGray(image.pixel(x, y));
         return sum;
     };
-    for (const QByteArray layer : {
-             "'type': 'wireframe', 'style': 'dots', 'pitch': 0.4, 'distance': 1.5", "'type': 'wireframe', 'style': 'strands', 'pitch': 0.4",
-             "'type': 'wireframe', 'style': 'mesh', 'pitch': 0.4", "'type': 'terrain', 'style': 'lines'",
-             "'type': 'terrain', 'style': 'dots'", "'type': 'mesh', 'style': 'dots', 'distance': 1.5", "'type': 'mesh', 'style': 'edges'",
-             "'type': 'vectors', 'dots': true, 'thickness': 6", "'type': 'shape', 'radius': 0.5, 'alpha2': 0.3",
-             "'type': 'bars'"})
-        for (const QByteArray blend : {"over", "add", "max"}) {
-            const CompiledPreset one = preset(layer + ", 'color': '#ffffff', 'alpha': 0.3, 'blend': '" + blend + "'");
-            QVERIFY2(one.ok(), qPrintable(one.firstError()));
-            // What is filled turns into its outline, so its light does change.
-            const bool filled = layer.contains("shape") || layer.contains("bars");
-            const auto told = [&](const char *when, double a, double b) {
-                return QString("%1, %2, %3: %4 of it").arg(layer, blend, when).arg(b / a);
-            };
-            // A new one each time, as one cut short leaves the old change running.
-            Film film(480, 270);
-            if (!film.ready())
-                QSKIP("No OpenGL context here");
-            film.style("dissolve");
-            film.engine->setPreset(one, 0);
-            const double before = light(film.play(40));
-            QVERIFY2(before > 500, qPrintable(told("alone", 1, before)));
-            film.engine->setPreset(faint, 20.0);
-            const double first = light(film.play(6));
-            QVERIFY2(std::abs(first / before - 1) < 0.05, qPrintable(told("first", before, first)));
-            for (int k = 0; k < 6; ++k) {
-                const double now = light(film.play(40));
-                QVERIFY2(filled || (now < before * 1.25 && now > before * 0.8), qPrintable(told("trading", before, now)));
-            }
+    QFETCH(QByteArray, layer);
+    for (const QByteArray blend : {"over", "add", "max"}) {
+        const CompiledPreset one = preset(layer + ", 'color': '#ffffff', 'alpha': 0.3, 'blend': '" + blend + "'");
+        QVERIFY2(one.ok(), qPrintable(one.firstError()));
+        // What is filled turns into its outline, so its light does change.
+        const bool filled = layer.contains("shape") || layer.contains("bars");
+        const auto told = [&](const char *when, double a, double b) {
+            return QString("%1, %2, %3: %4 of it").arg(layer, blend, when).arg(b / a);
+        };
+        // A new one each time, as one cut short leaves the old change running.
+        Film film(480, 270);
+        if (!film.ready())
+            QSKIP("No OpenGL context here");
+        film.style("dissolve");
+        film.engine->setPreset(one, 0);
+        const double before = light(film.play(30));
+        QVERIFY2(before > 500, qPrintable(told("alone", 1, before)));
+        film.engine->setPreset(faint, 6.0);
+        const double first = light(film.play(6));
+        QVERIFY2(std::abs(first / before - 1) < 0.05, qPrintable(told("first", before, first)));
+        for (int k = 0; k < 6; ++k) {
+            const double now = light(film.play(11));
+            QVERIFY2(filled || (now < before * 1.25 && now > before * 0.8), qPrintable(told("trading", before, now)));
         }
+    }
 }
 
 // Lines go on over all of the old preset. Those behind something filled come in
