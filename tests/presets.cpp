@@ -13,6 +13,8 @@ void TranceTests::formulasFollowTheUsualRules()
     QCOMPARE(evaluate("!0 + !5"), 1.0);
     QCOMPARE(evaluate("max(1, min(9, 4))"), 4.0);
     QCOMPARE(evaluate("if(above(3, 2), 5, 6)"), 5.0);
+    // Two zeros have no angle: 0, as on the graphics card, whatever their signs.
+    QCOMPARE(evaluate("atan2(-1*0, -1*0)"), 0.0);
     QCOMPARE(evaluate("clamp(12, 0, 1) + mix(10, 20, 0.5)"), 16.0);
     QCOMPARE(evaluate("1e2 + .5"), 100.5);
     QVERIFY(std::abs(evaluate("sin(pi / 2) + cos(0)") - 2.0) < 1e-9);
@@ -872,6 +874,36 @@ void TranceTests::librarySavesLookalikeNamesApart()
     // Saving one of them again goes back to its own file.
     QCOMPARE(library.save(fixture("{ 'name': 'Night?', 'layers': [], 'palette': 'fire' }"), &error), second);
     QCOMPARE(library.find("Night!", &error).value("palette").toString(), QString());
+}
+
+// A file that couldn't be read goes by its file name. Mended and given its
+// real name, it is written where it was, not beside it.
+void TranceTests::aMendedFileKeepsItsPlace()
+{
+    QTemporaryDir dir;
+    const QString path = QFileInfo(dir.filePath("neon-tide.json")).absoluteFilePath();
+    write(path, "{ broken");
+    Library library(dir.path());
+    QString error;
+    const QJsonObject mended = fixture("{ 'name': 'Neon Tide', 'layers': [] }");
+    QCOMPARE(QFileInfo(library.save(mended, &error, path)).absoluteFilePath(), path);
+    QCOMPARE(QDir(dir.path()).entryList({"*.json"}), QStringList{"neon-tide.json"});
+    // Another's file is still left alone.
+    const QString other = library.save(fixture("{ 'name': 'Neon! Tide', 'layers': [] }"), &error, dir.filePath("gone.json"));
+    QVERIFY(!other.isEmpty() && QFileInfo(other).absoluteFilePath() != path);
+}
+
+// The list files presets by the palette the engine draws them with.
+void TranceTests::palettesAreReadOneWay()
+{
+    for (const char *palette : {"' fire '", "'fire'", "['#112233', ' #445566 ']", "'#112233, #445566'"}) {
+        const QJsonObject json = fixture("{ 'name': 'Test', 'layers': [], 'palette': " + QByteArray(palette) + " }");
+        const CompiledPreset compiled = presets::compile(json);
+        QVERIFY2(compiled.problems.isEmpty(), palette);
+        QCOMPARE(compiled.palette, presets::presetPalette(json));
+    }
+    const CompiledPreset none = presets::compile(fixture("{ 'name': 'Test', 'layers': [], 'palette': ',' }"));
+    QVERIFY(none.ok() && !none.problems.isEmpty() && !none.palette.isEmpty());
 }
 
 void TranceTests::libraryExplainsABrokenFile()

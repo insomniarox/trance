@@ -124,6 +124,8 @@ private slots:
     void paletteTakesNamesListsAndThemeColors();
     void librarySavesBesideTheBuiltins();
     void librarySavesLookalikeNamesApart();
+    void aMendedFileKeepsItsPlace();
+    void palettesAreReadOneWay();
     void libraryExplainsABrokenFile();
     void rotationStepsPastABrokenFile();
     void rotationStepsPastAFileThatChangedWhileRunning();
@@ -230,19 +232,6 @@ private slots:
     void engineChangesPresetsWithoutACut();
     void engineDrawsWireframes();
     void changesLeaveUnseenWavesAlone();
-    void linesSetOffAndArriveAsTheyAre();
-    void dottedLinesKeepTheirDots();
-    void linesKeepTheirPartners();
-    void likeLayersPairUpFirst();
-    void layersTurnIntoOneAnother();
-    void sparksFlyOnInTheNextPreset();
-    void sparksKeepTheirLooks();
-    void sparksLastThroughAChange();
-    void changesInARowKeepTheirSparksInBounds();
-    void sparksThrownTooFarAreGone();
-    void changesAreAsBrightAtAnyFrameRate();
-    void gatherBreaksUpAndSettles();
-    void changesCutShortLeaveNothingBehind();
     void changesThatRememberKeepTheirPlace();
     void texturedShapesStaySolidDuringInk();
     void transitionsDrawTheirOwnPatterns();
@@ -265,7 +254,23 @@ private slots:
     void engineWaitsForShadersBuiltElsewhere();
     void workerBuildsShadersOnItsOwnThread();
 
+    // morph.cpp
+    void linesSetOffAndArriveAsTheyAre();
+    void dottedLinesKeepTheirDots();
+    void linesKeepTheirPartners();
+    void likeLayersPairUpFirst();
+    void layersTurnIntoOneAnother();
+    void sparksFlyOnInTheNextPreset();
+    void sparksKeepTheirLooks();
+    void sparksLastThroughAChange();
+    void changesInARowKeepTheirSparksInBounds();
+    void sparksThrownTooFarAreGone();
+    void changesAreAsBrightAtAnyFrameRate();
+    void gatherBreaksUpAndSettles();
+    void changesCutShortLeaveNothingBehind();
+
     // music.cpp
+    void tempoIsWithinABeat();
     void captureListsWhatThereIsToHear();
     void captureLeavesOutWhatIsNotPluggedIn();
     void captureStartsAndStops();

@@ -269,6 +269,15 @@ void TranceTests::layersTurnIntoOneAnother()
             QCOMPARE(lit(film.play(40), 0.3, 0.7), 0);
         }
     }
+    // A layer that turns into one switched off fades where it is.
+    const CompiledPreset line = preset("'type': 'wave', 'shape': 'circle', 'x': -1.5, 'radius': 0.15, 'thickness': 6");
+    const CompiledPreset off = preset("'type': 'wave', 'shape': 'circle', 'x': 1.5, 'radius': 0.15, 'enabled': 0");
+    QVERIFY(line.ok() && off.ok());
+    film.engine->setPreset(line, 0);
+    const int whole = lit(film.play(5), 0, 0.3);
+    film.engine->setPreset(off, 1.0);
+    QVERIFY(whole > 5 && lit(film.play(20), 0, 0.3) > 5);
+    QCOMPARE(lit(film.play(50), 0, 1), 0);
     QVERIFY2(film.engine->error().isEmpty(), qPrintable(film.engine->error()));
 }
 

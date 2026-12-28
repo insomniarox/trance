@@ -1321,25 +1321,15 @@ void checkTopLevel(Compiler &compiler, const QJsonObject &json, const QString &n
 
 // A named palette, or a list of stops; the theme's colors if neither works.
 QStringList compilePalette(Compiler &compiler, const QJsonValue &palette) {
-    QStringList stops;
-    if (palette.isArray()) {
-        for (const auto &stop : palette.toArray())
-            stops << stop.toString().trimmed();
-    } else if (palette.isString() && palette.toString().contains(QRegularExpression("[#,]"))) {
-        for (const auto &stop : palette.toString().split(',', Qt::SkipEmptyParts))
-            stops << stop.trimmed();
-    } else {
-        const QString name = palette.isUndefined() ? QString("theme") : palette.toString();
-        stops = paletteStops(name);
-        if (stops.isEmpty()) {
-            // A warning, not an error: a preset naming a palette that has
-            // since been dropped still runs, in the theme's colors.
-            compiler.problem("palette",
-                             QString("Unknown palette '%1', so the theme's colors are used. Use one of: %2, or a list "
-                                     "of colors").arg(name, paletteNames().join(", ")),
-                             false);
-            stops = paletteStops("theme");
-        }
+    QStringList stops = presetPalette(QJsonObject{{"palette", palette}});
+    if (stops.isEmpty() && !palette.isArray()) {
+        // A warning, not an error: a preset naming a palette that has
+        // since been dropped still runs, in the theme's colors.
+        compiler.problem("palette",
+                         QString("Unknown palette '%1', so the theme's colors are used. Use one of: %2, or a list "
+                                 "of colors").arg(palette.toString(), paletteNames().join(", ")),
+                         false);
+        stops = paletteStops("theme");
     }
     for (const auto &stop : stops) {
         const bool literal = stop.startsWith('#') ? QColor(stop).isValid() : (stop == "white" || stop == "black");

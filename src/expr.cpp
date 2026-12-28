@@ -816,6 +816,8 @@ bool Program::feeds(const Program &other) const {
 }
 
 const Plan *Program::together(const std::vector<int> &varying) const {
+    if (isEmpty())
+        return nullptr;
     if (!m_together || m_together->varying() != varying)
         m_together = std::make_shared<Plan>(*this, varying);
     return m_together->usable() ? m_together.get() : nullptr;
@@ -900,7 +902,7 @@ template <int Known> void applyFunction(int fn, const Lanes<Known> &on) {
     case FnAsin: return on.one([](double x) { return std::asin(std::min(1.0, std::max(-1.0, x))); });
     case FnAcos: return on.one([](double x) { return std::acos(std::min(1.0, std::max(-1.0, x))); });
     case FnAtan: return on.one([](double x) { return std::atan(x); });
-    case FnAtan2: return on.two([](double x, double y) { return std::atan2(x, y); });
+    case FnAtan2: return on.two([](double x, double y) { return x == 0 && y == 0 ? 0.0 : std::atan2(x, y); });
     case FnAbs: return on.one([](double x) { return std::abs(x); });
     case FnSign: return on.one([](double x) { return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0; });
     case FnFloor: return on.one([](double x) { return std::floor(x); });

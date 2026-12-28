@@ -457,7 +457,7 @@ trance show "Neon Tunnel"           # a preset's JSON
 trance new "Night Drive" --from Horizon
 trance check "Night Drive"          # every problem, by setting
 trance render "Night Drive" -o look.png --sheet 6 --audio song.mp3
-trance render Tidewater --then Starwake --sheet 12   # watch two presets change over
+trance render Tidewater --then Starwake --seconds 10 --sheet 12   # watch two presets change over
 trance render Whitecaps --frames frames --seconds 12 --start 4   # every frame, for a video
 trance sources                      # what there is to listen to
 trance info --json                  # palettes, presets by filter and every setting, for scripts
@@ -500,10 +500,13 @@ On Windows, `bin\build.ps1`, `bin\test.ps1`, `bin\package.ps1` and
 `bin\installer.ps1` (see [Windows](#windows)). What differs by system is in files of its own, picked
 in `CMakeLists.txt`: `audiocapture_pipewire.cpp` and `audiocapture_wasapi.cpp`
 for listening, `nowplaying_mpris.cpp` and `nowplaying_smtc.cpp` for track
-titles, and `theme_hyprland.cpp` for the corners.
+titles, `awake_freedesktop.cpp` and `awake_windows.cpp` for keeping the
+screen on, and `theme_hyprland.cpp` for the corners.
 
 `src/engine.cpp` is the renderer (plain OpenGL 3.3, no window needed),
 `src/brush.cpp` turns its lines, sheets and meshes into triangles,
+`src/cover.cpp` knows what those hide, `src/morph.cpp` turns one preset's
+lines into the next one's,
 `src/expr.cpp` the formula language (it runs formulas on the CPU and turns
 the per-pixel ones into GLSL), `src/preset.cpp` the preset format,
 `src/shadertext.cpp` the GLSL a preset's settings and code go into,

@@ -1191,6 +1191,15 @@ void TranceTests::askingToStayOnIsTakenBack()
         desktop.answer();
         QTest::qWait(50);
         QCOMPARE(desktop.held.size(), 1);
+
+        // A desktop that starts again knows nothing of it, and is asked anew.
+        QVERIFY(bus.unregisterService(service));
+        desktop.held.clear();
+        QVERIFY(bus.registerService(service));
+        QTRY_COMPARE(desktop.waiting.size(), 1);
+        desktop.answer();
+        QTest::qWait(50);
+        QCOMPARE(desktop.held.size(), 1);
     }
     // Gone with the window, it holds nothing.
     QTRY_VERIFY(desktop.held.isEmpty());

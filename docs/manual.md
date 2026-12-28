@@ -1076,7 +1076,7 @@ its rows closer together than they are thick, and set `r`, `g` and `b` in the
 point code. That code runs on the processor for every point, so keep it light:
 nearly 6000 points worked out for each frame take about 1.5 ms.
 
-The points of a wave, a wireframe or a mesh are worked out up to 64 at a time,
+The points of a wave, bars, a wireframe or a mesh are worked out up to 64 at a time,
 which is what makes that many possible. Code that needs the point before it
 goes one by one instead, and takes up to twice as long: code that calls
 `rand()`, or reads a name before setting it in the same code. Two such names
