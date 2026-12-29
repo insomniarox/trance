@@ -34,15 +34,15 @@
     },
     {
       "type": "shape",
-      "blend": "over",
+      "blend": "max",
       "sides": 64,
       "y": -0.08,
-      "radius": "0.75 + 0.08*sub_s",
+      "radius": "0.58 + 0.07*sub_s",
       "stretch": 0.35,
-      "color": "#ff9a50",
-      "alpha": "0.6 + 0.12*low_s",
-      "color2": "#8a3a2a",
-      "alpha2": 0
+      "color": "#e08850",
+      "alpha": "0.74 + 0.11*low_s",
+      "color2": "#2e2838",
+      "alpha2": 1
     },
     {
       "type": "mesh",

@@ -1249,6 +1249,8 @@ can place, as on a wireframe, so a cube is a block and a sphere a cut stone.
 A light in front of a solid layer, such as a flame in a lantern, needs
 `"blend": "max"`. The black is painted again every frame, so light that is
 added never builds up over it, and goes dim above 60 frames a second.
+The same goes for a glow drawn half see-through with `over` on a sky that is
+painted solid every frame: use `max` there too.
 
 Particles with `"emit": "wave"` are born at its corners, so a mesh can shed
 sparks from where the sound pushes it.
