@@ -1647,6 +1647,66 @@ preset is done. Every built-in preset was made in these same steps, and
 `trance show` prints any of them: Strata, Clockwork and Pendulum each have
 one layer for each of the six ranges.
 
+### Compiling a JSON from a mockup
+
+1. **Decompose and measure back-to-front**
+
+   List every distinct object in the image from the background forward and
+   estimate its coordinates in Trance’s screen space (y from -1 to 1, x from
+   -aspect to aspect). If a scene looks rich, it’s almost always because it’s
+   10–20 simple elements stacked cleanly, not one complicated layer.
+
+2. **Route each object to the right tool (not the closest-sounding one)**
+
+   Instead of forcing a shape or wireframe to do something it’s bad at, assign
+   each item from the list to the mechanism that handles it best:
+
+   - Crisp silhouettes, skies, water reflections, halos, or materials → `shade`
+     (exact per-pixel math and distance fields, zero smear).
+   - Rings, ripples, rain, ticks, orbits, or architectural light slits → `wave`
+     with `"shape": "custom"` and point code (using `a = 0` to lift the pen
+     between separate lines).
+   - True 3D perspective surfaces or faceted solids → `wireframe` (`solid: true`,
+     `fill`) or `mesh` with real lighting (`lightX/Y/Z`).
+   - Organic branching, smoke, or history → `feedback` (`zoom`, `blur`,
+     `sharpen`, high `decay`).
+
+3. **Set the feedback and blend rules before writing layers**
+
+   A long decay is the fastest way to turn a sharp mockup into fog. If the mockup
+   is crisp, lock `"zoom": 1.0` and `"decay": 0.35–0.48` right away. For
+   layers, default to `"blend": "max"` on glowing lines so they don't burn out
+   to flat white or get dimmer at 144 fps, and `"blend": "over"` on any solid 3D
+   geometry.
+
+4. **Build the `frame` block and wire the music**
+
+   Write the shared math once in `frame`:
+
+   - The silence-safe `idle` swell so the preset never freezes when the audio
+     stops.
+   - Capped narrow frequency bands (`sub_s`, `low_s`, `lmid_s`, `hmid_s`,
+     `pres_s`, `air_s`).
+   - `dt`-based accumulators (like `spin = spin + dt*(base + amount*low_s)`) so
+     rotation and drift speed up smoothly with the music without jittering or
+     jumping backwards.
+   - One frequency band per visual element, driving motion (radius, speed,
+     height, reach) rather than just brightness flicker.
+
+5. **Order the layers and check for engine traps**
+
+   - Order matters: Skies or backgrounds go before solid 3D layers so the solids
+     properly occlude them; particles go immediately after the wave or mesh they
+     emit from.
+   - Bloom vs. shade: Since `shade` runs after `post.bloom`, anything that needs
+     real glow goes in a `layers` entry, while anything painted in `shade` gets
+     its own mathematical halo (`0.005 / (abs(d) + 0.005)`).
+   - Naming hygiene: Don't give your own variables a name the engine already
+     uses. A feedback name (`sy`, `cx`, `rot`) changes that setting, and a point
+     name (`g2`, `a2`, `r2`) is overwritten by every layer. `trance check` warns
+     about a point name, but about a feedback name only if the file sets that
+     setting too.
+
 ## 13. When it looks wrong
 
 | What you see | Why | What to do |
