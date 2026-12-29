@@ -224,8 +224,11 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
             const float paint[4] = {on.r * lit, on.g * lit, on.b * lit, std::min(1.f, grid[size_t(corners[k])].a * 6)};
             vertex(on.x, on.y, paint, 0, 0);
         };
-        put(0); put(2); put(1);
-        put(2); put(3); put(1);
+        // The seams between separate things on one sheet show nothing.
+        if (std::max({grid[size_t(far)].a, grid[size_t(far + 1)].a, grid[size_t(near)].a, grid[size_t(near + 1)].a}) > 0) {
+            put(0); put(2); put(1);
+            put(2); put(3); put(1);
+        }
         drawCellEdges(sheet, n, r, c);
     }
     // What no cell in sight borders goes on last.
@@ -264,6 +267,8 @@ void Brush::drawCellEdges(const SolidSheet &sheet, int n, int r, int c) {
 // the mitres the whole line has; cut where it passes behind the lens.
 void Brush::solidPiece(const SolidSheet &sheet, int a, int step) {
     const int b = a + step;
+    if (std::max(sheet.grid[size_t(a)].a, sheet.grid[size_t(b)].a) <= 0)
+        return;
     const bool row = step == 1;
     if (sheet.shown[size_t(a)] && sheet.shown[size_t(b)]) {
         const std::vector<float> &mitres = row ? sheet.rowMitres : sheet.strandMitres;
