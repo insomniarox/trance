@@ -15,6 +15,7 @@
         <file alias="presets/ashfall.json">presets/ashfall.json</file>
         <file alias="presets/astral-orrery.json">presets/astral-orrery.json</file>
         <file alias="presets/aurora.json">presets/aurora.json</file>
+        <file alias="presets/basalt-canyon.json">presets/basalt-canyon.json</file>
         <file alias="presets/bathysphere.json">presets/bathysphere.json</file>
         <file alias="presets/beadwork.json">presets/beadwork.json</file>
         <file alias="presets/binary.json">presets/binary.json</file>
@@ -176,7 +177,6 @@
         <file alias="presets/northern-lights.json">presets/northern-lights.json</file>
         <file alias="presets/octet.json">presets/octet.json</file>
         <file alias="presets/oil-film.json">presets/oil-film.json</file>
-        <file alias="presets/on-the-rocks.json">presets/on-the-rocks.json</file>
         <file alias="presets/orchid-tile.json">presets/orchid-tile.json</file>
         <file alias="presets/origami.json">presets/origami.json</file>
         <file alias="presets/orrery.json">presets/orrery.json</file>

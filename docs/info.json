@@ -1115,6 +1115,18 @@
             "name": "Aurora"
         },
         {
+            "family": "orange",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges"
+            ],
+            "name": "Basalt Canyon"
+        },
+        {
             "family": "blue",
             "features": [
                 "mesh",
@@ -2594,18 +2606,6 @@
                 "stages"
             ],
             "name": "Oil Film"
-        },
-        {
-            "family": "many",
-            "features": [
-                "wave",
-                "shape",
-                "mesh",
-                "particles",
-                "vectors",
-                "stages"
-            ],
-            "name": "On the Rocks"
         },
         {
             "family": "violet",

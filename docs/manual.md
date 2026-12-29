@@ -813,6 +813,9 @@ can't turn straight back on itself: the corner has no width there and the
 line vanishes, so a filled shape can't be made by going to and fro. Use a
 wireframe's `sheet` for that.
 
+A steep zigzag thins out in the same way. Give every peak two points instead of
+one, `y = (mod(floor(i/2), 2)*2 - 1)*height`, and it keeps its width.
+
 ### Bars
 
 The spectrum as bars, bass to treble. `"type": "bars"`.
@@ -1064,6 +1067,10 @@ the edge of a block and put them on top of the block's own outer points, or a
 faded face joins it to the next. All the panes of a window can be one sheet
 that way, each turned to catch the light. For the faces alone, without their
 lines, use *Fill* with `"thickness": 0`: Paper Boat's paper is drawn that way.
+Basalt Canyon's 140 columns are one sheet as well, each a block of 6 by 5
+points. The faded seams are not drawn, so they cost no more than working out
+their points. Its lava is painted in `shade` on the same grid of hexagons: both
+find out which column a place belongs to by the same sum, so the banks fit.
 
 A face blends the colors of its corners, so faces that meet in a hard edge of
 color, as panes of glass do, each need four points of their own, on top of
