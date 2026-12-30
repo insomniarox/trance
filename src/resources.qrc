@@ -142,6 +142,7 @@
         <file alias="presets/lava-field.json">presets/lava-field.json</file>
         <file alias="presets/lava-lamp.json">presets/lava-lamp.json</file>
         <file alias="presets/lido.json">presets/lido.json</file>
+        <file alias="presets/litmus.json">presets/litmus.json</file>
         <file alias="presets/lodestar.json">presets/lodestar.json</file>
         <file alias="presets/lodestone.json">presets/lodestone.json</file>
         <file alias="presets/lone-traveler.json">presets/lone-traveler.json</file>

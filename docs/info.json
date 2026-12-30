@@ -2290,6 +2290,15 @@
             "name": "Lido"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "particles",
+                "ranges"
+            ],
+            "name": "Litmus"
+        },
+        {
             "family": "violet",
             "features": [
                 "mesh",

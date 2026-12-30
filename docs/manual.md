@@ -1447,6 +1447,9 @@ takes the same color in three: `palette_r(0.3)`, `palette_g(0.3)` and
 `shade` code can call them for every pixel, but a color that is the same all over
 the picture is worked out once in `frame` (`skyR = palette_r(0.1)`), as Monowire
 does with five.
+In `pixel` the palette can steer the flow: Litmus turns the picture one way where
+the palette is red and the other way where it is blue, so with another palette it
+moves differently as well.
 
 A preset colored this way looks right under any palette, including the one
 picked for every preset in the settings. A preset with fixed `#` colors
