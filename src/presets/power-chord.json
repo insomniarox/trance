@@ -11,26 +11,14 @@
     "#b8ff1a",
     "#ffffff"
   ],
-  "init": "world = int(rand(4))\nway = 1\ncharge = 0.3\njit = rand(50)\nzr = 1\nzg = 1\nzb = 1\ncr = 1\ncg = 1\ncb = 1\nvr = 1\nvg = 1\nvb = 1\nsr = 1\nsg = 1\nsb = 1\nfr = 1\nfg = 1\nfb = 1\nar = 1\nag = 1\nab = 1\npr = 1\npg = 1\npb = 1",
-  "frame": "go = above(beat, 0.8)*above(charge, 0.999)*below(open, 0.001)\nopen = go > 0.5 ? 0.02 : open > 0 ? open + dt*3.6 : 0\nfull = above(open, 1)\nworld = full > 0.5 ? mod(world + 1, 4) : world\nway = full > 0.5 ? 0 - way : way\ncharge = full > 0.5 ? 0 : min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\nopen = full > 0.5 ? 0 : open\nflash = go > 0.5 ? 1 : flash*exp(-dt*4)\nkick = max(kick*exp(-dt*7), 0.6*beat*beat)\nlean = 0.24 + 0.05*sin(time*0.3)\nco = cos(lean)\nsi = sin(lean)\nwide = (0.015 + 0.24*charge)*(1 + 0.35*kick) + 2.8*open*open\ncrack = 0.012 + 0.016*charge*min(presence_att, 2)\njit = jit + dt*(0.4 + 1.2*charge)\npace = 0.4 + 1.1*charge\nbend = bend + dt*pace*(0.1 + 0.3*min(bass_att, 2))\nfall = fall + dt*pace*(0.2 + 0.4*min(mid_att, 2))\nlamp = lamp + dt*pace*(0.4 + 0.9*min(highmid_att, 2))\nspin = spin + dt*pace*(1.2 + 2.6*min(vol_att, 2))\nfront = 2.2*(1 - beat)",
+  "init": "world = int(rand(4))\nway = 1\ncharge = 0.3\njit = rand(50)",
+  "frame": "zr = palette_r(0)\nzg = palette_g(0)\nzb = palette_b(0)\ncr = palette_r(1/7)\ncg = palette_g(1/7)\ncb = palette_b(1/7)\nvr = palette_r(2/7)\nvg = palette_g(2/7)\nvb = palette_b(2/7)\nsr = palette_r(3/7)\nsg = palette_g(3/7)\nsb = palette_b(3/7)\nfr = palette_r(4/7)\nfg = palette_g(4/7)\nfb = palette_b(4/7)\nar = palette_r(5/7)\nag = palette_g(5/7)\nab = palette_b(5/7)\npr = palette_r(6/7)\npg = palette_g(6/7)\npb = palette_b(6/7)\ngo = above(beat, 0.8)*above(charge, 0.999)*below(open, 0.001)\nopen = go > 0.5 ? 0.02 : open > 0 ? open + dt*3.6 : 0\nfull = above(open, 1)\nworld = full > 0.5 ? mod(world + 1, 4) : world\nway = full > 0.5 ? 0 - way : way\ncharge = full > 0.5 ? 0 : min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\nopen = full > 0.5 ? 0 : open\nflash = go > 0.5 ? 1 : flash*exp(-dt*4)\nkick = max(kick*exp(-dt*7), 0.6*beat*beat)\nlean = 0.24 + 0.05*sin(time*0.3)\nco = cos(lean)\nsi = sin(lean)\nwide = (0.015 + 0.24*charge)*(1 + 0.35*kick) + 2.8*open*open\ncrack = 0.012 + 0.016*charge*min(presence_att, 2)\njit = jit + dt*(0.4 + 1.2*charge)\npace = 0.4 + 1.1*charge\nbend = bend + dt*pace*(0.1 + 0.3*min(bass_att, 2))\nfall = fall + dt*pace*(0.2 + 0.4*min(mid_att, 2))\nlamp = lamp + dt*pace*(0.4 + 0.9*min(highmid_att, 2))\nspin = spin + dt*pace*(1.2 + 2.6*min(vol_att, 2))\nfront = 2.2*(1 - beat)",
   "feedback": {
     "decay": 0.72,
     "drain": 0.002,
     "edge": "black"
   },
   "layers": [
-    {
-      "type": "shape",
-      "sides": 3,
-      "instances": 7,
-      "radius": 0,
-      "color": "palette(n/7)",
-      "alpha": 0,
-      "color2": "black",
-      "alpha2": 0,
-      "blend": "over",
-      "code": "zr = n == 0 ? r : zr\nzg = n == 0 ? g : zg\nzb = n == 0 ? b : zb\ncr = n == 1 ? r : cr\ncg = n == 1 ? g : cg\ncb = n == 1 ? b : cb\nvr = n == 2 ? r : vr\nvg = n == 2 ? g : vg\nvb = n == 2 ? b : vb\nsr = n == 3 ? r : sr\nsg = n == 3 ? g : sg\nsb = n == 3 ? b : sb\nfr = n == 4 ? r : fr\nfg = n == 4 ? g : fg\nfb = n == 4 ? b : fb\nar = n == 5 ? r : ar\nag = n == 5 ? g : ag\nab = n == 5 ? b : ab\npr = n == 6 ? r : pr\npg = n == 6 ? g : pg\npb = n == 6 ? b : pb"
-    },
     {
       "type": "wave",
       "shape": "custom",

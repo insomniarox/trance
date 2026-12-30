@@ -3,22 +3,13 @@
   "author": "Trance",
   "description": "A snowstorm in a fir wood with a light somewhere behind it. Every kick lights the snow from within and whips the near trees, the voices shake the row behind them and the snares the last one, and each depth of flakes brightens with its own range. Loud stretches draw a fog over the far rows, until a hard beat blows it clear.",
   "palette": "steel",
-  "init": "p1r = 0; p1g = 0; p1b = 0\np2r = 0; p2g = 0; p2b = 0\np3r = 0; p3g = 0; p3b = 0\np4r = 0; p4g = 0; p4b = 0\np5r = 0; p5g = 0; p5b = 0\nwind = 0.8",
-  "frame": "loud = min(vol_att, 2)\nhit = above(beat, 0.85)\nveil = clamp(veil + dt*(loud > 0.7 ? 0.1*loud : -0.12), 0, 1.15)\nclear = hit*above(veil, 1)\nveil = veil*(1 - clear)\nblast = max(blast*pow(0.3, dt), clear)\nwhite = white + (veil*veil - white)*min(1, dt*(veil < white ? 7 : 2))\nwind = wind + (0.35 + 1.2*min(bass_att, 2) + 1.6*blast - wind)*min(1, dt*5)\nway = 0.35*sin(time*0.31) + 0.3*(min(highmid_att, 2) - 1)\nheading = heading + (way - heading)*min(1, dt*2)\ntrek = trek + dt*wind\nkick = kick + (min(low, 2) - kick)*min(1, dt*(min(low, 2) > kick ? 40 : 8))\nvoice = voice + (min(highmid, 2) - voice)*min(1, dt*(min(highmid, 2) > voice ? 35 : 8))\nsnap = snap + (min(presence, 2) - snap)*min(1, dt*(min(presence, 2) > snap ? 35 : 8))\nfine = fine + (min(air, 2) - fine)*min(1, dt*(min(air, 2) > fine ? 30 : 8))\nv0 = v0 + dt*(110*(0.05*wind + 0.13*kick - s0) - 7*v0)\ns0 = s0 + dt*v0\nv1 = v1 + dt*(160*(0.05*wind + 0.13*voice - s1) - 8*v1)\ns1 = s1 + dt*v1\nv2x = v2x + dt*(220*(0.05*wind + 0.13*snap - s2) - 9*v2x)\ns2 = s2 + dt*v2x\nglow = 0.25 + 0.55*kick*kick",
+  "init": "wind = 0.8",
+  "frame": "p1r = palette_r(1/7)\np1g = palette_g(1/7)\np1b = palette_b(1/7)\np2r = palette_r(2/7)\np2g = palette_g(2/7)\np2b = palette_b(2/7)\np3r = palette_r(3/7)\np3g = palette_g(3/7)\np3b = palette_b(3/7)\np4r = palette_r(4/7)\np4g = palette_g(4/7)\np4b = palette_b(4/7)\np5r = palette_r(5/7)\np5g = palette_g(5/7)\np5b = palette_b(5/7)\nloud = min(vol_att, 2)\nhit = above(beat, 0.85)\nveil = clamp(veil + dt*(loud > 0.7 ? 0.1*loud : -0.12), 0, 1.15)\nclear = hit*above(veil, 1)\nveil = veil*(1 - clear)\nblast = max(blast*pow(0.3, dt), clear)\nwhite = white + (veil*veil - white)*min(1, dt*(veil < white ? 7 : 2))\nwind = wind + (0.35 + 1.2*min(bass_att, 2) + 1.6*blast - wind)*min(1, dt*5)\nway = 0.35*sin(time*0.31) + 0.3*(min(highmid_att, 2) - 1)\nheading = heading + (way - heading)*min(1, dt*2)\ntrek = trek + dt*wind\nkick = kick + (min(low, 2) - kick)*min(1, dt*(min(low, 2) > kick ? 40 : 8))\nvoice = voice + (min(highmid, 2) - voice)*min(1, dt*(min(highmid, 2) > voice ? 35 : 8))\nsnap = snap + (min(presence, 2) - snap)*min(1, dt*(min(presence, 2) > snap ? 35 : 8))\nfine = fine + (min(air, 2) - fine)*min(1, dt*(min(air, 2) > fine ? 30 : 8))\nv0 = v0 + dt*(110*(0.05*wind + 0.13*kick - s0) - 7*v0)\ns0 = s0 + dt*v0\nv1 = v1 + dt*(160*(0.05*wind + 0.13*voice - s1) - 8*v1)\ns1 = s1 + dt*v1\nv2x = v2x + dt*(220*(0.05*wind + 0.13*snap - s2) - 9*v2x)\ns2 = s2 + dt*v2x\nglow = 0.25 + 0.55*kick*kick",
   "feedback": {
     "decay": 0.3,
     "edge": "black"
   },
   "layers": [
-    {
-      "type": "wave",
-      "shape": "custom",
-      "samples": 8,
-      "thickness": 1,
-      "color": "palette(i/7)",
-      "alpha": 1,
-      "point": "x = 3*aspect\ny = 0\np1r = i == 1 ? r : p1r\np1g = i == 1 ? g : p1g\np1b = i == 1 ? b : p1b\np2r = i == 2 ? r : p2r\np2g = i == 2 ? g : p2g\np2b = i == 2 ? b : p2b\np3r = i == 3 ? r : p3r\np3g = i == 3 ? g : p3g\np3b = i == 3 ? b : p3b\np4r = i == 4 ? r : p4r\np4g = i == 4 ? g : p4g\np4b = i == 4 ? b : p4b\np5r = i == 5 ? r : p5r\np5g = i == 5 ? g : p5g\np5b = i == 5 ? b : p5b"
-    },
     {
       "type": "particles",
       "emit": "screen",

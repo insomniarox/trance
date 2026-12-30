@@ -248,6 +248,7 @@ Functions:
 | `rand()` `rand(n)` | A random number from 0 to 1, or 0 to `n`, new each time |
 | `noise(x)` `noise(x, y)` | A smooth random number from 0 to 1: nearby inputs give nearby results |
 | `length(x, y)` | Distance from the middle |
+| `palette_r(x)` `palette_g(x)` `palette_b(x)` | How much red, green and blue the [palette](#9-colors-and-palettes) has at `x`, each from 0 to 1 |
 | `tri(x)` | A triangle wave |
 
 Three shapes of formula cover most of what presets do:
@@ -1438,6 +1439,14 @@ That loop is why nearly every color in a built-in preset is a
 - `palette(0.2)`, `palette(0.5)`, `palette(0.8)` on three layers gives them
   three colors that belong together.
 - `palette(i)` gives every spark its own.
+
+A color box takes `palette(...)`. Code, which works with one number at a time,
+takes the same color in three: `palette_r(0.3)`, `palette_g(0.3)` and
+`palette_b(0.3)`. In point code, `r = mix(r, palette_r(0.8), v)` and the same for
+`g` and `b` turns a line toward another of the palette's colors where it is loud.
+`shade` code can call them for every pixel, but a color that is the same all over
+the picture is worked out once in `frame` (`skyR = palette_r(0.1)`), as Monowire
+does with five.
 
 A preset colored this way looks right under any palette, including the one
 picked for every preset in the settings. A preset with fixed `#` colors

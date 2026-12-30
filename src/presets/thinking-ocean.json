@@ -11,23 +11,13 @@
     "#ffd49a",
     "#fffaf0"
   ],
-  "init": "pr0 = 0.00\npg0 = 0.00\npb0 = 0.00\npr1 = 0.14\npg1 = 0.14\npb1 = 0.14\npr2 = 0.29\npg2 = 0.29\npb2 = 0.29\npr3 = 0.43\npg3 = 0.43\npb3 = 0.43\npr4 = 0.57\npg4 = 0.57\npb4 = 0.57\npr5 = 0.71\npg5 = 0.71\npb5 = 0.71\npr6 = 0.86\npg6 = 0.86\npb6 = 0.86\ngrown = 0.4\nwash = 9",
-  "frame": "e0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 20 : 4))\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 20 : 4))\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 20 : 4))\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 20 : 4))\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 20 : 4))\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 20 : 4))\ngrown = min(grown + dt*0.07*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(grown, 1)\ngrown = grown*(1 - 0.75*go)\nwash = go > 0.5 ? 0 : min(wash + dt*(1.2 + 0.4*wash), 9)\ncrest = max(1 - wash*0.4, 0)\ntall = tall + (0.5 + 0.55*grown - tall)*min(1, dt*(wash < 0.5 ? 14 : 3))\nturn = turn + dt*(0.03 + 0.05*min(mid_att, 2))\nspin = spin + dt*(0.12 + 0.2*min(mid_att, 2))\nswell = swell + dt*(0.6 + 0.9*min(bass_att, 2))\nup0 = tall*(0.18 + 0.80*e0)\nup1 = tall*(0.18 + 0.66*e1)\nup2 = tall*(0.18 + 0.66*e2)\nup3 = tall*(0.18 + 0.66*e3)\nup4 = tall*(0.18 + 0.66*e4)\nup5 = tall*(0.18 + 0.66*e5)\nlx = cos(time*0.11 + 2.3)\nly = sin(time*0.11 + 2.3)\nrev = max(rev*exp(-dt*0.9), 0.25 + 0.55*min(vol, 2))\nring1 = ring1 + dt*(0.35 + 0.55*min(bass_att, 2))",
+  "init": "grown = 0.4\nwash = 9",
+  "frame": "pr0 = palette_r(0)\npg0 = palette_g(0)\npb0 = palette_b(0)\npr1 = palette_r(0.143)\npg1 = palette_g(0.143)\npb1 = palette_b(0.143)\npr2 = palette_r(0.286)\npg2 = palette_g(0.286)\npb2 = palette_b(0.286)\npr3 = palette_r(0.429)\npg3 = palette_g(0.429)\npb3 = palette_b(0.429)\npr4 = palette_r(0.571)\npg4 = palette_g(0.571)\npb4 = palette_b(0.571)\npr5 = palette_r(0.714)\npg5 = palette_g(0.714)\npb5 = palette_b(0.714)\npr6 = palette_r(0.857)\npg6 = palette_g(0.857)\npb6 = palette_b(0.857)\ne0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 20 : 4))\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 20 : 4))\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 20 : 4))\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 20 : 4))\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 20 : 4))\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 20 : 4))\ngrown = min(grown + dt*0.07*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(grown, 1)\ngrown = grown*(1 - 0.75*go)\nwash = go > 0.5 ? 0 : min(wash + dt*(1.2 + 0.4*wash), 9)\ncrest = max(1 - wash*0.4, 0)\ntall = tall + (0.5 + 0.55*grown - tall)*min(1, dt*(wash < 0.5 ? 14 : 3))\nturn = turn + dt*(0.03 + 0.05*min(mid_att, 2))\nspin = spin + dt*(0.12 + 0.2*min(mid_att, 2))\nswell = swell + dt*(0.6 + 0.9*min(bass_att, 2))\nup0 = tall*(0.18 + 0.80*e0)\nup1 = tall*(0.18 + 0.66*e1)\nup2 = tall*(0.18 + 0.66*e2)\nup3 = tall*(0.18 + 0.66*e3)\nup4 = tall*(0.18 + 0.66*e4)\nup5 = tall*(0.18 + 0.66*e5)\nlx = cos(time*0.11 + 2.3)\nly = sin(time*0.11 + 2.3)\nrev = max(rev*exp(-dt*0.9), 0.25 + 0.55*min(vol, 2))\nring1 = ring1 + dt*(0.35 + 0.55*min(bass_att, 2))",
   "feedback": {
     "decay": 0.5,
     "edge": "black"
   },
-  "layers": [
-    {
-      "type": "shape",
-      "sides": 3,
-      "instances": 7,
-      "radius": 0,
-      "color": "palette(choose(n, 0, 0.143, 0.286, 0.429, 0.571, 0.714, 0.857))",
-      "alpha": 0,
-      "code": "pr0 = n == 0 ? r : pr0\npg0 = n == 0 ? g : pg0\npb0 = n == 0 ? b : pb0\npr1 = n == 1 ? r : pr1\npg1 = n == 1 ? g : pg1\npb1 = n == 1 ? b : pb1\npr2 = n == 2 ? r : pr2\npg2 = n == 2 ? g : pg2\npb2 = n == 2 ? b : pb2\npr3 = n == 3 ? r : pr3\npg3 = n == 3 ? g : pg3\npb3 = n == 3 ? b : pb3\npr4 = n == 4 ? r : pr4\npg4 = n == 4 ? g : pg4\npb4 = n == 4 ? b : pb4\npr5 = n == 5 ? r : pr5\npg5 = n == 5 ? g : pg5\npb5 = n == 5 ? b : pb5\npr6 = n == 6 ? r : pr6\npg6 = n == 6 ? g : pg6\npb6 = n == 6 ? b : pb6"
-    }
-  ],
+  "layers": [],
   "post": {
     "bloom": 0.55,
     "bloomThreshold": 0.6,

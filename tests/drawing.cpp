@@ -1463,6 +1463,52 @@ void TranceTests::motionBoxesReadTheLastFrame()
 }
 
 // A count far past its top, typed or worked out by a formula, draws as
+// Code reads the palette's colors as a color box does, wherever it runs: at a
+// point, in a frame, and on the card, in shade and in pixel.
+void TranceTests::codeReadsThePalette()
+{
+    QSurfaceFormat format;
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 64);
+    const auto middle = [&](const QString &code, const QString &layer) {
+        const QString preset =
+            QString("{ 'name': 'Colors', 'palette': ['#102030', '#e08020', '#3060c0'], 'feedback': { 'decay': 0 }, "
+                    "'post': { 'bloom': 0, 'vignette': 0, 'grain': 0 }, %1 'layers': [ %2 ] }").arg(code, layer);
+        const CompiledPreset compiled = presets::compile(fixture(qPrintable(preset)));
+        Engine engine;
+        engine.setPreset(compiled, 0);
+        for (int frame = 0; frame < 3; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        return compiled.ok() && engine.error().isEmpty() ? target.toImage().pixelColor(32, 32) : QColor();
+    };
+    const QString square = "{ 'type': 'shape', 'sides': 4, 'radius': 2, 'blend': 'over', 'alpha': 1, 'alpha2': 1, %1 }";
+    for (const QString at : {"0", "0.2", "0.45", "1.9", "-0.3"}) {
+        const auto each = [&at](const QString &lines) { return QString(lines).replace("?", at); };
+        const QColor wanted = middle("", square.arg(each("'color': 'palette(?)', 'color2': 'palette(?)'")));
+        QVERIFY(wanted.isValid());
+        const QString copy = "'code': 'r = palette_r(?); g = palette_g(?); b = palette_b(?); r2 = r; g2 = g; b2 = b'";
+        const QString frame = "'frame': 'pr = palette_r(?); pg = palette_g(?); pb = palette_b(?)',";
+        const QString shade = "'shade': 'r = palette_r(?); g = palette_g(?); b = palette_b(?)',";
+        QCOMPARE(middle("", square.arg(each(copy))), wanted);
+        QCOMPARE(middle(each(frame), square.arg("'color': 'rgb(pr, pg, pb)', 'color2': 'rgb(pr, pg, pb)'")), wanted);
+        // The card has the colors in 8 bits.
+        const QColor seen = middle(each(shade), "");
+        QVERIFY2(std::abs(seen.red() - wanted.red()) <= 2 && std::abs(seen.green() - wanted.green()) <= 2 &&
+                     std::abs(seen.blue() - wanted.blue()) <= 2, qPrintable(at + ": " + seen.name() + ", not " + wanted.name()));
+    }
+    // In pixel it decides where the picture goes: the shader has to build.
+    QVERIFY(middle("'pixel': 'zoom = 1 + 0.1*palette_r(rad)',", square.arg("'color': 'red'")).isValid());
+}
+
 // What has no opacity takes no triangles, in every layer made of lines, dots or
 // faces; one end that shows is enough for a line.
 void TranceTests::whatShowsNothingIsNotDrawn()

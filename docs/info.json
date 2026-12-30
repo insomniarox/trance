@@ -1183,7 +1183,6 @@
         {
             "family": "gray",
             "features": [
-                "wave",
                 "particles",
                 "ranges",
                 "stages"
@@ -1210,7 +1209,6 @@
             "family": "gray",
             "features": [
                 "wave",
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
@@ -1777,7 +1775,6 @@
         {
             "family": "many",
             "features": [
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -2459,7 +2456,6 @@
             "family": "red",
             "features": [
                 "wave",
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
@@ -2800,7 +2796,6 @@
             "family": "many",
             "features": [
                 "wave",
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -2877,7 +2872,6 @@
             "family": "many",
             "features": [
                 "wave",
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
@@ -2960,7 +2954,6 @@
         {
             "family": "red",
             "features": [
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -3170,7 +3163,6 @@
         {
             "family": "many",
             "features": [
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -3196,7 +3188,6 @@
         {
             "family": "many",
             "features": [
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
@@ -3293,7 +3284,6 @@
         {
             "family": "many",
             "features": [
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
@@ -3463,7 +3453,6 @@
         {
             "family": "many",
             "features": [
-                "shape",
                 "particles",
                 "ranges",
                 "stages"
@@ -3575,7 +3564,6 @@
         {
             "family": "red",
             "features": [
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -3849,7 +3837,6 @@
         {
             "family": "many",
             "features": [
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -3859,7 +3846,6 @@
             "family": "many",
             "features": [
                 "wave",
-                "shape",
                 "ranges",
                 "stages"
             ],
@@ -4261,6 +4247,9 @@
             "noise",
             "length",
             "tri",
+            "palette_r",
+            "palette_g",
+            "palette_b",
             "choose"
         ],
         "layers": {

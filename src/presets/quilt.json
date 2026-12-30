@@ -4,22 +4,12 @@
   "description": "A patchwork of stripes, checks and dots in rose whose seams never stand still. The rumble owns the middle of the cloth and each range the parts further out, to the cymbals at the sides. Wherever a range sounds, light flows out from the middle row as far as it is loud, and the patches under it wheel round, so diamonds melt into stars and stars into pinwheels; where it falls silent they come to rest in the dark.",
   "palette": "rose",
   "init": "kick = 0",
-  "frame": "drift = drift + dt*(0.3 + 0.5*min(vol_att, 2))\ne0 = e0 + (min(sub, 2.4) - e0)*min(1, dt*(min(sub, 2.4) > e0 ? 26 : 5))\ne1 = e1 + (min(low, 2.4) - e1)*min(1, dt*(min(low, 2.4) > e1 ? 26 : 5))\ne2 = e2 + (min(lowmid, 2.4) - e2)*min(1, dt*(min(lowmid, 2.4) > e2 ? 26 : 5))\ne3 = e3 + (min(highmid, 2.4) - e3)*min(1, dt*(min(highmid, 2.4) > e3 ? 26 : 5))\ne4 = e4 + (min(presence, 2.4) - e4)*min(1, dt*(min(presence, 2.4) > e4 ? 26 : 5))\ne5 = e5 + (min(air, 2.4) - e5)*min(1, dt*(min(air, 2.4) > e5 ? 26 : 5))\ns0 = s0 + (e0 - s0)*min(1, dt*9)\ns1 = s1 + (e1 - s1)*min(1, dt*9)\ns2 = s2 + (e2 - s2)*min(1, dt*9)\ns3 = s3 + (e3 - s3)*min(1, dt*9)\ns4 = s4 + (e4 - s4)*min(1, dt*9)\ns5 = s5 + (e5 - s5)*min(1, dt*9)\np0 = p0 + dt*(0.04 + 0.55*s0*s0)\np1 = p1 + dt*(0.04 + 0.55*s1*s1)\np2 = p2 + dt*(0.04 + 0.55*s2*s2)\np3 = p3 + dt*(0.04 + 0.55*s3*s3)\np4 = p4 + dt*(0.04 + 0.55*s4*s4)\np5 = p5 + dt*(0.04 + 0.55*s5*s5)\nkick = max(kick*exp(-dt*7), beat*beat)\nk0r = 0\nk0g = 0\nk0b = 0\nk1r = 0\nk1g = 0\nk1b = 0\nk2r = 0\nk2g = 0\nk2b = 0\nk3r = 0\nk3g = 0\nk3b = 0\nk4r = 0\nk4g = 0\nk4b = 0",
+  "frame": "k0r = palette_r(0.2)\nk0g = palette_g(0.2)\nk0b = palette_b(0.2)\nk1r = palette_r(0.34)\nk1g = palette_g(0.34)\nk1b = palette_b(0.34)\nk2r = palette_r(0.46)\nk2g = palette_g(0.46)\nk2b = palette_b(0.46)\nk3r = palette_r(0.62)\nk3g = palette_g(0.62)\nk3b = palette_b(0.62)\nk4r = palette_r(0.83)\nk4g = palette_g(0.83)\nk4b = palette_b(0.83)\ndrift = drift + dt*(0.3 + 0.5*min(vol_att, 2))\ne0 = e0 + (min(sub, 2.4) - e0)*min(1, dt*(min(sub, 2.4) > e0 ? 26 : 5))\ne1 = e1 + (min(low, 2.4) - e1)*min(1, dt*(min(low, 2.4) > e1 ? 26 : 5))\ne2 = e2 + (min(lowmid, 2.4) - e2)*min(1, dt*(min(lowmid, 2.4) > e2 ? 26 : 5))\ne3 = e3 + (min(highmid, 2.4) - e3)*min(1, dt*(min(highmid, 2.4) > e3 ? 26 : 5))\ne4 = e4 + (min(presence, 2.4) - e4)*min(1, dt*(min(presence, 2.4) > e4 ? 26 : 5))\ne5 = e5 + (min(air, 2.4) - e5)*min(1, dt*(min(air, 2.4) > e5 ? 26 : 5))\ns0 = s0 + (e0 - s0)*min(1, dt*9)\ns1 = s1 + (e1 - s1)*min(1, dt*9)\ns2 = s2 + (e2 - s2)*min(1, dt*9)\ns3 = s3 + (e3 - s3)*min(1, dt*9)\ns4 = s4 + (e4 - s4)*min(1, dt*9)\ns5 = s5 + (e5 - s5)*min(1, dt*9)\np0 = p0 + dt*(0.04 + 0.55*s0*s0)\np1 = p1 + dt*(0.04 + 0.55*s1*s1)\np2 = p2 + dt*(0.04 + 0.55*s2*s2)\np3 = p3 + dt*(0.04 + 0.55*s3*s3)\np4 = p4 + dt*(0.04 + 0.55*s4*s4)\np5 = p5 + dt*(0.04 + 0.55*s5*s5)\nkick = max(kick*exp(-dt*7), beat*beat)",
   "feedback": {
     "decay": 0,
     "edge": "black"
   },
-  "layers": [
-    {
-      "type": "shape",
-      "sides": 4,
-      "instances": 5,
-      "radius": 0,
-      "alpha": 0,
-      "color": "palette(choose(n, 0.2, 0.34, 0.46, 0.62, 0.83))",
-      "code": "k0r = n == 0 ? r : k0r\nk0g = n == 0 ? g : k0g\nk0b = n == 0 ? b : k0b\nk1r = n == 1 ? r : k1r\nk1g = n == 1 ? g : k1g\nk1b = n == 1 ? b : k1b\nk2r = n == 2 ? r : k2r\nk2g = n == 2 ? g : k2g\nk2b = n == 2 ? b : k2b\nk3r = n == 3 ? r : k3r\nk3g = n == 3 ? g : k3g\nk3b = n == 3 ? b : k3b\nk4r = n == 4 ? r : k4r\nk4g = n == 4 ? g : k4g\nk4b = n == 4 ? b : k4b"
-    }
-  ],
+  "layers": [],
   "post": {
     "bloom": 0.3,
     "bloomThreshold": 0.8,

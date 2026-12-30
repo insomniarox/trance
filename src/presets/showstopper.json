@@ -9,25 +9,13 @@
     "#00e5ff",
     "#e9f2ff"
   ],
-  "init": "now = int(rand(4))\ncharge = 0.3\nshock = 9\ncar = 1\ncag = 1\ncab = 1\ncbr = 1\ncbg = 1\ncbb = 1\nccr = 1\nccg = 1\nccb = 1\ncdr = 1\ncdg = 1\ncdb = 1\ncer = 1\nceg = 1\nceb = 1",
-  "frame": "charge = min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nwas = go > 0.5 ? now : was\nnow = go > 0.5 ? mod(now + 1, 4) : now\nshock = go > 0.5 ? 0 : min(shock + dt*3.4, 9)\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nkick = max(kick*exp(-dt*6), beat*beat)\nturn = turn + dt*(0.05 + 0.15*min(mid_att, 2))\nthump = thump + (min(low, 2) - thump)*min(1, dt*(min(low, 2) > thump ? 45 : 9))\nmarch = march + dt*(0.25 + 5*max(thump - 0.75, 0))*(0.7 + 0.6*charge)\nlamp = lamp + dt*(0.4 + 0.8*min(highmid_att, 2))\nsnap = snap + (min(presence, 2) - snap)*min(1, dt*(min(presence, 2) > snap ? 45 : 10))\nglint = glint + (min(air, 2) - glint)*min(1, dt*(min(air, 2) > glint ? 45 : 10))\nsing = sing + (min(highmid, 2) - sing)*min(1, dt*(min(highmid, 2) > sing ? 40 : 7))\nshiver = 0.1 + (0.25 + 1.1*charge*charge)*snap",
+  "init": "now = int(rand(4))\ncharge = 0.3\nshock = 9",
+  "frame": "car = palette_r(0)\ncag = palette_g(0)\ncab = palette_b(0)\ncbr = palette_r(1/5)\ncbg = palette_g(1/5)\ncbb = palette_b(1/5)\nccr = palette_r(2/5)\nccg = palette_g(2/5)\nccb = palette_b(2/5)\ncdr = palette_r(3/5)\ncdg = palette_g(3/5)\ncdb = palette_b(3/5)\ncer = palette_r(4/5)\nceg = palette_g(4/5)\nceb = palette_b(4/5)\ncharge = min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nwas = go > 0.5 ? now : was\nnow = go > 0.5 ? mod(now + 1, 4) : now\nshock = go > 0.5 ? 0 : min(shock + dt*3.4, 9)\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nkick = max(kick*exp(-dt*6), beat*beat)\nturn = turn + dt*(0.05 + 0.15*min(mid_att, 2))\nthump = thump + (min(low, 2) - thump)*min(1, dt*(min(low, 2) > thump ? 45 : 9))\nmarch = march + dt*(0.25 + 5*max(thump - 0.75, 0))*(0.7 + 0.6*charge)\nlamp = lamp + dt*(0.4 + 0.8*min(highmid_att, 2))\nsnap = snap + (min(presence, 2) - snap)*min(1, dt*(min(presence, 2) > snap ? 45 : 10))\nglint = glint + (min(air, 2) - glint)*min(1, dt*(min(air, 2) > glint ? 45 : 10))\nsing = sing + (min(highmid, 2) - sing)*min(1, dt*(min(highmid, 2) > sing ? 40 : 7))\nshiver = 0.1 + (0.25 + 1.1*charge*charge)*snap",
   "feedback": {
     "decay": 0.8,
     "edge": "black"
   },
   "layers": [
-    {
-      "type": "shape",
-      "sides": 3,
-      "instances": 5,
-      "radius": 0,
-      "color": "palette(n/5)",
-      "alpha": 0,
-      "color2": "black",
-      "alpha2": 0,
-      "blend": "over",
-      "code": "car = n == 0 ? r : car\ncag = n == 0 ? g : cag\ncab = n == 0 ? b : cab\ncbr = n == 1 ? r : cbr\ncbg = n == 1 ? g : cbg\ncbb = n == 1 ? b : cbb\nccr = n == 2 ? r : ccr\nccg = n == 2 ? g : ccg\nccb = n == 2 ? b : ccb\ncdr = n == 3 ? r : cdr\ncdg = n == 3 ? g : cdg\ncdb = n == 3 ? b : cdb\ncer = n == 4 ? r : cer\nceg = n == 4 ? g : ceg\nceb = n == 4 ? b : ceb"
-    },
     {
       "type": "particles",
       "emit": "screen",

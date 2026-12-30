@@ -210,6 +210,7 @@ uniform sampler2D u_prev;
 uniform sampler2D u_water;
 uniform float u_wake;
 uniform sampler2D u_other;
+uniform sampler2D u_palette;
 uniform float V[%SIZE%];
 uniform float u_aspect;
 uniform float u_k;

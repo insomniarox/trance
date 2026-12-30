@@ -10,26 +10,14 @@
     "#a9b7bd",
     "#f4f8f8"
   ],
-  "init": "e0 = 0.6\ne1 = 0.6\ne2 = 0.6\ne3 = 0.6\ne4 = 0.6\ne5 = 0.6\nkbr = 1\nkbg = 1\nkbb = 1\nkdr = 1\nkdg = 1\nkdb = 1\nph = 0",
-  "frame": "e0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 28 : 7))\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 28 : 7))\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 28 : 7))\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 28 : 7))\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 28 : 7))\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 28 : 7))\nph = ph + dt*(0.3 + 0.7*min(vol_att, 2))\nlow1 = low1 + (max(e0, e1) - low1)*min(1, dt*8)",
+  "init": "e0 = 0.6\ne1 = 0.6\ne2 = 0.6\ne3 = 0.6\ne4 = 0.6\ne5 = 0.6\nph = 0",
+  "frame": "kbr = palette_r(1/6)\nkbg = palette_g(1/6)\nkbb = palette_b(1/6)\nkdr = palette_r(3/6)\nkdg = palette_g(3/6)\nkdb = palette_b(3/6)\ne0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 28 : 7))\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 28 : 7))\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 28 : 7))\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 28 : 7))\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 28 : 7))\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 28 : 7))\nph = ph + dt*(0.3 + 0.7*min(vol_att, 2))\nlow1 = low1 + (max(e0, e1) - low1)*min(1, dt*8)",
   "feedback": {
     "decay": 0.7,
     "drain": 0.004,
     "edge": "black"
   },
   "layers": [
-    {
-      "type": "shape",
-      "sides": 3,
-      "instances": 2,
-      "radius": 0,
-      "color": "palette((n*2 + 1)/6)",
-      "alpha": 0,
-      "color2": "black",
-      "alpha2": 0,
-      "blend": "over",
-      "code": "kbr = n == 0 ? r : kbr\nkbg = n == 0 ? g : kbg\nkbb = n == 0 ? b : kbb\nkdr = n == 1 ? r : kdr\nkdg = n == 1 ? g : kdg\nkdb = n == 1 ? b : kdb"
-    },
     {
       "type": "particles",
       "emit": "screen",

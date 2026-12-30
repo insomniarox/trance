@@ -9,25 +9,12 @@
     "#ff2f6d",
     "#ffe9c4"
   ],
-  "init": "bar = 0.5\nbag = 0.5\nbab = 0.5\nhir = 0.5\nhig = 0.5\nhib = 0.5\nhotr = 0.5\nhotg = 0.5\nhotb = 0.5\nwhr = 0.5\nwhg = 0.5\nwhb = 0.5\ncharge = 0.3\nturn = 0.4",
-  "frame": "go = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ne0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 35 : 7))\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 35 : 7))\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 35 : 7))\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 35 : 7))\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 35 : 7))\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 35 : 7))\nring = go > 0.5 ? 0 : min(ring + dt*3.2, 9)\nturn = turn + dt*0.13\nox = 0.16*sin(turn)\noy = 0.1 + 0.07*sin(turn*1.37)\nlean = 0.25*sin(turn*0.8)\nsweat = sweat + dt*0.05\nbelt = belt + (charge - belt)*min(1, dt*(charge < belt ? 12 : 5))",
+  "init": "charge = 0.3\nturn = 0.4",
+  "frame": "bar = palette_r(0.2)\nbag = palette_g(0.2)\nbab = palette_b(0.2)\nhir = palette_r(0.4)\nhig = palette_g(0.4)\nhib = palette_b(0.4)\nhotr = palette_r(0.6)\nhotg = palette_g(0.6)\nhotb = palette_b(0.6)\nwhr = palette_r(0.8)\nwhg = palette_g(0.8)\nwhb = palette_b(0.8)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ne0 = e0 + (min(sub, 2) - e0)*min(1, dt*(min(sub, 2) > e0 ? 35 : 7))\ne1 = e1 + (min(low, 2) - e1)*min(1, dt*(min(low, 2) > e1 ? 35 : 7))\ne2 = e2 + (min(lowmid, 2) - e2)*min(1, dt*(min(lowmid, 2) > e2 ? 35 : 7))\ne3 = e3 + (min(highmid, 2) - e3)*min(1, dt*(min(highmid, 2) > e3 ? 35 : 7))\ne4 = e4 + (min(presence, 2) - e4)*min(1, dt*(min(presence, 2) > e4 ? 35 : 7))\ne5 = e5 + (min(air, 2) - e5)*min(1, dt*(min(air, 2) > e5 ? 35 : 7))\nring = go > 0.5 ? 0 : min(ring + dt*3.2, 9)\nturn = turn + dt*0.13\nox = 0.16*sin(turn)\noy = 0.1 + 0.07*sin(turn*1.37)\nlean = 0.25*sin(turn*0.8)\nsweat = sweat + dt*0.05\nbelt = belt + (charge - belt)*min(1, dt*(charge < belt ? 12 : 5))",
   "feedback": {
     "decay": 0.5
   },
-  "layers": [
-    {
-      "type": "shape",
-      "sides": 3,
-      "instances": 4,
-      "radius": 0,
-      "color": "palette(choose(n, 0.2, 0.4, 0.6, 0.8))",
-      "alpha": 0,
-      "color2": "black",
-      "alpha2": 0,
-      "blend": "over",
-      "code": "bar = n == 0 ? r : bar\nbag = n == 0 ? g : bag\nbab = n == 0 ? b : bab\nhir = n == 1 ? r : hir\nhig = n == 1 ? g : hig\nhib = n == 1 ? b : hib\nhotr = n == 2 ? r : hotr\nhotg = n == 2 ? g : hotg\nhotb = n == 2 ? b : hotb\nwhr = n == 3 ? r : whr\nwhg = n == 3 ? g : whg\nwhb = n == 3 ? b : whb"
-    }
-  ],
+  "layers": [],
   "post": {
     "vignette": 0.35
   },

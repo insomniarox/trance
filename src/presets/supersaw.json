@@ -11,25 +11,13 @@
     "#2b45ff",
     "#d400ff"
   ],
-  "init": "charge = 0.35\napart = 0.2\nsway = rand(6)\nc0r = 1\nc0g = 1\nc0b = 1\nc1r = 1\nc1g = 1\nc1b = 1\nc2r = 1\nc2g = 1\nc2b = 1\nc3r = 1\nc3g = 1\nc3b = 1\nc4r = 1\nc4g = 1\nc4b = 1\nc5r = 1\nc5g = 1\nc5b = 1\nc6r = 1\nc6g = 1\nc6b = 1",
-  "frame": "go = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nkick = max(kick*exp(-dt*8), 0.8*beat*beat)\nwant = 0.04*charge + 0.27*charge*charge\napart = apart + (want - apart)*min(1, dt*(want < apart ? 14 : 3))\nbent = 0.08*apart\nslide = slide + dt*(0.05 + 0.12*min(mid_att, 2))*(1 + charge)\nclimb = climb - dt*(0.12 + 0.2*min(vol_att, 2))*(1 + charge) - 0.9*dt*flash\nsway = sway + dt*0.3\ndrive = 1.02 + 0.3*min(bass, 2)\ntall = 1.1 + 0.35*kick\nsoft = 0.018\nhalf0 = 0.07 + 0.05*min(sub_att, 2)\nhalf1 = 0.07 + 0.05*min(low_att, 2)\nhalf2 = 0.07 + 0.05*min(lowmid_att, 2)\nhalf3 = 0.07 + 0.05*min(highmid_att, 2)\nhalf4 = 0.07 + 0.05*min(presence_att, 2)\nhalf5 = 0.07 + 0.05*min(air_att, 2)\nhalf6 = 0.07 + 0.05*min(vol_att, 2)",
+  "init": "charge = 0.35\napart = 0.2\nsway = rand(6)",
+  "frame": "c0r = palette_r(0)\nc0g = palette_g(0)\nc0b = palette_b(0)\nc1r = palette_r(1/7)\nc1g = palette_g(1/7)\nc1b = palette_b(1/7)\nc2r = palette_r(2/7)\nc2g = palette_g(2/7)\nc2b = palette_b(2/7)\nc3r = palette_r(3/7)\nc3g = palette_g(3/7)\nc3b = palette_b(3/7)\nc4r = palette_r(4/7)\nc4g = palette_g(4/7)\nc4b = palette_b(4/7)\nc5r = palette_r(5/7)\nc5g = palette_g(5/7)\nc5b = palette_b(5/7)\nc6r = palette_r(6/7)\nc6g = palette_g(6/7)\nc6b = palette_b(6/7)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nkick = max(kick*exp(-dt*8), 0.8*beat*beat)\nwant = 0.04*charge + 0.27*charge*charge\napart = apart + (want - apart)*min(1, dt*(want < apart ? 14 : 3))\nbent = 0.08*apart\nslide = slide + dt*(0.05 + 0.12*min(mid_att, 2))*(1 + charge)\nclimb = climb - dt*(0.12 + 0.2*min(vol_att, 2))*(1 + charge) - 0.9*dt*flash\nsway = sway + dt*0.3\ndrive = 1.02 + 0.3*min(bass, 2)\ntall = 1.1 + 0.35*kick\nsoft = 0.018\nhalf0 = 0.07 + 0.05*min(sub_att, 2)\nhalf1 = 0.07 + 0.05*min(low_att, 2)\nhalf2 = 0.07 + 0.05*min(lowmid_att, 2)\nhalf3 = 0.07 + 0.05*min(highmid_att, 2)\nhalf4 = 0.07 + 0.05*min(presence_att, 2)\nhalf5 = 0.07 + 0.05*min(air_att, 2)\nhalf6 = 0.07 + 0.05*min(vol_att, 2)",
   "feedback": {
     "decay": 0.8,
     "edge": "black"
   },
   "layers": [
-    {
-      "type": "shape",
-      "sides": 3,
-      "instances": 7,
-      "radius": 0,
-      "color": "palette(n/7)",
-      "alpha": 0,
-      "color2": "black",
-      "alpha2": 0,
-      "blend": "over",
-      "code": "c0r = n == 0 ? r : c0r\nc0g = n == 0 ? g : c0g\nc0b = n == 0 ? b : c0b\nc1r = n == 1 ? r : c1r\nc1g = n == 1 ? g : c1g\nc1b = n == 1 ? b : c1b\nc2r = n == 2 ? r : c2r\nc2g = n == 2 ? g : c2g\nc2b = n == 2 ? b : c2b\nc3r = n == 3 ? r : c3r\nc3g = n == 3 ? g : c3g\nc3b = n == 3 ? b : c3b\nc4r = n == 4 ? r : c4r\nc4g = n == 4 ? g : c4g\nc4b = n == 4 ? b : c4b\nc5r = n == 5 ? r : c5r\nc5g = n == 5 ? g : c5g\nc5b = n == 5 ? b : c5b\nc6r = n == 6 ? r : c6r\nc6g = n == 6 ? g : c6g\nc6b = n == 6 ? b : c6b"
-    },
     {
       "type": "particles",
       "emit": "screen",

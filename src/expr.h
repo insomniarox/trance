@@ -184,8 +184,17 @@ private:
 };
 
 // Helper functions the emitted GLSL calls; goes in front of any shader that
-// embeds a program. Expects a `uniform float u_seed`.
+// embeds a program. Expects a `uniform float u_seed` and the palette as a texture,
+// `uniform sampler2D u_palette`.
 QString glslPrelude();
+
+// A preset's colors, 256 of them round a loop, at t: whole numbers are its
+// start. White when there are none.
+using Colors = const float (*)[3];
+void colorAt(Colors colors, double t, float out[3]);
+// Those that palette_r(), palette_g() and palette_b() read from now on, on this
+// thread. They must stay until others are set, or none.
+void usePalette(Colors colors);
 
 // Smooth value noise in 0..1, the CPU twin of the shader's f_noise.
 double noise(double x, double y);

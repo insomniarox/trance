@@ -22,7 +22,7 @@ enum Fn {
     FnAbs, FnSign, FnFloor, FnCeil, FnFract, FnInt, FnSqrt, FnSqr, FnExp, FnLog, FnPow,
     FnMin, FnMax, FnMod, FnClamp, FnMix, FnStep, FnSmoothstep,
     FnIf, FnAbove, FnBelow, FnEqual, FnBand, FnBor, FnBnot,
-    FnRand, FnNoise, FnLength, FnTri, FnChoose
+    FnRand, FnNoise, FnLength, FnTri, FnPaletteR, FnPaletteG, FnPaletteB, FnChoose
 };
 
 struct FnInfo {
@@ -69,6 +69,9 @@ const FnInfo functions[] = {
     {"noise", 1, 2, FnNoise, ""},
     {"length", 2, 2, FnLength, "length(vec2(%1,%2))"},
     {"tri", 1, 1, FnTri, "f_tri(%1)"},
+    {"palette_r", 1, 1, FnPaletteR, "f_palette(%1).r"},
+    {"palette_g", 1, 1, FnPaletteG, "f_palette(%1).g"},
+    {"palette_b", 1, 1, FnPaletteB, "f_palette(%1).b"},
     {"choose", 3, 65, FnChoose, ""}, // which, then one for each layer or copy of a mesh there can be
 };
 
@@ -96,6 +99,15 @@ double random01() {
     state ^= state >> 7;
     state ^= state << 17;
     return double(state >> 11) / double(1ull << 53);
+}
+
+thread_local Colors palette = nullptr;
+
+// How much red, green or blue (part 0, 1 or 2) the palette has at t.
+template <int Part> double paletteAt(double t) {
+    float rgb[3];
+    colorAt(palette, t, rgb);
+    return rgb[Part];
 }
 
 // std::floor, which is a call into the C library unless the build may use
@@ -927,6 +939,9 @@ template <int Known> void applyFunction(int fn, const Lanes<Known> &on) {
     case FnRand: return on.one([](double x) { return random01() * x; });
     case FnNoise: return on.two(noise);
     case FnLength: return on.two([](double x, double y) { return std::sqrt(x * x + y * y); });
+    case FnPaletteR: return on.one(paletteAt<0>);
+    case FnPaletteG: return on.one(paletteAt<1>);
+    case FnPaletteB: return on.one(paletteAt<2>);
     case FnTri: return on.one([](double x) { return std::abs((x - std::floor(x)) * 2 - 1); });
     }
 }
@@ -1369,6 +1384,8 @@ float f_smoothstep(float a, float b, float x) {
   float t = clamp((x - a) / (b - a), 0.0, 1.0);
   return t * t * (3.0 - 2.0 * t);
 }
+// Half a step on, as the first of the 256 colors is at 0 and not half a step in.
+vec3 f_palette(float t) { return texture(u_palette, vec2(t + 0.5 / 256.0, 0.5)).rgb; }
 float f_tri(float x) { return abs(fract(x) * 2.0 - 1.0); }
 float f_hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -1384,6 +1401,21 @@ float f_noise(vec2 p) {
 float f_rand(float stream) { return f_hash(gl_FragCoord.xy + vec2(u_seed * 61.7 + stream * 17.3, u_seed * 23.1)); }
 )");
 }
+
+void colorAt(Colors colors, double t, float out[3]) {
+    if (!colors) {
+        out[0] = out[1] = out[2] = 1;
+        return;
+    }
+    const double position = (t - std::floor(t)) * 256.0;
+    const int index = int(position) & 255;
+    const float f = float(position - int(position));
+    const float *a = colors[index], *b = colors[(index + 1) & 255];
+    for (int c = 0; c < 3; ++c)
+        out[c] = a[c] + (b[c] - a[c]) * f;
+}
+
+void usePalette(Colors colors) { palette = colors; }
 
 double noise(double x, double y) {
     const double fx = floorOf(x), fy = floorOf(y);

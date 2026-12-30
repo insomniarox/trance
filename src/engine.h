@@ -353,6 +353,8 @@ private:
         const Scene *colors = nullptr;
     } m_on;
     void drawFor(Scene *scene, float alpha);
+    // Whose palette a scene goes by.
+    const Scene *colorsOf(const Scene *scene) const;
     // The scene whose flow carries what is being drawn: its own, the leaving
     // preset's too, or the showing preset's for a visitor, which has none.
     Scene &flowing();

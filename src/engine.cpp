@@ -799,25 +799,21 @@ void Engine::uploadPalette(Scene &scene) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 }
 
+const Engine::Scene *Engine::colorsOf(const Scene *scene) const {
+    return scene && (scene->paletteTexture || !m_scene) ? scene : m_scene.get();
+}
+
 void Engine::drawFor(Scene *scene, float alpha) {
     m_on.scene = scene;
-    m_on.colors = scene && (scene->paletteTexture || !m_scene) ? scene : m_scene.get();
+    m_on.colors = colorsOf(scene);
+    expr::usePalette(m_on.colors ? m_on.colors->lut : nullptr);
     m_brush.alpha = alpha;
 }
 
 Engine::Scene &Engine::flowing() { return m_on.scene->warp || !m_scene ? *m_on.scene : *m_scene; }
 
 void Engine::sampleAt(double t, float out[3]) const {
-    if (!m_on.colors) {
-        out[0] = out[1] = out[2] = 1;
-        return;
-    }
-    const double position = (t - std::floor(t)) * 256.0;
-    const int index = int(position) & 255;
-    const float f = float(position - int(position));
-    const float *a = m_on.colors->lut[index], *b = m_on.colors->lut[(index + 1) & 255];
-    for (int c = 0; c < 3; ++c)
-        out[c] = a[c] + (b[c] - a[c]) * f;
+    expr::colorAt(m_on.colors ? m_on.colors->lut : nullptr, t, out);
 }
 
 // How many numbers a color is worked out from.
@@ -944,6 +940,7 @@ void Engine::updateScene(Scene &scene, double progress) {
                 scene.lut[i][c] = scene.lutFrom[i][c] + (scene.lutTo[i][c] - scene.lutFrom[i][c]) * f;
         uploadPalette(scene);
     }
+    expr::usePalette(colorsOf(&scene)->lut);
 
     // Shaders get the clocks in single precision, whose steps grow with the
     // value: 3.9 ms below 2^16 seconds, 7.8 ms above, where motion driven by
@@ -1105,6 +1102,7 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     // 4. To the screen.
     present(targetFbo, width, height, mix);
 
+    expr::usePalette(nullptr); // the scene it belongs to may go before the next frame
     glBindVertexArray(0);
     glUseProgram(0);
     glActiveTexture(GL_TEXTURE0);
@@ -1426,6 +1424,9 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
         glUniform1i(glGetUniformLocation(scene.warp, "u_soft"), 2);
         glUniform2f(glGetUniformLocation(scene.warp, "u_softTexel"), 1.f / m_soft[0].width, 1.f / m_soft[0].height);
     }
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_2D, scene.paletteTexture);
+    glUniform1i(glGetUniformLocation(scene.warp, "u_palette"), 3);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, other ? other : from.texture);
     glActiveTexture(GL_TEXTURE0);
