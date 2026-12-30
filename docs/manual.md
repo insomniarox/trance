@@ -1000,6 +1000,11 @@ kept* then only changes how fine the ground is:
 "point": "u = t*2 - 1; x = u*13; z = (1 - i)*20; y = -1 + smoothstep(0.2, 0.6, abs(u))*3*noise(u*7, travel)"
 ```
 
+Light that wanders over the ground comes from `noise` of `travel` plus a phase
+of its own. Add the phase and the light rolls toward you faster than the
+ground; take it away and the two can cancel out, so that the light seems to
+hang still.
+
 *Where is it seen from?*
 
 | In the editor | In the file | Default | Range | What it does |
@@ -1081,6 +1086,12 @@ three corners, two of them on its row nearer the start of the sheet, and where
 those two fall together it is drawn black. Faces are painted by the depth of
 their middles, so where a near wall and a far one almost meet, give each wall a
 layer of its own.
+
+A thick line ends square, so a stripe drawn as a line across a disc sticks
+out where the disc grows narrow. Cut the stripes into the disc's own sheet
+instead, as Synthwave Horizon does with its sun: rows on the upper and the
+lower edge of each stripe, every one as wide as the disc is at that height,
+and two rows on the same spot wherever the color changes.
 
 For a surface in color, such as metal or paper, use a `sheet` in `lines` with
 its rows closer together than they are thick, and set `r`, `g` and `b` in the

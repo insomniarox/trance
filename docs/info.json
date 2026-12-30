@@ -1135,6 +1135,15 @@
             "name": "Bathysphere"
         },
         {
+            "family": "orange",
+            "features": [
+                "shape",
+                "ranges",
+                "stages"
+            ],
+            "name": "Bauhaus Kinetic Tiles"
+        },
+        {
             "family": "red",
             "features": [
                 "wave",
@@ -2876,6 +2885,17 @@
             "name": "Power Chord"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges"
+            ],
+            "name": "Prism Cathedral"
+        },
+        {
             "family": "theme",
             "features": [
                 "wave",
@@ -3473,6 +3493,16 @@
                 "stages"
             ],
             "name": "Synth Road"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "ranges"
+            ],
+            "name": "Synthwave Horizon"
         },
         {
             "family": "many",
