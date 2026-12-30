@@ -195,6 +195,7 @@ private slots:
     void checkWarnsWhereTheEngineHoldsAValue();
     void engineReportsTheSettingsInEffect();
     void motionBoxesReadTheLastFrame();
+    void whatShowsNothingIsNotDrawn();
     void countsFarPastTheTopDrawTheMost();
     void layersLayDownTheSameLightAtAnyFrameRate_data();
     void layersLayDownTheSameLightAtAnyFrameRate();

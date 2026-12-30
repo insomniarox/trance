@@ -1462,6 +1462,44 @@ void TranceTests::motionBoxesReadTheLastFrame()
 }
 
 // A count far past its top, typed or worked out by a formula, draws as
+// What has no opacity takes no triangles, in every layer made of lines, dots or
+// faces; one end that shows is enough for a line.
+void TranceTests::whatShowsNothingIsNotDrawn()
+{
+    QSurfaceFormat format;
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+    QOpenGLFramebufferObject target(64, 64);
+    const auto vertices = [&](const QString &layer) {
+        Engine engine;
+        engine.setPreset(presets::compile(fixture(qPrintable("{ 'layers': [ " + layer + " ] }"))), 0);
+        // What a frame drew is known by the next.
+        for (int frame = 0; frame < 2; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        return engine.vertexCount();
+    };
+    const int none = vertices("");
+    for (const char *layer : {"'type': 'wave'", "'type': 'wave', 'dots': 1", "'type': 'wireframe'",
+                              "'type': 'wireframe', 'style': 'dots'", "'type': 'wireframe', 'solid': true, 'fill': 1",
+                              "'type': 'mesh'", "'type': 'mesh', 'solid': true, 'fill': 1", "'type': 'terrain'"}) {
+        const QString shown = "{ " + QString(layer) + " }", clear = "{ " + QString(layer) + ", 'alpha': 0 }";
+        QVERIFY2(vertices(shown) > none, layer);
+        QVERIFY2(vertices(clear) == none, layer);
+    }
+    // Every other point of a line of 100: each piece has an end that shows.
+    const QString wave = "{ 'type': 'wave', 'shape': 'line', 'samples': 100, 'point': '%1' }";
+    QCOMPARE(vertices(wave.arg("a = mod(i, 2)")), vertices(wave.arg("a = 1")));
+    QCOMPARE(vertices(wave.arg("a = i < 50")) - none, 50 * 6);
+}
+
 // the most there can be, never as the fewest.
 void TranceTests::countsFarPastTheTopDrawTheMost()
 {

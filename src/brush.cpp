@@ -49,7 +49,11 @@ void Brush::mitre(const Point &before, const Point &here, const Point &after, fl
     out[1] = tx * reach;
 }
 
+// Between two points that show nothing there is nothing to see, as where code
+// lifts the pen from one part of a line to the next.
 void Brush::segment(const Point &a, const Point &b, const float aOffset[2], const float bOffset[2]) {
+    if (a.a <= 0 && b.a <= 0)
+        return;
     const float aox = aOffset[0], aoy = aOffset[1], box = bOffset[0], boy = bOffset[1];
     vertex(a.x + aox, a.y + aoy, &a.r, 1, 0);
     vertex(a.x - aox, a.y - aoy, &a.r, -1, 0);
@@ -60,7 +64,7 @@ void Brush::segment(const Point &a, const Point &b, const float aOffset[2], cons
 }
 
 void Brush::dot(const Point &p, float halfSize) {
-    if (halfSize <= 0)
+    if (halfSize <= 0 || p.a <= 0)
         return;
     halfSize = lineHalf(halfSize);
     const float corners[6][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}};
@@ -267,8 +271,6 @@ void Brush::drawCellEdges(const SolidSheet &sheet, int n, int r, int c) {
 // the mitres the whole line has; cut where it passes behind the lens.
 void Brush::solidPiece(const SolidSheet &sheet, int a, int step) {
     const int b = a + step;
-    if (std::max(sheet.grid[size_t(a)].a, sheet.grid[size_t(b)].a) <= 0)
-        return;
     const bool row = step == 1;
     if (sheet.shown[size_t(a)] && sheet.shown[size_t(b)]) {
         const std::vector<float> &mitres = row ? sheet.rowMitres : sheet.strandMitres;
@@ -438,7 +440,10 @@ void Brush::drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPo
             const float paint[4] = {on.r * lit, on.g * lit, on.b * lit, std::min(1.f, corner(k).a * 6)};
             vertex(on.x, on.y, paint, 0, 0);
         };
-        for (int k = start + 1; k + 1 < end; ++k) {
+        bool shows = false;
+        for (int k = start; k < end; ++k)
+            shows = shows || corner(k).a > 0;
+        for (int k = start + 1; shows && k + 1 < end; ++k) {
             put(start);
             put(k);
             put(k + 1);
