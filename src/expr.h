@@ -81,11 +81,10 @@ public:
     // Runs every statement and returns the value of the last one.
     double run(std::vector<double> &values) const;
     // The same for many points at once, when these are the slots that differ
-    // from point to point. Null when a point needs what the one before it
-    // left, or a random number; then run() goes point by point.
+    // from point to point. Null when there are no statements.
     const Plan *together(const std::vector<int> &varying) const;
-    // Whether it assigns to anything the other reads.
-    bool feeds(const Program &other) const;
+    // Whether it assigns to anything the other reads, but for these slots.
+    bool feeds(const Program &other, const std::vector<int> &but) const;
 
     // The statements as GLSL. An assigned name becomes a local, declared on
     // first use and seeded from the frame's value when it has one.
@@ -129,13 +128,13 @@ private:
 // A program as the steps that work it out, for one point or for up to Most of
 // them. For many, each step is done for every point before the next, so
 // choosing what to do is paid for once, and what is the same for all the
-// points is worked out once. The results are those of one point after the
-// other, to the last bit.
+// points is worked out once. Only steps that need what they themselves left at
+// the point before are done point by point. The results are those of one point
+// after the other, to the last bit; only rand() draws its numbers in another order.
 class Plan {
 public:
     static constexpr int Most = 64;
     Plan(const Program &program, const std::vector<int> &varying);
-    bool usable() const { return m_usable; }
     const std::vector<int> &varying() const { return m_varying; }
     // For a plan where nothing varies.
     double run(std::vector<double> &values) const;
@@ -157,21 +156,22 @@ private:
         bool lane;
         int to, a, b, c;
     };
-    bool carries(const Program &program, QHash<int, int> *sums);
-    void compile(const Program &program, const QHash<int, int> &sums);
+    void compile(const Program &program);
+    void order();
     Ref node(const Program &program, int index);
     Ref choice(const Program &program, const Program::Node &chosen);
     Ref step(int op, Ref a, Ref b = Ref(), Ref c = Ref());
     Ref constant(double value);
-    Ref carry(int op, int slot, int from);
     int spread(Ref ref);
     static std::array<int, 3> takes(const Step &step);
+    bool inLoop(int step) const { return step >= m_loop && step < m_loopEnd; }
     std::vector<int> lastUses() const;
+    std::vector<int> places(int *used) const;
     void share();
     void single(const Step &step, const std::vector<double> &values, double *at) const;
 
-    bool m_usable = true;
     std::vector<Step> m_steps;
+    int m_loop = 0, m_loopEnd = 0; // those from the first to the second are done point by point
     std::vector<double> m_constants; // the values on their own, as they begin
     std::vector<int> m_varying;
     std::vector<int> m_inputs;  // each varying slot's lane, -1 if not read

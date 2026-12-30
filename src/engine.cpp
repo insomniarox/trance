@@ -869,10 +869,10 @@ void Engine::beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given
     run.together = !code || run.codePlan;
     const expr::Program *const programs[3] = {&color->a, &color->b, &color->c};
     for (int k = 0; k < partsOf(*color) && run.together; ++k) {
-        // A color that sets a name, or reads what the code sets or the point's
-        // own place or color, has to come between one point's code and the
-        // next's.
-        bool late = programs[k]->firstAssigned() >= 0 || (code && code->feeds(*programs[k]));
+        // A color that sets a name, or reads what the code left at the point
+        // before, has to come between one point's code and the next's. What
+        // is given to each point afresh is not left by the one before.
+        bool late = programs[k]->firstAssigned() >= 0 || (code && code->feeds(*programs[k], run.given));
         for (size_t n = run.given.size(); n < run.names.size(); ++n)
             late = late || programs[k]->reads(run.names[n]);
         run.colorPlans[k] = late ? nullptr : programs[k]->together(run.given);
@@ -1844,14 +1844,11 @@ void Engine::flowAt(Scene &scene, float *x, float *y, int count) {
             at[3][k] = px == 0 && py == 0 ? 0.0 : std::atan2(py, px);
     }
     scene.scratch = scene.warpValues;
-    const expr::Plan *plan = code.isEmpty() ? nullptr : code.together(names);
-    if (plan)
-        plan->run(scene.scratch, at.data(), count, nullptr);
+    if (!code.isEmpty())
+        code.together(names)->run(scene.scratch, at.data(), count, nullptr);
     for (int k = 0; k < count; ++k) {
         for (size_t n = 0; n < names.size(); ++n)
             scene.scratch[size_t(names[n])] = at[n][k];
-        if (!plan)
-            code.run(scene.scratch);
         carry(scene, &x[k], &y[k]);
     }
 }

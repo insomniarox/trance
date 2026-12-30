@@ -161,7 +161,6 @@ void TranceTests::manyPointsComeOutAsOneByOne()
         const int kind = int(random.bounded(12));
         return kind == 0 ? 0.0 : kind == 1 ? -0.0 : kind == 2 ? 1.0 : kind == 3 ? 1e12 : random.generateDouble() * 4 - 2;
     };
-    // Whether it can be done together at all; when it can, whether it agrees.
     const auto compare = [&](const expr::Program &program, const expr::Vars &vars, const QStringList &differ,
                              const QString &where) {
         std::vector<int> varying;
@@ -228,23 +227,41 @@ void TranceTests::manyPointsComeOutAsOneByOne()
             }
     for (const char *op : {"+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "==", "!=", "&&", "||"})
         QVERIFY2(together(QString("v = x %1 y; t = -x %1 !bass; y = x %1 y ? v : t").arg(op)), op);
-    // These need the point before, or a number of their own in turn.
-    QVERIFY(!together("x = x + 0.5*last; last = x"));
-    QVERIFY(!together("y = sum; sum = sum + v"));
-    QVERIFY(!together("k = k + 1; k = k*2"));
-    QVERIFY(!together("y = v + rand()"));
+    // What needs the point before, in every shape it comes in.
+    QVERIFY(together("top = max(top, v); y = sin(top); w = top*x"));            // the most so far
+    QVERIFY(together("held = t < 0.5 ? v : held; y = held*2; w = held"));       // held until the next
+    QVERIFY(together("y = length(x - last, v); last = x"));                     // only looked back at
+    QVERIFY(together("x = x + 0.5*last; last = x"));                            // feeding itself
+    QVERIFY(together("y = sum; sum = sum + v"));
+    QVERIFY(together("k = k + 1; k = k*2"));
+    QVERIFY(together("p = p + cos(q); q = q + sin(p)*v; y = p*q"));             // two feeding each other
+    QVERIFY(together("p = p + v; y = sin(p); q = max(q, y); x = q*p; p = 2"));
+    QVERIFY(together("a1 = b1; b1 = c1; c1 = v; y = a1 + b1"));                 // three points back
+    QVERIFY(together("last = 3; y = other; other = last + bass"));
 
-    int done = 0, all = 0;
+    // A random number for each point, which two runs can't agree on.
+    {
+        expr::Vars vars;
+        expr::Program program;
+        QString error;
+        const int y = vars.declare("y");
+        QVERIFY(program.parse("y = rand() + rand(2)", vars, &error));
+        std::array<double, expr::Plan::Most> lane = {};
+        double *const at[1] = {lane.data()};
+        program.together({y})->run(vars.values, at, int(lane.size()), nullptr);
+        QCOMPARE(std::set<double>(lane.begin(), lane.end()).size(), lane.size());
+    }
+
+    int all = 0;
     for (const QString &file : QDir(":/presets").entryList({"*.json"})) {
         const CompiledPreset preset = presets::compile(Library::readFile(":/presets/" + file, nullptr));
         for (const Block &layer : preset.layers)
             if (const expr::Program *code = layer.program("point")) {
                 ++all;
-                done += compare(*code, preset.vars, {"t", "i", "v", "v2", "x", "y", "z", "r", "g", "b", "a", "size"}, file);
+                compare(*code, preset.vars, {"t", "i", "v", "v2", "x", "y", "z", "r", "g", "b", "a", "size"}, file);
             }
     }
-    // What the whole thing is for: nearly every preset's points can go together.
-    QVERIFY2(done > all * 0.9, qPrintable(QString("%1 of %2").arg(done).arg(all)));
+    QVERIFY(all > 300);
 }
 
 void TranceTests::formulasBecomeShaderCode()

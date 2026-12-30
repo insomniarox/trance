@@ -32,10 +32,12 @@
 #include <QtEndian>
 #include <QtTest>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <functional>
 #include <mutex>
 #include <numeric>
+#include <set>
 #include <chrono>
 #include <cmath>
 #include <cstdio>

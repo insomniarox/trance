@@ -1099,12 +1099,13 @@ point code. That code runs on the processor for every point, so keep it light:
 nearly 6000 points worked out for each frame take about 1.5 ms.
 
 The points of a wave, bars, a wireframe or a mesh are worked out up to 64 at a time,
-which is what makes that many possible. Code that needs the point before it
-goes one by one instead, and takes up to twice as long: code that calls
-`rand()`, or reads a name before setting it in the same code. Two such names
-cost nothing extra: a counter (`pt = pt + 1`), and a sum that is only read after
-it is added to (`heard = heard + v`). `noise(i*50, time)` does for most of what
-`rand()` is wanted for.
+which is what makes that many possible. Code that needs the point before it can
+too: of a counter (`pt = pt + 1`), a sum (`heard = heard + v`), a peak
+(`peak = max(peak, v)`) or a value held along a row (`held = t < 0.01 ? v : held`)
+only that one line goes point by point, and the rest stays together. So keep
+such lines short: what a name needs of itself at the point before is the slow
+part. `noise(i*50, time)` does for most of what `rand()` is wanted for, and
+holds still between frames.
 
 *How does it hear?*
 
