@@ -642,6 +642,7 @@ void TranceTests::solidLayersHideDeepSparksBehindThem()
     for (const char *const each : {"'type': 'mesh', 'shape': 'sphere'", "'type': 'wireframe', 'form': 'sphere'"}) {
         body = each;
         QVERIFY(shown(solid, "'depth': 0"));
+        QVERIFY(shown(solid, "'depth': 0, 'streak': 0.1")); // at rest, a streak is a dot
         QVERIFY(!shown(solid, "'depth': 1"));
         QVERIFY(!shown(solid, "'depth': 1, 'streak': 0.1"));
         QVERIFY(shown("'solid': false, 'blend': 'over'", "'depth': 1"));

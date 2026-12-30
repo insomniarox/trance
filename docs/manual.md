@@ -1330,8 +1330,8 @@ same tunnel and round the same whirlpools as everything else.
 busy the layer gets: once that many are alive no more are born. Each spark
 fades as it ages. *Streak* draws a line back along the way it came, which
 turns dots into rain or tracer fire. It knows only the spark's own speed: with
-*Speed* 0 and only *ride the flow* to move it, the line has no length and
-nothing is drawn. In the color, `t` is the spark's age and `i` a random number
+*Speed* 0 and only *ride the flow* to move it, the line has no length and the
+spark is a dot. In the color, `t` is the spark's age and `i` a random number
 it keeps for life, so `palette(i)` gives each its own color and `palette(t)`
 changes all of them as they age. `r`, `g` and `b` hold the color drawn where
 it was born, so `"color": "rgb(r, g, b)"` gives sparks born at a wave the

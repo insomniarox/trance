@@ -275,6 +275,8 @@ void Sparks::draw(Spark &p, const float rgb[3], float shown, float step, Brush &
     }
     const Brush::Point head{look.x, look.y, look.r, look.g, look.b, look.alpha * (1 - t * t)};
     // A streak is a short line back along the way it came, fading to nothing.
+    // Of a spark at rest it has no length, and the spark is a dot, here and in
+    // paint().
     Spark tail = p;
     tail.x = p.x - p.vx * look.streak;
     tail.y = p.y - p.vy * look.streak;
@@ -284,7 +286,7 @@ void Sparks::draw(Spark &p, const float rgb[3], float shown, float step, Brush &
         see(tail, back);
         seen.push_back(Seen{{at.x, at.y, at.z, head.r, head.g, head.b, head.a},
                             {back[0], back[1], back[2], head.r, head.g, head.b, 0}, look.half});
-    } else if (look.streak > 0) {
+    } else if (tail.x != p.x || tail.y != p.y) {
         static thread_local std::vector<Brush::Point> line;
         line = {Brush::Point{tail.x, tail.y, head.r, head.g, head.b, 0}, head};
         brush.polyline(line, false, look.half);
