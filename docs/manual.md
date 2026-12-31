@@ -499,6 +499,36 @@ sharp edge.
 "shade": "r = r*(1 + 0.3*sin(rad*8 - time))"
 ```
 
+**Keep big numbers out of `pixel` and `shade`.** Work out whatever moves or
+builds up in `frame`, keep it small there, and let `pixel` and `shade` read
+that. Those two run on the graphics card, which counts with about seven digits
+where `frame` has sixteen, and an Intel card's `sin` and `cos` return nonsense
+once the angle passes about 100,000. A preset held for hours, as a wallpaper
+can be, gets there: `sin(rad*5 - time*4)` in seven hours, and a phase that
+grows by 46 a second in 37 minutes. Then the picture tears into stripes.
+
+`mod` keeps a value small, and nothing jumps as long as it goes back by whole
+turns of everything that reads it:
+
+```json
+"frame": "spin = mod(spin + dt*(0.2 + 0.8*bass_att), tau)"
+```
+
+- **`tau` fits** where `spin` is read as it is or times a whole number:
+  `sin(ang + spin)`, `cos(spin*3)`, a layer's Angle.
+- **A fraction needs more turns.** `sin(spin*0.5)` needs `4*pi`, and
+  `sin(spin*0.8)` needs `10*pi`: the number times the fraction has to come out
+  at a whole number of `tau`.
+- **`noise(spin)` never comes round**, and a palette place does so every 1. If
+  something reads `spin` that way, let it run on, and give the card a copy of
+  its own: `turned = mod(spin, tau)`.
+- **A speed that differs from pixel to pixel**, as each twinkling star has its
+  own, can't be made small in `frame`. Put the `mod` round it on the spot:
+  `sin(mod(time*(1 + 3*own), tau))`.
+
+`time` itself is fine there at an ordinary pace: up to `time*1.5` it starts
+again from 0 before it gets that far.
+
 ## 6. Where things are on screen
 
 The middle of the screen is (0, 0). `y` runs from -1 at the bottom to 1 at
@@ -1739,6 +1769,7 @@ one layer for each of the six ranges.
 |---|---|---|
 | It burns out into flat patches | `add` light piling up on a long decay | Give the dense layers `"blend": "max"`, or lower `decay`, the layers' `alpha` or `bloom`; turn on `darkenCenter` if it is the middle. `trance render --json` reports `clipped`, the share at the top |
 | It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 65000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time. Point code run for thousands of points costs as well. To find what is slow, take out one layer at a time |
+| It is fine at first and tears into stripes after hours | An angle in `pixel` or `shade` has grown past what the graphics card can take | Keep it small in `frame` with `mod` ([section 5](#5-code-blocks)) |
 | It is nearly black | Decay too low for thin lines, or opacity tied to a range that is silent | Raise `decay` or `thickness`; give the opacity a resting value (`0.3 + 0.5*x`) |
 | It freezes when the music stops | All its motion is multiplied by a loudness, which is 0 in silence | Give it a resting value, or a swell for silence ([section 3](#3-listening-to-the-music)) |
 | It jitters | Motion driven by a plain loudness | Use the `_att` one |

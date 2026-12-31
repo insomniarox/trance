@@ -507,7 +507,8 @@ QString backgroundCode(const QString &style) {
     float h = f_hash(cell + float(layer) * 31.0);
     vec2 offset = vec2(f_hash(cell + 5.3), f_hash(cell + 9.1)) - 0.5;
     float d = length(f - offset * 0.7);
-    float twinkle = 0.6 + 0.4 * sin(u_bgTime * (1.0 + h * 3.0) + h * 40.0);
+    // Within one turn: past about 100,000 an Intel card's sin returns nonsense.
+    float twinkle = 0.6 + 0.4 * sin(mod(u_bgTime * (1.0 + h * 3.0), 6.28318530718) + h * 40.0);
     float star = step(0.82, h) * (1.0 - smoothstep(0.0, 0.09 / depth + 0.02, d)) * twinkle;
     sum += (f_pal(T + W * h) + 0.4) * star;
   }
