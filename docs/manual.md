@@ -1784,6 +1784,7 @@ one layer for each of the six ranges.
 | It looks the same as every other preset | Too much bloom and too little structure | Lower `bloom`; give the motion a `pixel` flow |
 | A hard seam down the screen | `edge` is `wrap` and the two sides don't match | Use `mirror` or `black` |
 | The trail is a row of separate copies | The picture moves further each frame than the layer is thick | Add `blur`, slow the motion, or thicken the layer |
+| It is brighter on a fast screen than at 60 frames a second | A line that moves leaves one copy of itself in the trail each frame, so 144 frames a second leave more than twice as many | Draw it 60 times a second everywhere, and let the trail hold it in between, as Black Orchid does. In `frame`: `wait1 = wait1 + dt`, `draw1 = above(wait1, 0.0162)`, `wait1 = draw1 > 0.5 ? min(wait1 - 1/60, 0.01) : wait1`; at the end of the `point` code: `a = a*draw1` |
 | A fade or size along a layer does nothing | It uses `t`, `i` or `v` in a setting other than the color, where they are 0 (`check` warns) | Use `a` in the `point` code instead ([section 8](#8-layers)) |
 | `Unknown variable` | A name is read that nothing ever assigns | Assign it in `init` or `frame`, or fix the spelling |
 | A layer turns one color, or `check` says `'band' is a function` | In `point` and shape code `r` `g` `b` `a` (and `r2` `g2` `b2` `a2`) are the color, so a variable of your own called `r` paints with it; function names can't be assigned at all | Give the variable another name |

@@ -1,0 +1,40 @@
+{
+  "name": "Ink in Water",
+  "author": "Trance",
+  "description": "A cloud of ink hangs in dark water, violet and coral, and folds into itself; round it the oldest ink has thinned out to grey smoke. The bass swells the cloud, the kick and the voices turn its folds, and every beat drops something in, which pushes a wave through all of it.",
+  "palette": [
+    "#0a0c14",
+    "#2a2140",
+    "#7a55e0",
+    "#c04a90",
+    "#ff5a6c",
+    "#ffb0a8"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 5))\ndrift1 = drift1 + dt*(0.05 + 0.05*lmid_s)\nturn1 = mod(turn1 + dt*(0.10 + 0.34*low_s), tau)\nturn2 = mod(turn2 + dt*(0.08 + 0.34*hmid_s), tau)\nrise1 = rise1 + dt*(0.05 + 0.10*low_s)\nrise2 = rise2 + dt*(0.10 + 0.20*pres_s)\nfat = 0.82 + 0.17*sub_s\ndropR = min(dropR + dt*1.3, 3)\ndrop = above(beat, 0.85)*above(dropR - dt*1.3, 0.55)\ndropN = dropN + drop\ndropX = 0.75*sin(dropN*2.4)\ndropY = 0.28*cos(dropN*1.7)\ndropR = drop > 0.5 ? 0 : dropR\ndropA = 0.17*exp(-1.6*dropR)\ninkR = palette_r(0.333); inkG = palette_g(0.333); inkB = palette_b(0.333)\ndyeR = palette_r(0.667); dyeG = palette_g(0.667); dyeB = palette_b(0.667)",
+  "feedback": {
+    "decay": 0.6,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 260,
+      "rate": "40 + 70*air_s",
+      "speed": 0.02,
+      "field": 0.12,
+      "drag": 1,
+      "life": 4,
+      "size": 1.8,
+      "color": "palette(0.5 + 0.3*i)",
+      "alpha": 0.45,
+      "blend": "max",
+      "depth": 1.5
+    }
+  ],
+  "shade": "ox = x - dropX; oy = y - dropY\nfar = length(ox, oy) + 0.001\nhit = dropA*exp(-sqr((far - dropR)*7))/far\nqx = x - ox*hit; qy = y - oy*hit\nsway1 = 0.16*(noise(qx*3 + drift1, qy*3 - drift1) - 0.5)\nqx = qx + sway1; qy = qy - sway1\nqx = qx + 0.2833*sin(3.000*qy + turn1 + 0.0)\nqy = qy + 0.2833*cos(3.000*qx + turn2 + 0.0)\nqx = qx + 0.1749*sin(4.860*qy + -turn2 + 1.7)\nqy = qy + 0.1749*cos(4.860*qx + turn1 + 2.3)\nqx = qx + 0.1080*sin(7.873*qy + turn1 + 3.4)\nqy = qy + 0.1080*cos(7.873*qx + turn2 + 4.6)\nqx = qx + 0.0666*sin(12.755*qy + -turn2 + 5.1)\nqy = qy + 0.0666*cos(12.755*qx + turn1 + 6.9)\nqx = qx + 0.0411*sin(20.662*qy + turn1 + 6.8)\nqy = qy + 0.0411*cos(20.662*qx + turn2 + 9.2)\nn1 = abs(2*noise(qx*2.6 + 3, qy*2.6 - rise1) - 1)\nl1 = abs(2*noise(qx*2.6 + 2.88, qy*2.6 + 0.18 - rise1) - 1)\nn2 = abs(2*noise(qx*6.1 + 9, qy*6.1 - rise2) - 1)\nbulb = 0.58*n1 + 0.42*n2\nlit = clamp(0.32 + 1.5*(n1 - l1) + 0.42*n2, 0, 1.4)\nmx = mix(x, qx, 0.5); my = mix(y, qy, 0.5)\nreach = 1 - sqr(mx/(1.05*fat)) - sqr(my/(0.55*fat))\ndense = smoothstep(-0.1, 0.45, reach + 1.1*(bulb - 0.35))\nwisp = smoothstep(-2.6, 0.2, reach)*(pow(1 - n1, 6) + 0.6*pow(1 - n2, 6))*(1 - dense)*(0.8 + 0.35*air_s)\ntint = smoothstep(0.34, 0.62, noise(qx*2.1 + 40, qy*2.1 + 8))\nk = dense*(0.12 + 0.95*lit)*(0.45 + 0.8*bulb)\ndeepw = 0.05*smoothstep(1.7, 0, length(x*0.7, y - 0.5))\nr = r + 0.35*deepw + k*mix(inkR, dyeR, tint) + 0.27*wisp\ng = g + 0.6*deepw + k*mix(inkG, dyeG, tint) + 0.30*wisp\nb = b + deepw + k*mix(inkB, dyeB, tint) + 0.36*wisp",
+  "post": {
+    "bloom": 0.5,
+    "vignette": 0.35
+  }
+}

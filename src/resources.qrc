@@ -21,6 +21,7 @@
         <file alias="presets/beadwork.json">presets/beadwork.json</file>
         <file alias="presets/binary.json">presets/binary.json</file>
         <file alias="presets/black-ice-firewall.json">presets/black-ice-firewall.json</file>
+        <file alias="presets/black-orchid.json">presets/black-orchid.json</file>
         <file alias="presets/bleached-reef.json">presets/bleached-reef.json</file>
         <file alias="presets/blizzard.json">presets/blizzard.json</file>
         <file alias="presets/blueprint.json">presets/blueprint.json</file>
@@ -124,6 +125,7 @@
         <file alias="presets/hyperdrive.json">presets/hyperdrive.json</file>
         <file alias="presets/ice-shelf.json">presets/ice-shelf.json</file>
         <file alias="presets/incense.json">presets/incense.json</file>
+        <file alias="presets/ink-in-water.json">presets/ink-in-water.json</file>
         <file alias="presets/ink-well.json">presets/ink-well.json</file>
         <file alias="presets/interstate.json">presets/interstate.json</file>
         <file alias="presets/iris-lattice.json">presets/iris-lattice.json</file>

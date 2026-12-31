@@ -1,0 +1,84 @@
+{
+  "name": "Black Orchid",
+  "palette": "orchid",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.75))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 1.3))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.05 - 2.6))\nair_s = min(air_att, 2) + idle*(0.4 + 0.4*sin(time*1.2 - 3.9))\npres_s = min(presence_att, 2) + idle*(0.4 + 0.4*sin(time*1.1 - 2))\nbow = bow + (beat*0.15 - bow)*min(1, dt*(beat > bow*4 ? 30 : 4))\nflowSpin = mod(flowSpin + dt*(0.25 + 0.9*low_s), tau)\nbrushPh = mod(brushPh + dt*(0.5 + 1.2*hmid_s), 20*pi)\nway1 = mod(time*0.45, tau)\nway2 = mod(time*0.3, tau)\nway3 = mod(time*0.38, tau)\nwait1 = wait1 + dt\ndraw1 = above(wait1, 0.0162)\nwait1 = draw1 > 0.5 ? min(wait1 - 1/60, 0.01) : wait1",
+  "feedback": {
+    "decay": 0.972,
+    "drain": 0.0018,
+    "blur": 0.22,
+    "colorFade": 0.03,
+    "warp": 0.85,
+    "warpScale": 1.6,
+    "warpSpeed": 0.65,
+    "lightFlow": "0.0045*sin(time*0.14)",
+    "rippleFlow": 0.007,
+    "edge": "black"
+  },
+  "pixel": "dx = 0.0035*sin(y*3.6 + way1) + 0.0018*cos(x*2.4 - way2)\ndy = 0.0022*cos(x*3.1 + way3)\nrot = 0.0035*sin(rad*4.2 - flowSpin)",
+  "background": {
+    "style": "nebula",
+    "intensity": "0.10 + 0.08*low_s",
+    "tint": 0.1,
+    "spread": 0.3,
+    "scale": 1.4,
+    "speed": 0.3
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "source": "mix",
+      "shape": "custom",
+      "samples": 320,
+      "smooth": 0.55,
+      "thickness": 7,
+      "blend": "max",
+      "color": "white",
+      "point": "u = t*2 - 1\nx = u*1.35 + 0.12*sin(u*4 + brushPh)\ny = (0.10 + 0.24*lmid_s)*sin(u*3.2 - brushPh*0.8) + v*0.28 + bow*cos(u*2.2)*1.2\nsize = size*(1 - abs(u)*0.85)*(0.6 + 0.8*hmid_s)\nhue = 0.45 + 0.35*t + 0.10*sin(brushPh*0.5 + u*2)\nr = palette_r(hue); g = palette_g(hue); b = palette_b(hue)\na = (1 - sqr(u))*0.9*draw1"
+    },
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "custom",
+      "samples": 256,
+      "smooth": 0.65,
+      "thickness": 5,
+      "blend": "max",
+      "color": "white",
+      "point": "u = t*2 - 1\nx = u*1.0\ny = -(0.10 + 0.14*low_s)*cos(u*5 + flowSpin) + (v - 0.3)*0.42 - bow*cos(u*2.6)*1.4\nsize = size*(1 - abs(u)*0.8)*(0.7 + 0.5*pres_s)\nhue = 0.78 - 0.45*t\nr = palette_r(hue); g = palette_g(hue); b = palette_b(hue)\na = (1 - sqr(u))*0.75*draw1"
+    },
+    {
+      "type": "vectors",
+      "cols": 28,
+      "rows": 16,
+      "length": 1.4,
+      "thickness": 1.0,
+      "alpha": 0.12,
+      "blend": "max",
+      "color": "palette(0.65)"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 2200,
+      "rate": "200 + 1100*beat + 260*air_s",
+      "flow": 1,
+      "speed": 0.08,
+      "drag": 0.8,
+      "field": 0.45,
+      "fieldScale": 2.2,
+      "life": 3.4,
+      "size": 2.6,
+      "color": "rgb(r, g, b)",
+      "alpha": 0.85,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "bloom": 0.75,
+    "bloomThreshold": 0.45,
+    "vignette": 0.4,
+    "grain": 0.02
+  },
+  "author": "Trance",
+  "description": "A ribbon of ink drawn through dark water as a sheaf of strands. The current frays it and carries it off as fog and sparks; the kick bows the ribbon, the voices make it wider, and a beat throws the sparks."
+}

@@ -1168,6 +1168,17 @@
             "name": "Black-ICE Firewall"
         },
         {
+            "family": "violet",
+            "features": [
+                "wave",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Black Orchid"
+        },
+        {
             "family": "many",
             "features": [
                 "wave",
@@ -2094,6 +2105,15 @@
                 "ranges"
             ],
             "name": "Incense"
+        },
+        {
+            "family": "red",
+            "features": [
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Ink in Water"
         },
         {
             "family": "blue",
