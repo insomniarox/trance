@@ -92,6 +92,7 @@
         <file alias="presets/fractal-bloom.json">presets/fractal-bloom.json</file>
         <file alias="presets/fumarole.json">presets/fumarole.json</file>
         <file alias="presets/galaxy.json">presets/galaxy.json</file>
+        <file alias="presets/gamut.json">presets/gamut.json</file>
         <file alias="presets/gas-giant.json">presets/gas-giant.json</file>
         <file alias="presets/gemini.json">presets/gemini.json</file>
         <file alias="presets/geode.json">presets/geode.json</file>
@@ -296,6 +297,7 @@
         <file alias="presets/toboggan.json">presets/toboggan.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/torsion.json">presets/torsion.json</file>
+        <file alias="presets/trade-winds.json">presets/trade-winds.json</file>
         <file alias="presets/trampoline.json">presets/trampoline.json</file>
         <file alias="presets/trefoil.json">presets/trefoil.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>

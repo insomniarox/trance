@@ -1817,6 +1817,15 @@
             "name": "Galaxy"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "particles",
+                "ranges"
+            ],
+            "name": "Gamut"
+        },
+        {
             "family": "red",
             "features": [
                 "wireframe",
@@ -3668,6 +3677,15 @@
                 "stages"
             ],
             "name": "Torsion"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "particles",
+                "ranges"
+            ],
+            "name": "Trade Winds"
         },
         {
             "family": "blue",

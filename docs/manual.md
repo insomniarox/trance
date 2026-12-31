@@ -1480,6 +1480,10 @@ does with five.
 In `pixel` the palette can steer the flow: Litmus turns the picture one way where
 the palette is red and the other way where it is blue, so with another palette it
 moves differently as well.
+Trade Winds makes a wind of all three: red blows right, green up and to the left,
+blue down and to the left. In `point` code the palette can be a shape: Gamut sets
+each color where its hue points and ties them with threads, so another palette is
+another figure.
 
 A preset colored this way looks right under any palette, including the one
 picked for every preset in the settings. A preset with fixed `#` colors
