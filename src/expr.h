@@ -75,7 +75,8 @@ public:
     bool discards(bool lastIsWanted) const;
     // Whether it is a small state machine: a name builds up over time (it
     // adds to itself by `dt`, a slot), something tests it against a limit,
-    // and what the test finds goes into the name's own next value.
+    // and what the test finds goes into the name's own next value. A glide
+    // that is faster up than down tests itself against its goal, no limit.
     bool keepsStages(int dt) const;
 
     // Runs every statement and returns the value of the last one.
@@ -113,6 +114,13 @@ private:
         QSet<int> read, tested;
     };
     void gather(int node, bool compared, Sources *sources) const;
+    // Whether it compares two values: h > e, above(h, e).
+    static bool isTest(const Node &node);
+    // Whether it takes the name's own value from another's, as a glide
+    // toward a goal does: (goal - name).
+    bool glides(int node, int slot) const;
+    // Whether it compares the name with something that never changes.
+    bool meetsLimit(int node, int slot) const;
     // False with *error, and *where the statement that went wrong begins.
     bool compile(QString *error, int *where);
     int held(int node) const;

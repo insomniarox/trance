@@ -986,8 +986,7 @@
             "family": "orange",
             "features": [
                 "wireframe",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Acid Line"
         },
@@ -1041,8 +1040,7 @@
             "features": [
                 "wave",
                 "shape",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Amethyst Caustics"
         },
@@ -1050,8 +1048,7 @@
             "family": "gray",
             "features": [
                 "shape",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Anamorphic Accordion"
         },
@@ -1210,8 +1207,7 @@
             "features": [
                 "wave",
                 "particles",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Bramble"
         },
@@ -1228,8 +1224,7 @@
             "family": "orange",
             "features": [
                 "shape",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Bulkheads"
         },
@@ -1354,8 +1349,7 @@
             "family": "many",
             "features": [
                 "shape",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Clock Glass"
         },
@@ -1468,8 +1462,7 @@
                 "wave",
                 "shape",
                 "particles",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Counterspell"
         },
@@ -1775,8 +1768,7 @@
         {
             "family": "many",
             "features": [
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Foam Party"
         },
@@ -1976,8 +1968,7 @@
         {
             "family": "gray",
             "features": [
-                "shape",
-                "stages"
+                "shape"
             ],
             "name": "Halftone"
         },
@@ -2770,8 +2761,7 @@
             "family": "red",
             "features": [
                 "wave",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Photon Ring"
         },
@@ -2788,8 +2778,7 @@
             "features": [
                 "shape",
                 "particles",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Pinball Ricochet"
         },
@@ -2797,8 +2786,7 @@
             "family": "gray",
             "features": [
                 "shape",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Pinch Lattice"
         },
@@ -2814,8 +2802,7 @@
             "family": "many",
             "features": [
                 "wave",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Pinstripe"
         },
@@ -2972,8 +2959,7 @@
         {
             "family": "red",
             "features": [
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Quilt"
         },
@@ -3436,8 +3422,7 @@
             "features": [
                 "wave",
                 "particles",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "String Art"
         },
@@ -3873,8 +3858,7 @@
             "family": "many",
             "features": [
                 "wave",
-                "ranges",
-                "stages"
+                "ranges"
             ],
             "name": "Wildstyle"
         },

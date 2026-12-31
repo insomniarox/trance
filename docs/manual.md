@@ -444,7 +444,9 @@ waits in silence; add a small constant if the scene should move on anyway. The
 story starts over whenever the preset is chosen. The **State machine** filter
 in the preset list finds the presets made this way, and yours too: it looks in
 `frame` for a tank that fills by `dt` and is tested against a limit that
-decides what becomes of it. To see every stage, render a
+decides what becomes of it. A glide that is faster up than down
+(`e = e + (h - e)*min(1, dt*(h > e ? 20 : 5))`) is none: it is compared with
+where it is going, not with a limit. To see every stage, render a
 long run: `trance render my.json --seconds 60 --sheet 12`.
 
 **`pixel`** makes the motion different in different places. It runs on the

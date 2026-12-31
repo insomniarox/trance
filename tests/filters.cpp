@@ -52,11 +52,16 @@ void TranceTests::featuresAreReadFromThePreset()
     QVERIFY(stages("fill = min(fill + dt*0.1, 2); go = above(beat, 0.8)*above(fill, 1); fill = fill*(1 - go)"));
     QVERIFY(stages("brew = brew + dt*(storm > 0.5 ? -0.1 : 0.1)\nstorm = brew > 1 ? 1 : brew < 0 ? 0 : storm"));
     QVERIFY(stages("run += dt; run = run >= 4 ? 0 : run"));
-    // Not one: a clock, a beat that fades, a glide, a limit nothing comes
-    // back from, or code that doesn't parse.
+    // A glide may be one too, where its own limit decides where it goes.
+    QVERIFY(stages("heat = heat + ((heat > 0.9 ? 0 : 1) - heat)*min(1, dt)"));
+    // Not one: a clock, a beat that fades, a glide, one faster up than down,
+    // a limit nothing comes back from, or code that doesn't parse.
     QVERIFY(!stages("spin = spin + dt*bass_att"));
     QVERIFY(!stages("kick = max(kick - dt*3, above(beat, 0.8))"));
     QVERIFY(!stages("ease = ease + (above(bass, 1) - ease)*min(1, dt*4)"));
+    QVERIFY(!stages("e = e + (h - e)*min(1, dt*(h > e ? 20 : 5)); h = min(sub, 2)"));
+    QVERIFY(!stages("e = e + (min(sub, 2) + idle - e)*min(1, dt*(above(sub, e) > 0.5 ? 20 : 5))"));
+    QVERIFY(!stages("e = e + (h - e)*min(1, dt*(h - e > 0 ? 20 : 5)); h = min(sub, 2)"));
     QVERIFY(!stages("age = age + dt; late = above(age, 9)"));
     QVERIFY(!stages("run = run + dt; run = run > 4 ? 0 : "));
 

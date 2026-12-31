@@ -696,6 +696,13 @@ bool Program::discards(bool lastIsWanted) const {
     return false;
 }
 
+bool Program::isTest(const Node &node) {
+    static const QSet<int> operators{OpLt, OpGt, OpLe, OpGe, OpEq, OpNe};
+    static const QSet<int> calls{FnAbove, FnBelow, FnEqual, FnStep};
+    return (node.kind == Node::Binary && operators.contains(node.op)) ||
+           (node.kind == Node::Call && calls.contains(node.op));
+}
+
 void Program::gather(int node, bool compared, Sources *sources) const {
     if (node < 0)
         return;
@@ -706,17 +713,39 @@ void Program::gather(int node, bool compared, Sources *sources) const {
             sources->tested.insert(n.op);
         return;
     }
-    static const QSet<int> operators{OpLt, OpGt, OpLe, OpGe, OpEq, OpNe};
-    static const QSet<int> calls{FnAbove, FnBelow, FnEqual, FnStep};
     // Which one choose() takes is a test; what it takes isn't.
     if (n.kind == Node::Call && n.op == FnChoose) {
         gather(n.a, compared, sources);
         return gather(n.b, true, sources);
     }
-    compared = compared || (n.kind == Node::Binary && operators.contains(n.op)) ||
-               (n.kind == Node::Call && calls.contains(n.op));
+    compared = compared || isTest(n);
     for (const int part : {n.a, n.b, n.c})
         gather(part, compared, sources);
+}
+
+bool Program::glides(int node, int slot) const {
+    if (node < 0)
+        return false;
+    const Node &n = m_nodes[size_t(node)];
+    if (n.kind == Node::Binary && n.op == OpSub) {
+        const Node &from = m_nodes[size_t(n.b)];
+        if (from.kind == Node::Variable && from.op == slot)
+            return true;
+    }
+    return glides(n.a, slot) || glides(n.b, slot) || glides(n.c, slot);
+}
+
+bool Program::meetsLimit(int node, int slot) const {
+    if (node < 0)
+        return false;
+    const Node &n = m_nodes[size_t(node)];
+    if (isTest(n)) {
+        Sources compared;
+        gather(node, false, &compared);
+        if (compared.read == QSet<int>{slot})
+            return true;
+    }
+    return meetsLimit(n.a, slot) || meetsLimit(n.b, slot) || meetsLimit(n.c, slot);
 }
 
 bool Program::keepsStages(int dt) const {
@@ -725,7 +754,14 @@ bool Program::keepsStages(int dt) const {
     for (const Statement &statement : m_statements) {
         if (statement.target < 0)
             continue;
-        gather(statement.root, false, &names[statement.target]);
+        Sources found;
+        gather(statement.root, false, &found);
+        // An envelope, e = e + (h - e)*min(1, dt*(h > e ? 20 : 5)), only
+        // picks its speed by which side of its goal it is on.
+        if (glides(statement.root, statement.target) && !meetsLimit(statement.root, statement.target))
+            found.tested.remove(statement.target);
+        names[statement.target].read.unite(found.read);
+        names[statement.target].tested.unite(found.tested);
         if (nodeReads(statement.root, dt) && nodeReads(statement.root, statement.target))
             building.insert(statement.target);
     }
