@@ -1,0 +1,57 @@
+{
+  "name": "Blot",
+  "author": "Trance",
+  "description": "White ink on a folded sheet of black paper: whatever happens on one side happens on the other. The bass presses fresh ink out of the fold, the voices pull it into arms and the cymbals spatter the edges, and the paper slowly drinks it up again. What you see in it is up to you.",
+  "palette": [
+    "#f2eee2",
+    "#a9a7a0",
+    "#1d1d22",
+    "#050507"
+  ],
+  "init": "seed = rand(50)",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 16 : 5))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 16 : 5))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 16 : 5))\nh3 = min(highmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 3*1.05))\ne3 = e3 + (h3 - e3)*min(1, dt*(h3 > e3 ? 16 : 5))\nh4 = min(presence, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 4*1.05))\ne4 = e4 + (h4 - e4)*min(1, dt*(h4 > e4 ? 16 : 5))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 16 : 5))\ninkR = palette_r(0)\ninkG = palette_g(0)\ninkB = palette_b(0)\ngreyR = palette_r(0.25)\ngreyG = palette_g(0.25)\ngreyB = palette_b(0.25)\npaperR = palette_r(0.75)\npaperG = palette_g(0.75)\npaperB = palette_b(0.75)\nwalk = walk + dt*(0.15 + 0.4*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.985,
+    "zoom": "1.002 + 0.006*min(bass_att, 2)",
+    "lightFlow": "0.006*sin(time*0.2)",
+    "warp": 0.9,
+    "warpScale": 0.8,
+    "blur": 0.35,
+    "drain": 0.004,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 32,
+      "instances": 24,
+      "x": "0 - abs(0.06 + (0.15 + 0.75*noise(n*3.7 + seed, walk*0.5))*(n/24))",
+      "y": "1.5*(noise(n*5.3 + seed, walk*0.4 + 9) - 0.5)",
+      "radius": "0.018 + 0.05*min(choose(mod(n, 6), e0, e1, e2, e3, e4, e5), 2.5)*(1 - 0.5*t)",
+      "color": "white",
+      "color2": "white",
+      "alpha": "0.16*min(choose(mod(n, 6), e0, e1, e2, e3, e4, e5), 2)",
+      "alpha2": 0,
+      "blend": "add"
+    },
+    {
+      "type": "particles",
+      "emit": "shape",
+      "count": 700,
+      "rate": "10 + 160*max(e5 - 0.8, 0)",
+      "speed": 0.5,
+      "drag": 2.5,
+      "life": 0.8,
+      "size": 5,
+      "color": "white",
+      "alpha": 0.9,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "mirror": "x",
+    "bloom": 0,
+    "vignette": 0.25
+  },
+  "shade": "wet = smoothstep(0.2, 0.3, lum)\nedge = smoothstep(0.1, 0.22, lum)*(1 - wet)\nfiber = 0.95 + 0.07*noise(x*70, y*70) + 0.05*noise(x*7 + 3, y*7)\nfold = 1 - 0.1*exp(-abs(x)*60)\npool = 0.35*smoothstep(0.35, 0.9, lum)\nr = mix(paperR*fiber*fold, mix(inkR, greyR, pool), wet) + 0.25*edge*inkR\ng = mix(paperG*fiber*fold, mix(inkG, greyG, pool), wet) + 0.25*edge*inkG\nb = mix(paperB*fiber*fold, mix(inkB, greyB, pool), wet) + 0.25*edge*inkB"
+}

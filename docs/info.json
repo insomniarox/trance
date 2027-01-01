@@ -1072,6 +1072,13 @@
         {
             "family": "many",
             "features": [
+                "ranges"
+            ],
+            "name": "Arabesque"
+        },
+        {
+            "family": "many",
+            "features": [
                 "shape",
                 "wireframe",
                 "particles",
@@ -1110,6 +1117,13 @@
                 "wave"
             ],
             "name": "Aurora"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "ranges"
+            ],
+            "name": "Bandwidth"
         },
         {
             "family": "orange",
@@ -1196,6 +1210,15 @@
                 "stages"
             ],
             "name": "Blizzard"
+        },
+        {
+            "family": "gray",
+            "features": [
+                "shape",
+                "particles",
+                "ranges"
+            ],
+            "name": "Blot"
         },
         {
             "family": "blue",
@@ -1784,6 +1807,15 @@
             "name": "Foam Party"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "ranges",
+                "stages"
+            ],
+            "name": "Focus Pull"
+        },
+        {
             "family": "green",
             "features": [
                 "shape",
@@ -1968,6 +2000,15 @@
             "name": "Growth Rings"
         },
         {
+            "family": "green",
+            "features": [
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Gust"
+        },
+        {
             "family": "blue",
             "features": [
                 "wave",
@@ -2125,6 +2166,15 @@
             "name": "Ink Well"
         },
         {
+            "family": "violet",
+            "features": [
+                "bars",
+                "particles",
+                "stages"
+            ],
+            "name": "Interlock"
+        },
+        {
             "family": "many",
             "features": [
                 "wave",
@@ -2274,6 +2324,15 @@
             "name": "Lanterns"
         },
         {
+            "family": "green",
+            "features": [
+                "wave",
+                "particles",
+                "ranges"
+            ],
+            "name": "Laser Harp"
+        },
+        {
             "family": "orange",
             "features": [
                 "wireframe",
@@ -2400,6 +2459,13 @@
                 "ranges"
             ],
             "name": "Mainframe"
+        },
+        {
+            "family": "green",
+            "features": [
+                "ranges"
+            ],
+            "name": "Malachite"
         },
         {
             "family": "red",
@@ -2965,6 +3031,13 @@
                 "particles"
             ],
             "name": "Quasar"
+        },
+        {
+            "family": "green",
+            "features": [
+                "ranges"
+            ],
+            "name": "Quasicrystal"
         },
         {
             "family": "many",
@@ -3809,6 +3882,14 @@
                 "particles"
             ],
             "name": "Venetian"
+        },
+        {
+            "family": "gray",
+            "features": [
+                "ranges",
+                "stages"
+            ],
+            "name": "Vertigo"
         },
         {
             "family": "violet",

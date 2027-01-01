@@ -1,0 +1,66 @@
+{
+  "name": "Laser Harp",
+  "author": "Trance",
+  "description": "Twenty-four green beams fan up from the floor, from the bass on the left to the cymbals on the right. Each note is a hand in a beam: the light stops there in a white spot, higher the louder it is, and smoke drifts through what is left.",
+  "palette": [
+    "#001a08",
+    "#007a2a",
+    "#14ff5a",
+    "#9dffb8",
+    "#f4fff6"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 18 : 6))\nkick = max(kick*exp(-dt*6), beat)\ndrift = drift + dt*(0.1 + 0.15*min(mid_att, 2))\nopen1 = 1.25 + 0.16*sin(time*0.31)\nheld = 0",
+  "feedback": {
+    "decay": 0.88,
+    "zoom": 1.006,
+    "cy": -1,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "custom",
+      "samples": 192,
+      "smooth": 0.1,
+      "thickness": 13,
+      "color": "palette(0.4)",
+      "alpha": 1,
+      "blend": "max",
+      "point": "beam = floor(i/8)\nstep1 = mod(i, 8)\nheld = step1 < 0.5 ? pow(v, 0.75) : held\na1 = (beam/23*2 - 1)*open1*0.92\nl1 = step1/7*(0.9 + 2.3*min(held, 1.1))\nx = sin(a1)*l1*1.35\ny = cos(a1)*l1 - 1.12\na = a*(step1 < 0.5 ? 0 : step1 > 6.5 ? 0 : 1)*(0.25 + 0.9*min(held, 1))*(0.65 + 0.35*noise(x*3 + drift, y*3 - drift))\nsize = size*(0.7 + 0.6*held)"
+    },
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "custom",
+      "samples": 192,
+      "smooth": 0.1,
+      "dots": true,
+      "thickness": 36,
+      "color": "palette(0.8)",
+      "alpha": 1,
+      "blend": "max",
+      "point": "beam = floor(i/8)\nstep1 = mod(i, 8)\nheld = step1 < 0.5 ? pow(v, 0.75) : held\na1 = (beam/23*2 - 1)*open1*0.92\nl1 = 6.1/7*(0.9 + 2.3*min(held, 1.1))\nx = sin(a1)*l1*1.35\ny = cos(a1)*l1 - 1.12\na = (step1 == 6 ? 1 : 0)*smoothstep(0.12, 0.45, held)\nsize = size*(0.35 + 0.9*min(held, 1.2))"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 500,
+      "rate": "20 + 260*kick",
+      "speed": 0.25,
+      "drag": 1.5,
+      "gravity": 0.3,
+      "life": 1.3,
+      "size": 3,
+      "color": "palette(0.6)",
+      "alpha": 0.8,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": "0.9 + 0.5*kick",
+    "bloomThreshold": 0.4,
+    "vignette": 0.3
+  },
+  "shade": "haze = noise(x*1.7 + drift, y*2.3 - drift*0.6)*noise(x*3.1 - drift, y*3.7 + 5)\nfog = haze*(0.34 + 0.3*min(e1, 2))*smoothstep(1.3, -0.9, y)\nr = r + fog*0.05\ng = g + fog*0.75\nb = b + fog*0.25"
+}

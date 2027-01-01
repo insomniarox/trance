@@ -1,0 +1,69 @@
+{
+  "name": "Interlock",
+  "author": "Trance",
+  "description": "Two combs of bars, one hanging from the top and one standing on the floor, the left channel below and the whole mix above. They hardly reach each other in a quiet passage. As the music builds both rows close, tooth between tooth, and a hard beat throws them apart in a shower of sparks.",
+  "palette": [
+    "#12062b",
+    "#5a12c8",
+    "#b13cff",
+    "#ff4fb0",
+    "#ffd0ee"
+  ],
+  "init": "charge = 0.3",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\ncharge = min(charge + dt*(0.02 + 0.1*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nshut = shut + (charge - shut)*min(1, dt*(go > 0.5 ? 30 : 4))\nshut = shut*(1 - 0.9*flash*flash)\nkick = max(kick*exp(-dt*7), beat*beat)\nreach = 0.35 + 0.95*shut + 0.12*kick",
+  "feedback": {
+    "decay": 0.78,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "bottom",
+      "count": 24,
+      "x": -0.0365,
+      "width": 1,
+      "gap": 0.46,
+      "height": "reach",
+      "fade": 0.75,
+      "peaks": false,
+      "color": "palette(0.25 + 0.35*t)",
+      "alpha": 1,
+      "blend": "over",
+      "point": "v = 0.12 + 0.88*v + 0.3*idle*(0.5 + 0.5*sin(time*0.9 - t*5))"
+    },
+    {
+      "type": "bars",
+      "layout": "top",
+      "count": 24,
+      "x": 0.0365,
+      "width": 1,
+      "gap": 0.46,
+      "height": "reach",
+      "fade": 0.75,
+      "peaks": false,
+      "color": "palette(0.5 + 0.3*t)",
+      "alpha": 1,
+      "blend": "over",
+      "point": "v = 0.12 + 0.88*v + 0.3*idle*(0.5 + 0.5*sin(time*0.9 - t*5))"
+    },
+    {
+      "type": "particles",
+      "emit": "bars",
+      "count": 1500,
+      "rate": "40 + 300*kick + 9000*flash*flash",
+      "speed": "0.2 + 1.2*flash",
+      "drag": 1.3,
+      "life": 1,
+      "size": 3.5,
+      "streak": 0.02,
+      "color": "palette(0.8)",
+      "alpha": 0.9,
+      "blend": "add"
+    }
+  ],
+  "post": {
+    "bloom": "0.5 + 0.6*flash",
+    "chroma": "0.1 + 1*flash",
+    "vignette": 0.3
+  }
+}

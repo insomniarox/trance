@@ -1,0 +1,24 @@
+{
+  "name": "Malachite",
+  "author": "Trance",
+  "description": "A slab of malachite, cut and polished, that is still growing. Six round growths sit in the stone, one for each range of the sound; each pushes its rings out and squeezes its neighbours when its range is loud, and every kick sends new bands outward through the whole slab.",
+  "palette": [
+    "#02170f",
+    "#06452e",
+    "#0c8a5a",
+    "#3fcf95",
+    "#b9f5d4"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 9 : 3))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 9 : 3))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 9 : 3))\nh3 = min(highmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 3*1.05))\ne3 = e3 + (h3 - e3)*min(1, dt*(h3 > e3 ? 9 : 3))\nh4 = min(presence, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 4*1.05))\ne4 = e4 + (h4 - e4)*min(1, dt*(h4 > e4 ? 9 : 3))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 9 : 3))\nc0R = palette_r(0)\nc0G = palette_g(0)\nc0B = palette_b(0)\nc1R = palette_r(0.25)\nc1G = palette_g(0.25)\nc1B = palette_b(0.25)\nc2R = palette_r(0.5)\nc2G = palette_g(0.5)\nc2B = palette_b(0.5)\nc3R = palette_r(0.75)\nc3G = palette_g(0.75)\nc3B = palette_b(0.75)\nc4R = palette_r(1.0)\nc4G = palette_g(1.0)\nc4B = palette_b(1.0)\ngrow = grow + dt*(0.25 + 0.9*min(bass_att, 2)) + 1.1*beat*dt*6\ngx0 = -1.25 + 0.08*sin(time*0.070 + 0)\ngy0 = -0.5 + 0.08*cos(time*0.060 + 0)\nsw0 = 0.05 + 0.34*min(e0, 2.6)\ngx1 = 0.35 + 0.08*sin(time*0.083 + 1)\ngy1 = -0.75 + 0.08*cos(time*0.071 + 2)\nsw1 = 0.05 + 0.34*min(e1, 2.6)\ngx2 = 1.45 + 0.08*sin(time*0.096 + 2)\ngy2 = -0.1 + 0.08*cos(time*0.082 + 4)\nsw2 = 0.05 + 0.34*min(e2, 2.6)\ngx3 = -0.3 + 0.08*sin(time*0.109 + 3)\ngy3 = 0.15 + 0.08*cos(time*0.093 + 6)\nsw3 = 0.05 + 0.34*min(e3, 2.6)\ngx4 = -1.35 + 0.08*sin(time*0.122 + 4)\ngy4 = 0.7 + 0.08*cos(time*0.104 + 8)\nsw4 = 0.05 + 0.34*min(e4, 2.6)\ngx5 = 0.75 + 0.08*sin(time*0.135 + 5)\ngy5 = 0.75 + 0.08*cos(time*0.115 + 10)\nsw5 = 0.05 + 0.34*min(e5, 2.6)",
+  "feedback": {
+    "decay": 0,
+    "edge": "black"
+  },
+  "layers": [],
+  "post": {
+    "bloom": 0.15,
+    "relief": 0.2,
+    "vignette": 0.35
+  },
+  "shade": "qx = x + 0.1*(noise(x*2.2, y*2.2 + 3) - 0.5)\nqy = y + 0.1*(noise(x*2.2 + 9, y*2.2) - 0.5)\nsum1 = 0\nsum1 = sum1 + exp(-7*(length(qx - gx0, qy - gy0) - sw0))\nsum1 = sum1 + exp(-7*(length(qx - gx1, qy - gy1) - sw1))\nsum1 = sum1 + exp(-7*(length(qx - gx2, qy - gy2) - sw2))\nsum1 = sum1 + exp(-7*(length(qx - gx3, qy - gy3) - sw3))\nsum1 = sum1 + exp(-7*(length(qx - gx4, qy - gy4) - sw4))\nsum1 = sum1 + exp(-7*(length(qx - gx5, qy - gy5) - sw5))\ndeep = 0 - log(sum1)/7\nfold = deep*9 - grow\nband1 = noise(fold, 4)\nfine = noise(fold*3.3, 11)\ntone = clamp(0.5 + 1.15*(band1 - 0.5) + 0.5*(fine - 0.5), 0, 0.999)*4\nk1 = floor(tone)\nf1 = smoothstep(0.25, 0.75, tone - k1)\nsheen = 0.86 + 0.2*noise(qx*3 + fold*0.2, qy*3) + 0.06*noise(x*60, y*60)\nrim = 1 - 0.55*smoothstep(0.12, 0, abs(fract(fold*0.5) - 0.5)*2)\nr = mix(choose(k1, c0R, c1R, c2R, c3R), choose(k1, c1R, c2R, c3R, c4R), f1)*sheen*rim\ng = mix(choose(k1, c0G, c1G, c2G, c3G), choose(k1, c1G, c2G, c3G, c4G), f1)*sheen*rim\nb = mix(choose(k1, c0B, c1B, c2B, c3B), choose(k1, c1B, c2B, c3B, c4B), f1)*sheen*rim"
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Vertigo",
+  "author": "Trance",
+  "description": "A chessboard wound into a spiral that falls away under you. Every turn of it listens to one range of the sound, and its tiles grow from specks to full squares as that range gets louder. The bass sets how fast you fall, and a hard beat after a long build turns the whole stair the other way.",
+  "palette": [
+    "#050507",
+    "#26272c",
+    "#8d8f96",
+    "#f4f1ea"
+  ],
+  "init": "way = 1\ncharge = 0.4",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 18 : 6))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 18 : 6))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 18 : 6))\nh3 = min(highmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 3*1.05))\ne3 = e3 + (h3 - e3)*min(1, dt*(h3 > e3 ? 18 : 6))\nh4 = min(presence, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 4*1.05))\ne4 = e4 + (h4 - e4)*min(1, dt*(h4 > e4 ? 18 : 6))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 18 : 6))\ncharge = min(charge + dt*(0.02 + 0.09*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nlitR = palette_r(0.75)\nlitG = palette_g(0.75)\nlitB = palette_b(0.75)\ndimR = palette_r(0.25)\ndimG = palette_g(0.25)\ndimB = palette_b(0.25)\nway = go > 0.5 ? 0 - way : way\nwind = wind + (way - wind)*min(1, dt*5)\nfall = mod(fall + dt*(0.35 + 0.55*min(bass_att, 2)), 6)\nturn = mod(turn + dt*(0.1 + 0.25*min(mid_att, 2))*wind, tau)",
+  "feedback": {
+    "decay": 0.5,
+    "edge": "black"
+  },
+  "layers": [],
+  "post": {
+    "bloom": "0.3 + 0.5*flash",
+    "vignette": 0.2,
+    "chroma": "1.2*flash"
+  },
+  "shade": "lr = log(rad + 0.002)*2.6 - fall\nring = floor(lr)\na1 = (ang + turn)*12/tau + 1.1*wind*log(rad + 0.002)\nfx = abs(fract(a1) - 0.5)\nfy = abs(fract(lr) - 0.5)\nodd = mod(floor(a1) + ring, 2)\nhear = choose(mod(ring, 6), e0, e1, e2, e3, e4, e5)\nbig = 0.1 + 0.42*(1 - exp(-0.9*hear))\nsoft = 0.012 + 0.006/(rad + 0.03)\ntile = smoothstep(big + soft, big - soft, max(fx, fy))\nseen = smoothstep(0.02, 0.3, rad)\ntone = tile*(0.18 + 0.82*odd)*(0.5 + 0.35*hear)*seen\nr = mix(dimR*0.25, litR, tone)\ng = mix(dimG*0.25, litG, tone)\nb = mix(dimB*0.25, litB, tone)"
+}
