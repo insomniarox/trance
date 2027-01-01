@@ -38,6 +38,7 @@
         <file alias="presets/bulkheads.json">presets/bulkheads.json</file>
         <file alias="presets/caliper-fan.json">presets/caliper-fan.json</file>
         <file alias="presets/canopy.json">presets/canopy.json</file>
+        <file alias="presets/cascade.json">presets/cascade.json</file>
         <file alias="presets/cathedral-glass.json">presets/cathedral-glass.json</file>
         <file alias="presets/cathedral.json">presets/cathedral.json</file>
         <file alias="presets/cauldron.json">presets/cauldron.json</file>
@@ -99,6 +100,7 @@
         <file alias="presets/fire-basket.json">presets/fire-basket.json</file>
         <file alias="presets/fireworks.json">presets/fireworks.json</file>
         <file alias="presets/fizz.json">presets/fizz.json</file>
+        <file alias="presets/fjord.json">presets/fjord.json</file>
         <file alias="presets/flame-mandala.json">presets/flame-mandala.json</file>
         <file alias="presets/flashbulb.json">presets/flashbulb.json</file>
         <file alias="presets/flow-state.json">presets/flow-state.json</file>
@@ -289,6 +291,7 @@
         <file alias="presets/snow-globe.json">presets/snow-globe.json</file>
         <file alias="presets/solstice-horizon.json">presets/solstice-horizon.json</file>
         <file alias="presets/sonar.json">presets/sonar.json</file>
+        <file alias="presets/sparkler.json">presets/sparkler.json</file>
         <file alias="presets/spectrogram.json">presets/spectrogram.json</file>
         <file alias="presets/sovereign-lotus.json">presets/sovereign-lotus.json</file>
         <file alias="presets/spillway.json">presets/spillway.json</file>

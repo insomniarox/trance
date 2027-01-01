@@ -1,0 +1,58 @@
+{
+  "name": "Fjord",
+  "author": "Trance",
+  "description": "You glide up a fjord by night, water as still as glass, and every wall of rock stands on its own reflection. The stars over it twinkle with the high notes, and so do the ones in the water. The mountains rise with the music that has just been, the bass lifts the near walls, and snow lies along their edges.",
+  "palette": [
+    "#02060f",
+    "#0d2b52",
+    "#2f6ea8",
+    "#a9d6ee",
+    "#ffffff"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 10 : 3))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 10 : 3))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 10 : 3))\nh3 = min(highmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 3*1.05))\ne3 = e3 + (h3 - e3)*min(1, dt*(h3 > e3 ? 10 : 3))\nh4 = min(presence, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 4*1.05))\ne4 = e4 + (h4 - e4)*min(1, dt*(h4 > e4 ? 10 : 3))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 10 : 3))\ngo1 = go1 + dt*0.1",
+  "feedback": {
+    "decay": 0.5,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 10,
+      "instances": 240,
+      "x": "(noise(n, 3)*2 - 1)*aspect",
+      "y": "-0.05 - 0.95*noise(n, 8)",
+      "radius": "0.004 + 0.012*pow(noise(n, 14), 4)",
+      "color": "palette(0.66 + 0.12*noise(n, 21))",
+      "color2": "palette(0.5)",
+      "alpha": "(length((noise(n, 3)*2 - 1)*aspect - 0.1, 0.95*noise(n, 8) - 0.57) < 0.13 ? 0 : 1)*clamp((0.25 + 0.75*noise(n, 14))*(0.45 + 0.2*sin(time*(0.6 + noise(n, 30)) + n) + 0.35*min(choose(mod(n, 3), e3, e4, e5), 2)), 0, 1)",
+      "alpha2": 0,
+      "blend": "max"
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "rows": 64,
+      "style": "mesh",
+      "speed": "count*(0.045 + 0.03*min(bass_att, 2))",
+      "pitch": 0,
+      "distance": 1.2,
+      "size": 1,
+      "thickness": 1.8,
+      "fog": 0.4,
+      "solid": true,
+      "fill": 0.55,
+      "height": 0,
+      "blend": "over",
+      "alpha": 1,
+      "color": "palette(0.3)",
+      "point": "u = t*2 - 1\nside = abs(u)\nx = u*7\nz = (1 - i)*15 - 0.5\nwall = smoothstep(0.1, 0.55, side + 0.1*(noise(travel*9, u > 0 ? 2 : 7) - 0.5))\npeak = noise(u*5 + 20, travel*14)*0.75 + 0.35*noise(u*13 + 9, travel*37)\nhear = choose(side*5.99, e0, e1, e2, e3, e4, e5)\nhigh = wall*peak*(2.3 + 0.55*min(hear, 2.4)) + 0.25*idle*wall*sin(time*0.6 + z*0.5)\ny = 0 - max(high, 0)\nsnow = smoothstep(1.1, 2.6, high)\ntone = 0.24 + 0.5*snow + 0.1*min(hear, 2)*(0.3 + noise(u*9, travel*25))\nr = palette_r(min(tone, 0.78))\ng = palette_g(min(tone, 0.78))\nb = palette_b(min(tone, 0.78))\na = wall > 0.02 ? 1 : 0.25"
+    }
+  ],
+  "post": {
+    "mirror": "y",
+    "brightness": 1.5,
+    "bloom": 0.5,
+    "vignette": 0.35
+  },
+  "shade": "up = above(y, 0)\nglow = exp(-abs(y)*3.4)*exp(-x*x*0.9)*(0.3 + 0.25*min(e0, 2.4))\nmoon = smoothstep(0.1, 0.094, length(x - 0.1, abs(y) - 0.62))*(up > 0.5 ? 0.95 : 0.4 + 0.25*sin(y*90 + go1*20))\nsky = smoothstep(0.12, 0.02, lum)\nwave1 = 0.6 + 0.25*noise(x*3, y*60 + go1*12)\nk1 = up > 0.5 ? 1 : wave1\nr = (r + sky*(glow*palette_r(0.5) + moon*palette_r(0.75)))*k1\ng = (g + sky*(glow*palette_g(0.5) + moon*palette_g(0.75)))*k1\nb = (b + sky*(glow*palette_b(0.5) + moon*palette_b(0.75)))*k1"
+}

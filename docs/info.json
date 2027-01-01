@@ -1318,6 +1318,15 @@
             "name": "Canopy"
         },
         {
+            "family": "blue",
+            "features": [
+                "bars",
+                "particles",
+                "ranges"
+            ],
+            "name": "Cascade"
+        },
+        {
             "family": "many",
             "features": [
                 "bars",
@@ -1879,6 +1888,15 @@
                 "ranges"
             ],
             "name": "Fizz"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "shape",
+                "wireframe",
+                "ranges"
+            ],
+            "name": "Fjord"
         },
         {
             "family": "many",
@@ -3609,6 +3627,16 @@
                 "stages"
             ],
             "name": "Sovereign Lotus"
+        },
+        {
+            "family": "orange",
+            "features": [
+                "wave",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Sparkler"
         },
         {
             "family": "many",
