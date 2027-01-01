@@ -598,7 +598,8 @@ void TranceTests::listMenuKeepsThePreset()
     QVERIFY2(test.ok(), qPrintable("The window didn't load: " + test.said.join('\n')));
     Catalog &catalog = test.app->catalog();
     QVERIFY(catalog.newList("Late night", ""));
-    QVERIFY(test.app->show().select("Aurora"));
+    // The first, so that the list opens at its top, where the row clicked is.
+    QVERIFY(test.app->show().select(catalog.library().presets()[0].name));
     test.evaluate("win.toggleBrowser()");
 
     // What says this, the topmost first: the menu before the browser, which
