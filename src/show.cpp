@@ -408,7 +408,10 @@ bool Show::mashup(double blend) {
         return false;
     auto *dice = QRandomGenerator::global();
     const auto draw = [&] { return from.at(dice->bounded(int(from.size()))); };
-    for (int attempt = 0; attempt < 32; ++attempt) {
+    // About one draw in five holds together. At 32 draws that left X with
+    // nothing once in a few thousand presses; 128 cost 0.12 s when nothing
+    // in the filter fits, and nothing otherwise.
+    for (int attempt = 0; attempt < 128; ++attempt) {
         const int motionIndex = draw(), layersIndex = draw();
         const int lookIndex = draw(), backIndex = draw();
         if (motionIndex == layersIndex)
