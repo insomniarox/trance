@@ -273,6 +273,232 @@ QString readShot(const QCommandLineParser &parser, Shot *shot) {
     return {};
 }
 
+// What render is to make: all of it read and checked before anything is drawn.
+struct Job {
+    QString name;                  // the preset, as it was asked for
+    Shot shot;
+    CompiledPreset preset, second; // second: what it changes to, with --then
+    int transition = 0;
+    QString palette, frames;       // frames: the folder every frame goes in, with --frames
+    int total = 0, first = 0;      // how many frames are drawn, and the first that is written
+    int columns = 1, rows = 1;     // of the sheet
+    std::vector<float> samples;    // the sound, with --audio
+    int written() const { return total - first; }
+};
+
+bool readPreset(const Library &library, const QString &name, CompiledPreset *to, QString *error) {
+    const QJsonObject json = library.find(name, error);
+    if (json.isEmpty())
+        return false;
+    *to = presets::compile(json);
+    if (!to->ok())
+        *error = name + ": " + to->firstError();
+    return to->ok();
+}
+
+// Where the pictures go and what colors them.
+QString readOutput(const QCommandLineParser &parser, Job *job) {
+    job->frames = parser.value("frames");
+    if (!job->frames.isEmpty() && (job->shot.sheet > 1 || parser.isSet("output")))
+        return "--frames writes every frame, so it takes neither --sheet nor --output.";
+    if (parser.isSet("start") && job->frames.isEmpty())
+        return "--start is for --frames.";
+    if (!job->frames.isEmpty() && !QDir().mkpath(job->frames))
+        return "Could not make " + job->frames;
+    job->palette = parser.value("palette");
+    if (!job->palette.isEmpty() && !presets::paletteNames().contains(job->palette))
+        return "Unknown palette '" + job->palette + "'. Use one of: " + presets::paletteNames().join(", ");
+    return {};
+}
+
+// A sheet takes a frame for each of its pictures, and is at most 16384
+// across and down, which a picture viewer still opens.
+QString laySheet(Job *job) {
+    const auto &[width, height, fps, sheet, seconds, start, blend] = job->shot;
+    if (sheet > job->total)
+        return QString("--sheet %1 takes %1 frames, and there are %2: ask for more --seconds or --fps.")
+            .arg(sheet)
+            .arg(job->total);
+    job->columns = int(std::ceil(std::sqrt(double(sheet))));
+    job->rows = (sheet + job->columns - 1) / job->columns;
+    if (sheet > 1 && (width * job->columns > 16384 || height * job->rows > 16384))
+        return QString("A sheet of %1 at %2x%3 would be %4x%5, over 16384: ask for fewer pictures or a smaller --size.")
+            .arg(sheet)
+            .arg(width)
+            .arg(height)
+            .arg(width * job->columns)
+            .arg(height * job->rows);
+    return {};
+}
+
+bool readJob(const Command &command, Job *job, QString *error) {
+    const QCommandLineParser &parser = command.parser;
+    const Library library;
+    job->name = command.argument(0);
+    const auto right = [error](const QString &wrong) {
+        *error = wrong;
+        return wrong.isEmpty();
+    };
+    if (!readPreset(library, job->name, &job->preset, error) || !right(readShot(parser, &job->shot)) ||
+        !right(readOutput(parser, job)))
+        return false;
+    if (parser.isSet("then") && !readPreset(library, parser.value("then"), &job->second, error))
+        return false;
+    job->transition = int(presets::transitionStyles().indexOf(parser.value("transition")));
+    if (job->transition < 0)
+        return right("--transition wants one of: " + presets::transitionStyles().join(", "));
+
+    const Shot &shot = job->shot;
+    job->total = qMax(1, int(std::lround(shot.seconds * shot.fps)));
+    // What is written begins here; the change and the title fall in it.
+    job->first = qMin(job->total - 1, int(std::lround(shot.start * shot.fps)));
+    // The frames' sound, which can run half a frame past --seconds.
+    if (parser.isSet("audio") &&
+        !decodeAudio(parser.value("audio"), qint64(job->total) * 48000 / shot.fps, &job->samples, error))
+        return false;
+    return right(laySheet(job));
+}
+
+// Draws a job, frame after frame. It needs an OpenGL context for as long as
+// it lives.
+class Film {
+public:
+    Film(const QCommandLineParser &parser, const Job &job)
+        : m_parser(parser), m_job(job), m_target(job.shot.width, job.shot.height), m_palette(job.palette) {
+        m_engine.setTheme(currentTheme());
+        m_engine.setPaletteOverride(m_palette);
+        m_engine.setPreset(job.preset, 0);
+        m_engine.setTransitionStyle(job.transition);
+        if (parser.isSet("visitors")) {
+            QList<CompiledPreset> pool;
+            for (const QJsonObject &visitor : Library::visitors())
+                pool.append(presets::compile(visitor));
+            // Often enough to turn up in a short render.
+            m_engine.setVisitors(pool, 8);
+        }
+        m_nextDrift = 4 + QRandomGenerator::global()->bounded(3.0);
+        m_chunk.resize(size_t(m_analyzer.sampleRate() / job.shot.fps + 1) * 2);
+        if (job.shot.sheet > 1) {
+            picture = QImage(job.shot.width * job.columns, job.shot.height * job.rows, QImage::Format_RGB32);
+            picture.fill(Qt::black);
+        }
+    }
+
+    // All of it, or what went wrong.
+    QString draw() {
+        for (int frame = 0; frame < m_job.total; ++frame) {
+            hear(frame);
+            direct(frame);
+            drawFrame(frame);
+            if (!m_engine.error().isEmpty())
+                return m_job.name + ": " + m_engine.error();
+            if (!m_job.frames.isEmpty() && frame >= m_job.first)
+                if (const QString path = framePath(frame); !write(path))
+                    return "Could not write " + path;
+            // Sheet frames are spread over the run and end on the last one.
+            if (m_job.shot.sheet > 1 && frame + 1 == (qint64(m_taken + 1) * m_job.total) / m_job.shot.sheet)
+                addToSheet();
+        }
+        if (m_job.shot.sheet == 1) {
+            picture = m_target.toImage().convertToFormat(QImage::Format_RGB32);
+            exposure = measureExposure(picture);
+        }
+        return {};
+    }
+
+    QImage picture;
+    // With a sheet, the average over its pictures; the gaps between them
+    // would count as dark.
+    Exposure exposure;
+    // What a frame costs: the time to draw it, and its vertices, the
+    // measure of how much is drawn (each frame's count is known once the
+    // next one starts). The first frame builds the shaders, so it is left
+    // out, and the time is the middle one, which a stall elsewhere on the
+    // machine doesn't move.
+    std::vector<qint64> times;
+    qint64 vertices = 0;
+
+private:
+    // Gives the analyzer the frame's share of the sound, which starts where
+    // its time falls, so rates that don't divide 48 kHz (144, 165 fps) don't
+    // drift.
+    void hear(int frame) {
+        const qint64 rate = m_analyzer.sampleRate(), fps = m_job.shot.fps;
+        const qint64 position = qint64(frame) * rate / fps;
+        const int perFrame = int(qint64(frame + 1) * rate / fps - position);
+        if (m_parser.isSet("audio")) {
+            // Past the end of the file there is silence.
+            for (size_t i = 0; i < size_t(perFrame) * 2; ++i) {
+                const size_t at = size_t(position) * 2 + i;
+                m_chunk[i] = at < m_job.samples.size() ? m_job.samples[at] : 0.f;
+            }
+        } else {
+            synthesize(m_chunk.data(), perFrame, position, int(rate));
+        }
+        m_analyzer.push(m_chunk.data(), perFrame);
+    }
+
+    // What the options have happen on the way.
+    void direct(int frame) {
+        if (frame == m_job.first + m_job.written() / 2 && m_parser.isSet("then"))
+            m_engine.setPreset(m_job.second, m_job.shot.blend);
+        if (frame == m_job.first + m_job.written() / 3 && m_parser.isSet("title"))
+            m_engine.showText(titleImage(m_parser.value("title")));
+        if (m_parser.isSet("drift") && double(frame) / m_job.shot.fps >= m_nextDrift) {
+            m_nextDrift += 4 + QRandomGenerator::global()->bounded(3.0);
+            m_palette = presets::driftPalette(m_palette);
+            m_engine.setPaletteOverride(m_palette);
+        }
+        m_engine.setProgress(double(frame) / m_job.total);
+    }
+
+    void drawFrame(int frame) {
+        const double dt = 1.0 / m_job.shot.fps;
+        const AudioFrame &heard = m_analyzer.analyze(dt);
+        // Timed to the end of the drawing, so the graphics card's share
+        // counts, and the vertices are those of the frame just drawn.
+        QElapsedTimer clock;
+        clock.start();
+        m_engine.render(heard, dt, m_target.handle(), m_job.shot.width, m_job.shot.height);
+        QOpenGLContext::currentContext()->functions()->glFinish();
+        if (frame > 0) {
+            times.push_back(clock.nsecsElapsed());
+            vertices += m_engine.vertexCount();
+        }
+    }
+
+    QString framePath(int frame) const {
+        return QDir(m_job.frames).filePath(QString("%1.png").arg(frame - m_job.first + 1, 5, 10, QChar('0')));
+    }
+
+    // Light compression: these are for ffmpeg, and the heavy kind takes
+    // longer than the drawing.
+    bool write(const QString &path) const {
+        return m_target.toImage().convertToFormat(QImage::Format_RGB32).save(path, "PNG", 80);
+    }
+
+    void addToSheet() {
+        const QImage tile = m_target.toImage();
+        QPainter painter(&picture);
+        painter.drawImage((m_taken % m_job.columns) * m_job.shot.width,
+                          (m_taken / m_job.columns) * m_job.shot.height, tile);
+        const Exposure seen = measureExposure(tile);
+        exposure.clipped += seen.clipped / m_job.shot.sheet;
+        exposure.mean += seen.mean / m_job.shot.sheet;
+        ++m_taken;
+    }
+
+    const QCommandLineParser &m_parser;
+    const Job &m_job;
+    Engine m_engine;
+    QOpenGLFramebufferObject m_target;
+    Analyzer m_analyzer;
+    std::vector<float> m_chunk;
+    QString m_palette;
+    double m_nextDrift = 0; // seconds
+    int m_taken = 0;        // pictures on the sheet
+};
+
 int render(const QStringList &arguments) {
     Command command("render", "Render a preset to a PNG, or every frame to PNGs, without opening a window, "
                               "reacting to a built-in test loop or to an audio file.");
@@ -298,190 +524,39 @@ int render(const QStringList &arguments) {
     command.json();
     command.process(arguments);
 
-    QString error;
-    const Library library;
-    const QJsonObject json = library.find(command.argument(0), &error);
-    if (json.isEmpty())
+    Job job;
+    if (QString error; !readJob(command, &job, &error))
         return fail(error);
-    const CompiledPreset compiled = presets::compile(json);
-    if (!compiled.ok())
-        return fail(command.argument(0) + ": " + compiled.firstError());
-
-    Shot shot;
-    if (const QString wrong = readShot(command.parser, &shot); !wrong.isEmpty())
-        return fail(wrong);
-    const auto [width, height, fps, sheet, seconds, start, blend] = shot;
-    const QString frames = command.parser.value("frames");
-    if (!frames.isEmpty() && (sheet > 1 || command.parser.isSet("output")))
-        return fail("--frames writes every frame, so it takes neither --sheet nor --output.");
-    if (command.parser.isSet("start") && frames.isEmpty())
-        return fail("--start is for --frames.");
-    if (!frames.isEmpty() && !QDir().mkpath(frames))
-        return fail("Could not make " + frames);
-    QString palette = command.parser.value("palette");
-    if (!palette.isEmpty() && !presets::paletteNames().contains(palette))
-        return fail("Unknown palette '" + palette + "'. Use one of: " + presets::paletteNames().join(", "));
-
-    CompiledPreset second;
-    if (command.parser.isSet("then")) {
-        const QJsonObject other = library.find(command.parser.value("then"), &error);
-        if (other.isEmpty())
-            return fail(error);
-        second = presets::compile(other);
-        if (!second.ok())
-            return fail(command.parser.value("then") + ": " + second.firstError());
-    }
-    const int transition = int(presets::transitionStyles().indexOf(command.parser.value("transition")));
-    if (transition < 0)
-        return fail("--transition wants one of: " + presets::transitionStyles().join(", "));
-
-    const int total = qMax(1, int(std::lround(seconds * fps)));
-    std::vector<float> samples;
-    const bool fromFile = command.parser.isSet("audio");
-    // The frames' sound, which can run half a frame past --seconds.
-    if (fromFile && !decodeAudio(command.parser.value("audio"), qint64(total) * 48000 / fps, &samples, &error))
-        return fail(error);
-    // What is written begins here; the change and the title fall in it.
-    const int first = qMin(total - 1, int(std::lround(start * fps)));
-    const int written = total - first;
-    // A sheet takes a frame for each of its pictures, and is at most 16384
-    // across and down, which a picture viewer still opens.
-    if (sheet > total)
-        return fail(QString("--sheet %1 takes %1 frames, and there are %2: ask for more --seconds or --fps.")
-                        .arg(sheet)
-                        .arg(total));
-    const int sheetColumns = int(std::ceil(std::sqrt(double(sheet))));
-    const int sheetRows = (sheet + sheetColumns - 1) / sheetColumns;
-    if (sheet > 1 && (width * sheetColumns > 16384 || height * sheetRows > 16384))
-        return fail(QString("A sheet of %1 at %2x%3 would be %4x%5, over 16384: ask for fewer pictures or a smaller --size.")
-                        .arg(sheet)
-                        .arg(width)
-                        .arg(height)
-                        .arg(width * sheetColumns)
-                        .arg(height * sheetRows));
-
     Headless gl;
     if (!gl.create())
         return fail("Could not create an OpenGL context to render with.");
-    QImage result;
-    // With a sheet, the average over its pictures; the gaps between them
-    // would count as dark.
-    Exposure exposure;
-    // What a frame costs: the time to draw it, and its vertices, the
-    // measure of how much is drawn (each frame's count is known once the
-    // next one starts). The first frame builds the shaders, so it is left
-    // out, and the time is the middle one, which a stall elsewhere on the
-    // machine doesn't move.
-    std::vector<qint64> times;
-    qint64 vertices = 0;
-    {
-        Engine engine;
-        engine.setTheme(currentTheme());
-        engine.setPaletteOverride(palette);
-        engine.setPreset(compiled, 0);
-        engine.setTransitionStyle(transition);
-        if (command.parser.isSet("visitors")) {
-            QList<CompiledPreset> pool;
-            for (const QJsonObject &visitor : Library::visitors())
-                pool.append(presets::compile(visitor));
-            // Often enough to turn up in a short render.
-            engine.setVisitors(pool, 8);
-        }
-        QOpenGLFramebufferObject target(width, height);
-        Analyzer analyzer;
-        double nextDrift = 4 + QRandomGenerator::global()->bounded(3.0);
-        // Each frame's share of the sound starts where its time falls, so
-        // rates that don't divide 48 kHz (144, 165 fps) don't drift.
-        const qint64 rate = analyzer.sampleRate();
-        std::vector<float> chunk(size_t(rate / fps + 1) * 2);
-        const int columns = sheetColumns, rows = sheetRows;
-        if (sheet > 1) {
-            result = QImage(width * columns, height * rows, QImage::Format_RGB32);
-            result.fill(Qt::black);
-        }
-        int taken = 0;
-        QElapsedTimer clock;
-        for (int frame = 0; frame < total; ++frame) {
-            const qint64 position = qint64(frame) * rate / fps;
-            const int perFrame = int(qint64(frame + 1) * rate / fps - position);
-            if (fromFile) {
-                // Past the end of the file there is silence.
-                for (size_t i = 0; i < size_t(perFrame) * 2; ++i) {
-                    const size_t at = size_t(position) * 2 + i;
-                    chunk[i] = at < samples.size() ? samples[at] : 0.f;
-                }
-            } else {
-                synthesize(chunk.data(), perFrame, position, int(rate));
-            }
-            analyzer.push(chunk.data(), perFrame);
-            if (frame == first + written / 2 && command.parser.isSet("then"))
-                engine.setPreset(second, blend);
-            if (frame == first + written / 3 && command.parser.isSet("title"))
-                engine.showText(titleImage(command.parser.value("title")));
-            if (command.parser.isSet("drift") && double(frame) / fps >= nextDrift) {
-                nextDrift += 4 + QRandomGenerator::global()->bounded(3.0);
-                palette = presets::driftPalette(palette);
-                engine.setPaletteOverride(palette);
-            }
-            engine.setProgress(double(frame) / total);
-            const AudioFrame &heard = analyzer.analyze(1.0 / fps);
-            // Timed to the end of the drawing, so the graphics card's share
-            // counts, and the vertices are those of the frame just drawn.
-            clock.start();
-            engine.render(heard, 1.0 / fps, target.handle(), width, height);
-            QOpenGLContext::currentContext()->functions()->glFinish();
-            if (frame > 0) {
-                times.push_back(clock.nsecsElapsed());
-                vertices += engine.vertexCount();
-            }
-            if (!engine.error().isEmpty())
-                return fail(command.argument(0) + ": " + engine.error());
-            if (!frames.isEmpty() && frame >= first) {
-                const QString path = QDir(frames).filePath(QString("%1.png").arg(frame - first + 1, 5, 10, QChar('0')));
-                // Light compression: these are for ffmpeg, and the heavy kind takes longer than the drawing.
-                if (!target.toImage().convertToFormat(QImage::Format_RGB32).save(path, "PNG", 80))
-                    return fail("Could not write " + path);
-            }
-            // Sheet frames are spread over the run and end on the last one.
-            if (sheet > 1 && frame + 1 == (qint64(taken + 1) * total) / sheet) {
-                const QImage tile = target.toImage();
-                QPainter painter(&result);
-                painter.drawImage((taken % columns) * width, (taken / columns) * height, tile);
-                const Exposure seen = measureExposure(tile);
-                exposure.clipped += seen.clipped / sheet;
-                exposure.mean += seen.mean / sheet;
-                ++taken;
-            }
-        }
-        if (sheet == 1) {
-            result = target.toImage().convertToFormat(QImage::Format_RGB32);
-            exposure = measureExposure(result);
-        }
-    }
+    Film film(command.parser, job);
+    if (const QString wrong = film.draw(); !wrong.isEmpty())
+        return fail(wrong);
 
-    if (!frames.isEmpty()) {
+    if (!job.frames.isEmpty()) {
         if (command.parser.isSet("json"))
-            print({{"frames", QFileInfo(frames).absoluteFilePath()}, {"count", written}, {"fps", fps},
-                   {"width", width}, {"height", height}, {"preset", compiled.name},
-                   {"problems", problemsJson(compiled.problems)}});
+            print({{"frames", QFileInfo(job.frames).absoluteFilePath()}, {"count", job.written()}, {"fps", job.shot.fps},
+                   {"width", job.shot.width}, {"height", job.shot.height}, {"preset", job.preset.name},
+                   {"problems", problemsJson(job.preset.problems)}});
         else
-            print(stdout, QString("Wrote %1 frames to %2").arg(written).arg(frames));
+            print(stdout, QString("Wrote %1 frames to %2").arg(job.written()).arg(job.frames));
         return 0;
     }
 
     QString output = command.parser.value("output");
     if (output.isEmpty())
-        output = Library::slug(compiled.name) + ".png";
-    if (!result.save(output))
+        output = Library::slug(job.preset.name) + ".png";
+    if (!film.picture.save(output))
         return fail("Could not write " + output);
     if (command.parser.isSet("json"))
-        print({{"output", QFileInfo(output).absoluteFilePath()}, {"width", result.width()},
-               {"height", result.height()}, {"preset", compiled.name},
-               {"clipped", std::round(exposure.clipped * 1000) / 1000},
-               {"mean", std::round(exposure.mean * 1000) / 1000},
-               {"ms", std::round(double(median(times)) / 1e4) / 100},
-               {"vertices", times.empty() ? 0 : vertices / qint64(times.size())},
-               {"problems", problemsJson(compiled.problems)}});
+        print({{"output", QFileInfo(output).absoluteFilePath()}, {"width", film.picture.width()},
+               {"height", film.picture.height()}, {"preset", job.preset.name},
+               {"clipped", std::round(film.exposure.clipped * 1000) / 1000},
+               {"mean", std::round(film.exposure.mean * 1000) / 1000},
+               {"ms", std::round(double(median(film.times)) / 1e4) / 100},
+               {"vertices", film.times.empty() ? 0 : film.vertices / qint64(film.times.size())},
+               {"problems", problemsJson(job.preset.problems)}});
     else
         print(stdout, "Wrote " + output);
     return 0;
