@@ -1,0 +1,51 @@
+{
+  "name": "Spring Tide",
+  "author": "Trance",
+  "description": "A sea of light at night. The swell that rolls in is the sound of the last few seconds, and each crest glitters; above it the wind is drawn in short blue strokes that gust with the voices. The harder the bass, the higher the water.",
+  "palette": [
+    "#01081c",
+    "#0a3a8f",
+    "#1c9be6",
+    "#8cf2ff",
+    "#ffffff"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 14 : 4))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 14 : 4))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 14 : 4))\ndrift = drift + dt*(0.25 + 0.35*min(mid_att, 2))\nwind = 0.003 + 0.008*min(e2, 2.5)\nlift = -0.9 + 0.1*min(e0, 2)",
+  "feedback": {
+    "decay": 0.8,
+    "edge": "black"
+  },
+  "pixel": "sky = smoothstep(0.05, 0.4, y)\ndx = (wind*(0.5 + noise(x*1.3 - drift, y*2.5)) )*sky\ndy = wind*1.2*(noise(x*1.7 - drift, y*2 + 7) - 0.5)*sky",
+  "layers": [
+    {
+      "type": "vectors",
+      "cols": 60,
+      "rows": 34,
+      "length": 7,
+      "thickness": 3.4,
+      "color": "palette(0.3 + 0.4*min(v, 1))",
+      "alpha": 0.8,
+      "blend": "max"
+    },
+    {
+      "type": "terrain",
+      "style": "dots",
+      "rows": 64,
+      "cols": 128,
+      "speed": 15,
+      "height": "0.55 + 0.2*min(e1, 2)",
+      "width": 3,
+      "y": "lift - 0.25",
+      "horizon": 0.22,
+      "depth": 4.5,
+      "thickness": 5,
+      "color": "palette(0.3 + 0.5*v)",
+      "alpha": 1,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "bloom": 0.7,
+    "bloomThreshold": 0.35,
+    "vignette": 0.35
+  }
+}

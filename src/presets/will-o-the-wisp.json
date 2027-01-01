@@ -1,0 +1,61 @@
+{
+  "name": "Will-o'-the-Wisp",
+  "author": "Trance",
+  "description": "Cold green fire over a marsh at night. Every pitch is a flame of its own, standing as tall as the note is loud; the voices blow them sideways, the bass fans the whole row, and sparks go up with the cymbals.",
+  "palette": [
+    "#00120d",
+    "#00574a",
+    "#0fd98c",
+    "#b7ff7a",
+    "#fdffe6"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 18 : 5))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 18 : 5))\nkick = max(kick*exp(-dt*6), beat*beat)\ndrift = drift + dt*(0.4 + 0.5*min(mid_att, 2))",
+  "feedback": {
+    "decay": 0.955,
+    "dy": "0.011 + 0.006*min(e1, 2)",
+    "blur": 0.35,
+    "drain": 0.003,
+    "edge": "black"
+  },
+  "pixel": "high = y + 1\ndx = (noise(x*3.2, y*2.4 - drift*1.6) - 0.5)*0.016*high + 0.004*sin(y*2 - drift)*high\ndy = dy*(0.7 + 0.6*noise(x*5 + 9, y*2 - drift))",
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "bottom",
+      "count": 72,
+      "y": -0.02,
+      "width": 1,
+      "gap": 0.2,
+      "height": "0.75 + 0.25*min(e1, 2)",
+      "fade": 0.5,
+      "peaks": false,
+      "symmetric": true,
+      "color": "white",
+      "alpha": 0.85,
+      "blend": "max",
+      "point": "v = 0.05 + 0.9*v*(0.7 + 0.6*noise(i*0.9, drift*3)) + 0.18*idle*noise(i*0.35, time*0.9)"
+    },
+    {
+      "type": "particles",
+      "emit": "bars",
+      "count": 500,
+      "rate": "15 + 170*max(e5 - 0.6, 0)",
+      "speed": 0.25,
+      "angle": 1.57,
+      "spread": 0.5,
+      "gravity": -0.3,
+      "flow": 0.4,
+      "life": 2,
+      "size": 3,
+      "color": "white",
+      "alpha": 0.9,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "colorize": 1,
+    "colorCurve": 1.0,
+    "bloom": "0.6 + 0.3*kick",
+    "vignette": 0.35
+  }
+}

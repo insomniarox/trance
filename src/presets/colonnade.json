@@ -1,0 +1,56 @@
+{
+  "name": "Colonnade",
+  "author": "Trance",
+  "description": "You stand in a hall whose pillars are the sound. They rise from the floor and hang from the ceiling at the edges of the screen, and each moment of them shrinks away toward the far end, where it is still warm. The bass sets how fast the hall runs off.",
+  "palette": [
+    "#120502",
+    "#5e1a06",
+    "#d9560f",
+    "#ffb347",
+    "#fff1cf"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 18 : 6))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 18 : 6))\nkick = max(kick*exp(-dt*6), beat*beat)",
+  "feedback": {
+    "decay": 0.985,
+    "drain": 0.0008,
+    "zoom": "0.974 - 0.006*min(bass_att, 2)",
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "bars",
+      "layout": "bottom",
+      "count": 40,
+      "width": 1,
+      "gap": 0.35,
+      "height": "0.5 + 0.1*min(e1, 2)",
+      "fade": 0.15,
+      "peaks": false,
+      "symmetric": true,
+      "color": "palette(0.3 + 0.45*v)",
+      "alpha": 1,
+      "blend": "over",
+      "point": "v = 0.08 + 0.92*v + 0.25*idle*(0.5 + 0.5*sin(time*1.3 - t*9))"
+    },
+    {
+      "type": "bars",
+      "layout": "top",
+      "count": 40,
+      "width": 1,
+      "gap": 0.35,
+      "height": "0.5 + 0.1*min(e1, 2)",
+      "fade": 0.15,
+      "peaks": false,
+      "symmetric": true,
+      "color": "palette(0.3 + 0.45*v)",
+      "alpha": 1,
+      "blend": "over",
+      "point": "v = 0.08 + 0.92*v + 0.25*idle*(0.5 + 0.5*sin(time*1.3 - t*9))"
+    }
+  ],
+  "post": {
+    "bloom": "0.5 + 0.4*kick",
+    "vignette": 0.2
+  },
+  "shade": "far = exp(-length(x/aspect, y)*(7 - 1.6*min(e0, 2.5)))\nr = r + far*palette_r(0.6)*0.9\ng = g + far*palette_g(0.6)*0.9\nb = b + far*palette_b(0.6)*0.9"
+}

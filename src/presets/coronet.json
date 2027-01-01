@@ -1,0 +1,64 @@
+{
+  "name": "Coronet",
+  "author": "Trance",
+  "description": "The landscape of the sound seen through a kaleidoscope: its ridges meet themselves and become a green crown that keeps growing outward from the middle. The bass raises the points, the voices turn the glass, and the shape is never the same because the music isn't.",
+  "palette": [
+    "#00140c",
+    "#00593a",
+    "#06c270",
+    "#9dff6a",
+    "#fbffd8"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 14 : 5))\nturn = turn + dt*(0.03 + 0.06*min(mid_att, 2))\nkick = max(kick*exp(-dt*6), beat*beat)",
+  "feedback": {
+    "decay": 0.86,
+    "zoom": 1.012,
+    "rot": "0.002*sin(time*0.2)",
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "terrain",
+      "style": "mesh",
+      "rows": 48,
+      "cols": 72,
+      "speed": 16,
+      "height": "0.9 + 0.25*min(e1, 2)",
+      "width": 2.4,
+      "y": "-0.45 + 0.12*idle*sin(time*0.8)",
+      "horizon": "0.5 + 0.25*idle*sin(time*0.57)",
+      "depth": 2.2,
+      "thickness": 2.4,
+      "color": "palette(0.25 + 0.5*v)",
+      "alpha": 0.9,
+      "blend": "max"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 160,
+      "thickness": 3,
+      "color": "palette(0.5)",
+      "alpha": "0.8*idle",
+      "blend": "max",
+      "point": "x = t*aspect*1.2\ny = x*(0.3 + 0.24*sin(t*7 - time*1.1)) + 0.05*sin(t*19 + time*0.8)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 160,
+      "thickness": 2,
+      "color": "palette(0.35)",
+      "alpha": "0.7*idle",
+      "blend": "max",
+      "point": "x = t*aspect*1.2\ny = x*(0.3 + 0.24*sin(t*5 + time*0.7 + 2))"
+    }
+  ],
+  "post": {
+    "kaleido": 6,
+    "kaleidoAngle": "turn",
+    "bloom": "0.7 + 0.4*kick",
+    "bloomThreshold": 0.35,
+    "vignette": 0.3
+  }
+}

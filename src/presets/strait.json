@@ -1,0 +1,43 @@
+{
+  "name": "Strait",
+  "author": "Trance",
+  "description": "You fly along a gap between two worlds, one below you and its twin hanging overhead, with only a thread of light between them. Both are made of the last seconds of the sound: peaks reach for each other when it is loud, and the bass makes the light in the gap swell.",
+  "palette": [
+    "#0c0226",
+    "#4014a8",
+    "#a044ff",
+    "#ff6ad5",
+    "#ffe0c8"
+  ],
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 16 : 5))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 16 : 5))\nkick = max(kick*exp(-dt*6), beat*beat)",
+  "feedback": {
+    "decay": 0.72,
+    "zoom": 1.01,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "terrain",
+      "style": "mesh",
+      "rows": 56,
+      "cols": 88,
+      "speed": 20,
+      "height": "0.75 + 0.15*min(e1, 2)",
+      "width": 3.1,
+      "y": "-1.15 + 0.25*idle*sin(time*0.5)",
+      "horizon": "-0.02 + 0.3*idle*(0.5*sin(time*0.7) - 0.5)",
+      "depth": 6,
+      "thickness": 2,
+      "color": "palette(0.2 + 0.55*v + 0.1*(1 - i))",
+      "alpha": 0.75,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "mirror": "y",
+    "bloom": "0.75 + 0.3*kick",
+    "bloomThreshold": 0.35,
+    "vignette": 0.25
+  },
+  "shade": "gap = exp(-abs(y)*(26 - 6*min(e0, 2.5)))*exp(-abs(x)*(1.1 - 0.25*min(e1, 2.4)))\nhaze = exp(-abs(y)*4)*(0.07 + 0.09*min(e1, 2.4))\nr = r + gap*palette_r(0.62)*(0.5 + 0.5*min(e0, 2)) + haze*palette_r(0.45)\ng = g + gap*palette_g(0.62)*(0.5 + 0.5*min(e0, 2)) + haze*palette_g(0.45)\nb = b + gap*palette_b(0.62)*(0.5 + 0.5*min(e0, 2)) + haze*palette_b(0.45)"
+}

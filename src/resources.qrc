@@ -18,6 +18,7 @@
         <file alias="presets/aurora.json">presets/aurora.json</file>
         <file alias="presets/bandwidth.json">presets/bandwidth.json</file>
         <file alias="presets/basalt-canyon.json">presets/basalt-canyon.json</file>
+        <file alias="presets/basilica.json">presets/basilica.json</file>
         <file alias="presets/bathysphere.json">presets/bathysphere.json</file>
         <file alias="presets/bauhaus-kinetic-tiles.json">presets/bauhaus-kinetic-tiles.json</file>
         <file alias="presets/beadwork.json">presets/beadwork.json</file>
@@ -47,6 +48,7 @@
         <file alias="presets/clock-glass.json">presets/clock-glass.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
         <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
+        <file alias="presets/colonnade.json">presets/colonnade.json</file>
         <file alias="presets/concentric.json">presets/concentric.json</file>
         <file alias="presets/confetti.json">presets/confetti.json</file>
         <file alias="presets/contrails.json">presets/contrails.json</file>
@@ -54,6 +56,7 @@
         <file alias="presets/corkscrew.json">presets/corkscrew.json</file>
         <file alias="presets/corolla.json">presets/corolla.json</file>
         <file alias="presets/corona.json">presets/corona.json</file>
+        <file alias="presets/coronet.json">presets/coronet.json</file>
         <file alias="presets/corridor.json">presets/corridor.json</file>
         <file alias="presets/cotton-candy.json">presets/cotton-candy.json</file>
         <file alias="presets/counterpoint.json">presets/counterpoint.json</file>
@@ -93,6 +96,7 @@
         <file alias="presets/flow-state.json">presets/flow-state.json</file>
         <file alias="presets/foam-party.json">presets/foam-party.json</file>
         <file alias="presets/focus-pull.json">presets/focus-pull.json</file>
+        <file alias="presets/foothills.json">presets/foothills.json</file>
         <file alias="presets/foxfire.json">presets/foxfire.json</file>
         <file alias="presets/fractal-bloom.json">presets/fractal-bloom.json</file>
         <file alias="presets/fumarole.json">presets/fumarole.json</file>
@@ -114,6 +118,7 @@
         <file alias="presets/grotto.json">presets/grotto.json</file>
         <file alias="presets/growth-rings.json">presets/growth-rings.json</file>
         <file alias="presets/gust.json">presets/gust.json</file>
+        <file alias="presets/gyroid.json">presets/gyroid.json</file>
         <file alias="presets/gyroscope.json">presets/gyroscope.json</file>
         <file alias="presets/halftone.json">presets/halftone.json</file>
         <file alias="presets/hall-of-mirrors.json">presets/hall-of-mirrors.json</file>
@@ -277,9 +282,11 @@
         <file alias="presets/spindle.json">presets/spindle.json</file>
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
         <file alias="presets/spore.json">presets/spore.json</file>
+        <file alias="presets/spring-tide.json">presets/spring-tide.json</file>
         <file alias="presets/starwake.json">presets/starwake.json</file>
         <file alias="presets/static.json">presets/static.json</file>
         <file alias="presets/stipple.json">presets/stipple.json</file>
+        <file alias="presets/strait.json">presets/strait.json</file>
         <file alias="presets/strata.json">presets/strata.json</file>
         <file alias="presets/string-art.json">presets/string-art.json</file>
         <file alias="presets/subwoofer.json">presets/subwoofer.json</file>
@@ -332,6 +339,7 @@
         <file alias="presets/whitecaps.json">presets/whitecaps.json</file>
         <file alias="presets/whorl.json">presets/whorl.json</file>
         <file alias="presets/wildstyle.json">presets/wildstyle.json</file>
+        <file alias="presets/will-o-the-wisp.json">presets/will-o-the-wisp.json</file>
         <file alias="presets/wind-tunnel.json">presets/wind-tunnel.json</file>
         <file alias="presets/windfall.json">presets/windfall.json</file>
         <file alias="presets/windmap.json">presets/windmap.json</file>

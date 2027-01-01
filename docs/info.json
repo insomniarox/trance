@@ -1138,6 +1138,13 @@
             "name": "Basalt Canyon"
         },
         {
+            "family": "violet",
+            "features": [
+                "ranges"
+            ],
+            "name": "Basilica"
+        },
+        {
             "family": "blue",
             "features": [
                 "mesh",
@@ -1405,6 +1412,14 @@
             "name": "Cloisonne"
         },
         {
+            "family": "orange",
+            "features": [
+                "bars",
+                "ranges"
+            ],
+            "name": "Colonnade"
+        },
+        {
             "family": "many",
             "features": [
                 "shape",
@@ -1461,6 +1476,15 @@
                 "ranges"
             ],
             "name": "Corona"
+        },
+        {
+            "family": "green",
+            "features": [
+                "wave",
+                "terrain",
+                "ranges"
+            ],
+            "name": "Coronet"
         },
         {
             "family": "many",
@@ -1816,6 +1840,16 @@
             "name": "Focus Pull"
         },
         {
+            "family": "theme",
+            "features": [
+                "shape",
+                "terrain",
+                "ranges",
+                "stages"
+            ],
+            "name": "Foothills"
+        },
+        {
             "family": "green",
             "features": [
                 "shape",
@@ -2007,6 +2041,13 @@
                 "stages"
             ],
             "name": "Gust"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "ranges"
+            ],
+            "name": "Gyroid"
         },
         {
             "family": "blue",
@@ -3478,6 +3519,15 @@
         {
             "family": "blue",
             "features": [
+                "terrain",
+                "vectors",
+                "ranges"
+            ],
+            "name": "Spring Tide"
+        },
+        {
+            "family": "blue",
+            "features": [
                 "wave",
                 "particles"
             ],
@@ -3500,6 +3550,14 @@
                 "wireframe"
             ],
             "name": "Stipple"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "terrain",
+                "ranges"
+            ],
+            "name": "Strait"
         },
         {
             "family": "red",
@@ -3962,6 +4020,15 @@
                 "ranges"
             ],
             "name": "Wildstyle"
+        },
+        {
+            "family": "green",
+            "features": [
+                "bars",
+                "particles",
+                "ranges"
+            ],
+            "name": "Will-o'-the-Wisp"
         },
         {
             "family": "blue",

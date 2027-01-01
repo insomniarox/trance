@@ -971,6 +971,11 @@ faded out by then: with the defaults the land ends at about 0, a quarter
 below the horizon. To meet a sky painted at a given height, set the horizon
 higher or the depth larger.
 
+In silence a terrain lies flat and seems to stand still, and it has no code of
+its own to lift it with. Let `y` and `horizon` sway there instead, as Strait
+and Foothills do, or draw something that is only seen in silence, as Coronet
+does.
+
 ### Wireframe
 
 The last few seconds of the spectrum as a sheet of lines hung in space.
