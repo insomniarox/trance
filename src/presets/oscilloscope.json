@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "Two channels on a glowing tube, scanlines and all.",
   "palette": "accent",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.72,
     "blur": 0.5,
@@ -18,7 +19,8 @@
       "color": "accent",
       "thickness": 3,
       "smooth": 0.2,
-      "samples": 512
+      "samples": 512,
+      "point": "y = y + idle*0.14*sin(t*tau*2 - time*1.3)"
     },
     {
       "type": "wave",
@@ -29,7 +31,8 @@
       "color": "bright_foreground",
       "thickness": 3,
       "smooth": 0.2,
-      "samples": 512
+      "samples": 512,
+      "point": "y = y + idle*0.14*sin(t*tau*3 + time)"
     }
   ],
   "post": {

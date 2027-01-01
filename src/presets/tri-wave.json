@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "Bass, mids and highs as three lines in three theme colors.",
   "palette": "theme",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.88,
     "zoom": 1.01,
@@ -17,7 +18,8 @@
       "scale": "0.2 + 0.15*treb_att",
       "color": "cyan",
       "thickness": 3.5,
-      "smooth": 0.2
+      "smooth": 0.2,
+      "point": "y = y + idle*0.1*sin(t*tau*4 - time*1.6)"
     },
     {
       "type": "wave",
@@ -26,7 +28,8 @@
       "scale": "0.2 + 0.15*mid_att",
       "color": "accent",
       "thickness": 3.5,
-      "smooth": 0.5
+      "smooth": 0.5,
+      "point": "y = y + idle*0.12*sin(t*tau*2.5 + time*1.2)"
     },
     {
       "type": "wave",
@@ -35,7 +38,8 @@
       "scale": "0.2 + 0.2*bass_att",
       "color": "magenta",
       "thickness": 3.5,
-      "smooth": 0.85
+      "smooth": 0.85,
+      "point": "y = y + idle*0.14*sin(t*tau*1.5 - time*0.9)"
     }
   ],
   "post": {

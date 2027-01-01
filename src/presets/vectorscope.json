@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "Left against right, the way a studio scope draws stereo.",
   "palette": "accent",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.85,
     "zoom": 1.012,
@@ -19,7 +20,8 @@
       "color": "accent",
       "thickness": 1.5,
       "smooth": 0.1,
-      "alpha": 0.25
+      "alpha": 0.25,
+      "point": "x = x + idle*0.5*sin(t*tau*2 + time*0.5)\ny = y + idle*0.5*sin(t*tau*3 - time*0.37)"
     }
   ],
   "post": {

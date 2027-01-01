@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "Ridges of the spectrum roll in from both sides of a valley that runs to a city on the horizon, its towers the bars, lit against the last of the sun and mirrored in the river below. On the beat the whole picture solarizes for a moment, the middle tones flaring brightest, like an overexposed photograph of a night out.",
   "palette": "dusk",
-  "frame": "flash = flash + (beat - flash)*min(1, dt*8)\nhy = 0.1",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nflash = flash + (beat - flash)*min(1, dt*8)\nhy = 0.1",
   "feedback": {
     "decay": 0,
     "edge": "black"
@@ -23,7 +23,8 @@
       "color": "palette(0.72 + 0.2*t)",
       "alpha": 0.85,
       "blend": "over",
-      "x": 0
+      "x": 0,
+      "point": "v = v + idle*0.5*(0.5 + 0.5*sin(t*7 - time*1.1))"
     },
     {
       "type": "wireframe",
@@ -47,7 +48,7 @@
       "size": 2,
       "y": "hy + 0.174",
       "fog": 0.5,
-      "point": "u = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 2.4*v*smoothstep(0.03, 0.16, abs(u))",
+      "point": "v = v + idle*0.3*(0.5 + 0.5*sin(t*17 + i*9 - time*1.1))*(0.5 + 0.5*sin(t*7 - i*5))\nu = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 2.4*v*smoothstep(0.03, 0.16, abs(u))",
       "height": 1
     }
   ],

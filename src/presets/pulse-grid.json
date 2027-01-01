@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "A wall of squares, each one listening to its own slice of the spectrum.",
   "palette": "theme",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.85,
     "zoom": 1.03,
@@ -23,7 +24,8 @@
       "alpha2": 0.1,
       "border": "palette(t + 0.1)",
       "borderAlpha": 1,
-      "borderWidth": 1.5
+      "borderWidth": 1.5,
+      "code": "swell = idle*(0.25 + 0.25*sin(time*0.9 - n*0.4))\nradius = radius + 0.2*swell\nangle = angle + 1.5*swell\na = a + 0.7*swell"
     }
   ],
   "post": {

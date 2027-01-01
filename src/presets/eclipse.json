@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "A black sun with a burning rim hangs over a valley of moving ridges, in two colors only. On the beat the picture solarizes, so the darkest and brightest flip toward the middle and the ridges and the corona swap places for an instant.",
   "palette": "duotone",
-  "frame": "hy = 0.08\nflash = flash + (beat - flash)*min(1, dt*7)",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nhy = 0.08\nflash = flash + (beat - flash)*min(1, dt*7)",
   "feedback": {
     "decay": 0.82,
     "zoom": 1.002,
@@ -55,7 +55,7 @@
       "color": "palette(0.15 + 0.4*min(v, 1) + 0.2*i)",
       "alpha": 0.9,
       "blend": "max",
-      "point": "u = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 1.8*v*smoothstep(0.02, 0.25, abs(u))"
+      "point": "v = v + idle*0.35*(0.5 + 0.5*sin(t*17 + i*9 - time*1.1))*(0.5 + 0.5*sin(t*7 - i*5))\nu = t*2 - 1\nx = u*13\nz = (1 - i)*20\ny = -1 + 1.8*v*smoothstep(0.02, 0.25, abs(u))"
     }
   ],
   "post": {

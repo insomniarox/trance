@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "Every beat sends a ring out from the middle.",
   "palette": "ocean",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.962,
     "zoom": "1.03 + 0.01*bass_att",
@@ -17,7 +18,7 @@
       "alpha": 0,
       "alpha2": 0,
       "border": "palette(0.42 + 0.2*sin(time*0.2))",
-      "borderAlpha": "above(beat, 0.85)",
+      "borderAlpha": "max(above(beat, 0.85), idle*smoothstep(0.97, 1, sin(time*1.6)))",
       "borderWidth": 5,
       "blend": "add"
     },
@@ -29,7 +30,8 @@
       "smooth": 0.4,
       "color": "palette(0.6)",
       "thickness": 2.5,
-      "alpha": 0.8
+      "alpha": 0.8,
+      "point": "push = idle*0.03*sin(t*tau*3 - time*1.2)\nx = x + push*cos(t*tau)\ny = y + push*sin(t*tau)"
     }
   ],
   "post": {

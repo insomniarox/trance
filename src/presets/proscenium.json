@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "A stage seen down a hall of its own frames. Each frame is drawn on the edge of the screen and pulled in, so they stack into a corridor that sways with the bass and lights up on the beat.",
   "palette": "riso",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.962,
     "zoom": "0.982 - 0.006*min(bass_att, 2)",
@@ -21,7 +22,8 @@
       "smooth": 0.4,
       "thickness": 3,
       "color": "palette(t + time*0.05)",
-      "angle": "time*0.3"
+      "angle": "time*0.3",
+      "point": "push = idle*0.07*sin(t*tau*4 - time*1.2)\nx = x + push*cos(t*tau)\ny = y + push*sin(t*tau)"
     },
     {
       "type": "shape",

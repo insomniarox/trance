@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "A camera obscura: a dark room with one small hole, and outside it the two channels of the music as two rings of points, the left one turning one way and the right the other. Their light comes through the hole and lands upside down on the far wall, larger and softer, falling off toward the corners as a lens would. The voices and leads ruffle the rings.",
   "palette": "mono",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.9,
     "blur": 0.35,
@@ -23,7 +24,8 @@
       "dots": true,
       "thickness": 6,
       "color": "palette(0.5)",
-      "alpha": 1
+      "alpha": 1,
+      "point": "push = idle*0.06*sin(t*tau*3 - time*1.2)\nx = x + push*cos(t*tau)\ny = y + push*sin(t*tau)"
     },
     {
       "type": "wave",
@@ -39,7 +41,8 @@
       "dots": true,
       "thickness": 6,
       "color": "palette(0.4)",
-      "alpha": 1
+      "alpha": 1,
+      "point": "push = idle*0.06*sin(t*tau*3 - time*1.2)\nx = x + push*cos(t*tau)\ny = y + push*sin(t*tau)"
     },
     {
       "type": "shape",

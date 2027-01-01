@@ -4,6 +4,7 @@
   "description": "The spectrum as rings spreading out over a dark plain in orchid, each new ring rising from the centre with the music and the bass lifting the crests. The rings are solid, so each crest hides the ones behind it as they roll away.",
   "palette": "orchid",
   "init": "ph = rand(6)",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.6,
     "blur": 0.2,
@@ -46,7 +47,8 @@
       "thickness": 1.5,
       "fog": 0.55,
       "color": "palette(0.3 + 0.6*min(v, 1) + 0.1*i)",
-      "alpha": 1
+      "alpha": 1,
+      "point": "y = y + idle*0.16*(0.5 + 0.5*sin(t*tau*4 + i*9 - time*1.1))"
     }
   ]
 }

@@ -3,12 +3,14 @@
   "author": "Trance",
   "description": "Flying down a tunnel whose walls are the last few seconds of the music, with the air drawn as strokes streaming past. The bass speeds you up and a strong drain keeps the walls clean, so only the newest rings glow.",
   "palette": "cobalt",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.97,
     "zoom": "1.012 + 0.012*min(bass_att, 1.5)",
     "drain": 0.006,
     "blur": 0.2,
-    "edge": "black"
+    "edge": "black",
+    "rot": "idle*0.012*sin(time*0.5)"
   },
   "layers": [
     {
@@ -29,7 +31,8 @@
       "fog": 0.6,
       "color": "palette(0.45 + 0.45*min(v, 1))",
       "alpha": 1,
-      "blend": "max"
+      "blend": "max",
+      "point": "push = 1 - idle*0.3*(0.5 + 0.5*sin(t*tau*3 + i*14 - time*1.4))\nx = x*push\ny = y*push"
     },
     {
       "type": "vectors",

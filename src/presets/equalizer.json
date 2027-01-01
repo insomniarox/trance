@@ -3,6 +3,7 @@
   "author": "Trance",
   "description": "A clean mirrored analyzer in the accent color. Nothing else.",
   "palette": "accent",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.55,
     "edge": "black"
@@ -18,7 +19,8 @@
       "symmetric": true,
       "color": "accent",
       "fade": 0.75,
-      "peaks": true
+      "peaks": true,
+      "point": "v = v + idle*0.35*(0.5 + 0.5*sin(t*9 - time*1.1))"
     }
   ],
   "post": {
