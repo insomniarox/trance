@@ -172,92 +172,122 @@ struct Token {
 
 bool isNameStart(QChar c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
 
+// Whether a line break after these tokens only wraps the line: inside
+// parentheses or straight after an operator, so long expressions can.
+bool lineGoesOn(const QList<Token> &tokens, int depth) {
+    return depth > 0 ||
+           (!tokens.isEmpty() && (tokens.last().type == Token::Operator || tokens.last().type == Token::Comma));
+}
+
+// Past the spaces at i and a comment, but not past the end of the line,
+// which can end a statement.
+int blankEnd(const QString &source, int i) {
+    const int n = source.size();
+    while (i < n && source[i] != '\n' && source[i].isSpace())
+        ++i;
+    if (QStringView(source).mid(i, 2) == QLatin1String("//"))
+        while (i < n && source[i] != '\n')
+            ++i;
+    return i;
+}
+
+bool isNumberStart(const QString &source, int i) {
+    return source[i].isDigit() || (source[i] == '.' && i + 1 < source.size() && source[i + 1].isDigit());
+}
+
+// Where the number that begins at i ends, its exponent with it.
+int numberEnd(const QString &source, int i) {
+    const int n = source.size();
+    const auto digit = [&](int at) { return at < n && source[at].isDigit(); };
+    while (digit(i) || (i < n && source[i] == '.'))
+        ++i;
+    if (i < n && (source[i] == 'e' || source[i] == 'E')) {
+        int j = i + 1;
+        if (j < n && (source[j] == '+' || source[j] == '-'))
+            ++j;
+        if (digit(j)) {
+            i = j;
+            while (digit(i))
+                ++i;
+        }
+    }
+    return i;
+}
+
+int nameEnd(const QString &source, int i) {
+    while (i < source.size() && (isNameStart(source[i]) || (source[i] >= '0' && source[i] <= '9')))
+        ++i;
+    return i;
+}
+
+// The operator written at i, of two characters before one of them alone, or
+// nothing where there is none.
+QString operatorAt(const QString &source, int i) {
+    static const char *const operators[] = {"<=", ">=", "==", "!=", "&&", "||", "+=", "-=", "*=", "/=",
+                                            "+", "-", "*", "/", "%", "^", "<", ">", "!", "?", ":", "="};
+    for (const char *op : operators) {
+        const QLatin1String text(op);
+        if (QStringView(source).mid(i, text.size()) == text)
+            return text;
+    }
+    return {};
+}
+
 // Says where in the source a mistake is, in *where, when it fails.
 bool tokenize(const QString &source, QList<Token> *tokens, QString *error, int *where) {
     int depth = 0;
     int i = 0;
     const int n = source.size();
-    auto push = [&](Token::Type type, const QString &text, int position, double number = 0) {
-        tokens->append(Token{type, text, number, position});
+    // Adds the token from i up to end, and goes on from there.
+    auto push = [&](Token::Type type, int end, double number = 0) {
+        tokens->append(Token{type, source.mid(i, end - i), number, i});
+        i = end;
+    };
+    auto fail = [&](const QString &message) {
+        *error = message;
+        *where = i;
+        return false;
     };
     while (i < n) {
         const QChar c = source[i];
-        if (c == '\n' || c == ';') {
-            // A line break ends a statement unless it sits inside parentheses
-            // or straight after an operator, so long expressions can wrap.
-            const bool open = c == '\n' && (depth > 0 || (!tokens->isEmpty() &&
-                              (tokens->last().type == Token::Operator || tokens->last().type == Token::Comma)));
-            if (!open && !tokens->isEmpty() && tokens->last().type != Token::Separator)
-                push(Token::Separator, ";", i);
+        if (const int end = blankEnd(source, i); end > i) {
+            i = end;
+        } else if (c == '\n' || c == ';') {
+            const bool ends = c == ';' || !lineGoesOn(*tokens, depth);
+            if (ends && !tokens->isEmpty() && tokens->last().type != Token::Separator)
+                tokens->append(Token{Token::Separator, ";", 0, i});
             ++i;
-        } else if (c.isSpace()) {
-            ++i;
-        } else if (c == '/' && i + 1 < n && source[i + 1] == '/') {
-            while (i < n && source[i] != '\n')
-                ++i;
-        } else if (c.isDigit() || (c == '.' && i + 1 < n && source[i + 1].isDigit())) {
-            const int start = i;
-            while (i < n && (source[i].isDigit() || source[i] == '.'))
-                ++i;
-            if (i < n && (source[i] == 'e' || source[i] == 'E')) {
-                int j = i + 1;
-                if (j < n && (source[j] == '+' || source[j] == '-'))
-                    ++j;
-                if (j < n && source[j].isDigit()) {
-                    i = j;
-                    while (i < n && source[i].isDigit())
-                        ++i;
-                }
-            }
+        } else if (isNumberStart(source, i)) {
+            const int end = numberEnd(source, i);
             bool ok = false;
-            const double value = source.mid(start, i - start).toDouble(&ok);
-            if (!ok) {
-                *error = QString("Bad number '%1'").arg(source.mid(start, i - start));
-                *where = start;
-                return false;
-            }
-            push(Token::Number, source.mid(start, i - start), start, value);
+            const double value = source.mid(i, end - i).toDouble(&ok);
+            if (!ok)
+                return fail(QString("Bad number '%1'").arg(source.mid(i, end - i)));
+            push(Token::Number, end, value);
         } else if (isNameStart(c)) {
-            const int start = i;
-            while (i < n && (isNameStart(source[i]) || (source[i] >= '0' && source[i] <= '9')))
-                ++i;
-            push(Token::Identifier, source.mid(start, i - start), start);
+            push(Token::Identifier, nameEnd(source, i));
         } else if (c == '(') {
             ++depth;
-            push(Token::LeftParen, "(", i++);
+            push(Token::LeftParen, i + 1);
         } else if (c == ')') {
             --depth;
-            push(Token::RightParen, ")", i++);
+            push(Token::RightParen, i + 1);
         } else if (c == ',') {
-            push(Token::Comma, ",", i++);
+            push(Token::Comma, i + 1);
+        } else if (const QString op = operatorAt(source, i); !op.isEmpty()) {
+            push(Token::Operator, i + int(op.size()));
         } else {
-            static const char *const operators[] = {"<=", ">=", "==", "!=", "&&", "||", "+=", "-=", "*=", "/=",
-                                                    "+", "-", "*", "/", "%", "^", "<", ">", "!", "?", ":", "="};
-            bool matched = false;
-            for (const char *op : operators) {
-                const QLatin1String text(op);
-                if (QStringView(source).mid(i, text.size()) == text) {
-                    push(Token::Operator, text, i);
-                    i += text.size();
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched) {
-                // Names become names in the shaders too, which take only
-                // these; a letter like é would fail there with a message
-                // about the shader rather than the formula.
-                *error = c.isLetterOrNumber()
-                             ? QString("Names are written with a to z, 0 to 9 and _, not '%1'").arg(c)
-                             : QString("Unexpected '%1'").arg(c);
-                *where = i;
-                return false;
-            }
+            // Names become names in the shaders too, which take only these;
+            // a letter like é would fail there with a message about the
+            // shader rather than the formula.
+            return fail(c.isLetterOrNumber()
+                            ? QString("Names are written with a to z, 0 to 9 and _, not '%1'").arg(c)
+                            : QString("Unexpected '%1'").arg(c));
         }
     }
     while (!tokens->isEmpty() && tokens->last().type == Token::Separator)
         tokens->removeLast();
-    push(Token::End, "", n);
+    tokens->append(Token{Token::End, "", 0, n});
     return true;
 }
 

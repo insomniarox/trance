@@ -15,5 +15,4 @@ src/engine.cpp:Engine::buildWave
 src/expr.cpp:expr::applyFunction
 src/expr.cpp:expr::applyOperator
 src/expr.cpp:expr::Program::glslNode
-src/expr.cpp:expr::tokenize
 src/presetdocs.cpp:entries
