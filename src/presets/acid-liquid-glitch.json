@@ -1,0 +1,70 @@
+{
+  "name": "Acid Liquid Glitch",
+  "author": "Trance",
+  "description": "Acid rings churn like liquid on a worn video tape. The bass drives them out, the voices stir them, and on a beat the tape tears: strips of the picture slip sideways and the red, green and blue of the wave come apart.",
+  "palette": [
+    "#050505",
+    "#b6ff00",
+    "#fff04a",
+    "#ff1fa8",
+    "#1de0d8",
+    "#101010"
+  ],
+  "init": "since = 3",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nseed1 = hit > 0.5 ? mod(seed1 + 7.31, 200) : seed1 + 11*(above(since, 0.10) > lateA ? 1 : 0); lateA = above(since, 0.10)\ntear = exp(-since*5.5)*1.0; split = 0.35 + 0.5*hmid_s + 2.2*tear\ngo = mod(go + dt*(0.30 + 0.75*low_s), 40); stir = stir + dt*(0.08 + 0.20*lmid_s); runW = mod(runW + dt*(1.2 + 1.5*hmid_s), 40*pi)\ntwist1 = 0.9 + 0.5*sin(time*0.21) + 0.5*lmid_s",
+  "feedback": {
+    "decay": 0.3,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "line",
+      "samples": 400,
+      "scale": 0.3,
+      "smooth": 0.5,
+      "width": 1,
+      "thickness": 4.5,
+      "color": "rgb(1, 0.08, 0.12)",
+      "alpha": 1,
+      "blend": "add",
+      "point": "u = abs(t*2 - 1)\nenv = exp(-sqr((u - 0.50 - 0.05*sin(runW))*4.6))*(0.34 + 0.20*low_s) + 0.05 + 0.35*v*noise(t*24, runW)\ny = sin((t - 0.5)*118 + runW*2 + -1*2.2*split)*env*1.0\nrow1 = floor(y*26); shove = tear*above(noise(row1*3.7, seed1), 0.62)*(noise(row1*5.1, seed1 + 9) - 0.5)*0.10\nx = x + -1*0.035*split + shove"
+    },
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "line",
+      "samples": 400,
+      "scale": 0.3,
+      "smooth": 0.5,
+      "width": 1,
+      "thickness": 4.5,
+      "color": "rgb(0.12, 1, 0.1)",
+      "alpha": 1,
+      "blend": "add",
+      "point": "u = abs(t*2 - 1)\nenv = exp(-sqr((u - 0.50 - 0.05*sin(runW))*4.6))*(0.34 + 0.20*low_s) + 0.05 + 0.35*v*noise(t*24, runW)\ny = sin((t - 0.5)*118 + runW*2 + 0*2.2*split)*env*1.12\nrow1 = floor(y*26); shove = tear*above(noise(row1*3.7, seed1), 0.62)*(noise(row1*5.1, seed1 + 9) - 0.5)*0.10\nx = x + 0*0.035*split + shove"
+    },
+    {
+      "type": "wave",
+      "source": "spectrum",
+      "shape": "line",
+      "samples": 400,
+      "scale": 0.3,
+      "smooth": 0.5,
+      "width": 1,
+      "thickness": 4.5,
+      "color": "rgb(0.25, 0.2, 1)",
+      "alpha": 1,
+      "blend": "add",
+      "point": "u = abs(t*2 - 1)\nenv = exp(-sqr((u - 0.50 - 0.05*sin(runW))*4.6))*(0.34 + 0.20*low_s) + 0.05 + 0.35*v*noise(t*24, runW)\ny = sin((t - 0.5)*118 + runW*2 + 1*2.2*split)*env*0.94\nrow1 = floor(y*26); shove = tear*above(noise(row1*3.7, seed1), 0.62)*(noise(row1*5.1, seed1 + 9) - 0.5)*0.10\nx = x + 1*0.035*split + shove"
+    }
+  ],
+  "shade": "row1 = floor(y*26); shove = tear*above(noise(row1*3.7, seed1), 0.62)*(noise(row1*5.1, seed1 + 9) - 0.5)*0.9\nX1 = x - shove\nn1 = noise(X1*1.1 + stir, y*1.5 - stir) - 0.5; n2 = noise(X1*2.6 - stir + 2*n1, y*3.0 + 7) - 0.5\nd0 = length(X1*0.86 + 0.22*n1, y + 0.14*n2)\nan = atan2(y + 0.14*n2, X1*0.86 + 0.22*n1)\nld = log(d0 + 0.06); ph = ld*4.0 + 0.45*n2 + twist1*0.15*sin(an*3 + ld*6) + 0.25*sin(an*8 - ld*9 + stir*5) + 0.05*sin(an*19 + ld*14) - go\nq = fract(ph); fine = 0.5 + 0.5*cos(ph*tau*5)\nthin = smoothstep(0.9, 0.35, d0 + 0.5*n1)\nink = smoothstep(0.04, 0.10, q)*smoothstep(0.80, 0.70, q)\nink = mix(ink, ink*smoothstep(0.40, 0.70, fine), thin)\npal = 0.17 + (int(q*4.2) + smoothstep(0.25, 0.75, fract(q*4.2)))*0.166\nfar = smoothstep(0.10, 0.50, abs(y)*0.9 + 0.5*n1 + 0.35*n2 + 0.10)*smoothstep(1.22, 1.14, length(x*0.86, y) + 0.7*n1 + 0.5*n2)\nink = ink*mix(0.45, 1, far)*smoothstep(1.30, 1.20, length(x*0.86, y) + 0.7*n1 + 0.5*n2)\ncell = noise(floor(X1*2.3)*4.3 + row1*2.9, seed1*1.7); bars = above(cell, 0.66)*above(tear, 0.16)*above(noise(row1*1.9, seed1 + 4), 0.68)\npal = bars > 0.5 ? fract(X1*23 + 0.3*sin(X1*71)) : pal; ink = max(ink, bars*0.9)\nline1 = 0.80 + 0.20*sin(y*900)\nback = max(1 - 1.3*lum, 0)*line1\nsnow = 0.045*noise(X1*190, y*260 + mod(time*97, 50))\nr = r + back*(1.25*ink*palette_r(pal) + snow); g = g + back*(1.25*ink*palette_g(pal) + snow); b = b + back*(1.25*ink*palette_b(pal) + snow)",
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "chroma": "0.3 + 1.2*tear",
+    "vignette": 0.35
+  }
+}

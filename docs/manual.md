@@ -497,6 +497,20 @@ shape stands in rows, look only where the line of sight passes each row's
 crest, then halve the last gap until it is close enough: fewer steps, and a
 sharp edge.
 
+Every `noise` here is worked out for every pixel, wherever it is used: about a
+millisecond each at 4K on a laptop's built-in graphics. Parts of the picture
+that never share a pixel can share their noise. Abyssal Iceberg's sky, sea and
+deep water do: `noise(deep ? a : sea ? b : c, ...)` is one call that serves all
+three. Its rows of waves first find out which wave is in front, and only that
+one is shaded.
+
+Liquid is drops that run together. For each drop add `sqr(w/d2)`, where `d2` is
+the squared distance to it and `w` its radius squared; the liquid is where the
+sum passes 1, and the way to each drop, weighted by its share, gives the slope
+of the surface to reflect light from. Liquid Mercury Rorschach is made this
+way, its drops held by springs in `frame`. To mirror it without a crease down
+the middle, fold with `sqrt(x*x + 0.006)` instead of `abs(x)`.
+
 ```json
 "shade": "r = r*(1 + 0.3*sin(rad*8 - time))"
 ```
@@ -1068,6 +1082,11 @@ tube with a `depth` of 3 seen from a `distance` of 1 is a tunnel whose walls
 are the music. *Style* chooses which lines of the mesh are drawn: `lines`
 are the samples, one spectrum after another, and `strands` are the bins,
 each a thread running back through time.
+
+Rows that lie outside the screen or have faded to black are still worked out
+and drawn. Place a tunnel's rings in `point` so that the first is just outside
+the picture and the last just before the dark: Cybernetic Wireframe Tunnel
+needs 44 rings that way, where 58 looked the same.
 
 A wireframe is see-through: the far side of a hill shows through the near
 one. *Solid* makes it a surface. The sheet is drawn from far to near, each

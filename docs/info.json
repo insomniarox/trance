@@ -972,6 +972,17 @@
             "name": "Abyssal Coral"
         },
         {
+            "family": "blue",
+            "features": [
+                "wave",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Abyssal Iceberg"
+        },
+        {
             "family": "red",
             "features": [
                 "shape",
@@ -989,6 +1000,15 @@
                 "ranges"
             ],
             "name": "Acid Line"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "ranges",
+                "stages"
+            ],
+            "name": "Acid Liquid Glitch"
         },
         {
             "family": "many",
@@ -1335,6 +1355,17 @@
             "features": [
                 "wave",
                 "bars",
+                "shape",
+                "ranges",
+                "stages"
+            ],
+            "name": "Chrome Synthwave Horizon"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
                 "ranges"
             ],
             "name": "Chrome Tide"
@@ -1597,6 +1628,17 @@
                 "stages"
             ],
             "name": "Cut Glass"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Cybernetic Wireframe Tunnel"
         },
         {
             "family": "blue",
@@ -2412,6 +2454,14 @@
         {
             "family": "many",
             "features": [
+                "ranges",
+                "stages"
+            ],
+            "name": "Liquid Mercury Rorschach"
+        },
+        {
+            "family": "many",
+            "features": [
                 "wave",
                 "particles",
                 "ranges"
@@ -2467,6 +2517,18 @@
                 "particles"
             ],
             "name": "Louche"
+        },
+        {
+            "family": "red",
+            "features": [
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Low-Poly Origami Ridges"
         },
         {
             "family": "blue",
@@ -2686,6 +2748,16 @@
                 "wave"
             ],
             "name": "Neon Tunnel"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "wireframe",
+                "ranges",
+                "stages"
+            ],
+            "name": "Nested Neon Tunnel"
         },
         {
             "family": "many",
@@ -3614,6 +3686,17 @@
             "name": "Supersaw"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Supersonic Shockwave Ring"
+        },
+        {
             "family": "red",
             "features": [
                 "wave",
@@ -3794,6 +3877,16 @@
                 "stages"
             ],
             "name": "Toboggan"
+        },
+        {
+            "family": "violet",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Tokamak Coils"
         },
         {
             "family": "many",

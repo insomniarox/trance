@@ -1,8 +1,10 @@
 <RCC>
     <qresource prefix="/">
         <file alias="presets/abyssal-coral.json">presets/abyssal-coral.json</file>
+        <file alias="presets/abyssal-iceberg.json">presets/abyssal-iceberg.json</file>
         <file alias="presets/accretion.json">presets/accretion.json</file>
         <file alias="presets/acid-line.json">presets/acid-line.json</file>
+        <file alias="presets/acid-liquid-glitch.json">presets/acid-liquid-glitch.json</file>
         <file alias="presets/acid-oracle.json">presets/acid-oracle.json</file>
         <file alias="presets/aether-astrolabe.json">presets/aether-astrolabe.json</file>
         <file alias="presets/afterglow.json">presets/afterglow.json</file>
@@ -40,6 +42,7 @@
         <file alias="presets/cauldron.json">presets/cauldron.json</file>
         <file alias="presets/chladni.json">presets/chladni.json</file>
         <file alias="presets/chorus.json">presets/chorus.json</file>
+        <file alias="presets/chrome-synthwave-horizon.json">presets/chrome-synthwave-horizon.json</file>
         <file alias="presets/chrome-tide.json">presets/chrome-tide.json</file>
         <file alias="presets/chrome-valley.json">presets/chrome-valley.json</file>
         <file alias="presets/chrono-cathedral.json">presets/chrono-cathedral.json</file>
@@ -69,6 +72,7 @@
         <file alias="presets/crystal.json">presets/crystal.json</file>
         <file alias="presets/curtain.json">presets/curtain.json</file>
         <file alias="presets/cut-glass.json">presets/cut-glass.json</file>
+        <file alias="presets/cybernetic-wireframe-tunnel.json">presets/cybernetic-wireframe-tunnel.json</file>
         <file alias="presets/darkroom.json">presets/darkroom.json</file>
         <file alias="presets/deep-current.json">presets/deep-current.json</file>
         <file alias="presets/deep-field.json">presets/deep-field.json</file>
@@ -157,12 +161,14 @@
         <file alias="presets/lava-field.json">presets/lava-field.json</file>
         <file alias="presets/lava-lamp.json">presets/lava-lamp.json</file>
         <file alias="presets/lido.json">presets/lido.json</file>
+        <file alias="presets/liquid-mercury-rorschach.json">presets/liquid-mercury-rorschach.json</file>
         <file alias="presets/litmus.json">presets/litmus.json</file>
         <file alias="presets/lodestar.json">presets/lodestar.json</file>
         <file alias="presets/lodestone.json">presets/lodestone.json</file>
         <file alias="presets/lone-traveler.json">presets/lone-traveler.json</file>
         <file alias="presets/loom.json">presets/loom.json</file>
         <file alias="presets/louche.json">presets/louche.json</file>
+        <file alias="presets/low-poly-origami-ridges.json">presets/low-poly-origami-ridges.json</file>
         <file alias="presets/magnetosphere.json">presets/magnetosphere.json</file>
         <file alias="presets/main-stage.json">presets/main-stage.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
@@ -188,6 +194,7 @@
         <file alias="presets/nebula.json">presets/nebula.json</file>
         <file alias="presets/neon-megacity.json">presets/neon-megacity.json</file>
         <file alias="presets/neon-tunnel.json">presets/neon-tunnel.json</file>
+        <file alias="presets/nested-neon-tunnel.json">presets/nested-neon-tunnel.json</file>
         <file alias="presets/newsreel.json">presets/newsreel.json</file>
         <file alias="presets/night-rain.json">presets/night-rain.json</file>
         <file alias="presets/night-vision.json">presets/night-vision.json</file>
@@ -293,6 +300,7 @@
         <file alias="presets/sumi.json">presets/sumi.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
         <file alias="presets/supersaw.json">presets/supersaw.json</file>
+        <file alias="presets/supersonic-shockwave-ring.json">presets/supersonic-shockwave-ring.json</file>
         <file alias="presets/swell.json">presets/swell.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>
         <file alias="presets/synthwave-horizon.json">presets/synthwave-horizon.json</file>
@@ -313,6 +321,7 @@
         <file alias="presets/tilted-galaxy.json">presets/tilted-galaxy.json</file>
         <file alias="presets/tintype.json">presets/tintype.json</file>
         <file alias="presets/toboggan.json">presets/toboggan.json</file>
+        <file alias="presets/tokamak-coils.json">presets/tokamak-coils.json</file>
         <file alias="presets/torrent.json">presets/torrent.json</file>
         <file alias="presets/torsion.json">presets/torsion.json</file>
         <file alias="presets/trade-winds.json">presets/trade-winds.json</file>
