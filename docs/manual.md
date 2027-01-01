@@ -504,6 +504,13 @@ deep water do: `noise(deep ? a : sea ? b : c, ...)` is one call that serves all
 three. Its rows of waves first find out which wave is in front, and only that
 one is shaded.
 
+A long `choose` is dear here too. The graphics card tries its entries one after
+another for every pixel, so eight entries more in the four lists of Pinscreen
+cost 5 ms at 4K. Its floor holds sixteen rings, but only the ten nearest the
+middle look up their height in a list. Farther out it comes from a `sin` of the
+ring's number, and the distance fades one into the other, so that no ring jumps
+when it leaves the list.
+
 Liquid is drops that run together. For each drop add `sqr(w/d2)`, where `d2` is
 the squared distance to it and `w` its radius squared; the liquid is where the
 sum passes 1, and the way to each drop, weighted by its share, gives the slope
@@ -1087,6 +1094,13 @@ Rows that lie outside the screen or have faded to black are still worked out
 and drawn. Place a tunnel's rings in `point` so that the first is just outside
 the picture and the last just before the dark: Cybernetic Wireframe Tunnel
 needs 44 rings that way, where 58 looked the same.
+
+All rows of a layer have as many points as its most crooked row needs. A comet
+in Comet Storm trails a straight line, a zigzag and two spirals: as one layer
+each of them had 112 points, as three layers they have 9, 112 and 30, which
+halved the preset's work. And `noise` in `point` is worked out for every point:
+where a point only needs a place of its own that never changes,
+`fract(sin(n*12.99)*43.7)` scatters as well for less.
 
 A wireframe is see-through: the far side of a hill shows through the near
 one. *Solid* makes it a surface. The sheet is drawn from far to near, each

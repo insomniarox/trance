@@ -1,0 +1,55 @@
+{
+  "name": "Pinscreen",
+  "description": "A floor of steel pins, each on a motor of its own. Every ring that leaves the middle keeps the height of the bass at the moment it was born and takes its color from the loudest range, so the floor is a record of the last few seconds. Three crests travel over it, pushed up by the voices, the snares and the cymbals, and throw off light.",
+  "palette": [
+    "#22dcf0",
+    "#3a78ff",
+    "#7a3cff",
+    "#ff2fa8",
+    "#ff3f9a",
+    "#ffd23e",
+    "#3aa0ff"
+  ],
+  "init": "am0 = 0.050\nhu0 = 0.00\nam1 = 0.080\nhu1 = 0.17\nam2 = 0.042\nhu2 = 0.34\nam3 = 0.022\nhu3 = 0.51\nam4 = 0.065\nhu4 = 0.68\nam5 = 0.074\nhu5 = 0.85\nam6 = 0.029\nhu6 = 0.02\nam7 = 0.031\nhu7 = 0.19\nam8 = 0.076\nhu8 = 0.36\nam9 = 0.062\nhu9 = 0.53\nph = 2\namF = 0.06\nhuF = 0.3",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 5))\npk = pk*exp(-dt*3); pk = max(pk, 0.6*low_s + 0.5*beat)\nph = ph + dt*(5.5 + 3.5*low_s + 3*beat); tick = above(ph, pi); ph = ph - tau*tick\nam9 = tick > 0.5 ? am8 : am9; hu9 = tick > 0.5 ? hu8 : hu9\nam8 = tick > 0.5 ? am7 : am8; hu8 = tick > 0.5 ? hu7 : hu8\nam7 = tick > 0.5 ? am6 : am7; hu7 = tick > 0.5 ? hu6 : hu7\nam6 = tick > 0.5 ? am5 : am6; hu6 = tick > 0.5 ? hu5 : hu6\nam5 = tick > 0.5 ? am4 : am5; hu5 = tick > 0.5 ? hu4 : hu5\nam4 = tick > 0.5 ? am3 : am4; hu4 = tick > 0.5 ? hu3 : hu4\nam3 = tick > 0.5 ? am2 : am3; hu3 = tick > 0.5 ? hu2 : hu3\nam2 = tick > 0.5 ? am1 : am2; hu2 = tick > 0.5 ? hu1 : hu2\nam1 = tick > 0.5 ? am0 : am1; hu1 = tick > 0.5 ? hu0 : hu1\nhue1 = mod(hue1 + 0.07*tick + dt*0.01, 1)\nam0 = tick > 0.5 ? 0.03 : max(am0, 0.03 + 0.075*pk)\nhu0 = tick > 0.5 ? hue1 + (hmid_s > low_s ? 0.28 : 0) + (pres_s > hmid_s ? 0.2 : 0) : hu0\ncnt = mod(cnt + tick, 100); amF = mix(am9, amF, exp(-dt*0.5)); huF = huF + dt*0.02*(1 + low_s); huF = huF > 100 ? 0 : huF; hub1 = 0.25 + 0.55*sub_s + 0.5*beat\nmx = am0\nmx = max(mx, am1); mx = max(mx, am2); mx = max(mx, am3); mx = max(mx, am4); mx = max(mx, am5); mx = max(mx, am6); mx = max(mx, am7); mx = max(mx, am8); mx = max(mx, am9);\ntopH = 0.04 + max(1.17*max(max(mx, 1.25*amF), 0.11*hub1), max(sp1a, max(sp2a, sp3a)) + 0.03)\ndr1 = mod(dr1 + dt*(0.25 + 0.25*lmid_s), tau); dr2 = mod(dr2 + dt*(0.18 + 0.25*hmid_s), tau)\norb = mod(orb + dt*(0.16 + 0.10*lmid_s), 2*tau)\nsp1u = 1.15*cos(orb + 2.9); sp1v = 0.95*sin(orb + 2.9); sp2u = 1.55*cos(orb*0.5 + 0.1); sp2v = 1.15*sin(orb*0.5 + 0.1); sp3u = 1.05*cos(-orb + 5.4); sp3v = 1.20*sin(-orb + 5.4)\nsp1a = 0.04 + 0.10*hmid_s; sp2a = 0.04 + 0.10*pres_s; sp3a = 0.04 + 0.10*air_s\nwx1 = sp1u*0.9359 + sp1v*-0.3523; wz1 = -sp1u*-0.3523 + sp1v*0.9359 - (-3.1103); wy1 = sp1a*0.9 - 2.5152\ndp1 = wz1*0.7776 - wy1*0.6288; px1 = 3.0*wx1/dp1; py1 = 3.0*(wy1*0.7776 + wz1*0.6288)/dp1\nwx2 = sp2u*0.9359 + sp2v*-0.3523; wz2 = -sp2u*-0.3523 + sp2v*0.9359 - (-3.1103); wy2 = sp2a*0.9 - 2.5152\ndp2 = wz2*0.7776 - wy2*0.6288; px2 = 3.0*wx2/dp2; py2 = 3.0*(wy2*0.7776 + wz2*0.6288)/dp2\nwx3 = sp3u*0.9359 + sp3v*-0.3523; wz3 = -sp3u*-0.3523 + sp3v*0.9359 - (-3.1103); wy3 = sp3a*0.9 - 2.5152\ndp3 = wz3*0.7776 - wy3*0.6288; px3 = 3.0*wx3/dp3; py3 = 3.0*(wy3*0.7776 + wz3*0.6288)/dp3",
+  "shade": "dy1 = 1.8864 - y*0.7776; dz1 = 2.3327 + y*0.6288\ntg = 2.5152/dy1; wx = x*tg; wz = -3.1103 + dz1*tg\nu0 = wx*0.9359 - wz*-0.3523; v0 = wx*-0.3523 + wz*0.9359\nlu = (x*0.9359 - dz1*-0.3523)/dy1; lv = (x*-0.3523 + dz1*0.9359)/dy1; ll = length(lu, lv); nu = lu/ll; nv = lv/ll\nstp = 1/(1.4 + 0.6*ll); hh = topH; uu = u0 - lu*0.06; vv = v0 - lv*0.06\ndd = length(uu, vv); ida = floor((dd*19 - ph)/tau + 0.5); nb = tau*0.38*(cnt - ida); far = smoothstep(2.15, 2.9, dd)\namL = mix(choose(min(max(ida - 1, 0), 9), am0, am1, am2, am3, am4, am5, am6, am7, am8, am9), amF*(0.9 + 0.35*sin(nb + tau*0.38)), far); amM = mix(choose(min(max(ida, 0), 9), am0, am1, am2, am3, am4, am5, am6, am7, am8, am9), amF*(0.9 + 0.35*sin(nb)), far); amH = mix(choose(min(ida + 1, 9), am0, am1, am2, am3, am4, am5, am6, am7, am8, am9), amF*(0.9 + 0.35*sin(nb - tau*0.38)), far)\nspot = 0.62 + 0.55*sin(uu*2.3 + dr1)*sin(vv*2.9 - dr2)\nq1 = sp1a*sqr(max(1 - (sqr(uu - sp1u) + sqr(vv - sp1v))*7.5, 0)); q2 = sp2a*sqr(max(1 - (sqr(uu - sp2u) + sqr(vv - sp2v))*7.5, 0)); q3 = sp3a*sqr(max(1 - (sqr(uu - sp3u) + sqr(vv - sp3v))*7.5, 0))\nk = q1 > max(q2, q3) ? 0 : q2 > q3 ? 1 : 2\nsu = choose(k, sp1u, sp2u, sp3u); sv = choose(k, sp1v, sp2v, sp3v); sa = choose(k, sp1a, sp2a, sp3a)\nuu = u0 - lu*hh; vv = v0 - lv*hh; dd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nhh = mix(hh, h1, stp)\nuu = u0 - lu*hh; vv = v0 - lv*hh; dd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nhh = mix(hh, h1, stp)\nuu = u0 - lu*hh; vv = v0 - lv*hh; dd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nhh = mix(hh, h1, stp)\nuu = u0 - lu*hh; vv = v0 - lv*hh; dd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nhh = mix(hh, h1, stp)\nuu = u0 - lu*hh; vv = v0 - lv*hh; dd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nhh = mix(hh, h1, stp)\nuu = u0 - lu*hh; vv = v0 - lv*hh; dd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nhh = mix(hh, h1, stp)\ncap = 0; hp = hh; lt = 0; cu1 = uu; cv1 = vv; id1 = id; dn = max(0.16 - 0.05*ll, 0.03)\nyy = hh + -0.7*0.0270/ll\nuu = (floor((u0 - lu*yy)/0.036) + 0.5)*0.036; vv = (floor((v0 - lv*yy)/0.036) + 0.5)*0.036\ndd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nh1 = max(h1, 0) + 0.012\ndu = u0 - uu; dv = v0 - vv; la = (du*nv - dv*nu)/0.0144; kk = sqrt(max(1 - la*la, 0))*0.0144; al = du*nu + dv*nv\nye = (al + kk)/ll; ok = below(abs(la), 1)*above(h1, (al - kk)/ll)*above(ye, 0)\ncap = ok ? above(ye, h1) : cap; hp = ok ? h1 : hp; lt = ok ? la : lt; dn = ok ? max(h1 - ye, 0) : dn; cu1 = ok ? uu : cu1; cv1 = ok ? vv : cv1; id1 = ok ? id : id1\nyy = hh + 0.4*0.0270/ll\nuu = (floor((u0 - lu*yy)/0.036) + 0.5)*0.036; vv = (floor((v0 - lv*yy)/0.036) + 0.5)*0.036\ndd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nh1 = max(h1, 0) + 0.012\ndu = u0 - uu; dv = v0 - vv; la = (du*nv - dv*nu)/0.0144; kk = sqrt(max(1 - la*la, 0))*0.0144; al = du*nu + dv*nv\nye = (al + kk)/ll; ok = below(abs(la), 1)*above(h1, (al - kk)/ll)*above(ye, 0)\ncap = ok ? above(ye, h1) : cap; hp = ok ? h1 : hp; lt = ok ? la : lt; dn = ok ? max(h1 - ye, 0) : dn; cu1 = ok ? uu : cu1; cv1 = ok ? vv : cv1; id1 = ok ? id : id1\nyy = hh + 1.5*0.0270/ll\nuu = (floor((u0 - lu*yy)/0.036) + 0.5)*0.036; vv = (floor((v0 - lv*yy)/0.036) + 0.5)*0.036\ndd = length(uu, vv); wv = dd*19 - ph; id = floor(wv/tau + 0.5); cw = 0.5 + 0.5*cos(wv)\nh1 = cw*cw*(id < ida - 0.5 ? amL : id > ida + 0.5 ? amH : amM)*spot*smoothstep(0.08, 0.3, dd) + 0.13*sqr(max(1 - dd*dd*12, 0))*hub1 + sa*sqr(max(1 - (sqr(uu - su) + sqr(vv - sv))*7.5, 0))\nh1 = max(h1, 0) + 0.012\ndu = u0 - uu; dv = v0 - vv; la = (du*nv - dv*nu)/0.0144; kk = sqrt(max(1 - la*la, 0))*0.0144; al = du*nu + dv*nv\nye = (al + kk)/ll; ok = below(abs(la), 1)*above(h1, (al - kk)/ll)*above(ye, 0)\ncap = ok ? above(ye, h1) : cap; hp = ok ? h1 : hp; lt = ok ? la : lt; dn = ok ? max(h1 - ye, 0) : dn; cu1 = ok ? uu : cu1; cv1 = ok ? vv : cv1; id1 = ok ? id : id1\nlift = smoothstep(0.018, 0.10, hp); hot = smoothstep(0.10, 0.22, hp)\nnb = cnt - id1; hue = mix(choose(min(max(id1, 0), 9), hu0, hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8, hu9), huF + 0.25*sin(tau*0.27*nb), smoothstep(2.15, 2.9, length(cu1, cv1))) + 0.20*sin(cu1*2.9 + dr2) + 0.20*sin(cv1*3.3 - dr1) + 0.10*hot\nsd = cap ? 1.25 : (0.30 + 0.60*sqrt(max(1 - lt*lt, 0)) - 0.25*lt)*exp(-dn*(7 - 3*hot))\ne = sd*(0.11 + 1.05*lift); gy = 1 - smoothstep(0.02, 0.07, hp)\npr = palette_r(hue); pg = palette_g(hue); pb = palette_b(hue)\ncl = exp(-2.5*length(u0 - su, v0 - sv))*sa\nr = r + e*mix(mix(pr, 0.7, 0.6*gy), 1, 0.65*hot + 0.06) + 0.05*cl; g = g + e*mix(mix(pg, 0.75, 0.6*gy), 1, 0.65*hot + 0.06) + 0.10*cl; b = b + e*mix(mix(pb, 0.95, 0.6*gy), 1, 0.5*hot + 0.10) + 0.16*cl",
+  "feedback": {
+    "decay": 0.6,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "instances": 3,
+      "sides": 32,
+      "blend": "add",
+      "color": "white",
+      "color2": "white",
+      "alpha2": 0,
+      "code": "lev = choose(n, sp1a, sp2a, sp3a)*5\nx = choose(n, px1, px2, px3); y = choose(n, py1, py2, py3); radius = 0.10 + 0.10*lev\nr = 0.45; g = 0.80; b = 1; a = 0.20*lev; r2 = 0.1; g2 = 0.5; b2 = 0.9; v = lev"
+    },
+    {
+      "type": "particles",
+      "emit": "shape",
+      "count": 500,
+      "rate": "60 + 130*air_s + 700*beat",
+      "speed": 0.06,
+      "gravity": -0.35,
+      "drag": 0.5,
+      "field": 0.35,
+      "fieldScale": 2.5,
+      "life": 1.9,
+      "size": 2.4,
+      "streak": 0.05,
+      "color": "palette(i)",
+      "alpha": 0.9,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "bloom": 0.6,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45
+  },
+  "author": "Trance"
+}

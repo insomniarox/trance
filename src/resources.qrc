@@ -32,6 +32,7 @@
         <file alias="presets/blot.json">presets/blot.json</file>
         <file alias="presets/blueprint.json">presets/blueprint.json</file>
         <file alias="presets/borehole.json">presets/borehole.json</file>
+        <file alias="presets/bow-shock.json">presets/bow-shock.json</file>
         <file alias="presets/bramble.json">presets/bramble.json</file>
         <file alias="presets/breath.json">presets/breath.json</file>
         <file alias="presets/bulkheads.json">presets/bulkheads.json</file>
@@ -52,6 +53,7 @@
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
         <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
         <file alias="presets/colonnade.json">presets/colonnade.json</file>
+        <file alias="presets/comet-storm.json">presets/comet-storm.json</file>
         <file alias="presets/concentric.json">presets/concentric.json</file>
         <file alias="presets/confetti.json">presets/confetti.json</file>
         <file alias="presets/contrails.json">presets/contrails.json</file>
@@ -93,9 +95,11 @@
         <file alias="presets/equinox.json">presets/equinox.json</file>
         <file alias="presets/event-horizon.json">presets/event-horizon.json</file>
         <file alias="presets/ferrofluid.json">presets/ferrofluid.json</file>
+        <file alias="presets/filament-braid.json">presets/filament-braid.json</file>
         <file alias="presets/fire-basket.json">presets/fire-basket.json</file>
         <file alias="presets/fireworks.json">presets/fireworks.json</file>
         <file alias="presets/fizz.json">presets/fizz.json</file>
+        <file alias="presets/flame-mandala.json">presets/flame-mandala.json</file>
         <file alias="presets/flashbulb.json">presets/flashbulb.json</file>
         <file alias="presets/flow-state.json">presets/flow-state.json</file>
         <file alias="presets/foam-party.json">presets/foam-party.json</file>
@@ -207,6 +211,7 @@
         <file alias="presets/orrery.json">presets/orrery.json</file>
         <file alias="presets/oscillating-chain.json">presets/oscillating-chain.json</file>
         <file alias="presets/oscilloscope.json">presets/oscilloscope.json</file>
+        <file alias="presets/ossuary-engine.json">presets/ossuary-engine.json</file>
         <file alias="presets/overdrive.json">presets/overdrive.json</file>
         <file alias="presets/overpass.json">presets/overpass.json</file>
         <file alias="presets/overprint.json">presets/overprint.json</file>
@@ -221,6 +226,7 @@
         <file alias="presets/pinball-ricochet.json">presets/pinball-ricochet.json</file>
         <file alias="presets/pinch-lattice.json">presets/pinch-lattice.json</file>
         <file alias="presets/pinhole.json">presets/pinhole.json</file>
+        <file alias="presets/pinscreen.json">presets/pinscreen.json</file>
         <file alias="presets/pinstripe.json">presets/pinstripe.json</file>
         <file alias="presets/planetarium.json">presets/planetarium.json</file>
         <file alias="presets/plankton.json">presets/plankton.json</file>
@@ -290,6 +296,7 @@
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
         <file alias="presets/spore.json">presets/spore.json</file>
         <file alias="presets/spring-tide.json">presets/spring-tide.json</file>
+        <file alias="presets/stardust-ribbons.json">presets/stardust-ribbons.json</file>
         <file alias="presets/starwake.json">presets/starwake.json</file>
         <file alias="presets/static.json">presets/static.json</file>
         <file alias="presets/stipple.json">presets/stipple.json</file>
@@ -306,6 +313,7 @@
         <file alias="presets/synthwave-horizon.json">presets/synthwave-horizon.json</file>
         <file alias="presets/taffy.json">presets/taffy.json</file>
         <file alias="presets/tally.json">presets/tally.json</file>
+        <file alias="presets/tape-monitor.json">presets/tape-monitor.json</file>
         <file alias="presets/tatting.json">presets/tatting.json</file>
         <file alias="presets/telescoping-arches.json">presets/telescoping-arches.json</file>
         <file alias="presets/terrace-drift.json">presets/terrace-drift.json</file>

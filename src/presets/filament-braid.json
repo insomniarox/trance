@@ -1,0 +1,87 @@
+{
+  "name": "Filament Braid",
+  "description": "Four braids of sixteen threads each. Every braid swells with a range of its own and pinches where its threads cross, the crossings drift along it, and a beat sends a shiver through all four from left to right.",
+  "palette": [
+    "#06121a",
+    "#2fd8cc",
+    "#7c70f2",
+    "#ffac88",
+    "#e88f9c",
+    "#bfe9ff"
+  ],
+  "init": "pulse = 3",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 5))\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nfl0 = mod(fl0 + dt*(0.25 + 0.55*lmid_s), 4*pi); fl1 = mod(fl1 + dt*(0.22 + 0.50*hmid_s), 4*pi); fl2 = mod(fl2 - dt*(0.20 + 0.55*low_s), 4*pi); fl3 = mod(fl3 + dt*(0.20 + 0.45*pres_s), 4*pi)\nsw1 = mod(sw1 + dt*(0.13 + 0.14*sub_s), tau); sw2 = mod(sw2 + dt*(0.10 + 0.12*lmid_s), tau); go = go + dt*(0.03 + 0.05*low_s)\npulse = -1.4 + 2.6*since; pulseA = exp(-0.7*since)",
+  "feedback": {
+    "decay": 0.55,
+    "edge": "black",
+    "drain": 0.003
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 52,
+      "rows": 24,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 1,
+      "style": "lines",
+      "blend": "add",
+      "thickness": 1.3,
+      "fog": 0,
+      "color": "palette(0.17 + 0.16*mod(int(i*23.5), 3))",
+      "alpha": 1,
+      "low": 50,
+      "high": 8000,
+      "tilt": 16,
+      "smooth": 0.4,
+      "point": "row = int(i*count + 0.5); own = row/(count - 1)*2 - 1; k = mod(row, 3)\nx = (t*2 - 1)*aspect*1.04; u = x/aspect\ny = 0.15*own + 0.42*u*sin(k*2 + 1) + (0.28 + 0.10*lmid_s)*sin(u*(2.2 + k*0.8) + own*1.4 + sw2 + k*2)*(0.5 + own*0.5) + 0.20*sin(u*5 + own*3 - sw1*2); z = 0\ne = 0.24*(0.5 + 0.8*(0.5 + 0.4*sin(u*7 + row*3 + sw1))); r = r*e; g = g*e; b = b*e"
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 84,
+      "rows": 64,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 1,
+      "style": "lines",
+      "blend": "add",
+      "thickness": 1.5,
+      "fog": 0,
+      "color": "palette(choose(int(i*3.999), 0.17, 0.50, 0.34, 0.66))",
+      "alpha": 1,
+      "low": 150,
+      "high": 5000,
+      "tilt": 16,
+      "smooth": 0.5,
+      "point": "row = int(i*count + 0.5); k = int(row/16); own = mod(row, 16)/15*2 - 1\nlev = choose(k, lmid_s, hmid_s, low_s, pres_s)\nx = (t*2 - 1)*aspect*1.04; u = x/aspect\nmid1 = choose(k, 0.10 + 0.10*sin(u*2.1 + sw1) - 0.10*u, -0.16 + 0.62*u + 0.16*sin(u*3.0 - sw2 + 1), 0.28 - 0.42*u + 0.14*sin(u*2.6 + sw2), -0.62 + 0.20*u + 0.20*u*u + 0.12*sin(u*2.4 - sw1))\nkk = choose(k, 4.6, 4.0, 3.7, 3.4); ph = choose(k, fl0, fl1, fl2, fl3) + k*1.3\nwd = (0.16 + 0.12*lev)*(0.75 + 0.35*sin(u*1.9 + k*2 + sw1))\ntw = sin(u*kk - ph) + 0.28*sin(u*kk*1.7 + ph*0.5 + k + own*0.5)\npl = exp(-sqr((u - pulse + 0.10*k)*5))*pulseA\ny = mid1 + own*wd*tw + 0.05*(own*own - 0.4)*cos(u*kk - ph) + (v*0.05 + pl*0.045)*sin(u*46 - time*9 + own*2)*(1 - own*own*0.5)\nz = 0\ne = (0.26 + 0.20*lev + 0.9*pl)*(0.55 + 0.45*abs(own))*(0.75 + 0.5*(0.5 + 0.35*sin(u*6 + k*7 - sw1*2 + own*2)))\nr = r*e; g = g*e; b = b*e"
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 128,
+      "rows": 10,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 1,
+      "style": "dots",
+      "blend": "add",
+      "thickness": 2.1,
+      "fog": 0,
+      "color": "palette(0.17 + 0.165*mod(int(i*10.5), 4))",
+      "alpha": 1,
+      "low": 50,
+      "high": 8000,
+      "tilt": 16,
+      "smooth": 0.4,
+      "point": "row = int(i*count + 0.5); k = mod(row, 4); pn = row*128 + t*127\nu = mod(fract(pn*0.7548)*2.1 + go*(0.6 + mod(row, 2)*0.6), 2.1) - 1.05\nown = (fract(sin(pn*12.99)*43.7) - 0.5)*2.6\nmid1 = choose(k, 0.10 + 0.10*sin(u*2.1 + sw1) - 0.10*u, -0.16 + 0.62*u + 0.16*sin(u*3.0 - sw2 + 1), 0.28 - 0.42*u + 0.14*sin(u*2.6 + sw2), -0.62 + 0.20*u + 0.20*u*u + 0.12*sin(u*2.4 - sw1))\nx = u*aspect; y = mid1 + own*own*own*0.16 + own*0.05; z = 0\ntk = pow(0.5 + 0.5*sin(time*(1 + mod(pn, 3)) + pn*2.4), 6)\ne = (0.25 + 2.6*tk)*(0.35 + 0.5*air_s)*(0.5 + 0.5*sin(u*5 + k*2.1 - sw1))\nr = mix(r, 1, 0.3)*e; g = mix(g, 1, 0.3)*e; b = mix(b, 1, 0.3)*e"
+    }
+  ],
+  "post": {
+    "bloom": 0.95,
+    "bloomThreshold": 0.35,
+    "vignette": 0.35
+  },
+  "author": "Trance"
+}

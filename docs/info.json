@@ -1264,6 +1264,16 @@
             "name": "Borehole"
         },
         {
+            "family": "many",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Bow Shock"
+        },
+        {
             "family": "gray",
             "features": [
                 "wave",
@@ -1449,6 +1459,17 @@
                 "ranges"
             ],
             "name": "Colonnade"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Comet Storm"
         },
         {
             "family": "many",
@@ -1824,6 +1845,15 @@
             "name": "Ferrofluid"
         },
         {
+            "family": "many",
+            "features": [
+                "wireframe",
+                "ranges",
+                "stages"
+            ],
+            "name": "Filament Braid"
+        },
+        {
             "family": "orange",
             "features": [
                 "shape",
@@ -1849,6 +1879,18 @@
                 "ranges"
             ],
             "name": "Fizz"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Flame Mandala"
         },
         {
             "family": "many",
@@ -2863,6 +2905,17 @@
             "name": "Oscilloscope"
         },
         {
+            "family": "green",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Ossuary Engine"
+        },
+        {
             "family": "many",
             "features": [
                 "wave",
@@ -2996,6 +3049,16 @@
                 "shape"
             ],
             "name": "Pinhole"
+        },
+        {
+            "family": "many",
+            "features": [
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Pinscreen"
         },
         {
             "family": "many",
@@ -3598,6 +3661,16 @@
             "name": "Spring Tide"
         },
         {
+            "family": "many",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Stardust Ribbons"
+        },
+        {
             "family": "blue",
             "features": [
                 "wave",
@@ -3747,6 +3820,15 @@
                 "particles"
             ],
             "name": "Tally"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "ranges",
+                "stages"
+            ],
+            "name": "Tape Monitor"
         },
         {
             "family": "violet",

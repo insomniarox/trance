@@ -1,0 +1,117 @@
+{
+  "name": "Flame Mandala",
+  "description": "Eight flames, mirrored to sixteen, of red silk and blue silk side by side. The bass rolls through the red ones and the low middle through the blue, their curls wind up with the voices, and the thin line at each tip shivers with the snares. A beat sends a light from the flower in the middle out to the tips.",
+  "palette": [
+    "#0a0408",
+    "#ff3a24",
+    "#ffc45a",
+    "#3cc4f0",
+    "#8a4fe0",
+    "#c03a7a"
+  ],
+  "init": "runA = 2",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 5))\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nflA = mod(flA + dt*(1.0 + 2.0*low_s), tau*10); flB = mod(flB + dt*(0.9 + 1.9*lmid_s), tau*10)\ncurl = 0.6*sin(time*0.5) + 1.2*hmid_s*0.5; rosA = mod(rosA + dt*(0.5 + 0.9*sub_s), tau); ripA = mod(ripA + dt*(9 + 9*pres_s), tau)\nbub = mod(bub + dt*(0.05 + 0.08*air_s), 1000)\nsurge = exp(-1.7*since); runA = 2.0*since",
+  "feedback": {
+    "decay": 0.35,
+    "edge": "black",
+    "drain": 0.004,
+    "zoom": "1.002 + 0.004*low_s"
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 72,
+      "rows": 64,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 1,
+      "style": "lines",
+      "blend": "add",
+      "thickness": 2.9,
+      "fog": 0,
+      "color": "white",
+      "alpha": 1,
+      "low": 60,
+      "high": 4000,
+      "tilt": 16,
+      "smooth": 0.4,
+      "point": "row = int(i*count + 0.5); blue = above(row, 31.5); j = mod(row, 32); kind = j < 20 ? 0 : 1; own = kind < 0.5 ? j/19*2 - 1 : (j - 20)/11*2 - 1\nlev = blue ? lmid_s : low_s; fl = blue ? flB : flA\ns = t; reach = (blue ? 0.84 : 0.78)*(1 + 0.10*lev + 0.06*surge)\nbase1 = blue ? 0.272 : 0.118\nwag = (blue ? 0.021 + 0.010*lev : 0.026 + 0.012*lev)*smoothstep(0, 0.35, s)*(0.5 + 0.9*s)\nr1 = 0.27 + s*reach; th1 = base1 + wag*2.0*sin(s*8.5 - fl) + 0.018*sin(s*17 - fl*2 + 1)\nwd = (blue ? 0.040 : 0.046)*pow(sin(clamp(s*1.02, 0, 1)*pi*0.94 + 0.12), 0.7)*(1 + 0.25*lev)\nty = own*wd*(1 + 0.35*sin(s*13 - fl*2 + own*1.5)) + 0.006*sin(s*31 + j*2 - fl*3)\nxa = r1*cos(th1) - ty*sin(th1); ya = r1*sin(th1) + ty*cos(th1)\nsp = (blue ? 1 : -1)*(0.4 + s*(6.6 + 0.8*hmid_s) + curl*0.6); rc = (0.088 + 0.02*hmid_s)*pow(1 - s, 0.8)*(0.86 + 0.16*own)\nrC = blue ? 0.66 : 0.80; tC = blue ? 0.335 : 0.205\nxb = rC*cos(tC) + rc*cos(sp + tC); yb = rC*sin(tC) + rc*sin(sp + tC)\nx = kind < 0.5 ? xa : xb; y = kind < 0.5 ? ya : yb; z = 0\ncore = exp(-own*own*5)\nwv = exp(-sqr((s - runA)*4.5))*surge\ntail = smoothstep(1, 0.75, s)*smoothstep(0, 0.06, s)\ne = (kind < 0.5 ? 0.36 : 0.26)*(0.65 + 0.35*lev + 1.1*wv)*tail*(0.25 + 1.0*sqr(0.5 + 0.5*sin(j*2.4 + s*(5 + mod(j, 3)) - fl*0.6)))\nhue = blue ? mix(0.50, 0.66, smoothstep(-0.9, 0.9, own + 0.5*sin(s*6 - fl))) : mix(0.17, 0.335, core)\nhue = kind < 0.5 ? hue : (blue ? 0.17 : 0.52)\nr = palette_r(hue)*e; g = palette_g(hue)*e; b = palette_b(hue)*e"
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 36,
+      "rows": 18,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 1,
+      "style": "lines",
+      "blend": "add",
+      "thickness": 1.8,
+      "fog": 0,
+      "color": "white",
+      "alpha": 1,
+      "low": 50,
+      "high": 8000,
+      "tilt": 16,
+      "smooth": 0.4,
+      "point": "row = int(i*count + 0.5); th = t*0.3927; c16 = cos(16*th); z = 0\nisP = above(row, 9.5); j = isP ? row - 10 : row\nrr = (0.022 + 0.0198*row*(1 + 0.05*low_s)) + (0.006 + 0.0022*row)*(mod(row, 2) < 0.5 ? c16 : -c16)*(0.7 + 0.5*sin(rosA + row*0.9))\nq = t*tau; pr = 0.235 + 0.018*sub_s + (0.062 - 0.010*j)*cos(q); pt2 = 0.196 + (0.20 - 0.030*j)*sin(q)*(1 - 0.35*cos(q))\nbl1 = above(j, 4.5); pr = bl1 ? 0.325 + (0.075 - 0.012*(j - 5))*cos(q) : pr; pt2 = bl1 ? 0.283 + (0.085 - 0.012*(j - 5))*sin(q)*(1 - 0.75*cos(q)) : pt2\nrr = isP ? pr : rr; th = isP ? pt2 : th\nx = rr*cos(th); y = rr*sin(th)\ne = (isP ? 0.7 : 0.7)*(0.5 + 0.5*low_s + 0.5*surge*below(since, 0.3))\nhue = isP ? (bl1 ? 0.50 : j < 1.5 ? 0.335 : 0.17) : (mod(row, 4) < 0.5 ? 0.80 : mod(row, 4) < 2.5 ? 0.17 : 0.28)\nr = palette_r(hue)*e; g = palette_g(hue)*e; b = palette_b(hue)*e"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 110,
+      "blend": "max",
+      "thickness": 2.2,
+      "color": "palette(0.50)",
+      "alpha": 0.95,
+      "point": "s = t; r1 = 0.99 + 0.04*surge + s*0.3; th1 = 0.283 + 0.02*sin(s*5 - flB) + 0.012\npk = exp(-sqr((s - 0.38)*6))*(0.014 + 0.026*hmid_s); lat = pk*sin(s*95 - ripA) + v*0.02*(1 - s)\nx = r1*cos(th1) - lat*sin(th1); y = r1*sin(th1) + lat*cos(th1)\na = a*smoothstep(0, 0.1, s)*smoothstep(1, 0.6, s)*(0.55 + 0.45*hmid_s)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 110,
+      "blend": "max",
+      "thickness": 2.2,
+      "color": "palette(0.335)",
+      "alpha": 0.95,
+      "point": "s = t; r1 = 0.96 + 0.04*surge + s*0.34; th1 = 0.118 + 0.02*sin(s*5 - flA) + 0.012\npk = exp(-sqr((s - 0.38)*6))*(0.014 + 0.026*pres_s); lat = pk*sin(s*95 - ripA) + v*0.02*(1 - s)\nx = r1*cos(th1) - lat*sin(th1); y = r1*sin(th1) + lat*cos(th1)\na = a*smoothstep(0, 0.1, s)*smoothstep(1, 0.6, s)*(0.55 + 0.45*pres_s)"
+    },
+    {
+      "type": "shape",
+      "instances": 14,
+      "sides": 20,
+      "blend": "add",
+      "alpha": 0,
+      "alpha2": 0.1,
+      "color": "black",
+      "color2": "palette(0.17 + 0.165*mod(n, 4))",
+      "border": "palette(0.17 + 0.165*mod(n, 4))",
+      "borderAlpha": 0.75,
+      "borderWidth": 1.4,
+      "code": "q = fract(n*0.618 + bub*(0.6 + 0.5*fract(n*0.37))); rr = 0.45 + 0.95*q; th = 0.03 + 0.34*fract(n*0.381 + 0.1) + 0.02*sin(n*3 + bub*20)\nx = rr*cos(th); y = rr*sin(th); radius = (0.006 + 0.007*fract(n*0.73))*(0.8 + 0.5*air_s)*smoothstep(1, 0.85, q)"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 420,
+      "rate": "60 + 120*air_s + 500*beat",
+      "speed": 0.07,
+      "drag": 0.3,
+      "field": 0.25,
+      "life": 1.8,
+      "size": 2.2,
+      "color": "rgb(min(r*2 + 0.1, 1), min(g*2 + 0.1, 1), min(b*2 + 0.1, 1))",
+      "alpha": 0.8,
+      "blend": "max"
+    }
+  ],
+  "post": {
+    "kaleido": 8,
+    "bloom": 0.9,
+    "bloomThreshold": 0.4,
+    "vignette": 0.35
+  },
+  "author": "Trance"
+}
