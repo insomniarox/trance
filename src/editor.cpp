@@ -418,82 +418,96 @@ bool Editor::isEdited(const QString &path) const {
     return at(m_json) != at(m_saved);
 }
 
+namespace {
+// What goes in the file for what was given in a box: a number when it is
+// one, a formula otherwise; nothing at all (undefined, so the default
+// applies) when the box is emptied.
+
+// The name, the palette, the texts and the preset's own code.
+QJsonValue topLevelValue(const QString &key, const QVariant &value) {
+    const QString text = value.toString().trimmed();
+    if (key == "palette" && text.contains(',')) {
+        QJsonArray stops;
+        for (const auto &stop : text.split(',', Qt::SkipEmptyParts))
+            stops.append(stop.trimmed());
+        return stops;
+    }
+    if (text.isEmpty() && key != "name")
+        return QJsonValue::Undefined;
+    return CodeKeys.contains(key) ? value.toString() : text;
+}
+
+// A number, a formula or a switch, typed.
+QJsonValue typedValue(const Field &field, const QString &text) {
+    if (field.type == Field::Toggle && (text == "true" || text == "false"))
+        return text == "true";
+    bool isNumber = false;
+    const double number = text.toDouble(&isNumber);
+    // Qt reads "inf" and "nan" as numbers, which a file can't hold: they
+    // stay what was typed, and are reported as unknown names.
+    if (isNumber && std::isfinite(number))
+        return field.type == Field::Integer ? double(qRound64(number)) : number;
+    return text;
+}
+
+QJsonValue fieldValue(const Field &field, const QVariant &value) {
+    const QString text = value.toString().trimmed();
+    const bool isWords = field.type == Field::Code || field.type == Field::Choice || field.type == Field::Color;
+    if (isWords || value.typeId() == QMetaType::QString) {
+        if (text.isEmpty())
+            return QJsonValue::Undefined;
+        if (field.type == Field::Code)
+            return value.toString();
+        return isWords ? QJsonValue(text) : typedValue(field, text);
+    }
+    if (field.type == Field::Toggle)
+        return value.toBool();
+    return field.type == Field::Integer ? double(qRound64(value.toDouble())) : value.toDouble();
+}
+
+QJsonObject with(QJsonObject object, const QString &key, const QJsonValue &json) {
+    if (json.isUndefined())
+        object.remove(key);
+    else
+        object[key] = json;
+    return object;
+}
+
+// The preset with that value at the path, or as it was when the path names
+// a layer there isn't.
+QJsonObject withValueAt(QJsonObject preset, const QStringList &parts, const QJsonValue &json) {
+    if (parts.size() == 1)
+        return with(preset, parts[0], json);
+    if (parts[0] != "layers") {
+        preset[parts[0]] = with(preset.value(parts[0]).toObject(), parts[1], json);
+        return preset;
+    }
+    QJsonArray layers = preset.value("layers").toArray();
+    const int index = parts[1].toInt();
+    if (index < 0 || index >= layers.size())
+        return preset;
+    QJsonObject layer = with(layers[index].toObject(), parts[2], json);
+    // Solid paints black over what is behind it, which only blend over does,
+    // so turning it on sets that too.
+    const QString type = layer.value("type").toString();
+    if (parts[2] == "solid" && (type == "wireframe" || type == "mesh") && !json.isUndefined() &&
+        json != QJsonValue(false))
+        layer["blend"] = "over";
+    layers[index] = layer;
+    preset["layers"] = layers;
+    return preset;
+}
+} // namespace
+
 void Editor::setParam(const QString &path, const QVariant &value) {
     if (broken())
         return;
     const QStringList parts = path.split('.');
     const Field *field = fieldAt(parts);
-    const bool isText = value.typeId() == QMetaType::QString;
-    const QString text = value.toString().trimmed();
-
-    // What goes in the file: a number when it is one, a formula otherwise;
-    // nothing at all (so the default applies) when the box is emptied.
-    QJsonValue json;
-    if (parts.size() == 1) {
-        if (path == "palette" && text.contains(',')) {
-            QJsonArray stops;
-            for (const auto &stop : text.split(',', Qt::SkipEmptyParts))
-                stops.append(stop.trimmed());
-            json = stops;
-        } else if (CodeKeys.contains(path)) {
-            json = value.toString().trimmed().isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(value.toString());
-        } else if (!text.isEmpty() || path == "name") {
-            json = text;
-        } else {
-            json = QJsonValue(QJsonValue::Undefined);
-        }
-    } else if (!field) {
+    if (parts.size() > 1 && !field)
         return;
-    } else if (field->type == Field::Code) {
-        json = text.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(value.toString());
-    } else if (field->type == Field::Choice || field->type == Field::Color) {
-        json = text.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(text);
-    } else if (isText) {
-        bool isNumber = false;
-        const double number = text.toDouble(&isNumber);
-        if (text.isEmpty())
-            json = QJsonValue(QJsonValue::Undefined);
-        else if (field->type == Field::Toggle && (text == "true" || text == "false"))
-            json = text == "true";
-        // Qt reads "inf" and "nan" as numbers, which a file can't hold:
-        // they stay what was typed, and are reported as unknown names.
-        else if (isNumber && std::isfinite(number))
-            json = field->type == Field::Integer ? double(qRound64(number)) : number;
-        else
-            json = text;
-    } else if (field->type == Field::Toggle) {
-        json = value.toBool();
-    } else {
-        json = field->type == Field::Integer ? double(qRound64(value.toDouble())) : value.toDouble();
-    }
-
-    auto assign = [&](QJsonObject object, const QString &key) {
-        if (json.isUndefined())
-            object.remove(key);
-        else
-            object[key] = json;
-        return object;
-    };
-    QJsonObject updated = m_json;
-    if (parts.size() == 1) {
-        updated = assign(updated, path);
-    } else if (parts[0] == "layers") {
-        QJsonArray layers = updated.value("layers").toArray();
-        const int index = parts[1].toInt();
-        if (index < 0 || index >= layers.size())
-            return;
-        QJsonObject layer = assign(layers[index].toObject(), parts[2]);
-        // Solid paints black over what is behind it, which only blend over
-        // does, so turning it on sets that too.
-        const QString type = layer.value("type").toString();
-        if (parts[2] == "solid" && (type == "wireframe" || type == "mesh") && !json.isUndefined() &&
-            json != QJsonValue(false))
-            layer["blend"] = "over";
-        layers[index] = layer;
-        updated["layers"] = layers;
-    } else {
-        updated[parts[0]] = assign(updated.value(parts[0]).toObject(), parts[1]);
-    }
+    const QJsonObject updated =
+        withValueAt(m_json, parts, parts.size() == 1 ? topLevelValue(path, value) : fieldValue(*field, value));
     if (updated == m_json)
         return;
     // Renamed from its own name, the pasted text undone or never there. One

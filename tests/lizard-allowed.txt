@@ -10,7 +10,6 @@ src/audiocapture_wasapi.cpp:playing
 src/audio.cpp:Analyzer::analyze
 src/brush.cpp:Brush::drawSolidSheet
 src/cli.cpp:render
-src/editor.cpp:Editor::setParam
 src/engine.cpp:Engine::buildWave
 src/expr.cpp:expr::applyFunction
 src/expr.cpp:expr::applyOperator
