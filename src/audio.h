@@ -78,6 +78,17 @@ private:
     // Fills a spectrum from the newest samples. A stride of 2 reads twice
     // as far back at half the rate, which halves what it can tell apart.
     void transform(int stride, std::vector<float> &magnitude);
+    // analyze() in its steps, in this order. The bass, by the track's own
+    // average and without the sensitivity, is what a beat is found in: now,
+    // and the average it has to clear.
+    struct Bass {
+        double now = 0, recent = 0;
+    };
+    void takeArrived(double dt);
+    double measureWave(double sensitivity, double dt);
+    void measureSpectrum(double gain, double dt);
+    Bass measureRanges(double sensitivity, double dt);
+    void findBeat(const Bass &bass, double dt);
     // Into the incoming ring, with m_arriving held.
     void append(const float *interleavedStereo, int frames);
 

@@ -128,8 +128,7 @@ void Analyzer::transform(int stride, std::vector<float> &magnitude) {
         magnitude[size_t(i)] = std::sqrt(m_real[i] * m_real[i] + m_imag[i] * m_imag[i]) / (FftSize / 4);
 }
 
-const AudioFrame &Analyzer::analyze(double dt) {
-    dt = std::min(std::max(dt, 1e-4), 0.25);
+void Analyzer::takeArrived(double dt) {
     // What arrived since the last frame, no more than the ring holds: after
     // a long wait only the newest of it matters.
     bool arrived = false;
@@ -153,8 +152,10 @@ const AudioFrame &Analyzer::analyze(double dt) {
     else if (m_waitedFor < StaleAfter && (m_waitedFor += dt) >= StaleAfter)
         for (auto &channel : m_ring)
             std::fill(channel.begin(), channel.end(), 0.f);
-    const double sensitivity = m_sensitivity.load(std::memory_order_relaxed);
+}
 
+// Returns the gain the waveform was levelled with, for the spectrum too.
+double Analyzer::measureWave(double sensitivity, double dt) {
     // Waveform: the newest 1024 samples halved to 512 points, started on a
     // rising zero crossing so a steady tone stands still instead of crawling.
     constexpr int Span = AudioFrame::WaveSize * 2, Search = 512;
@@ -196,24 +197,16 @@ const AudioFrame &Analyzer::analyze(double dt) {
         m_frame.wave[2][i] = float(right * gain);
         m_frame.wave[0][i] = float(0.5 * (left + right) * gain);
     }
+    return gain;
+}
 
-    transform(1, m_magnitude);
-    static_assert(AudioFrame::RawSize == FftSize / 2, "raw is the whole transform");
-    for (int bin = 0; bin < AudioFrame::RawSize; ++bin)
-        m_frame.raw[bin] = float(m_magnitude[size_t(bin)] * gain);
-    m_frame.rawStep = float(m_rate) / FftSize;
-    m_frame.sensitivity = float(sensitivity);
-    // The bottom two narrow ranges are 40 and 140 Hz wide, less than the
-    // usual 43 ms of sound can tell apart, so they get twice as long a
-    // listen. Everything faster than a bass line keeps the short one.
-    transform(2, m_lowMagnitude);
-    const double binWidth = double(m_rate) / FftSize;
-
+void Analyzer::measureSpectrum(double gain, double dt) {
     // Spectrum: log-spaced bands, tilted up 3 dB an octave (music falls off
     // that fast), in decibels over a 34 dB window, with a quick rise and a
     // slower fall so bars feel alive without flickering. Both by the time a
     // frame took, so a fast screen sees them as a 60 Hz one does: the rise
     // goes 0.7 of the way in a 60th of a second.
+    const double binWidth = double(m_rate) / FftSize;
     const double fall = std::exp(-dt * 9.0);
     const float rise = float(1.0 - std::pow(0.3, 60.0 * dt));
     for (int band = 0; band < AudioFrame::SpectrumSize; ++band) {
@@ -237,11 +230,14 @@ const AudioFrame &Analyzer::analyze(double dt) {
         float &shown = m_frame.spectrum[band];
         shown = value > shown ? shown + (value - shown) * rise : std::max(value, float(shown * fall));
     }
+}
 
+Analyzer::Bass Analyzer::measureRanges(double sensitivity, double dt) {
     // Bass, mid and treble relative to the track's own long-running average,
     // and then the six narrow ranges the same way.
+    const double binWidth = double(m_rate) / FftSize;
     double levels[3 + AudioFrame::Bands];
-    double recentBass = 0;
+    Bass bass;
     for (int range = 0; range < 3 + AudioFrame::Bands; ++range) {
         const double from = range < 3 ? BandEdges[range] : BandTable[range - 3].low;
         const double to = range < 3 ? BandEdges[range + 1] : BandTable[range - 3].high;
@@ -271,8 +267,8 @@ const AudioFrame &Analyzer::analyze(double dt) {
         // enough. So for this the frame counts for a 60th of a second at most.
         if (range == 0 && audible) {
             const double kept = rateFor(0.2, std::min(dt, 1.0 / 60));
-            recentBass = std::min(sensitivity * (before * kept + sum * (1 - kept)) / m_longAverage[0], 8.0) /
-                         std::max(sensitivity, 1e-6);
+            bass.recent = std::min(sensitivity * (before * kept + sum * (1 - kept)) / m_longAverage[0], 8.0) /
+                          std::max(sensitivity, 1e-6);
         }
         if (range < 3) {
             (range == 0 ? m_frame.bassAtt : range == 1 ? m_frame.midAtt : m_frame.trebAtt) = float(smooth);
@@ -286,17 +282,42 @@ const AudioFrame &Analyzer::analyze(double dt) {
     m_frame.treb = float(std::min(levels[2], 8.0));
     m_frame.vol = (m_frame.bass + m_frame.mid + m_frame.treb) / 3;
     m_frame.volAtt = (m_frame.bassAtt + m_frame.midAtt + m_frame.trebAtt) / 3;
+    bass.now = levels[0] / std::max(sensitivity, 1e-6);
+    return bass;
+}
 
+void Analyzer::findBeat(const Bass &bass, double dt) {
     // A beat is bass that jumps well clear of where it has just been.
     m_sinceBeat += dt;
-    const double bass = levels[0] / std::max(sensitivity, 1e-6);
     m_frame.beat *= float(std::exp(-dt * 5.0));
-    if (!m_frame.silent && m_sinceBeat > 0.22 && bass > 1.25 && bass > recentBass * 1.12 && bass > m_lastBass) {
+    if (!m_frame.silent && m_sinceBeat > 0.22 && bass.now > 1.25 && bass.now > bass.recent * 1.12 &&
+        bass.now > m_lastBass) {
         m_frame.beat = 1;
         ++m_frame.beats;
         m_sinceBeat = 0;
     }
-    m_lastBass = bass;
+    m_lastBass = bass.now;
+}
+
+const AudioFrame &Analyzer::analyze(double dt) {
+    dt = std::min(std::max(dt, 1e-4), 0.25);
+    takeArrived(dt);
+    const double sensitivity = m_sensitivity.load(std::memory_order_relaxed);
+    const double gain = measureWave(sensitivity, dt);
+
+    transform(1, m_magnitude);
+    static_assert(AudioFrame::RawSize == FftSize / 2, "raw is the whole transform");
+    for (int bin = 0; bin < AudioFrame::RawSize; ++bin)
+        m_frame.raw[bin] = float(m_magnitude[size_t(bin)] * gain);
+    m_frame.rawStep = float(m_rate) / FftSize;
+    m_frame.sensitivity = float(sensitivity);
+    // The bottom two narrow ranges are 40 and 140 Hz wide, less than the
+    // usual 43 ms of sound can tell apart, so they get twice as long a
+    // listen. Everything faster than a bass line keeps the short one.
+    transform(2, m_lowMagnitude);
+
+    measureSpectrum(gain, dt);
+    findBeat(measureRanges(sensitivity, dt), dt);
     {
         std::lock_guard lock(m_arriving);
         m_latest = m_frame;

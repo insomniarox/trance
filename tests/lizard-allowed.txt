@@ -7,7 +7,6 @@
 src/audiocapture_pipewire.cpp:AudioCapture::parseNodes
 src/audiocapture_wasapi.cpp:AudioCapture::Platform::listen
 src/audiocapture_wasapi.cpp:playing
-src/audio.cpp:Analyzer::analyze
 src/brush.cpp:Brush::drawSolidSheet
 src/cli.cpp:render
 src/engine.cpp:Engine::buildWave
