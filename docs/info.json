@@ -2109,6 +2109,16 @@
             "name": "Grand Orrery"
         },
         {
+            "family": "blue",
+            "features": [
+                "wave",
+                "wireframe",
+                "ranges",
+                "stages"
+            ],
+            "name": "Gravity of Night"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",

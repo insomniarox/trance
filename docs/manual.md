@@ -486,6 +486,12 @@ own. Fold the angle first, `th = ang - k*sec` with
 `k = floor(ang/sec + 0.5)`, and one petal becomes a whole rose; Cathedral
 Glass is made this way, with no more than the bars and the dust as layers.
 
+Cracks drawn along the edges of such pieces look like a net, however much noise
+bends it. Let a few grow from one point instead, each an angle there that
+wanders and forks as it gets farther away: `aC = th - c - wig`, a crack where
+`abs(aC)*dC` is near 0, with `dC` the distance. Gravity of Night has both: three
+cracks that glow, and a coarse grid that only shows where its pieces part.
+
 The bloom and everything under Color are already in what it sees. A mask that
 looks for one exact color therefore breaks as soon as something beside it
 glows; work the mask out from `x` and `y` instead.
