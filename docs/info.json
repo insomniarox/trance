@@ -1427,6 +1427,18 @@
             "name": "Chronometer"
         },
         {
+            "family": "violet",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Chrysalis"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",
@@ -1844,6 +1856,19 @@
                 "particles"
             ],
             "name": "Event Horizon"
+        },
+        {
+            "family": "orange",
+            "features": [
+                "wave",
+                "wireframe",
+                "mesh",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Fault Line"
         },
         {
             "family": "gray",
@@ -3454,6 +3479,19 @@
             "name": "Seismograph"
         },
         {
+            "family": "orange",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Seraph"
+        },
+        {
             "family": "many",
             "features": [
                 "wave",
@@ -3759,6 +3797,20 @@
                 "ranges"
             ],
             "name": "String Art"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Strongroom"
         },
         {
             "family": "red",

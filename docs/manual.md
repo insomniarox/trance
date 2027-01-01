@@ -1160,7 +1160,9 @@ their neighbour's. Set the corners at slightly different `z` and every pane
 is turned its own way, so a light that moves catches them one after another.
 Lay wedges that meet in a point from the rim inward: a face takes its tilt from
 three corners, two of them on its row nearer the start of the sheet, and where
-those two fall together it is drawn black. Faces are painted by the depth of
+those two fall together it is drawn black. Where the point has to come first, as
+on a closed block with a tip at both ends, keep the corners 0.00005 apart there:
+too little to see, enough for a tilt. Faces are painted by the depth of
 their middles, so where a near wall and a far one almost meet, give each wall a
 layer of its own.
 
@@ -1571,6 +1573,11 @@ wash, `nebula` drifting clouds, `stars` a field of them at three depths,
 `plasma` slow colored swells. Keep it dim (0.2 to 0.4) so the layers stay
 the subject, and let the lowest sounds breathe through it:
 `"intensity": "0.25 + 0.2*sub_att"`.
+
+They don't all cost the same. At 4K on an Intel iGPU, `nebula` takes 4 to 6 ms of
+a frame and `stars` about 4, `rays`, `plasma` and `grid` about 1. In a preset with
+many layers, take one of those three: in Chrysalis and Fault Line the change from
+`nebula` gave back a quarter of the whole frame.
 
 ## 11. Finish: the post settings
 

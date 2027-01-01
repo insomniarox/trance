@@ -49,6 +49,7 @@
         <file alias="presets/chrome-valley.json">presets/chrome-valley.json</file>
         <file alias="presets/chrono-cathedral.json">presets/chrono-cathedral.json</file>
         <file alias="presets/chronometer.json">presets/chronometer.json</file>
+        <file alias="presets/chrysalis.json">presets/chrysalis.json</file>
         <file alias="presets/cicada.json">presets/cicada.json</file>
         <file alias="presets/clock-glass.json">presets/clock-glass.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
@@ -95,6 +96,7 @@
         <file alias="presets/equalizer.json">presets/equalizer.json</file>
         <file alias="presets/equinox.json">presets/equinox.json</file>
         <file alias="presets/event-horizon.json">presets/event-horizon.json</file>
+        <file alias="presets/fault-line.json">presets/fault-line.json</file>
         <file alias="presets/ferrofluid.json">presets/ferrofluid.json</file>
         <file alias="presets/filament-braid.json">presets/filament-braid.json</file>
         <file alias="presets/fire-basket.json">presets/fire-basket.json</file>
@@ -272,6 +274,7 @@
         <file alias="presets/salt-flat.json">presets/salt-flat.json</file>
         <file alias="presets/scroll.json">presets/scroll.json</file>
         <file alias="presets/seismograph.json">presets/seismograph.json</file>
+        <file alias="presets/seraph.json">presets/seraph.json</file>
         <file alias="presets/serpentine.json">presets/serpentine.json</file>
         <file alias="presets/shadow-mask.json">presets/shadow-mask.json</file>
         <file alias="presets/shag.json">presets/shag.json</file>
@@ -307,6 +310,7 @@
         <file alias="presets/strait.json">presets/strait.json</file>
         <file alias="presets/strata.json">presets/strata.json</file>
         <file alias="presets/string-art.json">presets/string-art.json</file>
+        <file alias="presets/strongroom.json">presets/strongroom.json</file>
         <file alias="presets/subwoofer.json">presets/subwoofer.json</file>
         <file alias="presets/sumi.json">presets/sumi.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
