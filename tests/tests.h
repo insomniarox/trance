@@ -245,6 +245,7 @@ private slots:
     void engineDrawsWireframes();
     void changesLeaveUnseenWavesAlone();
     void changesThatRememberKeepTheirPlace();
+    void layersWithoutATrailAreDrawnFresh();
     void texturedShapesStaySolidDuringInk();
     void transitionsDrawTheirOwnPatterns();
     void ripplesComeAndGoWithAChange();
