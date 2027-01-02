@@ -2720,6 +2720,17 @@
             "family": "many",
             "features": [
                 "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Midnight Meridian"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
                 "shape",
                 "wireframe"
             ],

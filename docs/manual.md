@@ -1202,6 +1202,15 @@ is turned its own way, so a light that moves catches them one after another.
 Faces are painted by the depth of their middles, so where a near wall and a far
 one almost meet, give each wall a layer of its own.
 
+Faces can be see-through as well: below a sixth, `a` in the point code thins the
+fill, so `a = 0.6/6` is glass you see at 60%. The plates of Midnight Meridian are
+boxes made this way, one layer for all six. The top and the underside of a thin box
+are equally far away, so they would take turns at covering each other: give
+`a = 0` to the one that faces away from the eye. And for glass that seems lit from
+within, whichever way it turns, put the light at the camera (`lightX` and `lightY` 0,
+`lightZ` the *Distance* below 0) and divide the color by what the lighting leaves of
+it, `0.1 + 0.9*c`, where `c` is the cosine between the face and the line of sight.
+
 A thick line ends square, so a stripe drawn as a line across a disc sticks
 out where the disc grows narrow. Cut the stripes into the disc's own sheet
 instead, as Synthwave Horizon does with its sun: rows on the upper and the

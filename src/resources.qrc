@@ -187,6 +187,7 @@
         <file alias="presets/malachite.json">presets/malachite.json</file>
         <file alias="presets/marbling.json">presets/marbling.json</file>
         <file alias="presets/midnight-ascent.json">presets/midnight-ascent.json</file>
+        <file alias="presets/midnight-meridian.json">presets/midnight-meridian.json</file>
         <file alias="presets/midnight-run.json">presets/midnight-run.json</file>
         <file alias="presets/mirage.json">presets/mirage.json</file>
         <file alias="presets/mirrorball.json">presets/mirrorball.json</file>
