@@ -1382,6 +1382,9 @@ void TranceTests::checkWarnsOfCodeThatDoesNothing()
     QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"), QStringList{"shade"});
     QCOMPARE(said("{ 'name': 'Glow', 'frame': 'glow = 0', 'pixel': 'glow = 1', 'shade': 'r = r + glow' }"),
              QStringList());
+    // Code that sets the name itself before it reads it has its own.
+    QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'd = rad; zoom = 1 + d', 'shade': 'd = 0.5; r = r*d' }"),
+             QStringList());
     // The engine's names and each shader's own are not the preset's.
     QCOMPARE(said("{ 'name': 'Glow', 'pixel': 'zoom = 1.01; rad = rad*0.5', 'shade': 'r = r*zoom*rad' }"),
              QStringList());
@@ -1464,6 +1467,26 @@ void TranceTests::checkWarnsWhereTheEngineHoldsAValue()
     for (const QJsonObject &visitor : Library::visitors())
         for (const auto &problem : presets::compile(visitor).problems)
             QVERIFY2(!problem.message.startsWith("Held"), qPrintable(problem.path));
+}
+
+// A wireframe's copies past the most points a layer has are left out, and
+// nothing on the screen says that they were meant to be there.
+void TranceTests::checkWarnsOfCopiesPastTheLimit()
+{
+    const auto said = [](const char *numbers) {
+        QStringList messages;
+        for (const auto &problem : presets::compile(fixture(
+                 QString("{ 'name': 'Many', 'layers': [ { 'type': 'wireframe', %1 } ] }").arg(numbers).toUtf8().constData()))
+                                       .problems)
+            messages << problem.path + ": " + problem.message.section(':', 0, 0);
+        return messages;
+    };
+    QCOMPARE(said("'bins': 8, 'rows': 4, 'instances': 256"), QStringList());
+    QCOMPARE(said("'bins': 8, 'rows': 4, 'instances': 257"),
+             QStringList{"layers.0.instances: Only 256 of these 257 copies are drawn"});
+    QCOMPARE(said("'bins': 128, 'rows': 64, 'instances': 1"), QStringList());
+    // How many a formula asks for isn't known here.
+    QCOMPARE(said("'bins': 8, 'rows': 4, 'instances': '200 + 100*beat'"), QStringList());
 }
 
 // The overlay's live line: the settings a formula or frame code drives,

@@ -111,6 +111,9 @@ namespace presets {
 // setting never takes room from a preset.
 constexpr int OwnVariables = 384;
 
+// The most points a wireframe has, all its copies together: the largest sheet.
+constexpr int MostSheetPoints = 128 * 64;
+
 CompiledPreset compile(const QJsonObject &json);
 
 // The feedback step's shader ("warp") or the screen's ("composite") with its

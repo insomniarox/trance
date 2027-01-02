@@ -196,6 +196,7 @@ private slots:
     void solidNeedsBlendOver();
     void checkWarnsOfCodeThatDoesNothing();
     void checkWarnsWhereTheEngineHoldsAValue();
+    void checkWarnsOfCopiesPastTheLimit();
     void engineReportsTheSettingsInEffect();
     void motionBoxesReadTheLastFrame();
     void codeReadsThePalette();

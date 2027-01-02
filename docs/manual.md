@@ -1218,11 +1218,11 @@ in its place. This is a field of 200 upright posts that hear the sound:
 ```
 
 Give each copy as few points as its shape has: `bins` across and `rows` along.
-With `"speed": 0` the rows stand still and the first two lie on the same spot, so
-`int(t*(bins - 1) + 0.5)` counts the corners across and `int(i*count + 0.5)` the
-rows, from 0 to `rows` less 1. Each of Basalt Canyon's 140 columns is a copy of 4
-by 3 points. All the copies of a layer together have at most 8192 points, `bins`
-times `rows` times copies; past that the last ones are left out. For the faces
+With `"speed": 0` the rows stand still, so `int(t*(bins - 1) + 0.5)` counts the
+corners across and `int(i*count + 0.5)` the rows, from 0 to `rows` less 1. Each
+of Basalt Canyon's 140 columns is a copy of 4 by 3 points. All the copies of a
+layer together have at most 8192 points, `bins` times `rows` times copies; past
+that the last ones are left out, and `trance check` says so. For the faces
 alone, without their lines, use *Fill* with `"thickness": 0`. The lava in Basalt
 Canyon is painted in `shade` on the same grid of hexagons: both find out which
 column a place belongs to by the same sum, so the banks fit.

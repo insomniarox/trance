@@ -603,7 +603,7 @@ public:
                                 const char *toName) {
             static const QStringList perPixel{"rad", "ang", "lum"};
             for (int slot = firstOwn; slot < p.vars.size(); ++slot)
-                if (from.assigns(slot) && to.reads(slot) && !perPixel.contains(p.vars.name(slot)) &&
+                if (from.assigns(slot) && to.readsBeforeSetting(slot) && !perPixel.contains(p.vars.name(slot)) &&
                     !cpuAssigns(slot))
                     problem(toName, QString("'%1' is set in %2, which %3 can't see: here it is 0. Set it in frame "
                                             "to read it in both")
@@ -1375,6 +1375,28 @@ bool neverSheds(const CompiledPreset &p, const Block &layer) {
            !(code && code->assigns(p.vars.find("a")));
 }
 
+// A wireframe's copies past the most points a layer has are left out. Told
+// where all three numbers stay what they are.
+void lintCopies(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
+    if (layer.type != "wireframe")
+        return;
+    std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+    int counts[3], k = 0;
+    for (const auto &[key, low, high] : {std::tuple("bins", 2, 128), {"rows", 2, 64}, {"instances", 1, 512}}) {
+        const auto setting = layer.numbers.constFind(key);
+        if (setting == layer.numbers.constEnd() || !setting->isConstant())
+            return;
+        counts[k++] = std::clamp(int(setting->run(scratch)), low, high);
+    }
+    const int most = std::max(1, MostSheetPoints / (counts[0] * counts[1]));
+    if (counts[2] > most)
+        compiler.problem(path + ".instances",
+                         QString("Only %1 of these %2 copies are drawn: with %3 bins and %4 samples kept each, more "
+                                 "would pass the %5 points a layer has")
+                             .arg(most).arg(counts[2]).arg(counts[0]).arg(counts[1]).arg(MostSheetPoints),
+                         false);
+}
+
 // Particles born at the wave, the bars or a shape take their places from the
 // layers drawn before them, which are the ones in p.layers so far.
 void lintBirthplace(Compiler &compiler, const CompiledPreset &p, const Block &layer, const QString &path) {
@@ -1457,6 +1479,7 @@ void lintLayer(Compiler &compiler, const CompiledPreset &p, const Block &layer, 
         compiler.problem(path + ".additive", "additive is now blend, which is one of: over, add, max, and takes "
                                              "no formula", false);
     lintSolid(compiler, layer, object, path);
+    lintCopies(compiler, p, layer, path);
     lintBirthplace(compiler, p, layer, path);
     lintDepth(compiler, p, layer, object, path);
     lintPointNames(compiler, p, layer, path);
