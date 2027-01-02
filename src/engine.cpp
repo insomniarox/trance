@@ -2460,8 +2460,8 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     const Slots &m_s = m_on.scene->s;
     const int wide = countFrom(layer.num("bins", V), 2, 128), rows = countFrom(layer.num("rows", V), 2, 64);
     // All the copies together have no more points than the largest sheet.
-    const int copies = std::min(countFrom(layer.num("instances", V), 1, 512), std::max(1, 128 * 64 / (wide * rows)));
-    const Brush::Sheet size{rows, wide * copies, wide};
+    const int copies = std::min(countFrom(layer.num("instances", V), 1, 512),
+                                std::max(1, presets::MostSheetPoints / (wide * rows)));
     // The rest of its settings and its code can read how many samples it
     // keeps, so a speed of count*drive moves ground drawn on a sheet of a
     // set length at the same pace however many samples it keeps.
@@ -2472,6 +2472,9 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     const bool folded = formOf(layer.choice("form")) != Sheet || formOf(layer.choice("form2")) != Sheet;
     const int bins = folded ? wide / 2 + 1 : wide;
     const std::vector<float> &live = takeSamples(layer, state, rows, bins);
+    // Until a sample is taken, the newest kept one lies where the live reading does.
+    const int still = state.taken == 0 && state.phase == 0 ? 1 : 0;
+    const Brush::Sheet size{rows - still, wide * copies, wide};
 
     // Read before the point code runs, which may change what they read.
     const QString style = layer.choice("style");
@@ -2491,7 +2494,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
         m_brush.drawSheetLines(grid, size, view, style, halfWidth);
     else if (style == "mesh") // its rows are lent, its strands are left
         m_brush.drawSheetLines(grid, size, view, "strands", halfWidth * 0.7f);
-    for (int k = 0; hides && k < rows * size.across; ++k)
+    for (int k = 0; hides && k < size.rows * size.across; ++k)
         if (size.joined(k)) {
             coverSparks(grid[size_t(k)], grid[size_t(k + 1)], grid[size_t(k + size.across)], view);
             coverSparks(grid[size_t(k + 1)], grid[size_t(k + size.across)], grid[size_t(k + size.across + 1)], view);
@@ -2595,7 +2598,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
     const float roll = float(layer.num("roll", V)), alpha = float(layer.num("alpha", V));
     const ColorSpec *color = layer.color("color");
     const expr::Program *code = layer.program("point");
-    const int bins = state.cols, rows = size.rows, across = size.across;
+    const int bins = state.cols, rows = state.rows, across = size.across, still = rows - size.rows;
     // The camera's settings, read before the point code runs, which may
     // change what they read; how near and far the sheet reaches comes after.
     SheetView view{std::max(0.2f, float(layer.num("distance", V))), float(layer.num("size", V)),
@@ -2607,7 +2610,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
     for (int col = 0; col < size.each; ++col)
         columns[size_t(col)] = Column::at(col, size.each, bins, folded);
 
-    grid.resize(size_t(rows + 1) * size_t(across));
+    grid.resize(size_t(size.rows + 1) * size_t(across));
     const Turn turn(yaw, pitch, roll);
     float nearest = 1e9f, farthest = -1e9f;
     static thread_local PointRun run;
@@ -2616,7 +2619,8 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
     const bool ownAge = code && code->assigns(m_s.i);
     beginPoints(run, ownAge ? std::vector{L::T, L::N, L::V, L::I} : std::vector{L::T, L::N, L::V},
                 {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, color, code);
-    for (int row = 0; row <= rows; ++row) {
+    for (int line = 0; line <= size.rows; ++line) {
+        const int row = line == 0 ? 0 : line + still;
         const float age = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
         const float *values = row == 0 ? live.data() : &state.history[size_t(row - 1) * size_t(bins)];
         // The oldest row thins out as it leaves instead of vanishing.
@@ -2651,7 +2655,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
             workOut(run, points);
             for (int k = 0; k < points; ++k) {
                 const SheetPoint point = pointOf(run, k, turn);
-                grid[size_t(row) * size_t(across) + size_t(from + k)] = point;
+                grid[size_t(line) * size_t(across) + size_t(from + k)] = point;
                 nearest = std::min(nearest, point.z);
                 farthest = std::max(farthest, point.z);
             }

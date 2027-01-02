@@ -190,6 +190,7 @@ private slots:
     void smoothedLoudnessSwellsInSilence();
     void solidFacesAreLitAtATip();
     void wireframeCopiesStandInOneSpace();
+    void aStillSheetDrawsEachRowOnce();
     void chooseIsTheSameInAShader();
     void clocksStartWithThePreset();
     void twoWindowsDrawOnePresetApart();

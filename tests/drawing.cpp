@@ -1177,6 +1177,47 @@ void TranceTests::wireframeCopiesStandInOneSpace()
     QVERIFY2(qGray(between.rgb()) < 10, qPrintable(between.name()));
 }
 
+// The newest row a sheet keeps lies under the live one until the next sample
+// is taken. On a sheet that takes none that was for good, so the first row was
+// drawn twice, at twice the light where it adds.
+void TranceTests::aStillSheetDrawsEachRowOnce()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    QOpenGLFramebufferObject target(96, 96);
+    Engine engine;
+    // Row i*count of 4, from the top down.
+    engine.setPreset(presets::compile(fixture(
+        "{ 'name': 'Rows', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+        "{ 'type': 'wireframe', 'rows': 4, 'bins': 9, 'speed': 0, 'pitch': 0, 'distance': 1, 'fog': 0, 'style': 'lines',"
+        "  'thickness': 20, 'blend': 'add', 'color': '#ffffff', 'alpha': 0.3,"
+        "  'point': 'x = (t*2 - 1)*1.2; y = 0.75 - 0.5*i*count; z = 0' } ] }")), 0);
+    for (int frame = 0; frame < 2; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 96, 96);
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    const QImage image = target.toImage();
+    int light[4];
+    for (int row = 0; row < 4; ++row) {
+        light[row] = 0;
+        const int middle = int(48 - 48 * (0.75 - 0.5 * row));
+        for (int y = middle - 3; y <= middle + 3; ++y)
+            light[row] = std::max(light[row], image.pixelColor(48, y).green());
+        QVERIFY2(light[row] > 30, qPrintable(QString("row %1: %2").arg(row).arg(light[row])));
+    }
+    QVERIFY2(std::abs(light[0] - light[1]) < 8, qPrintable(QString("%1 beside %2").arg(light[0]).arg(light[1])));
+}
+
 // Four stripes, each a brightness choose() takes by where the pixel is, with
 // the numbers below the first and past the last held to those there are.
 void TranceTests::chooseIsTheSameInAShader()
