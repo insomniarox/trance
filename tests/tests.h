@@ -198,6 +198,7 @@ private slots:
     void checkWarnsOfCodeThatDoesNothing();
     void checkWarnsWhereTheEngineHoldsAValue();
     void checkWarnsOfCopiesPastTheLimit();
+    void checkWarnsOfSolidWithoutACleanLayer();
     void engineReportsTheSettingsInEffect();
     void motionBoxesReadTheLastFrame();
     void codeReadsThePalette();
@@ -245,6 +246,7 @@ private slots:
     void engineDrawsWireframes();
     void changesLeaveUnseenWavesAlone();
     void changesThatRememberKeepTheirPlace();
+    void layersWithoutATrailAreDrawnFresh();
     void texturedShapesStaySolidDuringInk();
     void transitionsDrawTheirOwnPatterns();
     void ripplesComeAndGoWithAChange();

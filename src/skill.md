@@ -86,6 +86,10 @@ trance render "Night Drive" -o look.png --sheet 6 --seconds 8
   ease or decay one by a power of it (`peak = max(peak*pow(0.9, 60*dt),
   beat)`), or the preset runs four times as fast at 240 Hz; `render --fps
   240` shows it.
+- A solid that moves drags a ghost of itself while `decay` is high. Give it
+  `"trail": false` and it is drawn fresh every frame, while sparks and waves
+  keep their trails; it costs 1 to 2 ms at 4K. In `shade`, `solid` is how far
+  such layers cover the pixel: `trance show "Black-ICE Firewall"`.
 - For picture frames, give a `shape` `"sides": 4`, `"radius":
   1.38`, `"stretch": 1`, `"alpha": 0` and an outline, last among the layers,
   with a `zoom` just under 1: the outline is pulled in, frame inside frame.

@@ -149,7 +149,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("y", 0, -1, 1),
             number("width", 1, 0, 2), number("radius", 0.5, 0, 1.5), number("angle", 0, -3.1416, 3.1416),
             held(number("thickness", 2.5, 0.5, 40), 0, 80), color("color", "accent"), held(number("alpha", 1, 0, 1), 0, 1),
-            blend("add"), toggle("dots", false), choice("mirror", {"none", "x", "y", "quad"}),
+            blend("add"), toggle("trail", true), toggle("dots", false), choice("mirror", {"none", "x", "y", "quad"}),
             code("point"),
         }},
         {"bars", {
@@ -158,7 +158,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("width", 0.9, 0.1, 1),
             number("height", 0.8, 0, 2), held(number("gap", 0.25, 0, 0.9), 0, 0.95), number("radius", 0.35, 0, 1),
             number("angle", 0, -3.1416, 3.1416), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
-            held(number("fade", 0.6, 0, 1), 0, 1), toggle("peaks", true), toggle("symmetric", false), blend("over"),
+            held(number("fade", 0.6, 0, 1), 0, 1), toggle("peaks", true), toggle("symmetric", false), blend("over"), toggle("trail", true),
             code("point"),
         }},
         {"shape", {
@@ -167,7 +167,7 @@ const QHash<QString, QList<Field>> &allFields() {
             number("x", 0, -2, 2), number("y", 0, -1, 1), number("radius", 0.3, 0, 2),
             number("angle", 0, -3.1416, 3.1416), held(number("stretch", 0, 0, 1), 0, 1), color("color", "accent"),
             held(number("alpha", 1, 0, 1), 0, 1), color("color2", "black"), held(number("alpha2", 0, 0, 1), 0, 1), color("border", "foreground"),
-            held(number("borderAlpha", 0, 0, 1), 0, 1), held(number("borderWidth", 2, 0.5, 20), 0, 40), blend("over"),
+            held(number("borderAlpha", 0, 0, 1), 0, 1), held(number("borderWidth", 2, 0.5, 20), 0, 40), blend("over"), toggle("trail", true),
             toggle("textured", false), held(number("texZoom", 1, 0.2, 5), 0.05), number("texAngle", 0, -3.1416, 3.1416),
             code("code"),
         }},
@@ -177,7 +177,7 @@ const QHash<QString, QList<Field>> &allFields() {
             held(integer("cols", 64, 16, 128), 16, 128), held(number("speed", 18, 1, 60), 0), number("height", 0.55, 0, 2),
             number("width", 1.7, 0.2, 4), number("y", -0.75, -1.5, 1), number("horizon", 0.25, -1, 1),
             held(number("depth", 3, 0.2, 10), 0.05), held(number("thickness", 1.6, 0.5, 10), 0, 20), color("color", "palette(t)"),
-            held(number("alpha", 0.9, 0, 1), 0, 1), blend("add"),
+            held(number("alpha", 0.9, 0, 1), 0, 1), blend("add"), toggle("trail", true),
         }},
         // The last few seconds of the spectrum as a sheet of lines hung in
         // space. It reads the spectrum its own way (bins, low to fade), a
@@ -198,7 +198,7 @@ const QHash<QString, QList<Field>> &allFields() {
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.6, 0, 1), 0, 1), toggle("solid", false),
             held(number("fill", 0, 0, 1), 0, 1), number("lightX", -5, -10, 10), number("lightY", 5, -10, 10),
-            number("lightZ", -7, -10, 10), blend("add"), code("point"),
+            number("lightZ", -7, -10, 10), blend("add"), toggle("trail", true), code("point"),
         }},
         // A solid, or a torus, pushed out where it reads the spectrum: the
         // sound now, all over it at once, where a wireframe shows the last
@@ -216,14 +216,14 @@ const QHash<QString, QList<Field>> &allFields() {
             held(number("thickness", 1.4, 0.5, 10), 0, 20), color("color", "palette(t)"), held(number("alpha", 0.9, 0, 1), 0, 1),
             held(number("fog", 0.5, 0, 1), 0, 1), toggle("solid", false),
             held(number("fill", 0, 0, 1), 0, 1), number("lightX", -5, -10, 10), number("lightY", 5, -10, 10),
-            number("lightZ", -7, -10, 10), blend("add"), code("point"),
+            number("lightZ", -7, -10, 10), blend("add"), toggle("trail", true), code("point"),
         }},
         // Motion vectors: a grid of short strokes showing which way the
         // picture is flowing at each place.
         {"vectors", {
             toggle("enabled", true), held(integer("cols", 28, 2, 64), 2, 64), held(integer("rows", 16, 2, 48), 2, 48),
             number("length", 1, 0, 8), held(number("thickness", 1.5, 0.5, 12), 0, 24), color("color", "palette(t + i)"),
-            held(number("alpha", 0.5, 0, 1), 0, 1), toggle("dots", false), blend("add"),
+            held(number("alpha", 0.5, 0, 1), 0, 1), toggle("dots", false), blend("add"), toggle("trail", true),
         }},
         {"particles", {
             toggle("enabled", true), held(integer("count", 600, 16, 4000), 16, 4000), number("rate", 120, 0, 2000),
@@ -236,7 +236,7 @@ const QHash<QString, QList<Field>> &allFields() {
             held(number("life", 2, 0.1, 10), 0.05), held(number("size", 3, 0.5, 30), 0, 60), number("streak", 0, 0, 0.5),
             held(number("depth", 0, 0, 4), 0), number("yaw", 0, -3.1416, 3.1416), number("pitch", 0, -1.5708, 1.5708),
             number("roll", 0, -3.1416, 3.1416), held(number("distance", 3, 0.5, 20), 0.2), held(number("fog", 0.5, 0, 1), 0, 1),
-            color("color", "palette(i)"), held(number("alpha", 1, 0, 1), 0, 1), blend("add"),
+            color("color", "palette(i)"), held(number("alpha", 1, 0, 1), 0, 1), blend("add"), toggle("trail", true),
         }},
     };
     return sections;
@@ -601,7 +601,7 @@ public:
         };
         const auto report = [&](const expr::Program &from, const char *fromName, const expr::Program &to,
                                 const char *toName) {
-            static const QStringList perPixel{"rad", "ang", "lum"};
+            static const QStringList perPixel{"rad", "ang", "lum", "solid"};
             for (int slot = firstOwn; slot < p.vars.size(); ++slot)
                 if (from.assigns(slot) && to.readsBeforeSetting(slot) && !perPixel.contains(p.vars.name(slot)) &&
                     !cpuAssigns(slot))
@@ -663,9 +663,25 @@ public:
                                       .arg(name),
                             false);
         }
-        const int lum = p.vars.find("lum");
-        if (lum >= 0 && pixel.readsBeforeSetting(lum))
-            problem("pixel", "'lum' is known only to the shade code: here it is always 0", false);
+        for (const char *name : {"lum", "solid"})
+            if (const int slot = p.vars.find(name); slot >= 0 && !setOutsidePointCode(slot) && pixel.readsBeforeSetting(slot))
+                problem("pixel", QString("'%1' is known only to the shade code: here it is always 0").arg(name), false);
+    }
+    // solid says how far the layers without a trail cover a pixel, so without
+    // one that covers it is 0 all over.
+    void reportSolidUnused(const expr::Program &shade) {
+        const int slot = p.vars.find("solid");
+        if (slot < 0 || setOutsidePointCode(slot) || !shade.readsBeforeSetting(slot))
+            return;
+        std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+        for (const Block &layer : p.layers) {
+            const auto trail = layer.numbers.constFind("trail");
+            if (layer.choice("blend") == "over" && trail != layer.numbers.constEnd() &&
+                (!trail->isConstant() || trail->run(scratch) == 0))
+                return;
+        }
+        problem("shade", "'solid' is how far layers that leave no trail cover the pixel. None here has Leaves a trail "
+                         "off and blend over, so it is always 0", false);
     }
     // Whether anything reads the name to work out something else. Updating
     // it alone (bloom = bloom*0.9 + 0.1*bass) doesn't count: the value still
@@ -696,7 +712,7 @@ public:
     // and most often meant as a setting: bloom set in frame, or alpha in a
     // shape's copy code, makes a variable, not the setting (ADR 20).
     void reportUnread(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
-        static const QStringList perPixel{"rad", "ang", "lum"};
+        static const QStringList perPixel{"rad", "ang", "lum", "solid"};
         QStringList settings, sections = presets::layerTypes();
         sections << "feedback" << "post" << "background";
         for (const QString &section : sections)
@@ -1557,7 +1573,9 @@ CompiledPreset compile(const QJsonObject &json) {
     for (int slot = firstOwn; slot < beforePerPixel; ++slot)
         if (p.frame.assigns(slot))
             p.frameVariables << slot;
-    for (const char *name : {"rad", "ang", "lum"})
+    // A preset older than it may have a solid of its own, which it keeps.
+    const bool ownSolid = p.vars.find("solid") >= 0;
+    for (const char *name : {"rad", "ang", "lum", "solid"})
         p.vars.declare(name);
     const int engineNames = firstOwn + p.vars.size() - beforePerPixel;
 
@@ -1573,6 +1591,8 @@ CompiledPreset compile(const QJsonObject &json) {
     expr::GlslScope shadeScope;
     for (const char *name : {"x", "y", "rad", "ang", "r", "g", "b", "lum"})
         shadeScope.predeclare(name);
+    if (!ownSolid)
+        shadeScope.predeclare("solid");
     const expr::Program shade = json.contains("shade")
                                     ? compiler.program(compiler.code(json.value("shade"), "shade"), "shade", true)
                                     : expr::Program();
@@ -1580,6 +1600,8 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     compiler.reportPointScratch(pixel, shade, firstOwn);
     compiler.reportPointNamesOutside(pixel, shade);
+    if (!ownSolid)
+        compiler.reportSolidUnused(shade);
     compiler.reportSetInVain(pixel, shade);
     if (!compiler.unparsed())
         compiler.reportUnread(pixel, shade, firstOwn);

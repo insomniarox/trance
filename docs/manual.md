@@ -275,7 +275,7 @@ all its code and its layers'; past that, check reports "Too many variables".
 | `init` | Once, when the preset starts | | Your own variables |
 | `frame` | Every frame, after the Motion boxes and before anything is drawn | Everything in sections 3 and 4 | Your own variables, and any Motion setting but Edge |
 | `pixel` | For every pixel of the feedback step | `x` `y` `rad` `ang`, and everything else as `frame` leaves it | Flow: `zoom` `zoomexp` `rot` `cx` `cy` `dx` `dy` `warp` `warpScale` `sx` `sy` `lightFlow` `rippleFlow`; Trail: `decay` `blur` `drain` `sharpen` `hueshift` `colorFade`; and `x` `y` |
-| `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum`, and everything else as the layers leave it | `r` `g` `b` |
+| `shade` | For every pixel on the way to the screen | `x` `y` `rad` `ang` `lum` `solid`, and everything else as the layers leave it | `r` `g` `b` |
 
 **Where a variable lives.** A name that `init` or `frame` gives a value is
 the preset's own: it keeps its value from frame to frame, and every formula
@@ -486,7 +486,8 @@ It sees only the colors, not what drew them: the black a `solid` wireframe
 or mesh fills itself with is the same black as empty sky. A sky painted in
 `shade` by adding light where the picture is dark therefore shows through
 solid forms; keep them below that sky, or draw the sky as a layer before
-them, which they then hide. A smooth band of color, such as the stripes
+them, which they then hide. Or give the solids `"trail": false` and keep the
+sky off them with [`solid`](#settings-every-layer-has). A smooth band of color, such as the stripes
 across a setting sun, is also best painted here over a plain disc: drawn as
 rows of lines it steps at the edges and flickers as the rows change. That only
 works where nothing stands in front of it: `shade` runs last, so a sun painted here
@@ -783,6 +784,7 @@ can have up to 24.
 |---|---|---|
 | Shown | `enabled` | Turns the layer off without removing it |
 | Blend | `blend` | How its light meets what is under it: `over` covers it, `add` adds to it, `max` keeps the brighter of the two |
+| Leaves a trail | `trail` | On unless you say `false`. Off, the layer is drawn fresh every frame and never becomes part of the last frame |
 | Opacity | `alpha` | How solid it is drawn, 0 to 1 |
 | Color | `color` | See [section 9](#9-colors-and-palettes) |
 
@@ -802,6 +804,25 @@ keep their detail as `max`; a dark color drawn with it shows only
 on darker ground. Waves, terrain, wireframes, meshes, vectors and particles are
 `add` unless you say otherwise, bars and shapes `over`. Older presets that
 say `"additive": true` or `false` mean `add` and `over`.
+
+*Leaves a trail* is the way to have a long trail and a clean solid in one
+preset. With `"trail": false` a layer shows as it is now and is gone the next
+frame: it drags no ghost, the motion doesn't carry it, and it is as bright at 144
+frames a second as at 60. The bloom, `shade` and the post settings see it as they
+see everything else. Three things follow:
+
+- **The order of the list still holds.** A later layer is in front, whether it
+  leaves a trail or not. But only what that layer draws *now* is in front; its
+  trail is part of the last frame, and so behind every layer without one.
+- **It hides the background** where its `blend` is `over`, black or not. In `shade`,
+  `solid` is how far: 1 where such a layer covers the pixel, 0 where none does. A
+  sky painted there goes behind it all with `r = r + skyR*(1 - solid)`.
+- **Nothing that works on the last frame knows of it**: blur, sharpen, hue drift,
+  ripple flow, a `textured` shape, and a reflection folded in `pixel`.
+
+Leave the trail on where the trail is the look: a wave that flows, a spark with
+a tail. A glow (`add`) without one has to be as bright as you want it at once,
+as nothing of it piles up.
 
 A layer's formulas can read everything in sections 3 and 4, plus a few
 numbers of the layer's own, which are different for each point, bar, copy or

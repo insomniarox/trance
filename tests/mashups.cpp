@@ -148,7 +148,10 @@ void TranceTests::changesThatRememberKeepTheirPlace()
     if (!context.makeCurrent(&surface))
         QSKIP("No OpenGL context here");
 
-    const auto black = [](const char *name, const char *shade) {
+    // The same for layers that leave no trail, which are drawn on a picture whose
+    // alpha means something else.
+    for (const char *trail : {"true", "false"}) {
+    const auto black = [&](const char *name, const char *shade) {
         QByteArray layers;
         for (const char *layer :
              {"'type': 'wave', 'shape': 'circle'", "'type': 'bars'", "'type': 'shape', 'radius': 0.5",
@@ -156,7 +159,7 @@ void TranceTests::changesThatRememberKeepTheirPlace()
               "'type': 'wireframe', 'solid': true", "'type': 'mesh', 'solid': true",
               "'type': 'particles', 'rate': 600, 'size': 6", "'type': 'vectors', 'thickness': 4"})
             layers += QByteArray(layers.isEmpty() ? "" : ", ") + "{ " + layer +
-                      ", 'color': '#000000', 'alpha': 1, 'blend': 'over' }";
+                      ", 'color': '#000000', 'alpha': 1, 'blend': 'over', 'trail': " + trail + " }";
         return presets::compile(fixture(QByteArray("{ 'name': '") + name +
                                         "', 'feedback': { 'decay': 0, 'darkenCenter': true }, 'layers': [ " + layers +
                                         " ], 'post': { 'bloom': 0, 'vignette': 0 }, 'shade': '" + shade + "' }"));
@@ -191,6 +194,53 @@ void TranceTests::changesThatRememberKeepTheirPlace()
         engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
     QVERIFY(!engine.changing());
     QCOMPARE(count(true), 160 * 90);
+    }
+}
+
+// A layer that leaves no trail is gone the next frame, keeps its place in the
+// list and hides the background; one that does leave a trail is as it was.
+void TranceTests::layersWithoutATrailAreDrawnFresh()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // A disc jumps from left to right, black, with a red one in front of it on
+    // the right, before a background that fills the screen.
+    const auto drawn = [&](const char *trail, const char *color) {
+        const CompiledPreset p = presets::compile(fixture(qPrintable(
+            QString("{ 'name': 'Disc', 'palette': ['#00ff00', '#00ff00'], 'feedback': { 'decay': 1, 'drain': 0 }, "
+                    "'background': { 'style': 'gradient', 'intensity': 2 }, 'layers': [ { 'type': 'shape', 'sides': 32, "
+                    "'radius': 0.5, 'x': 'frame < 3.5 ? -1 : 1', 'color': '%2', 'color2': '%2', 'alpha': 1, 'alpha2': 1, "
+                    "'trail': %1 }, { 'type': 'shape', 'sides': 32, 'radius': 0.2, 'x': 1, 'color': '#ff0000', "
+                    "'color2': '#ff0000', 'alpha': 1, 'alpha2': 1 } ], 'post': { 'bloom': 0, 'vignette': 0 } }")
+                .arg(trail, color))));
+        QOpenGLFramebufferObject target(160, 90);
+        Engine engine;
+        engine.setPreset(p, 0);
+        for (int frame = 0; frame < 8; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 160, 90);
+        return target.toImage();
+    };
+    const QPoint left(35, 45), right(125, 45), rim(125, 30);
+    const QImage blue = drawn("false", "#0000ff"), blueTrail = drawn("true", "#0000ff");
+    QVERIFY(blueTrail.pixelColor(left).blue() > 200);
+    QVERIFY2(blue.pixelColor(left).blue() < 10, "the disc left a trail");
+    QVERIFY(blue.pixelColor(rim).blue() > 200);
+    QVERIFY2(blue.pixelColor(right).red() > 200 && blue.pixelColor(right).blue() < 60, "the layer after it is not in front");
+    const QImage black = drawn("false", "#000000"), blackTrail = drawn("true", "#000000");
+    QVERIFY(blackTrail.pixelColor(rim).green() > 100);
+    QVERIFY2(black.pixelColor(rim).green() < 5, "the background shows through");
+    QVERIFY(black.pixelColor(left).green() > 100);
 }
 
 // A textured shape shows last frame's picture, whose alpha during ink and

@@ -1530,6 +1530,25 @@ void TranceTests::checkWarnsOfCopiesPastTheLimit()
     QCOMPARE(said("'bins': 8, 'rows': 4, 'instances': '200 + 100*beat'"), QStringList());
 }
 
+// solid in shade is always 0 without a layer that leaves no trail and covers.
+void TranceTests::checkWarnsOfSolidWithoutACleanLayer()
+{
+    const auto said = [](const char *layer, const char *more = "") {
+        QStringList paths;
+        for (const auto &problem : presets::compile(fixture(
+                 QString("{ 'name': 'Sky', %2 'shade': 'b = b + 0.2*(1 - solid)', 'layers': [ { 'type': 'mesh', 'solid': true, "
+                         "'blend': 'over' %1 } ] }").arg(layer, more).toUtf8().constData())).problems)
+            paths << problem.path;
+        return paths;
+    };
+    QCOMPARE(said(""), QStringList{"shade"});
+    QCOMPARE(said(", 'trail': false"), QStringList());
+    QCOMPARE(said(", 'trail': 'bass < 1'"), QStringList());
+    QCOMPARE(said(" }, { 'type': 'wave', 'trail': false"), QStringList{"shade"});
+    // A preset older than the name may have a solid of its own.
+    QCOMPARE(said("", "'frame': 'solid = bass',"), QStringList());
+}
+
 // The overlay's live line: the settings a formula or frame code drives,
 // as worked out for the last frame, in the editor's order. A number is not
 // driven; anything typed as a formula is, as the editor counts it, even a

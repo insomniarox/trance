@@ -29,6 +29,7 @@ struct Lines {
     // own place in it at once, and only what is left of it, if anything, fades.
     bool whole = false;
     int blend = 0; // the caller's number for how their light is laid down
+    bool trail = true; // and whether it stays in the picture
 
     int count() const { return int(lines.size()); }
     void clear();
