@@ -338,6 +338,11 @@ void main() {
 
 const char *const CompositeTemplate = R"(
 uniform sampler2D u_tex;
+// The picture that feeds back, whose alpha is how far a change has come. It is
+// u_tex itself unless a layer leaves no trail (u_apart); then u_tex's alpha is
+// how much of the background such layers leave open.
+uniform sampler2D u_kept;
+uniform float u_apart;
 uniform sampler2D u_bloom;
 // The wake's waves, whether there are any, and how much the
 // ripples transition bends the picture by its own.
@@ -460,6 +465,7 @@ void main() {
   // The background fills what the picture leaves dark. Glass has the
   // desktop for a background instead.
   float behind = %bg_intensity% * (1.0 - u_glass);
+  if (behind > 0.0 && u_apart > 0.5) behind *= texture(u_tex, fold(uv)).a;
   if (behind > 0.0)
     c += max(f_background(screen), vec3(0.0)) * behind * (1.0 - clamp(max(c.r, max(c.g, c.b)) * 1.5, 0.0, 1.0));
   c *= 1.0 - clamp(%vignette%, 0.0, 2.0) * smoothstep(0.55, 1.75, length(screen / vec2(max(u_aspect, 1.0), 1.0)) * 1.4);
@@ -470,7 +476,7 @@ void main() {
   c += (f_hash(gl_FragCoord.xy + vec2(u_seed * 91.0, u_seed * 47.0)) - 0.5) * max(%grain%, (1.0 - u_glass) / 255.0);
   c = clamp(c, 0.0, 1.0);
   // During a change of preset, u_snapshot is this frame as the old one shows it.
-  float w = f_blendKept() ? texture(u_tex, v_uv).a : f_blendAt(v_uv);
+  float w = f_blendKept() ? texture(u_kept, v_uv).a : f_blendAt(v_uv);
   if (w < 1.0) c = mix(texture(u_snapshot, v_uv).rgb, c, w);
   float alpha = 1.0;
   if (u_glass > 0.0) {

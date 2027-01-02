@@ -1134,7 +1134,7 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     drawLayerPass(previous, current, mix);
 
     // 3. Bloom.
-    drawBloom(current, mix);
+    drawBloom(m_apart ? m_other : current, mix);
 
     // 4. To the screen.
     present(targetFbo, width, height, mix);
@@ -1314,6 +1314,7 @@ void Engine::warpPicture(const Target &previous, const Target &current, float mi
 // The layers, the old preset's and the visitors' too, onto the warped
 // picture. Textured shapes sample last frame.
 void Engine::drawLayerPass(const Target &previous, const Target &current, float mix) {
+    m_apart = false;
     glBindFramebuffer(GL_FRAMEBUFFER, current.fbo);
     glViewport(0, 0, m_width, m_height);
     glUseProgram(m_prim);
@@ -1521,7 +1522,7 @@ void Engine::compositeScene(Scene &scene, GLuint fbo, int width, int height, flo
     glUseProgram(scene.composite);
     // The old preset's frame is only bound while it is needed; a sampler
     // must not be left pointing at the buffer being drawn to.
-    const GLuint textures[4] = {m_buffers[m_current].texture, m_bloom[m_bloomTop].texture, scene.paletteTexture,
+    const GLuint textures[4] = {(m_apart ? m_other : m_buffers[m_current]).texture, m_bloom[m_bloomTop].texture, scene.paletteTexture,
                                 snapshot ? snapshot : scene.paletteTexture};
     const char *const names[4] = {"u_tex", "u_bloom", "u_palette", "u_snapshot"};
     for (int i = 0; i < 4; ++i) {
@@ -1529,7 +1530,12 @@ void Engine::compositeScene(Scene &scene, GLuint fbo, int width, int height, flo
         glBindTexture(GL_TEXTURE_2D, textures[i]);
         glUniform1i(glGetUniformLocation(scene.composite, names[i]), i);
     }
+    // How far a change has come is in the alpha of the picture that feeds back.
+    glActiveTexture(GL_TEXTURE5);
+    glBindTexture(GL_TEXTURE_2D, m_buffers[m_current].texture);
+    glUniform1i(glGetUniformLocation(scene.composite, "u_kept"), 5);
     glActiveTexture(GL_TEXTURE0);
+    glUniform1f(glGetUniformLocation(scene.composite, "u_apart"), m_apart ? 1.f : 0.f);
     glUniform1f(glGetUniformLocation(scene.composite, "u_aspect"), m_aspect);
     glUniform1f(glGetUniformLocation(scene.composite, "u_seed"), m_dice.roll());
     glUniform1f(glGetUniformLocation(scene.composite, "u_blend"), blend);
@@ -1673,15 +1679,18 @@ void Engine::drawLayers(Scene &scene, float alpha, Side side) {
         const QString choice = layer.choice("blend");
         const Blend blend = choice == "add" ? Blend::Add : choice == "max" ? Blend::Max : Blend::Over;
         m_lend = lendsTo(side, int(i));
-        if (m_lend)
+        const bool trail = layer.flag("trail", V);
+        if (m_lend) {
             m_lend->blend = int(blend);
+            m_lend->trail = trail;
+        }
         m_brush.alpha = shareOf(side, int(i), alpha);
         drawLayer(layer, scene.layers[size_t(i)]);
         // What doesn't show is worked out all the same, for the lines and the
         // sparks that come of it, but the card is spared it.
         if (m_lend && m_brush.alpha <= 0)
             m_brush.clear();
-        flush(blend);
+        flush(blend, trail);
         m_brush.alpha = alpha;
         const bool lent = m_lend;
         m_lend = nullptr;
@@ -1704,7 +1713,7 @@ void Engine::drawLayers(Scene &scene, float alpha, Side side) {
             was.mirror.clear();
             emitWave(was);
         }
-        flush(Blend(lines.blend));
+        flush(Blend(lines.blend), lines.trail);
     }
 }
 
@@ -1744,12 +1753,13 @@ void Engine::drawMorph(int layer) {
     m_brush.alpha = 1;
     morph::Stroke &stroke = m_morph.stroke;
     // Twice over where the two lay down their light in different ways.
+    const bool alike = into.blend == from.blend && into.trail == from.trail;
     for (const bool now : {false, true}) {
-        if (now && into.blend == from.blend)
+        if (now && alike)
             break;
         for (int k = 0; k < plan.count(); ++k) {
             plan.stroke(k, m_mix, from, into, stroke);
-            const float share = into.blend == from.blend ? 1.f : now ? stroke.over : 1 - stroke.over;
+            const float share = alike ? 1.f : now ? stroke.over : 1 - stroke.over;
             m_brush.alpha = share * stroke.line;
             if (m_brush.alpha > 0)
                 m_brush.polyline(stroke.points, stroke.closed, 0, &stroke.halves);
@@ -1759,7 +1769,7 @@ void Engine::drawMorph(int layer) {
                     m_brush.dot(stroke.points[p], stroke.halves[p]);
             }
         }
-        flush(Blend(now ? into.blend : from.blend));
+        flush(Blend(now ? into.blend : from.blend), now ? into.trail : from.trail);
     }
     m_brush.alpha = keep;
 }
@@ -1981,18 +1991,46 @@ void Engine::drawTriangles() {
     m_brush.clear();
 }
 
-void Engine::flush(Blend blend) {
+// From here on the picture that shows is not the one that feeds back: a copy
+// of it as it is now, in which alpha says how much of the background is left
+// open. Layers that leave no trail are drawn there only.
+void Engine::setApart() {
+    m_apart = true;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, m_buffers[1 - m_current].fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_other.fbo);
+    glBlitFramebuffer(0, 0, m_width, m_height, 0, 0, m_width, m_height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    // The picture's own is 1 except during a change, when it means something else.
+    if (m_old) {
+        glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    }
+}
+
+void Engine::flush(Blend blend, bool trail) {
     if (m_brush.isEmpty())
         return;
+    if (!trail && !m_apart)
+        setApart();
     // The colors come premultiplied by alpha. The picture's own alpha is
     // left as it is: ink and light keep in it how far a change of preset
     // has come. Anything else that draws onto the picture must leave it too;
     // changesThatRememberKeepTheirPlace fails if something doesn't.
     glBlendEquationSeparate(blend == Blend::Max ? GL_MAX : GL_FUNC_ADD, GL_FUNC_ADD);
-    glUniform1f(m_primCover, blend == Blend::Over ? m_rateGain : 1.f);
-    glUniform1f(m_primGain, blend == Blend::Add ? m_rateGain : 1.f);
-    glBlendFuncSeparate(GL_ONE, blend == Blend::Over ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE, GL_ZERO, GL_ONE);
+    glUniform1f(m_primCover, blend == Blend::Over && trail ? m_rateGain : 1.f);
+    glUniform1f(m_primGain, blend == Blend::Add && trail ? m_rateGain : 1.f);
+    const GLenum under = blend == Blend::Over ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE;
+    glBlendFuncSeparate(GL_ONE, under, GL_ZERO, trail ? GLenum(GL_ONE) : under);
+    glBindFramebuffer(GL_FRAMEBUFFER, trail ? m_buffers[1 - m_current].fbo : m_other.fbo);
+    const int corners = m_brush.corners();
     drawTriangles();
+    // What does leave a trail shows in front of the layers before it all the
+    // same: it is drawn into both.
+    if (trail && m_apart) {
+        glBindFramebuffer(GL_FRAMEBUFFER, m_other.fbo);
+        glDrawArrays(GL_TRIANGLES, 0, corners);
+    }
 }
 
 // ------------------------------------------------------------------- layers

@@ -331,7 +331,9 @@ private:
     void darkenCenter();
 
     void drawTriangles();
-    void flush(Blend blend);
+    // trail: whether what is drawn stays in the picture that feeds back.
+    void flush(Blend blend, bool trail = true);
+    void setApart();
 
     bool m_initialized = false;
     bool m_es = false;
@@ -439,6 +441,10 @@ private:
     // The soft copy of last frame that sharpen and light flow read: this
     // many lines at any size of picture, so it is as soft on any screen.
     static constexpr int SoftLines = 180;
+    // Whether this frame has a layer that leaves no trail. From the first such
+    // layer on the picture that shows is one of its own, in m_other, which the
+    // feedback step is done with by then.
+    bool m_apart = false;
     Target m_buffers[2], m_bloom[BloomLevels], m_snapshot, m_other, m_soft[2];
     Wake m_wake;
     bool m_rippling = false; // the change under way is the ripples transition

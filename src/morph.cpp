@@ -162,6 +162,7 @@ void Lines::clear() {
     halves.clear();
     whole = false;
     blend = 0;
+    trail = true;
 }
 
 float leaving(float mix, Light light) {

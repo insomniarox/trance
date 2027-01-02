@@ -118,6 +118,8 @@ const QHash<QString, Entry> &entries() {
         {"layer.blend", {"Blend", "How its light meets what is under it. over covers it; add adds to it, right for "
                                   "glow but too much burns out into flat color; max keeps the brighter of the "
                                   "two, so it glows but never grows past its own color."}},
+        {"layer.trail", {"Leaves a trail", "Off, it is drawn fresh every frame and never stays in the picture: the motion "
+                                            "doesn't carry it, and with blend over it hides the background too."}},
         {"layer.alpha", {"Opacity", "How solid it is drawn. 0 is invisible."}},
         {"layer.color", {"Color", "#rrggbb, a theme color such as accent, or palette(formula) for a point on the "
                                   "palette. hsv(h, s, v) and rgb(r, g, b) take formulas too."}},
