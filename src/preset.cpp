@@ -1585,6 +1585,7 @@ CompiledPreset compile(const QJsonObject &json) {
         compiler.reportUnread(pixel, shade, firstOwn);
     compiler.reportFrameOverrides();
     p.readsLight = uses(p, p.feedback, {"sharpen", "lightFlow"}, pixel);
+    p.decaysByPlace = pixel.assigns(p.vars.find("decay"));
     p.readsWake = uses(p, p.feedback, {"rippleFlow"}, pixel) || uses(p, p.post, {"rippleBend"}, pixel);
     // Only the preset's own variables count, so a setting added to the
     // engine never takes room from a preset that fitted before.

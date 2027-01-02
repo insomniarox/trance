@@ -49,6 +49,11 @@ uniform sampler2D u_tex;
 uniform float u_cover;
 uniform float u_gain;
 uniform vec2 u_keep;
+// Where that differs from place to place, u_cover or u_gain is 0 and it is read
+// here: one over the picture's size, and the most it keeps over this frame and
+// one over its length in 60ths of a second.
+uniform sampler2D u_kept;
+uniform vec4 u_place;
 // 1 for text, which brings its own transparency. The picture's alpha is
 // how far a change of preset has come, not how solid it is.
 uniform float u_texAlpha;
@@ -72,10 +77,19 @@ void main() {
     c.rgb *= t.rgb;
     c.a *= mix(1.0, t.a, u_texAlpha);
   }
-  float light = c.a * u_gain;
-  if (u_cover != 1.0) {
-    float cover = 1.0 - pow(1.0 - c.a, u_cover);
-    light = c.a * (1.0 - (1.0 - cover) * u_keep.y) / (1.0 - (1.0 - c.a) * u_keep.x);
+  float gain = u_gain, power = u_cover;
+  vec2 keep = u_keep;
+  if (gain == 0.0 || power == 0.0) {
+    keep.y = min(texture(u_kept, gl_FragCoord.xy * u_place.xy).r, u_place.z);
+    keep.x = pow(keep.y, u_place.w);
+    float rate = (1.0 - keep.y) / (1.0 - keep.x);
+    if (gain == 0.0) gain = rate;
+    else power = rate;
+  }
+  float light = c.a * gain;
+  if (power != 1.0) {
+    float cover = 1.0 - pow(1.0 - c.a, power);
+    light = c.a * (1.0 - (1.0 - cover) * keep.y) / (1.0 - (1.0 - c.a) * keep.x);
     c.a = cover;
   }
   // Premultiplied, so the brighter-of-two blend, which takes no factors,
@@ -221,7 +235,8 @@ Engine::~Engine() {
     for (GLuint program : {m_prim, m_bright})
         if (program)
             glDeleteProgram(program);
-    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1]})
+    for (Target *target : {&m_buffers[0], &m_buffers[1], &m_snapshot, &m_other, &m_soft[0], &m_soft[1], &m_white, &m_keep[0],
+                           &m_keep[1]})
         releaseTarget(*target);
     for (Target &level : m_bloom)
         releaseTarget(level);
@@ -372,6 +387,7 @@ void Engine::initialize() {
     m_primCover = glGetUniformLocation(m_prim, "u_cover");
     m_primGain = glGetUniformLocation(m_prim, "u_gain");
     m_primKeep = glGetUniformLocation(m_prim, "u_keep");
+    m_primPlace = glGetUniformLocation(m_prim, "u_place");
     m_primTexAlpha = glGetUniformLocation(m_prim, "u_texAlpha");
     m_bright = build(ScreenVertex, BrightFragment, &error);
     m_wake.create(this, {build(ScreenVertex, Wake::followShader(), &error),
@@ -1188,6 +1204,13 @@ void Engine::prepareTargets(int width, int height) {
     for (Target &soft : m_soft)
         ensureTarget(soft, std::max(2, int(std::lround(softLines * double(m_width) / m_height))), softLines, m_wide,
                      GL_LINEAR);
+    for (Target &keep : m_keep)
+        ensureTarget(keep, 320, 180, m_wide, GL_LINEAR);
+    if (!m_white.fbo) {
+        ensureTarget(m_white, 1, 1, m_wide, GL_LINEAR);
+        glClearColor(1, 1, 1, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
     // No wider than the card can hold, however flat the window.
     if (m_wide)
         m_wake.fit(std::min(double(m_aspect), double(m_maxTexture) / Wake::Lines));
@@ -1274,6 +1297,16 @@ void Engine::warpPicture(const Target &previous, const Target &current, float mi
         warpScene(*m_scene, previous, before, m_old ? mix : 1, m_old ? m_other.texture : 0);
         m_dice = chance;
     }
+    // And a white picture, small, to learn what each place keeps of itself. At
+    // exactly 60 frames a second nothing has to be made up for.
+    m_byPlace = reads(&CompiledPreset::decaysByPlace) && m_trailDt * 60.0 != 1;
+    if (m_byPlace) {
+        const Dice chance = m_dice;
+        if (m_old)
+            warpScene(*m_old, m_white, m_keep[1], 1, 0);
+        warpScene(*m_scene, m_white, m_keep[0], m_old ? mix : 1, m_old ? m_keep[1].texture : 0);
+        m_dice = chance;
+    }
     if (m_old)
         m_freshChange = false;
 }
@@ -1287,6 +1320,9 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
     glUniform1f(glGetUniformLocation(m_prim, "u_aspect"), m_aspect);
     glUniform1i(glGetUniformLocation(m_prim, "u_tex"), 0);
     glUniform1f(m_primTexAlpha, 0.f);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, m_keep[0].texture);
+    glUniform1i(glGetUniformLocation(m_prim, "u_kept"), 2);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, previous.texture);
     glBindVertexArray(m_primVao);
@@ -1318,7 +1354,8 @@ void Engine::drawLayerPass(const Target &previous, const Target &current, float 
             kept = was + (kept - was) * mix;
             now = std::pow(was, k) + (now - std::pow(was, k)) * mix;
         }
-        m_rateGain = float((1 - now) / (1 - kept));
+        m_rateGain = m_byPlace ? 0 : float((1 - now) / (1 - kept));
+        glUniform4f(m_primPlace, 1.f / m_width, 1.f / m_height, float(std::pow(0.9999, k)), float(1 / k));
         glUniform2f(m_primKeep, float(kept), float(now));
     }
     m_step = m_mix < 1 ? (mix - m_mix) / (1 - m_mix) : 1;
@@ -1441,7 +1478,7 @@ void Engine::warpScene(Scene &scene, const Target &from, const Target &to, float
     glUseProgram(scene.warp);
     if (scene.p.readsLight) {
         glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, m_soft[0].texture);
+        glBindTexture(GL_TEXTURE_2D, (from.fbo == m_white.fbo ? m_white : m_soft[0]).texture);
         glUniform1i(glGetUniformLocation(scene.warp, "u_soft"), 2);
         glUniform2f(glGetUniformLocation(scene.warp, "u_softTexel"), 1.f / m_soft[0].width, 1.f / m_soft[0].height);
     }
