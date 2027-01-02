@@ -216,6 +216,7 @@ private slots:
     void noiseIsTheSameOnTheCpuAndTheGpu();
     void vectorsAreTheSameLengthAtAnyRate();
     void frameCodeKeepsTimeInBuiltins();
+    void everyStateInBuiltinsEnds();
     void powerOfZeroIsTheSameOnTheCpuAndTheGpu();
     void hugeNumbersNeverSpoilThePicture();
     void glassKeepsTheDesktopThroughAChange();

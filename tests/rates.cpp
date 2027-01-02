@@ -208,6 +208,95 @@ void TranceTests::frameCodeKeepsTimeInBuiltins()
     QVERIFY2(found.isEmpty(), qPrintable("frame code that runs faster at a higher frame rate:\n" + found.join("\n")));
 }
 
+// A state that frame code goes into, such as a storm, comes to an end while
+// the music plays on. One that fills its own tank as fast as it drains never
+// does, which takes a minute of watching to see: Ossuary Engine was in its
+// storm for good from its first on. So no variable that is only ever 0 or 1
+// turns 1 in the first half of a minute and a half and stays so to the end.
+void TranceTests::everyStateInBuiltinsEnds()
+{
+    constexpr int Rate = 30, Frames = 90 * Rate;
+    const QByteArray track = AudioCapture::demoTrack();
+    const auto sample = [&](size_t i) {
+        return float(qFromLittleEndian<qint16>(track.constData() + i % size_t(track.size() / 2) * 2)) / 32768.f;
+    };
+    std::vector<AudioFrame> music;
+    Analyzer analyzer;
+    std::vector<float> chunk(size_t(analyzer.sampleRate() / Rate) * 2);
+    for (int frame = 0; frame < Frames; ++frame) {
+        for (size_t i = 0; i < chunk.size(); ++i)
+            chunk[i] = sample(size_t(frame) * chunk.size() + i);
+        analyzer.push(chunk.data(), int(chunk.size() / 2));
+        music.push_back(analyzer.analyze(1.0 / Rate));
+    }
+    // The states that last in a preset, run without its layers.
+    const auto lasting = [&](CompiledPreset preset) {
+        auto &V = preset.vars.values;
+        const auto set = [&](const QString &name, double value) {
+            if (const int slot = preset.vars.find(name); slot >= 0)
+                V[size_t(slot)] = value;
+        };
+        const qsizetype states = preset.frameVariables.size();
+        std::vector<char> flag(size_t(states), 1);
+        std::vector<int> since(size_t(states), -1);
+        set("dt", 1.0 / Rate);
+        set("fps", Rate);
+        set("aspect", 16.0 / 9);
+        for (int frame = 0; frame < Frames; ++frame) {
+            const AudioFrame &now = music[size_t(frame)];
+            set("time", double(frame + 1) / Rate);
+            set("frame", frame + 1);
+            set("bass", now.bass);
+            set("mid", now.mid);
+            set("treb", now.treb);
+            set("vol", now.vol);
+            set("bass_att", now.bassAtt);
+            set("mid_att", now.midAtt);
+            set("treb_att", now.trebAtt);
+            set("vol_att", now.volAtt);
+            for (int band = 0; band < AudioFrame::Bands; ++band) {
+                set(bandInfo(band).name, now.band[band]);
+                set(QString(bandInfo(band).name) + "_att", now.bandAtt[band]);
+            }
+            set("beat", now.beat);
+            set("beats", now.beats);
+            if (frame == 0)
+                preset.init.run(V);
+            preset.frame.run(V);
+            for (size_t k = 0; k < size_t(states); ++k) {
+                const double value = V[size_t(preset.frameVariables[qsizetype(k)])];
+                flag[k] = flag[k] && (value == 0 || value == 1);
+                since[k] = value != 1 ? -1 : since[k] < 0 ? frame : since[k];
+            }
+        }
+        QStringList found;
+        for (size_t k = 0; k < size_t(states); ++k)
+            if (flag[k] && since[k] > 0 && since[k] < Frames / 2)
+                found << QString("%1: %2 has been 1 since second %3")
+                             .arg(preset.name, preset.vars.name(preset.frameVariables[qsizetype(k)]))
+                             .arg(since[k] / Rate);
+        return found;
+    };
+    // The storm that fed itself, in short, and the same one cured.
+    const char *storm = "{ 'name': 'Storm', 'frame': 'tank = tank + dt*(0.1 + 0.5*storm)*vol_att\n"
+                        "brew = clamp(brew + (tank > 1 ? 1 : 0)%1 - 0.1*dt, 0, 1)\ntank = tank > 1 ? 0 : tank\n"
+                        "storm = brew > 0.95 ? 1 : brew < 0.05 ? 0 : storm', 'layers': [ { 'type': 'wave' } ] }";
+    const auto made = [&](const char *guard) {
+        return presets::compile(fixture(QString(storm).arg(guard).toUtf8()));
+    };
+    QCOMPARE(lasting(made("")).size(), 1);
+    QCOMPARE(lasting(made("*(1 - storm)")).size(), 0);
+
+    QStringList found;
+    for (const QString &dir : {QString(":/presets"), QString(":/visitors"), QString(":/secret")})
+        for (const QFileInfo &file : QDir(dir).entryInfoList({"*.json"}, QDir::Files)) {
+            QFile in(file.filePath());
+            QVERIFY(in.open(QIODevice::ReadOnly));
+            found << lasting(presets::compile(QJsonDocument::fromJson(in.readAll()).object()));
+        }
+    QVERIFY2(found.isEmpty(), qPrintable("states that don't end while music plays:\n" + found.join("\n")));
+}
+
 // pow(0, y) is the same on the CPU as in a shader, where the card's own
 // pow leaves it undefined for y of 0 or less: 1 for 0, and 0 below it,
 // as for any division by zero.
