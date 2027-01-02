@@ -99,6 +99,7 @@
         <file alias="presets/equalizer.json">presets/equalizer.json</file>
         <file alias="presets/equinox.json">presets/equinox.json</file>
         <file alias="presets/event-horizon.json">presets/event-horizon.json</file>
+        <file alias="presets/faraday.json">presets/faraday.json</file>
         <file alias="presets/fault-line.json">presets/fault-line.json</file>
         <file alias="presets/ferrofluid.json">presets/ferrofluid.json</file>
         <file alias="presets/filament-braid.json">presets/filament-braid.json</file>
@@ -175,6 +176,7 @@
         <file alias="presets/lava-lamp.json">presets/lava-lamp.json</file>
         <file alias="presets/lido.json">presets/lido.json</file>
         <file alias="presets/liquid-mercury.json">presets/liquid-mercury.json</file>
+        <file alias="presets/lissajous.json">presets/lissajous.json</file>
         <file alias="presets/litmus.json">presets/litmus.json</file>
         <file alias="presets/lodestar.json">presets/lodestar.json</file>
         <file alias="presets/lodestone.json">presets/lodestone.json</file>
@@ -312,6 +314,7 @@
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
         <file alias="presets/spore.json">presets/spore.json</file>
         <file alias="presets/spring-tide.json">presets/spring-tide.json</file>
+        <file alias="presets/standing-wave.json">presets/standing-wave.json</file>
         <file alias="presets/stardust-ribbons.json">presets/stardust-ribbons.json</file>
         <file alias="presets/starwake.json">presets/starwake.json</file>
         <file alias="presets/static.json">presets/static.json</file>
@@ -350,6 +353,7 @@
         <file alias="presets/torsion.json">presets/torsion.json</file>
         <file alias="presets/trade-winds.json">presets/trade-winds.json</file>
         <file alias="presets/trampoline.json">presets/trampoline.json</file>
+        <file alias="presets/transient.json">presets/transient.json</file>
         <file alias="presets/trefoil.json">presets/trefoil.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
         <file alias="presets/trigon.json">presets/trigon.json</file>

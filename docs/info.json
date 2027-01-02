@@ -1892,6 +1892,18 @@
             "name": "Event Horizon"
         },
         {
+            "family": "blue",
+            "features": [
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Faraday"
+        },
+        {
             "family": "orange",
             "features": [
                 "wave",
@@ -2599,6 +2611,17 @@
                 "stages"
             ],
             "name": "Liquid Mercury"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Lissajous"
         },
         {
             "family": "many",
@@ -3840,6 +3863,18 @@
             "name": "Spring Tide"
         },
         {
+            "family": "blue",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Standing Wave"
+        },
+        {
             "family": "many",
             "features": [
                 "wireframe",
@@ -4188,6 +4223,17 @@
                 "stages"
             ],
             "name": "Trampoline"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Transient"
         },
         {
             "family": "many",

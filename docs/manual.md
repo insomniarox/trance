@@ -668,6 +668,22 @@ a spiral from looking mechanical.
 *Warp* is for when a picture is too tidy. It moves every part of it by a
 slightly different amount, slowly, like looking through water.
 
+*A reflection* is the flow field folded: below the waterline every pixel takes its
+light from above it. In the `pixel` code, with the water at `-0.42`:
+
+```json
+"pixel": "wet = above(-0.42, y)\ny = wet > 0.5 ? -0.42 + abs((-0.42 - y)*1.25 + ripple) : y\ndecay = wet > 0.5 ? 1 : decay\ndrain = wet > 0.5 ? 0 : drain\nblur = wet > 0.5 ? 0 : blur"
+```
+
+Trance adjusts `dx`, `dy` and `zoom` to the frame rate, but not an `x` or `y` you
+set yourself. So use those for a jump to another place, as here, and `dx` and `dy`
+for anything that drifts. For the same reason the water keeps all its light
+(`decay` 1); darken it in `shade`. `ripple` is a `noise` of your own. Make it
+smaller toward the horizon, and keep its slope well below the 1.25, or the
+reflection tears into shreds. A ripple alone looks like a bent mirror: for water,
+also darken the troughs and light the crests in `shade` from the same noise. Standing
+Wave and Mackerel Sky do this.
+
 *Center* moves the vanishing point. Sway it and the whole tunnel leans.
 
 *Slide* is wind. A steady slide with `edge` set to `black` makes anything
@@ -1090,6 +1106,11 @@ Light that wanders over the ground comes from `noise` of `travel` plus a phase
 of its own. Add the phase and the light rolls toward you faster than the
 ground; take it away and the two can cancel out, so that the light seems to
 hang still.
+
+A flat picture needs `z = 0` in the point code: left alone, a `sheet` has depth and
+the camera fans its rows out. A `ring` lies flat on the ground, in `x` and `z`. To see
+it as a circle, as the polar paper in Lissajous, set `y = z` and then `z = 0`, with a
+*Tip* of 0.
 
 *Where is it seen from?*
 
