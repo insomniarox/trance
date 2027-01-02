@@ -11,9 +11,11 @@
         <file alias="presets/agate-prism.json">presets/agate-prism.json</file>
         <file alias="presets/amethyst-caustics.json">presets/amethyst-caustics.json</file>
         <file alias="presets/anamorphic-accordion.json">presets/anamorphic-accordion.json</file>
+        <file alias="presets/antiphon.json">presets/antiphon.json</file>
         <file alias="presets/aperture.json">presets/aperture.json</file>
         <file alias="presets/apogee.json">presets/apogee.json</file>
         <file alias="presets/arabesque.json">presets/arabesque.json</file>
+        <file alias="presets/arc-furnace.json">presets/arc-furnace.json</file>
         <file alias="presets/arcology-skywell.json">presets/arcology-skywell.json</file>
         <file alias="presets/ashfall.json">presets/ashfall.json</file>
         <file alias="presets/astral-orrery.json">presets/astral-orrery.json</file>
@@ -178,6 +180,7 @@
         <file alias="presets/loom.json">presets/loom.json</file>
         <file alias="presets/louche.json">presets/louche.json</file>
         <file alias="presets/low-poly-origami-ridges.json">presets/low-poly-origami-ridges.json</file>
+        <file alias="presets/maelstrom.json">presets/maelstrom.json</file>
         <file alias="presets/magnetosphere.json">presets/magnetosphere.json</file>
         <file alias="presets/main-stage.json">presets/main-stage.json</file>
         <file alias="presets/mainframe.json">presets/mainframe.json</file>
@@ -261,6 +264,7 @@
         <file alias="presets/reagent.json">presets/reagent.json</file>
         <file alias="presets/red-shift.json">presets/red-shift.json</file>
         <file alias="presets/relief.json">presets/relief.json</file>
+        <file alias="presets/reliquary.json">presets/reliquary.json</file>
         <file alias="presets/ribbon.json">presets/ribbon.json</file>
         <file alias="presets/ribbon-weave.json">presets/ribbon-weave.json</file>
         <file alias="presets/ridgeline.json">presets/ridgeline.json</file>

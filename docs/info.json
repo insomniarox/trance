@@ -1073,6 +1073,18 @@
             "name": "Anamorphic Accordion"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Antiphon"
+        },
+        {
             "family": "gray",
             "features": [
                 "shape"
@@ -1095,6 +1107,17 @@
                 "ranges"
             ],
             "name": "Arabesque"
+        },
+        {
+            "family": "red",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Arc Furnace"
         },
         {
             "family": "many",
@@ -2626,6 +2649,17 @@
             "name": "Low-Poly Origami Ridges"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Maelstrom"
+        },
+        {
             "family": "blue",
             "features": [
                 "wave",
@@ -3368,6 +3402,19 @@
                 "wireframe"
             ],
             "name": "Relief"
+        },
+        {
+            "family": "green",
+            "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Reliquary"
         },
         {
             "family": "many",

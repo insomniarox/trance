@@ -440,7 +440,14 @@ that lasts, such as a storm, use two limits and drain the tank while it is on:
 ```
 
 With one limit it would flicker on and off there. A tank only the music fills
-waits in silence; add a small constant if the scene should move on anyway. The
+waits in silence; add a small constant if the scene should move on anyway. If
+the storm makes the music's share larger, as when sparks come faster in it, stop
+counting toward the next one while it lasts. Otherwise it fills its own tank as
+fast as it drains, and never ends.
+
+A viewer can't see a tank. Show it, and the release comes as an answer instead of
+a surprise: the inner ring of Ossuary Engine fills with amber as its storm nears,
+and empties as the storm burns out. The
 story starts over whenever the preset is chosen. The **State machine** filter
 in the preset list finds the presets made this way, and yours too: it looks in
 `frame` for a tank that fills by `dt` and is tested against a limit that
@@ -1166,6 +1173,11 @@ bright ground it shows as a row of black specks. Number the blocks so that those
 which follow each other in a column also lie next to each other in the picture:
 Midnight Ascent counts its 378 shards up the stair, and every seam stays hidden
 among them.
+
+A `z` in the point code already brings the perspective: the camera divides `x` and
+`y` by how far away the point is. Give it the place in the scene as it is; dividing
+by the distance in the code as well shrinks everything twice. A wave has no camera,
+so there the code does divide.
 
 A face blends the colors of its corners, so faces that meet in a hard edge of
 color, as panes of glass do, each need four points of their own, on top of
