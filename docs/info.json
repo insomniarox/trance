@@ -1668,6 +1668,17 @@
             "name": "Crosswinds"
         },
         {
+            "family": "green",
+            "features": [
+                "wave",
+                "shape",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Crozier"
+        },
+        {
             "family": "orange",
             "features": [
                 "wave",
@@ -1997,6 +2008,17 @@
             "name": "Flow State"
         },
         {
+            "family": "blue",
+            "features": [
+                "shape",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Fluorite"
+        },
+        {
             "family": "many",
             "features": [
                 "ranges"
@@ -2011,6 +2033,17 @@
                 "stages"
             ],
             "name": "Focus Pull"
+        },
+        {
+            "family": "orange",
+            "features": [
+                "wave",
+                "shape",
+                "wireframe",
+                "ranges",
+                "stages"
+            ],
+            "name": "Foldspace"
         },
         {
             "family": "theme",
@@ -2402,6 +2435,16 @@
             "name": "Ink Well"
         },
         {
+            "family": "orange",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Inspiral"
+        },
+        {
             "family": "violet",
             "features": [
                 "bars",
@@ -2593,6 +2636,17 @@
                 "stages"
             ],
             "name": "Lava Lamp"
+        },
+        {
+            "family": "theme",
+            "features": [
+                "wave",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Leapfrog"
         },
         {
             "family": "blue",
@@ -3445,6 +3499,18 @@
             "name": "Reagent"
         },
         {
+            "family": "blue",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "vectors",
+                "ranges",
+                "stages"
+            ],
+            "name": "Reconnection"
+        },
+        {
             "family": "red",
             "features": [
                 "wave",
@@ -3951,6 +4017,16 @@
             "name": "Strongroom"
         },
         {
+            "family": "many",
+            "features": [
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Substorm"
+        },
+        {
             "family": "red",
             "features": [
                 "mesh",
@@ -4396,6 +4472,17 @@
                 "wave"
             ],
             "name": "Vortex"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Waterspout"
         },
         {
             "family": "violet",

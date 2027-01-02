@@ -1,0 +1,115 @@
+{
+  "name": "Crozier",
+  "author": "Trance",
+  "description": "A fern under a moon in the mist, rolled up tight. Every leaflet on it is the whole fern again, and every leaflet on those, so all of them uncoil at once as the music plays, and beads of light ripen along them. When it stands open and ripe, a hard beat shakes the spores out of it; the frond springs back into its coil and unrolls the other way in another season's color.",
+  "palette": [
+    "#020604",
+    "#0e3b25",
+    "#2f8f4e",
+    "#9be36a",
+    "#f4ffd0",
+    "#ffb347"
+  ],
+  "init": "side = 1\nside1 = 1\nclock = 9\nfill = 0.1\ncurl = 0.6\nsince = 9",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nvol_s = min(vol_att, 2)\nfill = clock < 2.5 ? 0 : min(fill + dt*(0.010 + 0.026*vol_s + 0.085*kick), 1.3)\ngo = bor(above(fill, 1)*above(beat, 0.8), above(fill, 1.28))\nside = go > 0.5 ? -side : side\nkind = go > 0.5 ? mod(kind + 1, 3) : kind\nclock = go > 0.5 ? 0 : min(clock + dt, 60)\nfill = go > 0.5 ? 0 : fill\nup1 = smoothstep(0, 1, fill)\nopen1 = open1 + (up1 - open1)*min(1, dt*(clock < 2.5 ? 3.2 : 6))\nyoung = 1 - open1\ncurl = curl + (side*mix(0.62, 0.030, pow(open1, 0.7)) - curl)*min(1, dt*2.6)\nhit = above(beat, 0.85)*above(since, 0.25)\nsince = hit > 0.5 ? 0 : min(since + dt, 9)\nkick = since < 0.09 ? kick + (1 - kick)*min(1, dt*26) : kick*exp(-dt*4)\nburst = exp(-clock*1.6)\nsway1 = mod(sway1 + dt*(0.5 + 0.5*low_s), 20*pi)\nflap1 = mod(flap1 + dt*(0.8 + 1.6*hmid_s), 20*pi)\nbend = bend + (low_s + 0.9*kick - bend)*min(1, dt*9)\nth = curl + 0.015*sin(sway1) + side*(0.030*bend - 0.02 - 0.085*young*(bend - 0.7))\nsA = mix(0.86, 0.885, open1)\nsL = mix(0.15, 0.335, open1) + 0.030*pres_s + 0.045*kick*young\naL = mix(0.55, 1.02, open1) + 0.11*hmid_s*sin(flap1) + 0.20*kick*young\nstep1 = mix(0.27, 0.222, open1)*(1 + 0.05*lmid_s*young + 0.06*kick*young)\nchord = atan2(sA*sin(th), 1 - sA*cos(th))\nlean = -0.62*chord + 0.05*sin(sway1*0.7 + 1)\nax = -0.16 - step1*sin(lean)\nay = -0.9 + step1*cos(lean)\nden = 1 - 2*sA*cos(th) + sA*sA\ncr = (1 - sA*cos(th))/den\nci = sA*sin(th)/den\nside1 = side1 + (side - side1)*min(1, dt*0.8)\ndrift1 = mod(drift1 + dt*(0.03 + 0.05*sub_s), 200)\nturn1 = turn1 + (choose(kind, 0, -1.15, 0.85) - turn1)*min(1, dt*1.2)\nripe = ripe + (smoothstep(0.15, 1, fill) - ripe)*min(1, dt*4)\nmoonX = 0.62*side1\nswing = sway1*0.2",
+  "feedback": {
+    "decay": 0.3,
+    "drain": 0,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "sides": 4,
+      "instances": 7,
+      "textured": true,
+      "texZoom": 0.70711,
+      "x": "choose(n, ax, ax, ax, 1.42, -1.45, 1.13, -1.16) - choose(n, sA, sL, sL*0.94, 0.47, 0.42, 0.25, 0.22)*(cos(choose(n, th, th + aL, th - aL, 0.10, -0.12, 0.04, -0.05))*(-0.16) - sin(choose(n, th, th + aL, th - aL, 0.10, -0.12, 0.04, -0.05))*(-0.9))",
+      "y": "choose(n, ay, ay, ay, -0.95, -0.97, -0.80, -0.80) - choose(n, sA, sL, sL*0.94, 0.47, 0.42, 0.25, 0.22)*(sin(choose(n, th, th + aL, th - aL, 0.10, -0.12, 0.04, -0.05))*(-0.16) + cos(choose(n, th, th + aL, th - aL, 0.10, -0.12, 0.04, -0.05))*(-0.9))",
+      "radius": "1.41421*choose(n, sA, sL, sL*0.94, 0.47, 0.42, 0.25, 0.22)",
+      "angle": "choose(n, th, th + aL, th - aL, 0.10, -0.12, 0.04, -0.05)",
+      "color": "rgb(choose(n, 0.992, 0.84, 0.84, 0.50, 0.42, 0.22, 0.18), choose(n, 0.988, 0.98, 0.98, 0.74, 0.64, 0.42, 0.35), choose(n, 0.97, 0.93, 0.93, 0.9, 0.8, 0.62, 0.55))",
+      "color2": "rgb(choose(n, 0.992, 0.84, 0.84, 0.50, 0.42, 0.22, 0.18), choose(n, 0.988, 0.98, 0.98, 0.74, 0.64, 0.42, 0.35), choose(n, 0.97, 0.93, 0.93, 0.9, 0.8, 0.62, 0.55))",
+      "alpha": 1,
+      "alpha2": 1,
+      "blend": "max",
+      "borderAlpha": 0
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 24,
+      "blend": "max",
+      "thickness": 12,
+      "smooth": 0,
+      "color": "palette(3/6)",
+      "alpha": 1,
+      "point": "q = min(t*1.03, 1.03)\nh = lean + th*(q - 1)*0.5\nx = -0.16 - step1*q*sin(h)\ny = -0.9 + step1*q*cos(h)\nm = 0.66 + 0.16*lmid_s + (0.45 + 0.45*young)*kick + 0.5*burst\nr = r*m\ng = g*m\nb = b*m\nsize = mix(13, 13*sA, t)*(1 + 0.12*lmid_s)"
+    },
+    {
+      "type": "shape",
+      "sides": 14,
+      "instances": 2,
+      "blend": "max",
+      "color": "palette(4/6)",
+      "color2": "palette(4/6)",
+      "alpha": "0.45*ripe",
+      "alpha2": "0",
+      "borderAlpha": 0,
+      "radius": "0.050 + 0.02*ripe",
+      "x": "-0.16 - step1*(0.5 + 0.35*n)*sin(lean) + (n*2 - 1)*0.052*cos(lean)",
+      "y": "-0.9 + step1*(0.5 + 0.35*n)*cos(lean) + (n*2 - 1)*0.052*sin(lean)"
+    },
+    {
+      "type": "shape",
+      "sides": 14,
+      "instances": 2,
+      "blend": "max",
+      "color": "palette(4/6)",
+      "color2": "palette(4/6)",
+      "alpha": "ripe",
+      "alpha2": "0.8*ripe",
+      "borderAlpha": 0,
+      "radius": "0.010 + 0.006*ripe + 0.004*air_s",
+      "x": "-0.16 - step1*(0.5 + 0.35*n)*sin(lean) + (n*2 - 1)*0.052*cos(lean)",
+      "y": "-0.9 + step1*(0.5 + 0.35*n)*cos(lean) + (n*2 - 1)*0.052*sin(lean)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 242,
+      "blend": "max",
+      "thickness": 1,
+      "color": "palette(4/6)",
+      "alpha": 0,
+      "point": "k = int(i/22)\ne = mod(i, 22)\ns2 = e < 11 ? 1 : -1\nw = mod(e, 11)/10\nqk = pow(sA, k + 1)\nqr = 1 - qk*cos((k + 1)*th)\nqi = -qk*sin((k + 1)*th)\nur = qr*cr - qi*ci\nui = qr*ci + qi*cr\npx = -sin(lean)*ur - cos(lean)*ui\npy = cos(lean)*ur - sin(lean)*ui\nlen1 = w*sL*qk/sA*step1*6.4*0.9\nh = lean + (k + 1)*th + s2*aL\nx = -0.16 + step1*px - len1*sin(h)\ny = -0.9 + step1*py + len1*cos(h)"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 1500,
+      "rate": "6 + 40*air_s*ripe + 1900*burst*above(0.5, clock)",
+      "speed": "0.10 + 0.5*burst",
+      "drag": 1.6,
+      "gravity": -0.06,
+      "field": "0.25 + 0.5*burst",
+      "fieldScale": 1.1,
+      "life": 3.4,
+      "size": "2.2 + 1.2*burst",
+      "blend": "max",
+      "color": "palette(4/6 + 0.1*i)",
+      "alpha": 0.9
+    }
+  ],
+  "post": {
+    "bloom": "0.85 + 0.5*burst",
+    "bloomThreshold": 0.5,
+    "vignette": 0.45,
+    "echoAlpha": 0.27,
+    "echoZoom": 1.65,
+    "echoFlip": "x",
+    "hue": "turn1",
+    "brightness": 1.25
+  },
+  "shade": "mx = x - moonX\nmy = y - 0.42\ndd = mx*mx + my*my\nhalo = exp(-dd*1.3)\nu1 = x*0.8 + 0.6*y + 0.35*sin(y*2.3 + swing) + drift1\nv1 = y*1.9 - 0.5*x + 0.3*sin(x*1.9 - swing)\nfogA = noise(u1, v1)*0.65 + noise(u1*2.3 + 7, v1*2.1)*0.35\nlow1 = smoothstep(0.45, -1.0, y)\nfree1 = 1 - min(lum*1.7, 1)\nm = (0.45 + 1.1*exp(-dd*0.5))*smoothstep(-0.95, -0.68, y)\nnz = sqrt(max(0.0361 - dd, 0))\nface = clamp((nz*0.45 + mx*side1*0.75 + my*0.5)/0.19, 0, 1)\ndisc = smoothstep(0.0361, 0.0340, dd)*(0.10 + 1.25*face*(0.75 + 0.4*sin(mx*23 + 1)*sin(my*19 + mx*9)))\nsky1 = free1*(halo*(0.45 + 0.9*fogA)*(0.75 + 0.3*sub_s) + 0.55*exp(-dd*7) + 3.2*disc)\nmist = low1*(0.15 + fogA*fogA*1.6)*(0.4 + 0.6*free1)\nr = r*m + 0.060*sky1 + free1*disc*0.12 + 0.045*mist\ng = g*m + 0.125*sky1 + 0.13*mist\nb = b*m + 0.110*sky1 + 0.12*mist"
+}

@@ -1005,6 +1005,12 @@ shape that should keep its corners to itself after the particles.
 color. The shape becomes a window onto the feedback, and since the feedback
 then contains the window, it repeats inside itself.
 
+To copy the whole picture in its true proportions, take a square: `"sides": 4`,
+`"texZoom": 0.7071`, and a `radius` of 1.414 times the size you want, 1 being the height
+of the screen. Each copy then holds the middle square of the picture, from -1 to 1 both
+ways, so you can work out where any point of it lands. The fern in Crozier is this: each
+leaflet is a copy of last frame's whole fern, so all of them uncoil at once.
+
 ### Terrain
 
 The spectrum as a landscape scrolling away to a horizon. The newest row is
