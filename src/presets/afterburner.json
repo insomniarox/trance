@@ -1,0 +1,64 @@
+{
+  "name": "Afterburner",
+  "author": "Trance",
+  "description": "The flame behind a jet at full thrust. Where the gas is squeezed it lights up in a chain of diamonds, one for each part of the sound, and the bass is the pressure that pushes them apart. The left and right channels are the threads along the edge, which roll up into smoke, and every hard beat sends a surge down the flame.",
+  "palette": [
+    "#04020d",
+    "#221063",
+    "#6a35f2",
+    "#d657e0",
+    "#ffab86",
+    "#fff3e4"
+  ],
+  "init": "since = 9\npress = 0.8",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\ncoreR = palette_r(0.8333333333333334)\ncoreG = palette_g(0.8333333333333334)\ncoreB = palette_b(0.8333333333333334)\nhotR = palette_r(0.6666666666666666)\nhotG = palette_g(0.6666666666666666)\nhotB = palette_b(0.6666666666666666)\nmidR = palette_r(0.5)\nmidG = palette_g(0.5)\nmidB = palette_b(0.5)\nedgeR = palette_r(0.3333333333333333)\nedgeG = palette_g(0.3333333333333333)\nedgeB = palette_b(0.3333333333333333)\nsince = above(beat, 0.85)*above(since, 0.25) > 0.5 ? 0 : min(since + dt, 9)\nkick = since < 0.09 ? kick + (1 - kick)*min(1, dt*26) : kick*exp(-dt*3.2)\npress = press + (0.55*low_s + 0.45*sub_s + 0.5*kick - press)*min(1, dt*3)\ncell1 = 0.62 + 0.20*press + 0.03*sin(time*0.11)\nrad1 = 0.27 + 0.055*press\njet1 = 0.020 + 0.008*press\nride = mod(ride + dt*(1.0 + 0.5*press), 20)\nroar = mod(roar + dt*(1.0 + 0.5*press), 4000)\nsurge = min(since*2.6, 9)\nnose = -aspect - 0.10\neven1 = 0.55 + 0.45*min(dt*60, 1)\nq0 = q0 + (0.5*sub_s + 0.5*min(sub, 2) - q0)*min(1, dt*14)\nq1 = q1 + (0.5*low_s + 0.5*min(low, 2) - q1)*min(1, dt*14)\nq2 = q2 + (0.5*lmid_s + 0.5*min(lowmid, 2) - q2)*min(1, dt*14)\nq3 = q3 + (0.5*hmid_s + 0.5*min(highmid, 2) - q3)*min(1, dt*14)\nq4 = q4 + (0.5*pres_s + 0.5*min(presence, 2) - q4)*min(1, dt*14)\nq5 = q5 + (0.5*air_s + 0.5*min(air, 2) - q5)*min(1, dt*14)",
+  "feedback": {
+    "decay": 0.96,
+    "drain": 0.001,
+    "blur": 0.08,
+    "sharpen": 0.02,
+    "edge": "black"
+  },
+  "pixel": "way = max(x - nose, 0)\nyb = (rad1*(1 + 0.20*way)*(1 - 0.20*cos(tau*way/cell1)*exp(-0.30*way)))\nay = abs(y)\nthick = 0.09 + 0.10*way\nout1 = (ay - yb)/thick\nin1 = smoothstep(1.0, -1.2, out1)\nroll = exp(-out1*out1)*smoothstep(0.1, 0.8, way)\nk1 = tau/(0.34 + 0.16*way)\nph = mod(k1*0.5*way*1.0 - ride*pi, tau)\nside = y > 0 ? 1 : -1\ndx = jet1*(0.20 + 0.80*in1) + 0.011*roll*out1*sin(ph)\ndy = side*(0.0030*way*in1*ay + 0.010*roll*sin(ph + 1.57) + 0.0016*roll)\ndy = dy + (noise(way*4 - roar, y*4 + 9) - 0.5)*0.006*smoothstep(0.3, 1.6, way)\ndecay = mix(0.968, 0.935, smoothstep(0.6, -0.4, out1))",
+  "background": {
+    "style": "stars",
+    "intensity": 0.35,
+    "tint": 0.3,
+    "spread": 0.2,
+    "speed": 0.5
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "left",
+      "mirror": "y",
+      "samples": 400,
+      "smooth": 0.5,
+      "blend": "max",
+      "thickness": 3,
+      "color": "palette(2/6)",
+      "alpha": 1,
+      "point": "s = t*(2*aspect + 0.3)\nq = mod(s*6 - ride*0.6*pi, tau)\nx = nose + s\ny = (rad1*(1 + 0.20*s)*(1 - 0.20*cos(tau*s/cell1)*exp(-0.30*s)))*1.05 + v*(0.02 + 0.045*s) + 0.018*s*sin(q)*lmid_s\nm = even1*smoothstep(0, 0.08, s)*(0.35 + 0.75*noise(s*5 - roar*3, 0.6) + 0.7*exp(-sqr((s - surge)*3.5)))\nr = r*m\ng = g*m\nb = b*m\nsize = 3*(1 + 0.5*s)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "right",
+      "mirror": "y",
+      "samples": 400,
+      "smooth": 0.5,
+      "blend": "max",
+      "thickness": 2.5,
+      "color": "palette(3/6)",
+      "alpha": 1,
+      "point": "s = t*(2*aspect + 0.3)\nq = mod(s*6 - ride*0.9*pi, tau)\nx = nose + s\ny = (rad1*(1 + 0.20*s)*(1 - 0.20*cos(tau*s/cell1)*exp(-0.30*s)))*0.8 + v*(0.02 + 0.045*s) + 0.018*s*sin(q)*lmid_s\nm = even1*smoothstep(0, 0.08, s)*(0.35 + 0.75*noise(s*5 - roar*3, 0.9) + 0.7*exp(-sqr((s - surge)*3.5)))\nr = r*m\ng = g*m\nb = b*m\nsize = 2.5*(1 + 0.5*s)"
+    }
+  ],
+  "post": {
+    "bloom": "0.7 + 0.3*kick",
+    "bloomThreshold": 0.5,
+    "vignette": 0.3
+  },
+  "shade": "far1 = max(x - nose, 0)\nrim1 = (rad1*(1 + 0.20*far1)*(1 - 0.20*cos(tau*far1/cell1)*exp(-0.30*far1)))\nyy = abs(y)\nc1 = far1/cell1\nn1 = floor(c1 + 0.5)\nds = abs(c1 - n1)\nlev = choose(n1 - 1, q0, q1, q2, q3, q4, q5, q5)\nfade = exp(-0.10*far1)\ndia = ds*2.0 + yy/rim1\ngem = (exp(-dia*3.0)*(0.25 + 0.95*lev) + 1.1*exp(-dia*10)*lev)*(n1 < 0.5 ? 0 : 1)*smoothstep(0.5, 0.22, ds)\nbody = exp(-sqr(yy/rim1)*1.1)*(0.24 + 0.14*press)*(0.70 + 0.5*noise(far1*3 - roar*3, yy*7))\nshock = exp(-abs(yy - rim1*ds*1.9)*(24 - 3*far1))*smoothstep(0.55, 0.3, ds)*(0.10 + 0.42*lev)*smoothstep(0.1, 0.5, c1)\npush = exp(-sqr((far1 - surge)*2.6) - sqr(yy/rim1)*1.6)*0.45\nhalo = exp(-yy*2.4)*0.17*(0.5 + 0.6*press)*(0.5 + noise(x*1.6 - roar*0.35, y*2.3))\nheat = fade*(gem + push + shock)\nw = clamp(gem*0.8, 0, 1)\nr = r + fade*body*mix(midR, edgeR, clamp(far1*0.3, 0, 1)) + heat*mix(hotR, coreR, w) + halo*edgeR\ng = g + fade*body*mix(midG, edgeG, clamp(far1*0.3, 0, 1)) + heat*mix(hotG, coreG, w) + halo*edgeG\nb = b + fade*body*mix(midB, edgeB, clamp(far1*0.3, 0, 1)) + heat*mix(hotB, coreB, w) + halo*edgeB"
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Cobra Lily",
+  "author": "Trance",
+  "description": "A flower that never stops opening. The sound runs round its throat, the bass at the foot and the cymbals at the top, and is drawn out from there into petals: green veins where it is new, violet velvet where it is old. The bass opens the petals faster, the voices and the leads curl them, and in the middle a rosette of small petals opens with them: each ring is as wide as its range is loud, and a beat unfolds the next.",
+  "palette": [
+    "#030206",
+    "#1d0c2e",
+    "#4a1650",
+    "#2f5a3a",
+    "#7fb84e",
+    "#dff0a8"
+  ],
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nkick1 = kick1 + (above(beat, 0.5) - kick1)*min(1, dt*(beat > 0.5 ? 9 : 3))\nopen1 = 0.64 + 0.22*low_s + 0.35*kick1\nsway1 = mod(sway1 + dt*(0.10 + 0.14*lmid_s), tau)\ncurl1 = mod(curl1 + dt*(0.24 + 0.16*hmid_s), tau)\ngrain1 = grain1 + dt*(0.42 + 0.45*pres_s)\nw0 = w0 + (sub_s - w0)*min(1, dt*3.5)\nw1 = w1 + (low_s - w1)*min(1, dt*3.5)\nw2 = w2 + (lmid_s - w2)*min(1, dt*3.5)\nw3 = w3 + (hmid_s - w3)*min(1, dt*3.5)\nw4 = w4 + (pres_s - w4)*min(1, dt*3.5)\nw5 = w5 + (air_s - w5)*min(1, dt*3.5)\nopen2 = mod(open2 + dt*(0.05 + 0.07*low_s + 0.5*kick1), 12)\nstep2 = floor(open2)\nturn2 = open2 - step2\nbend2 = 0.30*sin(curl1)\nown0 = choose(mod(0 + step2, 6), w0, w1, w2, w3, w4, w5)\nrad0 = 0.25*pow(0.64, 0 - turn2)*(0.94 + 0.09*own0)\nwid0 = 0.25 + 0.07*own0\nold0 = clamp((3 - 0 + turn2)/4, 0, 1)\nodd0 = mod(0 + step2, 2)*pi/5\nown1 = choose(mod(1 + step2, 6), w0, w1, w2, w3, w4, w5)\nrad1 = 0.25*pow(0.64, 1 - turn2)*(0.94 + 0.09*own1)\nwid1 = 0.25 + 0.07*own1\nold1 = clamp((3 - 1 + turn2)/4, 0, 1)\nodd1 = mod(1 + step2, 2)*pi/5\nown2 = choose(mod(2 + step2, 6), w0, w1, w2, w3, w4, w5)\nrad2 = 0.25*pow(0.64, 2 - turn2)*(0.94 + 0.09*own2)\nwid2 = 0.25 + 0.07*own2\nold2 = clamp((3 - 2 + turn2)/4, 0, 1)\nodd2 = mod(2 + step2, 2)*pi/5\nown3 = choose(mod(3 + step2, 6), w0, w1, w2, w3, w4, w5)\nrad3 = 0.25*pow(0.64, 3 - turn2)*(0.94 + 0.09*own3)\nwid3 = 0.25 + 0.07*own3\nold3 = clamp((3 - 3 + turn2)/4, 0, 1)\nodd3 = mod(3 + step2, 2)*pi/5\nown4 = choose(mod(4 + step2, 6), w0, w1, w2, w3, w4, w5)\nrad4 = 0.25*pow(0.64, 4 - turn2)*(0.94 + 0.09*own4)\nwid4 = 0.25 + 0.07*own4\nold4 = clamp((3 - 4 + turn2)/4, 0, 1)\nodd4 = mod(4 + step2, 2)*pi/5",
+  "feedback": {
+    "decay": 0.985,
+    "drain": 0.0012,
+    "blur": 0.25,
+    "sharpen": 0.034,
+    "edge": "black"
+  },
+  "pixel": "px = -abs(x)\npy = y + 0.24\nd = length(px*1.1, py*0.9) + 0.001\nup = clamp(py/d, -1, 1)\nph = acos(up) + 0.05*sin(sway1 + d*2)\nlobe = 0.5 + 0.5*cos(ph*5)\ngo = 0.013*open1*(0.30 + 0.9*lobe + 0.35*max(up, 0))*(0.30 + 1.2*d)\nro = go*((0.50*sin(d*4.2 - curl1) + 0.28*sin(d*9 - ph*3 + sway1))*smoothstep(0, 0.35, abs(px)) - 0.55*sin(ph*5)*smoothstep(0.35, 1.0, d))\ndx = (px/d*go + py/d*ro)*(x < 0 ? 1 : -1)\ndy = py/d*go - px/d*ro\ndecay = 0.9935 - 0.009*smoothstep(0.6, 1.7, d) - 0.009*(1 - lobe)*smoothstep(0.1, 0.5, d)",
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 512,
+      "smooth": 0.5,
+      "thickness": 10,
+      "blend": "max",
+      "color": "white",
+      "alpha": 1,
+      "point": "th = t*tau\ncx1 = -abs(cos(th))\nsx1 = sin(th)\nrr = 0.060 + 0.008*v\nx = rr*cos(th)*0.87\ny = rr*sx1*1.17 - 0.24\nk = (sx1*0.5 + 0.5)*6\nwk = w0*exp(-sqr(k - 0.5)*1.6) + w1*exp(-sqr(k - 1.5)*1.6) + w2*exp(-sqr(k - 2.5)*1.6) + w3*exp(-sqr(k - 3.5)*1.6) + w4*exp(-sqr(k - 4.5)*1.6) + w5*exp(-sqr(k - 5.5)*1.6)\nn1 = smoothstep(0.30, 0.72, noise(cx1*4 + 9, sx1*4 + grain1))\nn2 = smoothstep(0.30, 0.72, noise(cx1*26 + 30, sx1*26 + grain1*1.4))\npet = 0.5 + 0.5*cos(acos(clamp(sx1, -1, 1))*5)\nsize = 8\na = clamp((0.38 + 0.34*n1*n2 + 0.40*wk*n2*(0.4 + 0.6*n1) + 0.25*kick1*n1)*smoothstep(0.0, 0.30, pet)*smoothstep(-0.95, -0.87, sx1), 0, 1)"
+    }
+  ],
+  "post": {
+    "mirror": "x",
+    "colorize": 1,
+    "colorCurve": 0.8,
+    "relief": 0.4,
+    "bloom": 0.4,
+    "gamma": 1.0,
+    "vignette": 0.4
+  },
+  "shade": "q = y + 0.24\ne = length(x, q) + 0.0005\nth = atan2(abs(x), q)\nc = 0\ny1 = 0.2126*r + 0.7152*g + 0.0722*b\nh = 1/6*(clamp((y1 - 0.0098)/0.0611, 0, 1) + clamp((y1 - 0.0709)/0.0751, 0, 1) + clamp((y1 - 0.146)/0.1620, 0, 1) + clamp((y1 - 0.308)/0.3360, 0, 1) + clamp((y1 - 0.644)/0.2630, 0, 1))\ndeep = 0.4 + 0.6*smoothstep(0.01, 0.12, e)\na1 = mod(th + odd0 + bend2*sin(th)*e/rad0 + pi/5, tau/5) - pi/5\np1 = e*cos(a1)/rad0\ns1 = e*sin(a1)/rad0\nd1 = length(s1/(wid0*(1.22 - 0.50*p1)), (p1 - 0.50)/0.50)\non1 = smoothstep(1, 0.2, turn2)\nk1 = 0.55*smoothstep(1.5, 0.7, d1)*on1\nh = h*(1 - k1)\nc = max(c, k1)\nlit1 = smoothstep(0.15, 0.9, p1)\nk1 = smoothstep(1.02, 0.84 - 0.40*old0*old0, d1)*on1\nh = mix(h, min(0.15 + 0.24*lit1 + 0.24*lit1*exp(-sqr(s1/(0.02 + 0.10*p1)))*(1 - smoothstep(0.75, 1, p1)) + 0.09*lit1*sin(s1*60) + 0.13*exp(-sqr((d1 - 0.80)/0.10))*lit1, 0.68)*deep*(1 - 0.24*old0*old0), k1)\nc = max(c, k1)\na1 = mod(th + odd1 + bend2*sin(th)*e/rad1 + pi/5, tau/5) - pi/5\np1 = e*cos(a1)/rad1\ns1 = e*sin(a1)/rad1\nd1 = length(s1/(wid1*(1.22 - 0.50*p1)), (p1 - 0.50)/0.50)\non1 = 1\nk1 = 0.55*smoothstep(1.5, 0.7, d1)*on1\nh = h*(1 - k1)\nc = max(c, k1)\nlit1 = smoothstep(0.15, 0.9, p1)\nk1 = smoothstep(1.02, 0.84 - 0.40*old1*old1, d1)*on1\nh = mix(h, min(0.15 + 0.24*lit1 + 0.24*lit1*exp(-sqr(s1/(0.02 + 0.10*p1)))*(1 - smoothstep(0.75, 1, p1)) + 0.09*lit1*sin(s1*60) + 0.13*exp(-sqr((d1 - 0.80)/0.10))*lit1, 0.68)*deep*(1 - 0.24*old1*old1), k1)\nc = max(c, k1)\na1 = mod(th + odd2 + bend2*sin(th)*e/rad2 + pi/5, tau/5) - pi/5\np1 = e*cos(a1)/rad2\ns1 = e*sin(a1)/rad2\nd1 = length(s1/(wid2*(1.22 - 0.50*p1)), (p1 - 0.50)/0.50)\non1 = 1\nk1 = 0.55*smoothstep(1.5, 0.7, d1)*on1\nh = h*(1 - k1)\nc = max(c, k1)\nlit1 = smoothstep(0.15, 0.9, p1)\nk1 = smoothstep(1.02, 0.84 - 0.40*old2*old2, d1)*on1\nh = mix(h, min(0.15 + 0.24*lit1 + 0.24*lit1*exp(-sqr(s1/(0.02 + 0.10*p1)))*(1 - smoothstep(0.75, 1, p1)) + 0.09*lit1*sin(s1*60) + 0.13*exp(-sqr((d1 - 0.80)/0.10))*lit1, 0.68)*deep*(1 - 0.24*old2*old2), k1)\nc = max(c, k1)\na1 = mod(th + odd3 + bend2*sin(th)*e/rad3 + pi/5, tau/5) - pi/5\np1 = e*cos(a1)/rad3\ns1 = e*sin(a1)/rad3\nd1 = length(s1/(wid3*(1.22 - 0.50*p1)), (p1 - 0.50)/0.50)\non1 = 1\nk1 = 0.55*smoothstep(1.5, 0.7, d1)*on1\nh = h*(1 - k1)\nc = max(c, k1)\nlit1 = smoothstep(0.15, 0.9, p1)\nk1 = smoothstep(1.02, 0.84 - 0.40*old3*old3, d1)*on1\nh = mix(h, min(0.15 + 0.24*lit1 + 0.24*lit1*exp(-sqr(s1/(0.02 + 0.10*p1)))*(1 - smoothstep(0.75, 1, p1)) + 0.09*lit1*sin(s1*60) + 0.13*exp(-sqr((d1 - 0.80)/0.10))*lit1, 0.68)*deep*(1 - 0.24*old3*old3), k1)\nc = max(c, k1)\na1 = mod(th + odd4 + bend2*sin(th)*e/rad4 + pi/5, tau/5) - pi/5\np1 = e*cos(a1)/rad4\ns1 = e*sin(a1)/rad4\nd1 = length(s1/(wid4*(1.22 - 0.50*p1)), (p1 - 0.50)/0.50)\non1 = smoothstep(0, 0.7, turn2)\nk1 = 0.55*smoothstep(1.5, 0.7, d1)*on1\nh = h*(1 - k1)\nc = max(c, k1)\nlit1 = smoothstep(0.15, 0.9, p1)\nk1 = smoothstep(1.02, 0.84 - 0.40*old4*old4, d1)*on1\nh = mix(h, min(0.15 + 0.24*lit1 + 0.24*lit1*exp(-sqr(s1/(0.02 + 0.10*p1)))*(1 - smoothstep(0.75, 1, p1)) + 0.09*lit1*sin(s1*60) + 0.13*exp(-sqr((d1 - 0.80)/0.10))*lit1, 0.68)*deep*(1 - 0.24*old4*old4), k1)\nc = max(c, k1)\nh = clamp(h, 0, 5/6)\nk1 = smoothstep(0, 0.12, c)\nk2 = min(h*12, 1)\nr = mix(r, palette_r(h)*k2, k1)\ng = mix(g, palette_g(h)*k2, k1)\nb = mix(b, palette_b(h)*k2, k1)"
+}

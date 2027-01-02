@@ -7,6 +7,7 @@
         <file alias="presets/acid-line.json">presets/acid-line.json</file>
         <file alias="presets/acid-oracle.json">presets/acid-oracle.json</file>
         <file alias="presets/aether-astrolabe.json">presets/aether-astrolabe.json</file>
+        <file alias="presets/afterburner.json">presets/afterburner.json</file>
         <file alias="presets/afterglow.json">presets/afterglow.json</file>
         <file alias="presets/agate-prism.json">presets/agate-prism.json</file>
         <file alias="presets/amethyst-caustics.json">presets/amethyst-caustics.json</file>
@@ -56,6 +57,7 @@
         <file alias="presets/clock-glass.json">presets/clock-glass.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
         <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
+        <file alias="presets/cobra-lily.json">presets/cobra-lily.json</file>
         <file alias="presets/cold-front.json">presets/cold-front.json</file>
         <file alias="presets/colonnade.json">presets/colonnade.json</file>
         <file alias="presets/comet-storm.json">presets/comet-storm.json</file>
@@ -94,6 +96,7 @@
         <file alias="presets/dune-sea.json">presets/dune-sea.json</file>
         <file alias="presets/dunes.json">presets/dunes.json</file>
         <file alias="presets/eclipse.json">presets/eclipse.json</file>
+        <file alias="presets/ejecta.json">presets/ejecta.json</file>
         <file alias="presets/ember-drift.json">presets/ember-drift.json</file>
         <file alias="presets/emotional-breakdown.json">presets/emotional-breakdown.json</file>
         <file alias="presets/enamel.json">presets/enamel.json</file>
@@ -143,6 +146,7 @@
         <file alias="presets/gyroscope.json">presets/gyroscope.json</file>
         <file alias="presets/halftone.json">presets/halftone.json</file>
         <file alias="presets/hall-of-mirrors.json">presets/hall-of-mirrors.json</file>
+        <file alias="presets/halley.json">presets/halley.json</file>
         <file alias="presets/halo.json">presets/halo.json</file>
         <file alias="presets/hanami.json">presets/hanami.json</file>
         <file alias="presets/harmonograph.json">presets/harmonograph.json</file>
@@ -169,6 +173,7 @@
         <file alias="presets/kaleidoscope.json">presets/kaleidoscope.json</file>
         <file alias="presets/kelp.json">presets/kelp.json</file>
         <file alias="presets/koi.json">presets/koi.json</file>
+        <file alias="presets/komorebi.json">presets/komorebi.json</file>
         <file alias="presets/kundalini-prism.json">presets/kundalini-prism.json</file>
         <file alias="presets/lacework.json">presets/lacework.json</file>
         <file alias="presets/lacquer-tide.json">presets/lacquer-tide.json</file>
@@ -188,6 +193,7 @@
         <file alias="presets/lone-traveler.json">presets/lone-traveler.json</file>
         <file alias="presets/loom.json">presets/loom.json</file>
         <file alias="presets/louche.json">presets/louche.json</file>
+        <file alias="presets/mackerel-sky.json">presets/mackerel-sky.json</file>
         <file alias="presets/maelstrom.json">presets/maelstrom.json</file>
         <file alias="presets/magnetosphere.json">presets/magnetosphere.json</file>
         <file alias="presets/main-stage.json">presets/main-stage.json</file>
@@ -333,6 +339,7 @@
         <file alias="presets/subwoofer.json">presets/subwoofer.json</file>
         <file alias="presets/sumi.json">presets/sumi.json</file>
         <file alias="presets/sunburst.json">presets/sunburst.json</file>
+        <file alias="presets/sundog.json">presets/sundog.json</file>
         <file alias="presets/supersaw.json">presets/supersaw.json</file>
         <file alias="presets/swell.json">presets/swell.json</file>
         <file alias="presets/synth-road.json">presets/synth-road.json</file>

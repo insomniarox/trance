@@ -1,0 +1,77 @@
+{
+  "name": "Ejecta",
+  "author": "Trance",
+  "description": "A dying star throws itself away. Gas leaves it in two jets, one each way, and the axis they come out of nods, so they wind off through the dark as one long S. Gas that has just left is blue, gas that has been under way for long has turned magenta. The spectrum fills each jet from side to side, the bass drives it out, and a beat blows the jets wide and sends a thin shell and a handful of sparks after them.",
+  "palette": "biolume",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nkick1 = kick1 + (above(beat, 0.5) - kick1)*min(1, dt*(beat > 0.5 ? 16 : 5))\nnod1 = mod(nod1 + dt*(0.40 + 0.50*lmid_s), tau)\nswirl1 = mod(swirl1 + dt*(0.13 + 0.10*hmid_s), tau)\ngrain1 = grain1 + dt*(0.5 + 0.9*pres_s)\nax1 = 0.25 + 0.50*sin(nod1) + 0.30*sin(time*0.07)\nwide1 = 0.42 + 0.16*low_s + 0.25*kick1",
+  "feedback": {
+    "decay": 0.994,
+    "zoom": "1.009 + 0.005*low_s + 0.008*kick1",
+    "drain": 0.0012,
+    "blur": 0.07,
+    "hueshift": "0.0068 + 0.0018*hmid_s",
+    "sharpen": 0.036,
+    "edge": "black"
+  },
+  "pixel": "zoom = 1 + (zoom - 1)*(1 + 0.25*sin(ang*4 + rad*3 - swirl1))*(0.6 + 0.6*min(rad, 1))\nrot = 0.0035*sin(rad*6 - swirl1*2) + 0.0035*sin(rad*13 + ang*3 + swirl1)\ndecay = decay*smoothstep(0.006, 0.032, rad)",
+  "background": {
+    "style": "stars",
+    "intensity": 0.5
+  },
+  "layers": [
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "mix",
+      "samples": 300,
+      "smooth": 0.5,
+      "thickness": 5,
+      "blend": "max",
+      "color": "white",
+      "alpha": 1,
+      "point": "th = t*tau\nn1 = smoothstep(0.35, 0.75, noise(2.2*cos(th) + 9, 2.2*sin(th) + grain1*0.5))\nn2 = 0.35 + 0.65*smoothstep(0.3, 0.7, noise(14*cos(th) + 30, 14*sin(th) + grain1*1.5))\nrr = 0.045 + 0.02*v\nx = rr*cos(th)\ny = rr*sin(th)\nw = clamp(0.01 + 0.13*n1*n2*(0.5 + 0.5*air_s) + 0.20*kick1*kick1*n2, 0, 1)\nk = 0.43\nr = palette_r(k)*w\ng = palette_g(k)*w\nb = palette_b(k)*w"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "spectrum",
+      "samples": 400,
+      "smooth": 0.3,
+      "thickness": 6,
+      "blend": "max",
+      "color": "white",
+      "alpha": 1,
+      "point": "q = t*2 - 1\nth = ax1 + q*wide1\nn1 = smoothstep(0.30, 0.72, noise(q*11, grain1))\nn2 = smoothstep(0.25, 0.75, noise(q*37 + 50, grain1*2.2))\nn3 = 0.45 + 0.55*smoothstep(0.3, 0.7, noise(q*90 + 90, grain1*4))\nrr = 0.035 + 0.030*(1 - q*q)\nx = rr*cos(th)\ny = rr*sin(th)\nsize = 3.5\nlimb = exp(-sqr((abs(q) - 0.93)*14))\nw = clamp((0.13 + 0.90*n1*n2 + 0.8*n2*min(v*(1 + 2*t), 1.2) + 0.45*limb + 0.55*kick1*(1 - q*q))*n3, 0, 1)\nk = 0.50 + 0.20*w*w\nr = palette_r(k)*w\ng = palette_g(k)*w\nb = palette_b(k)*w"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 900,
+      "rate": "30 + 60*air_s + 260*kick1",
+      "flow": 1,
+      "speed": 0.05,
+      "drag": 0.2,
+      "field": 0.12,
+      "fieldScale": 3,
+      "life": 5,
+      "size": 1.5,
+      "streak": 0.06,
+      "blend": "max",
+      "color": "palette(0.44 + 0.14*i)",
+      "alpha": 0.45
+    }
+  ],
+  "post": {
+    "echoAlpha": 0.5,
+    "echoFlip": "xy",
+    "echoZoom": 1.15,
+    "brightness": 2.1,
+    "saturation": 1.0,
+    "gamma": 1.05,
+    "relief": 0.25,
+    "reliefAngle": "ax1 + 1.57",
+    "bloom": 0,
+    "vignette": 0.5
+  },
+  "shade": "c = (0.0010 + 0.0008*sub_s + 0.0025*kick1)/(rad*rad + 0.0005) + 0.07*exp(-rad*5)\nstar = 1 - exp(-c)\nr = r + star*(0.85 + 0.8*star)\ng = g + star*(0.95 + 0.7*star)\nb = b + star*(1.15 + 0.5*star)"
+}

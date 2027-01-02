@@ -1037,6 +1037,15 @@
             "name": "Aether Astrolabe"
         },
         {
+            "family": "violet",
+            "features": [
+                "wave",
+                "ranges",
+                "stages"
+            ],
+            "name": "Afterburner"
+        },
+        {
             "family": "red",
             "features": [
                 "bars",
@@ -1500,6 +1509,14 @@
             "family": "many",
             "features": [
                 "wave",
+                "ranges"
+            ],
+            "name": "Cobra Lily"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
                 "wireframe",
                 "particles",
                 "ranges",
@@ -1841,6 +1858,15 @@
                 "wireframe"
             ],
             "name": "Eclipse"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "wave",
+                "particles",
+                "ranges"
+            ],
+            "name": "Ejecta"
         },
         {
             "family": "orange",
@@ -2301,6 +2327,16 @@
             "name": "Hall of Mirrors"
         },
         {
+            "family": "many",
+            "features": [
+                "wave",
+                "mesh",
+                "particles",
+                "ranges"
+            ],
+            "name": "Halley"
+        },
+        {
             "family": "theme",
             "features": [
                 "wave"
@@ -2549,6 +2585,15 @@
             "name": "Koi"
         },
         {
+            "family": "green",
+            "features": [
+                "terrain",
+                "particles",
+                "ranges"
+            ],
+            "name": "Komorebi"
+        },
+        {
             "family": "many",
             "features": [
                 "wave",
@@ -2735,6 +2780,14 @@
                 "particles"
             ],
             "name": "Louche"
+        },
+        {
+            "family": "red",
+            "features": [
+                "terrain",
+                "ranges"
+            ],
+            "name": "Mackerel Sky"
         },
         {
             "family": "many",
@@ -4052,6 +4105,14 @@
                 "shape"
             ],
             "name": "Sunburst"
+        },
+        {
+            "family": "many",
+            "features": [
+                "particles",
+                "ranges"
+            ],
+            "name": "Sundog"
         },
         {
             "family": "many",

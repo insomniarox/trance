@@ -1,0 +1,71 @@
+{
+  "name": "Sundog",
+  "author": "Trance",
+  "description": "A low sun, and the air full of ice. Every crystal that drifts past is a prism, so the light round the sun is made by the dust itself: a ring, two mock suns beside it, a pillar, an arc on top and a wider ring far out, each to a range of the sound. The bass pushes the ring open and blows the dust outward.",
+  "palette": [
+    "#050818",
+    "#1c3270",
+    "#5f8fd0",
+    "#bfe0ff",
+    "#fff4dc",
+    "#ffb060",
+    "#e8587a"
+  ],
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nnightR = palette_r(0)\nnightG = palette_g(0)\nnightB = palette_b(0)\nblueR = palette_r(0.14285714285714285)\nblueG = palette_g(0.14285714285714285)\nblueB = palette_b(0.14285714285714285)\niceR = palette_r(0.42857142857142855)\niceG = palette_g(0.42857142857142855)\niceB = palette_b(0.42857142857142855)\ncreamR = palette_r(0.5714285714285714)\ncreamG = palette_g(0.5714285714285714)\ncreamB = palette_b(0.5714285714285714)\namberR = palette_r(0.7142857142857143)\namberG = palette_g(0.7142857142857143)\namberB = palette_b(0.7142857142857143)\nroseR = palette_r(0.8571428571428571)\nroseG = palette_g(0.8571428571428571)\nroseB = palette_b(0.8571428571428571)\nvol_s = min(vol_att, 2)\ne0 = e0 + (sub_s - e0)*min(1, dt*7)\ne1 = e1 + (low_s - e1)*min(1, dt*9)\ne2 = e2 + (lmid_s - e2)*min(1, dt*8)\ne3 = e3 + (hmid_s - e3)*min(1, dt*8)\ne4 = e4 + (pres_s - e4)*min(1, dt*9)\ne5 = e5 + (air_s - e5)*min(1, dt*9)\nsunx = 0.20*aspect*sin(time*0.03 + 0.4)\nsuny = 0.0 + 0.15*sin(time*0.045 + 0.5)\nring1 = 0.56 + 0.12*(e1 - 0.8)\nring2 = 1.18 + 0.16*(e0 - 0.8)\nway1 = mod(way1 + dt*(0.10 + 0.25*vol_s), tau)\nway2 = mod(way2 + dt*(0.16 + 0.3*vol_s), tau)\ngust = 0.0008 + 0.0026*e1",
+  "feedback": {
+    "decay": 0.55,
+    "blur": 0.1,
+    "drain": 0.004,
+    "edge": "black"
+  },
+  "pixel": "qx = x - sunx\nqy = y - suny\nqd = sqrt(qx*qx + qy*qy) + 0.15\ndx = gust*(0.9 + 0.8*sin(y*2.7 + way1) + 0.5*sin(y*6.1 - way2)) + 0.0055*(e1 - 0.7)*qx/qd\ndy = gust*(0.9*sin(x*2.1 - way1) + 0.4*sin(x*5.3 + way2)) + 0.0055*(e1 - 0.7)*qy/qd",
+  "layers": [
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 4000,
+      "rate": 900,
+      "speed": 0.02,
+      "gravity": 0.02,
+      "drag": 1,
+      "flow": 1,
+      "field": 0.12,
+      "fieldScale": 2,
+      "streak": 0.05,
+      "life": 5,
+      "size": "2.4 + 0.5*air_s",
+      "edge": "wrap",
+      "blend": "max",
+      "color": "rgb(0, 0, 0.16 + 0.84*pow(0.5 + 0.5*sin(t*(50 + 70*i) + i*900), 4))",
+      "alpha": 1
+    },
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 1700,
+      "rate": "200 + 120*e5",
+      "depth": 1.6,
+      "distance": 2.6,
+      "yaw": "0.35*sin(time*0.05)",
+      "speed": 0.05,
+      "gravity": 0.02,
+      "drag": 0.6,
+      "flow": 1,
+      "field": 0.2,
+      "life": 7,
+      "size": "2.9 + 1.0*air_s",
+      "fog": 0.5,
+      "edge": "wrap",
+      "blend": "max",
+      "color": "rgb(0, 0, 0.16 + 0.84*pow(0.5 + 0.5*sin(t*(50 + 70*i) + i*900), 4))",
+      "alpha": 1
+    }
+  ],
+  "post": {
+    "bloom": 0.8,
+    "bloomThreshold": 0.5,
+    "vignette": 0.35,
+    "grain": 0.015
+  },
+  "shade": "dust = b\nu = x - sunx\nw = y - suny\nd = sqrt(u*u + w*w) + 0.0001\nq = (d - ring1)\nringl = smoothstep(-0.035, 0.0, q)*exp(-max(q, 0)*9)*(0.35 + 0.45*e1)\nq2 = (d - ring2)\nringo = smoothstep(-0.05, 0.0, q2)*exp(-max(q2, 0)*7)*(0.10 + 0.25*e0)\nsu = abs(u) - ring1*1.07\ndog = exp(-w*w*260/(0.6 + 0.5*e3))*(su < 0 ? exp(su*26) : exp(-su*(8.5 - 3*e3)))*(0.45 + 0.75*e3)\npil = exp(-abs(u)*(42 - 12*e2)/(1 + abs(w)*1.2))*exp(-abs(w)*(3.4 - 1.5*e2))*(0.45 + 0.55*e2)\ntw = w - ring1 - (0.38 + 0.40*e4)*u*u\narc = exp(-tw*tw*(tw > 0 ? 260 : 1600))*exp(-u*u*5)*(0.30 + 0.75*e4)\ncir = exp(-abs(w)*70)*(0.07 + 0.22*e5)*exp(-abs(u)*0.5)\ndisc = exp(-d*d*700)*2.2 + 0.40/(1 + d*d*60) + 0.16*exp(-d*2.2)\nhue = clamp(q*11, 0, 1)\nhue2 = clamp(su*9, 0, 1)\nh = clamp((y + 1.05)*0.5, 0, 1)\noptR = ringl*mix(mix(roseR, amberR, clamp(hue*3, 0, 1)), iceR, hue) + ringo*mix(roseR, iceR, 0.55) + dog*mix(mix(roseR, amberR, clamp(hue2*4 + 0.4, 0, 1)), iceR, hue2) + pil*amberR + arc*mix(amberR, iceR, clamp(tw*18 + 0.3, 0, 1)) + cir*iceR\nairR = mix(mix(amberR, roseR, smoothstep(0, 0.16, h))*0.42, mix(blueR*0.75, nightR, smoothstep(0.25, 0.95, h)), smoothstep(0.02, 0.42, h)) + disc*creamR\noptG = ringl*mix(mix(roseG, amberG, clamp(hue*3, 0, 1)), iceG, hue) + ringo*mix(roseG, iceG, 0.55) + dog*mix(mix(roseG, amberG, clamp(hue2*4 + 0.4, 0, 1)), iceG, hue2) + pil*amberG + arc*mix(amberG, iceG, clamp(tw*18 + 0.3, 0, 1)) + cir*iceG\nairG = mix(mix(amberG, roseG, smoothstep(0, 0.16, h))*0.42, mix(blueG*0.75, nightG, smoothstep(0.25, 0.95, h)), smoothstep(0.02, 0.42, h)) + disc*creamG\noptB = ringl*mix(mix(roseB, amberB, clamp(hue*3, 0, 1)), iceB, hue) + ringo*mix(roseB, iceB, 0.55) + dog*mix(mix(roseB, amberB, clamp(hue2*4 + 0.4, 0, 1)), iceB, hue2) + pil*amberB + arc*mix(amberB, iceB, clamp(tw*18 + 0.3, 0, 1)) + cir*iceB\nairB = mix(mix(amberB, roseB, smoothstep(0, 0.16, h))*0.42, mix(blueB*0.75, nightB, smoothstep(0.25, 0.95, h)), smoothstep(0.02, 0.42, h)) + disc*creamB\nr = airR + optR*0.42 + dust*(optR*6 + 0.34*iceR + disc*creamR*0.8)\ng = airG + optG*0.42 + dust*(optG*6 + 0.34*iceG + disc*creamG*0.8)\nb = airB + optB*0.42 + dust*(optB*6 + 0.34*iceB + disc*creamB*0.8)"
+}

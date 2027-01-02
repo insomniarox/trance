@@ -747,6 +747,10 @@ and the picture can fill the screen without turning grey.
 *Hue drift* makes age visible: the newest light is the color it was drawn
 in and older light has turned further round the color wheel.
 
+A thick `over` line that feeds a long trail should keep its width on a beat: every
+change of width stays in the trail as a step, and the edge turns into stairs. Let the
+beat change its light or its speed.
+
 *Color fade* shows age too: new light is in color and old light is grey. It
 leaves the brightness alone, so decay and drain still decide how long the
 trail lasts. 0.05 is gentle and 0.12 leaves color only where something has
