@@ -1,0 +1,121 @@
+{
+  "name": "Midnight Ascent",
+  "author": "Trance",
+  "description": "A stair of dark crystal shards winds up into a star at midnight, always climbing. The music lights it from the foot up, a little higher with every beat. When the light reaches the top, a hard beat sets off the star: the blow runs down the stair, throws the shards open and puts them out, and the climb begins again.",
+  "palette": [
+    "#04050f",
+    "#1d1f52",
+    "#7d3fb0",
+    "#2f7fe0",
+    "#2fe0ea",
+    "#effcff",
+    "#ffb27a"
+  ],
+  "init": "load = 0.35\nshock = 20\nsince = 2\nclimb = rand()\nspin = rand(6)",
+  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 5))\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince2 = hit > 0.5 ? since : min(since2 + dt, 6)\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nload = min(load + dt*(0.010 + 0.024*min(vol_att, 2) + 0.018*idle) + 0.008*hit, 1.06)\ngo1 = above(load, 1.05)*above(hit, 0.5)\nload = go1 > 0.5 ? 0 : load\nshock = go1 > 0.5 ? 0 : min(shock + dt, 30)\nflare = exp(-shock*1.6)*below(shock, 8)\nclimb = mod(climb + dt*(0.006 + 0.012*low_s + 0.05*flare), 1)\nspin = mod(spin + dt*(0.10 + 0.16*low_s + 0.9*flare), tau)\nroll1 = mod(roll1 + dt*(0.25 + 0.5*lmid_s), tau)\ndrift = drift + dt*(0.02 + 0.05*lmid_s)\nstarX = 0.30*aspect/1.78\nstarY = 0.66\nshine = 0.55 + 0.25*sub_s + 0.35*exp(-since*4) + 0.75*flare\nnear1 = smoothstep(0.75, 1.05, load)\nk0R = palette_r(0); k0G = palette_g(0); k0B = palette_b(0)\nk1R = palette_r(0.1429); k1G = palette_g(0.1429); k1B = palette_b(0.1429)\nk2R = palette_r(0.2857); k2G = palette_g(0.2857); k2B = palette_b(0.2857)\nk3R = palette_r(0.4286); k3G = palette_g(0.4286); k3B = palette_b(0.4286)\nk4R = palette_r(0.5714); k4G = palette_g(0.5714); k4B = palette_b(0.5714)\nk5R = palette_r(0.7143); k5G = palette_g(0.7143); k5B = palette_b(0.7143)\nk6R = palette_r(0.8571); k6G = palette_g(0.8571); k6B = palette_b(0.8571)\npt = 0",
+  "feedback": {
+    "decay": 0,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 64,
+      "rows": 36,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 3,
+      "style": "lines",
+      "blend": "over",
+      "thickness": 0,
+      "fog": 0,
+      "color": "white",
+      "alpha": 1,
+      "solid": true,
+      "fill": 1,
+      "lightX": 0,
+      "lightY": 0,
+      "lightZ": -10,
+      "point": "x = (t*2 - 1)*aspect*1.02\ny = (1 - i*2.08)*1.02\nz = 0\nex = x - starX\ney = y - starY\nfar = length(ex, ey)\nn1 = noise(x*1.3 + 20 + drift, y*1.5 + 7)\nn2 = noise(x*3.1 + 40 - drift, y*3.6 + 3 + n1*2)\nn3 = noise(x*7.3 + 9, y*8.1 + 30 + drift)\ncl = smoothstep(0.38, 0.85, n1*0.45 + n2*0.42 + n3*0.28)\nband1 = exp(-sqr((ex*0.55 + ey*0.1 + 0.15*(n1 - 0.5))*1.35))*exp(-far*0.3)\ncone = exp(-sqr(ex/(0.16 + 0.34*max(-ey, 0)))*1.1)*exp(-far*0.95)*above(0.3, ey)\nviol = (0.06 + 0.85*cl*cl)*band1*(0.75 + 0.35*lmid_s)*(1 - 0.75*min(cone + exp(-far*2.5), 1))\nhalo = (0.72*exp(-far*3.6) + 0.34*cone*(0.20 + 1.0*n2*n2 + 0.3*n3))*shine\nwide = 0.06*exp(-far*1.2)\nr = k0R + k1R*(0.18 + 0.40*n1)*0.8 + k2R*viol*0.55 + k3R*(wide + 0.25*halo) + k4R*halo*0.9 + k5R*halo*halo*0.5\ng = k0G + k1G*(0.18 + 0.40*n1)*0.8 + k2G*viol*0.55 + k3G*(wide + 0.25*halo) + k4G*halo*0.9 + k5G*halo*halo*0.5\nb = k0B + k1B*(0.18 + 0.40*n1)*0.8 + k2B*viol*0.55 + k3B*(wide + 0.25*halo) + k4B*halo*0.9 + k5B*halo*halo*0.5\nr = 1 - exp(-r*r*1.25/(r + 0.16)); g = 1 - exp(-g*g*1.25/(g + 0.16)); b = 1 - exp(-b*b*1.25/(b + 0.22))"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 260,
+      "dots": true,
+      "blend": "max",
+      "thickness": 2,
+      "color": "white",
+      "alpha": 1,
+      "point": "x = (fract(sin(i*7.13 + 1)*917.3)*2 - 1)*aspect\ny = fract(sin(i*3.77 + 2)*631.7)*2 - 1\nhs = fract(sin(i*12.99)*43.7)\nsize = 1 + 2.2*hs*hs*hs*hs\na = (0.12 + 0.6*hs*hs)*(0.55 + 0.45*sin(mod(time*(0.6 + hs*1.4), tau) + i))*(0.7 + 0.5*air_s)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 400,
+      "blend": "max",
+      "thickness": 1.7,
+      "color": "rgb(k4R, k4G, k4B)",
+      "alpha": 1,
+      "point": "ri = int(i/80)\nq = mod(i, 80)/79\nrr = 0.30 + 0.17*ri + 0.02*hmid_s*ri + 0.9*flare*(1 + 0.2*ri)\nth = q*4.4 + ri*2.1 + roll1*(mod(ri, 2)*2 - 1)\nx = starX + rr*cos(th)\ny = starY + rr*sin(th)\na = a*above(q, 0.001)*below(q, 0.999)*smoothstep(0.42, 0.75, noise(q*9 + ri*7, ri*3 + 1))*(0.18 + 0.28*hmid_s)*exp(-ri*0.25)"
+    },
+    {
+      "type": "wireframe",
+      "form": "sheet",
+      "bins": 126,
+      "rows": 62,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 3,
+      "x": "starX",
+      "y": "starY",
+      "style": "mesh",
+      "blend": "over",
+      "thickness": 0,
+      "fog": 0,
+      "color": "white",
+      "alpha": 1,
+      "solid": true,
+      "fill": 1,
+      "lightX": 0.3,
+      "lightY": 0.6,
+      "lightZ": -1.1,
+      "low": 60,
+      "high": 5000,
+      "point": "row = int(pt/126)\ncol = mod(pt, 126)\npt = pt + 1\nro = mod(row, 3)\nco = mod(col, 7)\nk = int(row/3) + int(col/7)*21\nvi = choose(co, 0, 0, 0.16, 1, 2, 0, 0)\nh1 = fract(sin(k*12.99 + 1)*43.7)\nh2 = fract(sin(k*78.23 + 2)*43.7)\nh3 = fract(sin(k*39.35 + 3)*43.7)\nh4 = fract(h1*57.3 + h2*13.1)\nh5 = fract(h2*91.7 + h3*7.3)\nloose = above(h4, 0.86)\nu = fract((k + 0.8*h1)/378 + climb)\nds = 2.9*exp(-3.9*u)\nth = u*28.2 + spin\ncs = cos(th)\nsn = sin(th)\nlate = shock - (1 - u)*0.9\nopn = above(late, 0)*min(late*7, 1)*exp(-max(late, 0)*0.75)\npls = exp(-sqr((u - 0.08 - since*0.8)*11))*exp(-since*0.5) + exp(-sqr((u - 0.08 - since2*0.8)*11))*exp(-since2*0.5)\nRR = ds*(0.13*pls*(0.3 + h5) + 0.40 + 0.13*(h1 - 0.5) + loose*(0.12 + 0.55*h5) + 0.03*low_s*(h2 - 0.3) + opn*(0.25 + 1.1*h5*h5))\npx = RR*cs\npz = RR*sn\npy = -ds*(1 + 0.30*(h2 - 0.5) + loose*0.5*(h3 - 0.5) + opn*0.5*(h3 - 0.5))\nan = 0.22 + 0.7*(h3 - 0.5) + 0.55*pls*h1\nau = 0.20 + 0.45*(h5 - 0.5)\naX = -sn*0.945 + cs*an\naY = 0.326 + au\naZ = cs*0.945 + sn*an\nln = 1/sqrt(aX*aX + aY*aY + aZ*aZ)\naX = aX*ln; aY = aY*ln; aZ = aZ*ln\nfX = aY*sn\nfY = aZ*cs - aX*sn\nfZ = -aY*cs\nln = 1/sqrt(fX*fX + fY*fY + fZ*fZ)\nfX = fX*ln; fY = fY*ln; fZ = fZ*ln\ntum = loose*(roll1*(h1 > 0.5 ? 1 : -1) + h2*6) + opn*(h2 - 0.5)*9 + 0.05*sin(roll1 + k)\nct = cos(tum)\nst = sin(tum)\nbX = aX*ct + fX*st; bY = aY*ct + fY*st; bZ = aZ*ct + fZ*st\nfX = fX*ct - aX*st; fY = fY*ct - aY*st; fZ = fZ*ct - aZ*st\ngX = bY*fZ - bZ*fY; gY = bZ*fX - bX*fZ; gZ = bX*fY - bY*fX\nbig = h4*h4\nhl = ds*(loose > 0.5 ? 0.05 + 0.07*h1 : 0.15 + 0.36*big)\nwd = ds*(loose > 0.5 ? 0.022 + 0.03*h3 : 0.030 + 0.055*h5)\nwn = vi*2.0944 + (h1 - 0.5)*1.6\nalong = choose(ro, -0.62, -0.18 + 0.5*(h2 - 0.5) + 0.12*sin(vi*2.1 + k), 1)*hl\nfat = ro == 1 ? wd : ro == 0 ? 0.00002 : 0\np1 = fat*cos(wn)\np2 = fat*0.45*sin(wn)\nx = px + bX*along + fX*p1 + gX*p2\ny = py + bY*along + fY*p1 + gY*p2\nz = max(pz + bZ*along + fZ*p1 + gZ*p2, -2.4)\non = max(smoothstep(0, 0.07, load - u), below(late, 0)*below(shock, 1))\nhot = above(h5, 0.78)*(1 - loose*0.5)\nlev = choose(mod(k, 3), hmid_s, pres_s, air_s)\nedge1 = exp(-sqr((u - load)*26))*(1 - near1*0.5)\nglow = on*hot*(0.45 + 0.50*lev + 0.9*pls) + 0.25*on*pls + 0.85*edge1*(0.3 + 0.7*h3) + 0.9*opn*h1\nglow = min(glow, 1.3)*(0.55 + 0.6*h1)\nback = smoothstep(-0.2, 1, sn)\nfogS = 0.30*back*exp(-ds*1.4) + 0.25*exp(-ds*4.5)\nrimL = below(vi, 0.5)*(ro == 1 ? 1 : 0.3)\ntipL = ro == 2 ? 1.25 : ro == 1 ? 0.75 + 0.5*equal(vi, 1) : 0.6\npk = smoothstep(0.55, 0.9, h2)\nbd = 0.22 + 0.5*h4*h4; bR = k1R*bd + k2R*0.50*pk*h1 + 0.01; bG = k1G*bd + k2G*0.50*pk*h1 + 0.01; bB = k1B*bd + k2B*0.50*pk*h1 + 0.02\nwh = clamp(glow*0.7 - 0.55, 0, 1)\ngl2 = 1.25*glow + 0.45*rimL*(0.35 + on)\nr = (mix(bR, k3R, fogS) + mix(mix(k3R, k4R, min(glow*0.95, 0.85)), k5R, max(wh, 0.30*rimL*on))*gl2)*tipL\ng = (mix(bG, k3G, fogS) + mix(mix(k3G, k4G, min(glow*0.95, 0.85)), k5G, max(wh, 0.30*rimL*on))*gl2)*tipL\nb = (mix(bB, k3B, fogS) + mix(mix(k3B, k4B, min(glow*0.95, 0.85)), k5B, max(wh, 0.30*rimL*on))*gl2)*tipL\ntop1 = 1/max(1, max(r, max(g, b)))\nr = r*top1; g = g*top1; b = b*top1\na = above(co, 0.5)*below(co, 5.5)"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "samples": 200,
+      "alpha": 0,
+      "color": "white",
+      "point": "u = t\nds = 2.9*exp(-3.9*u)\nth = u*28.2 + spin\npw = ds/(1 + 0.133*ds*sin(th))\nx = starX + 0.42*pw*cos(th)\ny = starY - pw"
+    },
+    {
+      "type": "particles",
+      "emit": "wave",
+      "count": 900,
+      "rate": "50 + 160*air_s + 900*flare",
+      "speed": 0.05,
+      "drag": 0.4,
+      "pull": 0.5,
+      "x": "starX",
+      "y": "starY",
+      "field": 0.25,
+      "life": 2.8,
+      "size": 2.2,
+      "streak": 0.03,
+      "blend": "max",
+      "color": "rgb(mix(k5R, k4R, min(t*2, 1)), mix(k5G, k4G, min(t*2, 1)), mix(k5B, k4B, min(t*2, 1)))"
+    }
+  ],
+  "shade": "ex = x - starX\ney = y - starY\nfar = length(ex, ey) + 0.001\nang1 = atan2(ey, ex)\ncore = 2.6*exp(-far*far*2600) + 0.75*exp(-far*24)\nline1 = exp(-abs(ey)*120)*exp(-abs(ex)*1.5)*0.5 + exp(-abs(ey)*22)*exp(-abs(ex)*2.6)*0.16\nc1 = core*shine*1.1\nc2 = line1*shine\nw1 = 1 - exp(-c1)\nhot1 = w1*w1\nray = 0.5 + 0.28*sin(ang1*9 + roll1) + 0.22*sin(ang1*14 - roll1*2)\nc3 = 0.16*ray*exp(-far*3.2)*shine\nr = mix(r + c2*k6R + c3*k3R*0.6, mix(1, 1.7, hot1), w1)\ng = mix(g + c2*k6G + c3*k4G*0.8, mix(0.84, 1.7, hot1), w1)\nb = mix(b + c2*k6B + c3*k4B, mix(0.62, 1.7, hot1), w1)",
+  "post": {
+    "bloom": 0.5,
+    "bloomThreshold": 0.65,
+    "vignette": 0,
+    "rippleBend": "0.10*flare"
+  }
+}

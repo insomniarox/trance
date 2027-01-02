@@ -492,6 +492,12 @@ wanders and forks as it gets farther away: `aC = th - c - wig`, a crack where
 `abs(aC)*dC` is near 0, with `dC` the distance. Gravity of Night has both: three
 cracks that glow, and a coarse grid that only shows where its pieces part.
 
+A light painted here needs a falloff that never ends in a flat top. `min(c, 1)`
+makes a disc of one even brightness with a rim, which looks stuck on; `1 - exp(-c)`
+melts into what is round it. Bright values are rounded off afterwards, so that
+they keep their color: 1 shows as 94% and only about 1.7 as full white. The star
+of Midnight Ascent is painted this way, 1.7 in the middle and less toward its rim.
+
 The bloom and everything under Color are already in what it sees. A mask that
 looks for one exact color therefore breaks as soon as something beside it
 glows; work the mask out from `x` and `y` instead.
@@ -1153,6 +1159,13 @@ Basalt Canyon's 140 columns are one sheet as well, each a block of 6 by 5
 points. The faded seams are not drawn, so they cost no more than working out
 their points. Its lava is painted in `shade` on the same grid of hexagons: both
 find out which column a place belongs to by the same sum, so the banks fit.
+
+A seam between two blocks in one column of the sheet still runs from the last
+point of the one to the first of the next. It has almost no width, but over a
+bright ground it shows as a row of black specks. Number the blocks so that those
+which follow each other in a column also lie next to each other in the picture:
+Midnight Ascent counts its 378 shards up the stair, and every seam stays hidden
+among them.
 
 A face blends the colors of its corners, so faces that meet in a hard edge of
 color, as panes of glass do, each need four points of their own, on top of
