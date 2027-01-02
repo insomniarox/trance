@@ -18,7 +18,7 @@ Every preset can be changed while it runs. See them move on
 
 ![Sixteen presets built on the wireframe layer](docs/gallery-wireframes.jpg)
 
-- **374 presets** built in, changing on the beat. A change is not a cut: for
+- **375 presets** built in, changing on the beat. A change is not a cut: for
   a few seconds both presets run on the one picture, and what one draws
   turns into what the next one does: a wave breaks up into triangles, bars
   lie down as a landscape, sparks fly on. Search them, filter them by
@@ -31,7 +31,7 @@ Every preset can be changed while it runs. See them move on
   of lines, laid flat like a sea, rolled into a tube, spread into a ring or
   wrapped round a ball, folding from one form into another while a camera
   turns round it, or shaped by its own code into hills and a road running
-  to the horizon. 106 presets are built on it. Beside it, a mesh:
+  to the horizon. 107 presets are built on it. Beside it, a mesh:
   a cube, an octahedron, an icosahedron, a ball or a ring whose corners
   the sound pushes out as it plays, see-through, solid, or lit in color,
   shedding sparks from its corners that can fly round behind it.

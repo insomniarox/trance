@@ -705,6 +705,9 @@ and eddies like marbled paper. The sign picks the way round; a slow sine
 (`"0.006*sin(time*0.1)"`) combs it back and forth. It never moves light up
 or down the slope, which would spread it until the screen burnt out or wear
 it away. Particles and motion vectors follow the rest of the flow, not this.
+Go easy on it under thick lines: past about 0.003 it pulls the small steps along
+their edges out into a comb. Cold Front keeps to 0.001, with a `blur` of 0.24, and
+its strands run like silk.
 
 *Ripple flow* stirs the trail by what is being drawn. Whatever a layer draws
 that moves or flares strikes a sheet of water behind the picture, and the

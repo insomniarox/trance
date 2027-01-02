@@ -56,6 +56,7 @@
         <file alias="presets/clock-glass.json">presets/clock-glass.json</file>
         <file alias="presets/clockwork.json">presets/clockwork.json</file>
         <file alias="presets/cloisonne.json">presets/cloisonne.json</file>
+        <file alias="presets/cold-front.json">presets/cold-front.json</file>
         <file alias="presets/colonnade.json">presets/colonnade.json</file>
         <file alias="presets/comet-storm.json">presets/comet-storm.json</file>
         <file alias="presets/concentric.json">presets/concentric.json</file>
