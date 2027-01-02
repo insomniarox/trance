@@ -103,12 +103,18 @@ public:
                   const std::vector<float> *widths = nullptr);
     void dot(const Point &point, float halfSize);
 
-    // A wireframe's sheet: rows + 1 rows of `across` points each, the nearest
-    // first; style is mesh, lines, strands or dots.
-    void drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+    // How a wireframe's points lie in their grid: rows + 1 rows of `across`
+    // points each, the nearest first. Copies lie side by side in the one grid,
+    // each `each` points wide, with nothing between one and the next.
+    struct Sheet {
+        int rows, across, each;
+        bool joined(int c) const { return (c + 1) % each != 0; } // is there a cell after column c
+    };
+    // Style is mesh, lines, strands or dots.
+    void drawSheetLines(const std::vector<SheetPoint> &grid, const Sheet &size, const SheetView &view,
                         const QString &style, float halfWidth);
     // Solid, its faces painted as fill says.
-    void drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+    void drawSolidSheet(const std::vector<SheetPoint> &grid, const Sheet &size, const SheetView &view,
                         const QString &style, float halfWidth, const Fill &fill);
     // A mesh, its corners as the camera sees them.
     void drawMeshLines(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
@@ -126,9 +132,9 @@ private:
     void drawCellEdges(const SolidSheet &sheet, int n, int r, int c);
     void solidPiece(const SolidSheet &sheet, int a, int step);
     void solidDot(const SolidSheet &sheet, int k);
-    static void orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, int rows, int across,
+    static void orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, const Sheet &size,
                            std::vector<int> &order, std::vector<int> &rank);
-    static void sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, int rows, int across,
+    static void sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, const Sheet &size,
                             int step, float half, std::vector<float> &mitres);
     void meshEdge(const SheetPoint &a, const SheetPoint &b, const SheetView &view, float half);
     void meshDot(const SheetPoint &p, const SheetView &view, float halfWidth);

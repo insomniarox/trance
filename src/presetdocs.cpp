@@ -216,6 +216,10 @@ const QHash<QString, Entry> &entries() {
         {"wireframe.form2", {"Second form", "The form it turns into as Morph goes from 0 to 1."}},
         {"wireframe.morph", {"Morph", "How far it is from the form to the second form: 0 is all the first, 1 all the "
                                       "second. A slow formula here folds one into the other and back."}},
+        {"wireframe.instances", {"Copies", "How many of it to draw, all in the one space before the one camera: with "
+                                           "Solid a near one covers a far one. The color and the Point code read n (0, "
+                                           "1, 2 and so on) to place and tint each. Together they have no more than "
+                                           "8192 points, bins times samples kept times copies."}},
         {"wireframe.bins", {"Bins", "How many lines wide the sheet is. Its stretch of the sound is cut into that many "
                                     "bins of equal width, each the average of everything that falls in it."}},
         {"wireframe.rows", {"Samples kept", "How many moments of the past the sheet holds, newest first."}},
@@ -255,7 +259,7 @@ const QHash<QString, Entry> &entries() {
         {"wireframe.color", {"Color", "A color, worked out for every point: t runs 0 to 1 from the lowest pitch to "
                                       "the highest, i 0 to 1 from the newest sample to the oldest, v is the "
                                       "height there, and travel is where the sample lies on the ground."}},
-        {"wireframe.point", {"Point code", "Runs for every point, after the form has placed it. Reads t, i, v and "
+        {"wireframe.point", {"Point code", "Runs for every point, after the form has placed it. Reads t, i, v, n and "
                                            "travel, and may change x, y and z (right, up and away, before the "
                                            "camera) and r, g, b and a. travel is how far along the ground the sample "
                                            "lies, in lengths of the sheet: it stays the same while the sample moves "

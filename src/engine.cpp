@@ -846,7 +846,7 @@ void Engine::beginPoints(PointRun &run, const std::vector<PointRun::Lane> &given
                          const std::vector<PointRun::Lane> &changed, const ColorSpec *color,
                          const expr::Program *code) const {
     const Slots &m_s = m_on.scene->s;
-    const int slotOf[PointRun::Lanes] = {m_s.t, m_s.i, m_s.v, m_s.v2, m_s.x, m_s.y, m_s.z, m_s.r, m_s.g, m_s.b, m_s.a, m_s.size};
+    const int slotOf[PointRun::Lanes] = {m_s.t, m_s.i, m_s.v, m_s.v2, m_s.x, m_s.y, m_s.z, m_s.r, m_s.g, m_s.b, m_s.a, m_s.size, m_s.n};
     run.color = color;
     run.code = code;
     run.names.clear();
@@ -2458,7 +2458,10 @@ static Brush::Fill fillOf(const Block &layer, std::vector<double> &V) {
 void Engine::drawWireframe(const Block &layer, LayerState &state) {
     auto &V = m_on.scene->p.vars.values;
     const Slots &m_s = m_on.scene->s;
-    const int across = countFrom(layer.num("bins", V), 8, 128), rows = countFrom(layer.num("rows", V), 4, 64);
+    const int wide = countFrom(layer.num("bins", V), 2, 128), rows = countFrom(layer.num("rows", V), 2, 64);
+    // All the copies together have no more points than the largest sheet.
+    const int copies = std::min(countFrom(layer.num("instances", V), 1, 512), std::max(1, 128 * 64 / (wide * rows)));
+    const Brush::Sheet size{rows, wide * copies, wide};
     // The rest of its settings and its code can read how many samples it
     // keeps, so a speed of count*drive moves ground drawn on a sheet of a
     // set length at the same pace however many samples it keeps.
@@ -2467,7 +2470,7 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     // range meets the bottom, so for those the sheet is bass at both edges
     // and treble down the middle, and the two edges meet as equals.
     const bool folded = formOf(layer.choice("form")) != Sheet || formOf(layer.choice("form2")) != Sheet;
-    const int bins = folded ? across / 2 + 1 : across;
+    const int bins = folded ? wide / 2 + 1 : wide;
     const std::vector<float> &live = takeSamples(layer, state, rows, bins);
 
     // Read before the point code runs, which may change what they read.
@@ -2477,30 +2480,30 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
     const Brush::Fill fill = fillOf(layer, V);
 
     static thread_local std::vector<SheetPoint> grid;
-    const SheetView view = buildSheet(layer, state, live, rows, across, folded, grid);
+    const SheetView view = buildSheet(layer, state, live, size, folded, grid);
     if (m_lend) {
         m_lend->whole = m_lendWhole && !solid && halfWidth > 0;
-        lendSheet(grid, rows, across, view, style, halfWidth);
+        lendSheet(grid, size, view, style, halfWidth);
     }
     if (solid)
-        m_brush.drawSolidSheet(grid, rows, across, view, style, halfWidth, fill);
+        m_brush.drawSolidSheet(grid, size, view, style, halfWidth, fill);
     else if (!m_lend || !m_lend->whole)
-        m_brush.drawSheetLines(grid, rows, across, view, style, halfWidth);
+        m_brush.drawSheetLines(grid, size, view, style, halfWidth);
     else if (style == "mesh") // its rows are lent, its strands are left
-        m_brush.drawSheetLines(grid, rows, across, view, "strands", halfWidth * 0.7f);
-    for (int k = 0; hides && k < rows * across; ++k)
-        if (k % across + 1 < across) {
-            coverSparks(grid[size_t(k)], grid[size_t(k + 1)], grid[size_t(k + across)], view);
-            coverSparks(grid[size_t(k + 1)], grid[size_t(k + across)], grid[size_t(k + across + 1)], view);
+        m_brush.drawSheetLines(grid, size, view, "strands", halfWidth * 0.7f);
+    for (int k = 0; hides && k < rows * size.across; ++k)
+        if (size.joined(k)) {
+            coverSparks(grid[size_t(k)], grid[size_t(k + 1)], grid[size_t(k + size.across)], view);
+            coverSparks(grid[size_t(k + 1)], grid[size_t(k + size.across)], grid[size_t(k + size.across + 1)], view);
         }
 
     // Particles born "at the wave" can be born along the newest sample too.
-    for (int col = 0; col < across; ++col) {
+    for (int col = 0; col < size.across; ++col) {
         const SheetPoint &p = grid[size_t(col)];
         if (!view.shows(p))
             continue;
         const Point on = view.project(p);
-        const float s = float(col) / float(across - 1);
+        const float s = float(col % wide) / float(wide - 1);
         const float at = (folded ? 1 - std::abs(s * 2 - 1) : s) * float(bins - 1);
         shed(m_on.scene->waveSpots, on.a,
              Spot{on.x, on.y, live[size_t(std::min(int(at + 0.5f), bins - 1))], on.r, on.g, on.b,
@@ -2511,14 +2514,14 @@ void Engine::drawWireframe(const Block &layer, LayerState &state) {
 // A sheet's rows, or its strands where that is all it shows. A line that passes
 // behind the lens keeps its place among the others, without light, so that
 // their number holds.
-void Engine::lendSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+void Engine::lendSheet(const std::vector<SheetPoint> &grid, const Brush::Sheet &size, const SheetView &view,
                        const QString &style, float halfWidth) {
     const bool strands = style == "strands";
-    const int lines = strands ? across : rows + 1, count = strands ? rows + 1 : across;
+    const int lines = strands ? size.across : int(grid.size()) / size.each, count = strands ? size.rows + 1 : size.each;
     for (int line = 0; line < lines; ++line) {
         m_lend->begin(false, style == "dots");
         for (int k = 0; k < count; ++k) {
-            const SheetPoint &p = grid[size_t(strands ? k * across + line : line * across + k)];
+            const SheetPoint &p = grid[size_t(strands ? k * size.across + line : line * size.each + k)];
             Point on = view.shows(p) ? view.project(p) : Point{view.x, view.y, 0, 0, 0, 0};
             // One just in front of the lens lands far off the screen.
             on.x = clampTo(on.x, -4.f, 4.f);
@@ -2581,7 +2584,7 @@ static Brush::SheetPoint pointOf(const PointRun &run, int k, const Brush::Turn &
 // back from it by the phase, so the sheet moves smoothly between one sample
 // and the next. Returns the camera that puts it on the screen.
 Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live,
-                                     int rows, int across, bool folded, std::vector<SheetPoint> &grid) {
+                                     const Brush::Sheet &size, bool folded, std::vector<SheetPoint> &grid) {
     auto &V = m_on.scene->p.vars.values;
     const Slots &m_s = m_on.scene->s;
     const int form = formOf(layer.choice("form")), form2 = formOf(layer.choice("form2"));
@@ -2592,7 +2595,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
     const float roll = float(layer.num("roll", V)), alpha = float(layer.num("alpha", V));
     const ColorSpec *color = layer.color("color");
     const expr::Program *code = layer.program("point");
-    const int bins = state.cols;
+    const int bins = state.cols, rows = size.rows, across = size.across;
     // The camera's settings, read before the point code runs, which may
     // change what they read; how near and far the sheet reaches comes after.
     SheetView view{std::max(0.2f, float(layer.num("distance", V))), float(layer.num("size", V)),
@@ -2600,9 +2603,9 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
                    0, 0};
 
     static thread_local std::vector<Column> columns;
-    columns.resize(size_t(across));
-    for (int col = 0; col < across; ++col)
-        columns[size_t(col)] = Column::at(col, across, bins, folded);
+    columns.resize(size_t(size.each));
+    for (int col = 0; col < size.each; ++col)
+        columns[size_t(col)] = Column::at(col, size.each, bins, folded);
 
     grid.resize(size_t(rows + 1) * size_t(across));
     const Turn turn(yaw, pitch, roll);
@@ -2611,7 +2614,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
     using L = PointRun;
     // The age is a whole row's, unless the code changes it at a point.
     const bool ownAge = code && code->assigns(m_s.i);
-    beginPoints(run, ownAge ? std::vector{L::T, L::V, L::I} : std::vector{L::T, L::V},
+    beginPoints(run, ownAge ? std::vector{L::T, L::N, L::V, L::I} : std::vector{L::T, L::N, L::V},
                 {L::X, L::Y, L::Z, L::R, L::G, L::B, L::A}, color, code);
     for (int row = 0; row <= rows; ++row) {
         const float age = row == 0 ? 0.f : (float(row - 1) + float(state.phase)) / float(rows);
@@ -2626,7 +2629,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
         for (int from = 0; from < across; from += L::Most) {
             const int points = std::min(across - from, int(L::Most));
             for (int k = 0; k < points; ++k) {
-                const Column &column = columns[size_t(from + k)];
+                const Column &column = columns[size_t((from + k) % size.each)];
                 const int below = column.below;
                 const float value = values[below] + (values[below + 1] - values[below]) * column.fraction;
                 float p[3];
@@ -2638,6 +2641,7 @@ Brush::SheetView Engine::buildSheet(const Block &layer, const LayerState &state,
                         p[c] += (q[c] - p[c]) * morph;
                 }
                 run.lanes[L::T][k] = column.t;
+                run.lanes[L::N][k] = (from + k) / size.each;
                 run.lanes[L::I][k] = age;
                 run.lanes[L::V][k] = value;
                 for (int c = 0; c < 3; ++c)

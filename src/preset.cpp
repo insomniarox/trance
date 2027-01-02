@@ -35,7 +35,7 @@ const PointUse &pointUse(const QString &type) {
          {{"t", "i", "v", "v2", "n", "count", "x", "y", "radius", "angle"},
           {"v", "x", "y", "radius", "angle", "r", "g", "b", "a", "r2", "g2", "b2", "a2"}}},
         {"terrain", {{"t", "i", "v"}, {}}},
-        {"wireframe", {{"t", "i", "v", "count", "travel"}, {"x", "y", "z", "r", "g", "b", "a"}}},
+        {"wireframe", {{"t", "i", "v", "n", "count", "travel"}, {"x", "y", "z", "r", "g", "b", "a"}}},
         {"mesh", {{"t", "i", "v", "n", "count"}, {"x", "y", "z", "r", "g", "b", "a"}}},
         {"particles", {{"t", "i", "v", "r", "g", "b"}, {}}},
         {"vectors", {{"t", "i", "v", "x", "y"}, {}}},
@@ -186,7 +186,8 @@ const QHash<QString, QList<Field>> &allFields() {
         {"wireframe", {
             toggle("enabled", true), choice("form", {"sheet", "tube", "ring", "sphere"}),
             choice("form2", {"sheet", "tube", "ring", "sphere"}), held(number("morph", 0, 0, 1), 0, 1),
-            held(integer("bins", 48, 8, 128), 8, 128), held(integer("rows", 32, 4, 64), 4, 64),
+            held(integer("instances", 1, 1, 512), 1, 512),
+            held(integer("bins", 48, 2, 128), 2, 128), held(integer("rows", 32, 2, 64), 2, 64),
             held(number("speed", 20, 1, 60), 0),
             number("low", 40, 0, 4000), number("high", 5000, 200, 16000), number("tilt", 10, 0, 30),
             number("smooth", 0.35, 0, 0.95), number("fade", 0.35, 0.02, 3), number("height", 0.5, -2, 2),

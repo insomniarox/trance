@@ -786,7 +786,7 @@ spark. Those are what make one layer a rainbow rather than one color:
 | `i` | the point's number | the bar's number | the copy's number | distance, 0 front to 1 | age, 0 newest to 1 | 0 to 1 through the corners | a random number kept for life | 0 to 1 up |
 | `v` | the sound there | the bar's height | the spectrum at `t` | the height there | the height there | the level it hears | speed | how fast the picture moves there |
 | `v2` | the other channel | | the waveform at `t` | | | | | |
-| `n` `count` | | | the copy's number, and how many | | `count`: how many samples it keeps, in its other settings too | the copy's number, and how many corners it has, in its other settings too | | |
+| `n` `count` | | | the copy's number, and how many | | the copy's number; how many samples it keeps, which its other settings read too | the copy's number, and how many corners it has, in its other settings too | | |
 | `travel` | | | | | where the sample lies on the ground, in lengths of the sheet | | | |
 | `r` `g` `b` | | | | | | | the color where it was born, in its color only | |
 
@@ -1026,7 +1026,7 @@ The last few seconds of the spectrum as a sheet of lines hung in space.
 Pitch runs across the sheet and time along it: every line across is the
 spectrum as it was at one moment, the newest at one end. `"type": "wireframe"`.
 
-It answers three questions, and its settings fall into three groups.
+It answers four questions, and its settings fall into four groups.
 
 *What shape is the sheet in?*
 
@@ -1158,25 +1158,37 @@ swing with the bass. The light has no reach of its own: make what is far from a
 flame darker in the point code. Nothing throws a shadow either. A thing on a
 table looks as if it floats until you draw one, as a dark flat shape under it.
 
-One sheet can also be many separate things, as one wave can. With `"speed": 0`
-the rows stand still, so the code can count the points (`pt = 0` in `frame`,
-`col = mod(pt, bins)`, `row = int(pt/bins)` and `pt = pt + 1` in the point code)
-and give each block of them to another object. Set `a = 0` on the points round
-the edge of a block and put them on top of the block's own outer points, or a
-faded face joins it to the next. All the panes of a window can be one sheet
-that way, each turned to catch the light. For the faces alone, without their
-lines, use *Fill* with `"thickness": 0`: Paper Boat's paper is drawn that way.
-Basalt Canyon's 140 columns are one sheet as well, each a block of 6 by 5
-points. The faded seams are not drawn, so they cost no more than working out
-their points. Its lava is painted in `shade` on the same grid of hexagons: both
-find out which column a place belongs to by the same sum, so the banks fit.
+*How many are there?*
 
-A seam between two blocks in one column of the sheet still runs from the last
-point of the one to the first of the next. It has almost no width, but over a
-bright ground it shows as a row of black specks. Number the blocks so that those
-which follow each other in a column also lie next to each other in the picture:
-Midnight Ascent counts its 378 shards up the stair, and every seam stays hidden
-among them.
+| In the editor | In the file | Default | Range | What it does |
+|---|---|---|---|---|
+| Copies | `instances` | 1 | 1 to 512 | How many to draw, all in one space |
+
+A city, a flock or a heap of shards is one layer with many copies, each a small
+sheet of its own. They stand before one camera, so with *Solid* a near one
+covers a far one, whichever comes first. The settings are the layer's; only the
+color and the point code read `n` (0, 1, 2...), and the point code puts each copy
+in its place. This is a field of 200 upright posts that hear the sound:
+
+```json
+{ "type": "wireframe", "instances": 200, "bins": 2, "rows": 2, "speed": 0,
+  "pitch": 0, "distance": 1, "solid": true, "fill": 1, "thickness": 0, "blend": "over",
+  "point": "side = t*2 - 1\nx = (mod(n, 20) - 9.5)*0.4 + side*0.04\nz = int(n/20)*0.5\ny = -0.6 + i*count*(0.2 + 0.3*min(bass_att, 2)*fract(sin(n*12.99)*43.7))" }
+```
+
+Give each copy as few points as its shape has: `bins` across and `rows` along.
+With `"speed": 0` the rows stand still and the first two lie on the same spot, so
+`int(t*(bins - 1) + 0.5)` counts the corners across and `int(i*count + 0.5)` the
+rows, from 0 to `rows` less 1. Each of Basalt Canyon's 140 columns is a copy of 4
+by 3 points. All the copies of a layer together have at most 8192 points, `bins`
+times `rows` times copies; past that the last ones are left out. For the faces
+alone, without their lines, use *Fill* with `"thickness": 0`. The lava in Basalt
+Canyon is painted in `shade` on the same grid of hexagons: both find out which
+column a place belongs to by the same sum, so the banks fit.
+
+Older presets cut one large sheet into blocks by hand, with `a = 0` on the
+points round each. That still works, but it takes twice the points, and a seam
+can show as black specks over a bright ground.
 
 A `z` in the point code already brings the perspective: the camera divides `x` and
 `y` by how far away the point is. Give it the place in the scene as it is; dividing
@@ -1214,8 +1226,8 @@ holds still between frames.
 
 | In the editor | In the file | Default | Range | What it does |
 |---|---|---|---|---|
-| Bins | `bins` | 48 | 8 to 128 | How many lines wide the sheet is |
-| Samples kept | `rows` | 32 | 4 to 64 | How many moments of the past it holds |
+| Bins | `bins` | 48 | 2 to 128 | How many lines wide the sheet is |
+| Samples kept | `rows` | 32 | 2 to 64 | How many moments of the past it holds |
 | Samples a second | `speed` | 20 | 1 to 60 | How often a new one is taken |
 | Lowest pitch | `low` | 40 | 0 to 4000 | Where its stretch of the sound begins, in Hz |
 | Highest pitch | `high` | 5000 | 200 to 16000 | Where it ends, in Hz |

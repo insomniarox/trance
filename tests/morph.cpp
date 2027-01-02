@@ -550,7 +550,7 @@ void TranceTests::changesCutShortLeaveNothingBehind()
         "'type': 'wave', 'mirror': 'quad'", "'type': 'wave', 'shape': 'circle', 'enabled': 'sin(time*40)'",
         "'type': 'shape', 'instances': '3+frame%7', 'sides': '3+frame%5'", "'type': 'bars', 'layout': 'radial'",
         "'type': 'bars', 'count': '8+frame%9'", "'type': 'terrain', 'rows': '8+frame%3'",
-        "'type': 'wireframe', 'style': 'strands', 'solid': true", "'type': 'wireframe', 'distance': 0.3, 'pitch': 1.4",
+        "'type': 'wireframe', 'style': 'strands', 'solid': true, 'bins': 8, 'instances': '1+frame%4'", "'type': 'wireframe', 'distance': 0.3, 'pitch': 1.4",
         "'type': 'mesh', 'solid': true, 'instances': '1+frame%2'", "'type': 'particles', 'depth': 1, 'rate': 300",
         "'type': 'particles', 'emit': 'wave', 'rate': 300", "'type': 'vectors', 'enabled': 'cos(time*30)'"};
     constexpr int Count = int(std::size(layers));

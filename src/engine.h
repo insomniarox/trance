@@ -50,7 +50,7 @@ public:
 // a lane for each name that differs from point to point, in doubles as the
 // formulas have them.
 struct PointRun {
-    enum Lane { T, I, V, V2, X, Y, Z, R, G, B, A, Size, Lanes };
+    enum Lane { T, I, V, V2, X, Y, Z, R, G, B, A, Size, N, Lanes };
     static constexpr int Most = expr::Plan::Most;
     double lanes[Lanes][Most];
     const ColorSpec *color = nullptr;
@@ -306,7 +306,7 @@ private:
     void lendWave(const WaveShape &shape);
     void lendBar(const float tip[4], bool first, bool ring, const float (&at)[4][2]);
     void lendShape(const float center[4], const float rim[4], float half, const Point &border);
-    void lendSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+    void lendSheet(const std::vector<SheetPoint> &grid, const Brush::Sheet &size, const SheetView &view,
                    const QString &style, float halfWidth);
     void drawGround(const std::vector<Point> &grid, int rows, int cols, const QString &style, float halfWidth);
     void lendMesh(const mesh::Geometry &shape, const std::vector<SheetPoint> &points, const SheetView &view,
@@ -316,8 +316,8 @@ private:
     void drawTerrain(const Block &layer, LayerState &state);
     void drawWireframe(const Block &layer, LayerState &state);
     const std::vector<float> &takeSamples(const Block &layer, LayerState &state, int rows, int bins);
-    SheetView buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live, int rows,
-                         int across, bool folded, std::vector<SheetPoint> &grid);
+    SheetView buildSheet(const Block &layer, const LayerState &state, const std::vector<float> &live,
+                         const Brush::Sheet &size, bool folded, std::vector<SheetPoint> &grid);
     void drawMesh(const Block &layer, LayerState &state);
     void drawMeshCopy(const Block &layer, const mesh::Geometry &shape, Bins &hearing);
     SheetView placeMesh(const Block &layer, const mesh::Geometry &g, Bins &hearing,

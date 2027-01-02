@@ -1137,6 +1137,46 @@ void TranceTests::solidFacesAreLitAtATip()
     QVERIFY2(open > 800 && std::abs(tip - open) < 20, qPrintable(QString("%1 and %2").arg(tip).arg(open)));
 }
 
+// A wireframe's copies stand in one space: a near one covers a far one that
+// comes after it, and nothing joins one to the next.
+void TranceTests::wireframeCopiesStandInOneSpace()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    QOpenGLFramebufferObject target(96, 96);
+    Engine engine;
+    // Copy 0 is small, red, near and in the middle; 1 is large, green and far
+    // behind it; 2 stands alone in the top right corner, in blue.
+    engine.setPreset(presets::compile(fixture(
+        "{ 'name': 'Panes', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+        "{ 'type': 'wireframe', 'instances': 3, 'bins': 2, 'rows': 2, 'solid': true, 'color': '#ffffff', 'blend': 'over',"
+        "  'fill': 1, 'thickness': 0, 'pitch': 0, 'fog': 0, 'speed': 0, 'lightX': 0, 'lightY': 0, 'lightZ': -10,"
+        "  'point': 'half = choose(n, 0.15, 0.45, 0.1); x = (t*2 - 1)*half + 0.8*(n == 2);"
+        "            y = (i*count*2 - 1)*half + 0.8*(n == 2); z = n == 1 ? 0.5 : 0;"
+        "            r = n == 0; g = n == 1; b = n == 2' } ] }")), 0);
+    for (int frame = 0; frame < 2; ++frame)
+        engine.render(AudioFrame(), 1.0 / 60, target.handle(), 96, 96);
+    QVERIFY2(engine.error().isEmpty(), qPrintable(engine.error()));
+    const QImage image = target.toImage();
+    const auto at = [&](double x, double y) { return image.pixelColor(int(48 + 48 * x), int(48 - 48 * y)); };
+    const QColor near = at(0, 0), far = at(0.28, 0), alone = at(0.8, 0.8), between = at(0.55, 0.55);
+    QVERIFY2(near.red() > 120 && near.green() < 20, qPrintable(near.name()));
+    QVERIFY2(far.green() > 120 && far.red() < 20, qPrintable(far.name()));
+    QVERIFY2(alone.blue() > 120 && alone.green() < 20, qPrintable(alone.name()));
+    QVERIFY2(qGray(between.rgb()) < 10, qPrintable(between.name()));
+}
+
 // Four stripes, each a brightness choose() takes by where the pixel is, with
 // the numbers below the first and past the last held to those there are.
 void TranceTests::chooseIsTheSameInAShader()

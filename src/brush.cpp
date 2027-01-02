@@ -89,7 +89,7 @@ Brush::SheetPoint Brush::SheetView::cut(const SheetPoint &a, const SheetPoint &b
 
 // The sheet as lines, see-through: each row (one sample), each strand (one
 // bin, back through time), or each point as a dot, as the style says.
-void Brush::drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+void Brush::drawSheetLines(const std::vector<SheetPoint> &grid, const Sheet &size, const SheetView &view,
                             const QString &style, float halfWidth) {
     if (style == "dots") {
         for (const SheetPoint &p : grid)
@@ -97,11 +97,11 @@ void Brush::drawSheetLines(const std::vector<SheetPoint> &grid, int rows, int ac
                 dot(view.project(p), view.dotHalf(halfWidth, p.z));
     }
     if (style == "mesh" || style == "lines")
-        for (int row = 0; row <= rows; ++row)
-            sheetLine(grid, view, row * across, 1, across, halfWidth);
+        for (int first = 0; first < int(grid.size()); first += size.each)
+            sheetLine(grid, view, first, 1, size.each, halfWidth);
     if (style == "mesh" || style == "strands")
-        for (int col = 0; col < across; ++col)
-            sheetLine(grid, view, col, across, rows + 1, style == "mesh" ? halfWidth * 0.7f : halfWidth);
+        for (int col = 0; col < size.across; ++col)
+            sheetLine(grid, view, col, size.across, size.rows + 1, style == "mesh" ? halfWidth * 0.7f : halfWidth);
 }
 
 // One line through `count` points of the sheet, `step` apart from `first`,
@@ -203,9 +203,9 @@ static float lightOn(const Brush::SheetPoint &a, const Brush::SheetPoint &b, con
 // A line or dot goes on with the nearer of the cells it borders; one with no
 // cell in sight (cut by the lens) goes on last. Painting needs blend over:
 // added or maxed, black is no paint at all.
-void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int across, const SheetView &view,
+void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, const Sheet &size, const SheetView &view,
                             const QString &style, float halfWidth, const Fill &fill) {
-    const int points = int(grid.size());
+    const int points = int(grid.size()), rows = size.rows, across = size.across;
     static thread_local std::vector<Point> seen;
     static thread_local std::vector<char> shown;
     seen.resize(size_t(points));
@@ -214,7 +214,7 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
         if ((shown[size_t(k)] = view.shows(grid[size_t(k)])))
             seen[size_t(k)] = view.project(grid[size_t(k)]);
     static thread_local std::vector<int> order, rank;
-    orderCells(grid, shown, rows, across, order, rank);
+    orderCells(grid, shown, size, order, rank);
 
     const bool drawn = halfWidth > 0; // at 0 the faces go without lines
     const float strandHalf = style == "mesh" ? halfWidth * 0.7f : halfWidth;
@@ -223,9 +223,9 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
                            halfWidth * 1.5f, drawn && (style == "mesh" || style == "lines"),
                            drawn && (style == "mesh" || style == "strands"), drawn && style == "dots"};
     if (sheet.drawRows)
-        sheetMitres(seen, shown, rows, across, 1, lineHalf(halfWidth), rowMitres);
+        sheetMitres(seen, shown, size, 1, lineHalf(halfWidth), rowMitres);
     if (sheet.drawStrands)
-        sheetMitres(seen, shown, rows, across, across, lineHalf(strandHalf), strandMitres);
+        sheetMitres(seen, shown, size, across, lineHalf(strandHalf), strandMitres);
 
     for (int n = 0; n < int(order.size()); ++n) {
         const int cell = order[size_t(n)], r = cell / (across - 1) + 1, c = cell % (across - 1);
@@ -248,7 +248,7 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
     // What no cell in sight borders goes on last.
     for (int r = 0; r <= rows; ++r)
         for (int c = 0; c < across; ++c) {
-            if (sheet.drawRows && c + 1 < across && sheet.rowAfter(r, c) < 0)
+            if (sheet.drawRows && size.joined(c) && sheet.rowAfter(r, c) < 0)
                 solidPiece(sheet, r * across + c, 1);
             if (sheet.drawStrands && r < rows && sheet.strandAfter(r, c) < 0)
                 solidPiece(sheet, r * across + c, across);
@@ -300,9 +300,9 @@ void Brush::solidDot(const SolidSheet &sheet, int k) {
 
 // The sheet's cells that are wholly in front of the lens, farthest first,
 // and each cell's place in that order (-1 for one not drawn).
-void Brush::orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, int rows, int across,
+void Brush::orderCells(const std::vector<SheetPoint> &grid, const std::vector<char> &shown, const Sheet &size,
                         std::vector<int> &order, std::vector<int> &rank) {
-    const int cellsAcross = across - 1;
+    const int rows = size.rows, across = size.across, cellsAcross = across - 1;
     static thread_local std::vector<float> depth;
     order.clear();
     depth.resize(size_t(rows * cellsAcross));
@@ -310,7 +310,7 @@ void Brush::orderCells(const std::vector<SheetPoint> &grid, const std::vector<ch
     for (int r = 1; r <= rows; ++r)
         for (int c = 0; c < cellsAcross; ++c) {
             const int k = r * across + c, f = k - across;
-            if (!shown[size_t(k)] || !shown[size_t(k + 1)] || !shown[size_t(f)] || !shown[size_t(f + 1)])
+            if (!size.joined(c) || !shown[size_t(k)] || !shown[size_t(k + 1)] || !shown[size_t(f)] || !shown[size_t(f + 1)])
                 continue;
             const int cell = (r - 1) * cellsAcross + c;
             depth[size_t(cell)] = grid[size_t(k)].z + grid[size_t(k + 1)].z + grid[size_t(f)].z + grid[size_t(f + 1)].z;
@@ -322,9 +322,9 @@ void Brush::orderCells(const std::vector<SheetPoint> &grid, const std::vector<ch
 }
 
 // The mitre at every point in front of the lens, from its neighbours `step`
-// apart (1 along a row, `across` along a strand), so a line drawn a piece at
+// apart (1 along a row, the grid's width along a strand), so a line drawn a piece at
 // a time still meets itself as one.
-void Brush::sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, int rows, int across,
+void Brush::sheetMitres(const std::vector<Point> &seen, const std::vector<char> &shown, const Sheet &size,
                          int step, float half, std::vector<float> &mitres) {
     const int points = int(seen.size());
     mitres.resize(size_t(points) * 2);
@@ -332,8 +332,8 @@ void Brush::sheetMitres(const std::vector<Point> &seen, const std::vector<char> 
         if (!shown[size_t(k)])
             continue;
         // Along a row, the ends of the row are ends of the line.
-        const bool first = step == 1 ? k % across == 0 : k < across;
-        const bool last = step == 1 ? k % across == across - 1 : k >= rows * across;
+        const bool first = step == 1 ? k % size.each == 0 : k < step;
+        const bool last = step == 1 ? !size.joined(k) : k >= size.rows * step;
         const int before = !first && shown[size_t(k - step)] ? k - step : k;
         const int after = !last && shown[size_t(k + step)] ? k + step : k;
         mitre(seen[size_t(before)], seen[size_t(k)], seen[size_t(after)], half, &mitres[size_t(k) * 2]);

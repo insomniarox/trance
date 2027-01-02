@@ -189,6 +189,7 @@ private slots:
     void meshCopiesDrawAsLayers();
     void smoothedLoudnessSwellsInSilence();
     void solidFacesAreLitAtATip();
+    void wireframeCopiesStandInOneSpace();
     void chooseIsTheSameInAShader();
     void clocksStartWithThePreset();
     void twoWindowsDrawOnePresetApart();

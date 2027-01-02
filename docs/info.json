@@ -6298,10 +6298,20 @@
                     "type": "number"
                 },
                 {
+                    "def": 1,
+                    "key": "instances",
+                    "max": 512,
+                    "min": 1,
+                    "options": [
+                    ],
+                    "text": "",
+                    "type": "integer"
+                },
+                {
                     "def": 48,
                     "key": "bins",
                     "max": 128,
-                    "min": 8,
+                    "min": 2,
                     "options": [
                     ],
                     "text": "",
@@ -6311,7 +6321,7 @@
                     "def": 32,
                     "key": "rows",
                     "max": 64,
-                    "min": 4,
+                    "min": 2,
                     "options": [
                     ],
                     "text": "",

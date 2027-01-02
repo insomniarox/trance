@@ -12,7 +12,7 @@
     "#fff0c0"
   ],
   "init": "trip = rand(64)\nturn_o = rand(6.283)",
-  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\npace = dt*(0.25 + 0.4*low_s)\ntrip = mod(trip + pace, 64)\nlava_z = lava_z + pace*0.577 + dt*(0.05 + 0.2*sub_s)\nturn_o = turn_o + dt*(0.2 + 0.5*hmid_s)\nheat = 0.75 + 0.3*sub_s\npt = 0",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\npace = dt*(0.25 + 0.4*low_s)\ntrip = mod(trip + pace, 64)\nlava_z = lava_z + pace*0.577 + dt*(0.05 + 0.2*sub_s)\nturn_o = turn_o + dt*(0.2 + 0.5*hmid_s)\nheat = 0.75 + 0.3*sub_s",
   "feedback": {
     "zoom": 1.0,
     "edge": "black",
@@ -81,8 +81,8 @@
       "alpha": 1,
       "form": "sheet",
       "y": -0.08,
-      "bins": 120,
-      "rows": 34,
+      "bins": 4,
+      "rows": 3,
       "speed": 0,
       "yaw": 0,
       "pitch": 0,
@@ -98,7 +98,8 @@
       "lightY": 0.45,
       "lightZ": -0.35,
       "color": "white",
-      "point": "col = mod(pt, 120)\nrow = int(pt/120)\npt = pt + 1\nwho = int(col/6) + 20*int(row/5)\npc = mod(col, 6)\npr = mod(row, 5)\nj = clamp(pc - 1, 0, 3)\ns = mod(who, 10)\nside = s < 5 ? -1 : 1\nlane = mod(s, 5) + 1\ndeep = int(who/10)\nid = mod(deep + floor(trip), 64)\nh1 = fract(sin(id*1.7 + lane*side*2.3)*43.7)\nh2 = fract(sin(id*2.9 + lane*side*5.1)*31.3)\nlava = below(lane, 1.5)*below(h1, 0.42)\nheard = choose(6*h2, sub_s, low_s, lmid_s, hmid_s, pres_s, air_s)\ntop = choose(lane - 1, 0.012, 0.07 + 0.2*h1, 0.35 + 0.35*h1, 0.85 + 0.5*h1, 1.55 + 0.6*h1)*(0.7 + 0.36*heard)\naway = (deep - fract(trip) + 0.5*mod(lane, 2))*0.577 + 0.5\nback = above(pr, 2.5)\nfoot = below(pr, 1.5)\nx = side*(0.5*lane + (back > 0.5 ? choose(j, 0.333, 0.167, -0.167, -0.167) : choose(j, 0.167, -0.167, -0.333, -0.167)))\nz = away + (back > 0.5 ? choose(j, 0, 0.289, 0.289, 0.289) : choose(j, -0.289, -0.289, 0, 0.289)) - 1\ny = max(top - foot*(0.1 + 0.38*lane), 0) - 1\nwarm = exp(-0.35*(lane - 1))*heat\nrim = foot*below(lane, 1.5)\nr = foot > 0.5 ? (1 + 1.2*rim)*heat : 0.44 + 0.3*warm - 0.1*back\ng = foot > 0.5 ? (0.36 + 0.9*rim)*heat : 0.42 + 0.06*warm\nb = foot > 0.5 ? 0.1 + 0.3*rim : 0.47 + 0.08*back\nhaze = smoothstep(1.5, 8.5, away)\nr = mix(r, 0.95, haze)\ng = mix(g, 0.45, haze)\nb = mix(b, 0.24, haze)\na = above(pc, 0.5)*below(pc, 4.5)*above(pr, 0.5)*below(pr, 3.5)*(1 - lava)"
+      "point": "j = int(t*3 + 0.5)\npr = int(i*count + 0.5)\ns = mod(n, 10)\nside = s < 5 ? -1 : 1\nlane = mod(s, 5) + 1\ndeep = int(n/10)\nid = mod(deep + floor(trip), 64)\nh1 = fract(sin(id*1.7 + lane*side*2.3)*43.7)\nh2 = fract(sin(id*2.9 + lane*side*5.1)*31.3)\nlava = below(lane, 1.5)*below(h1, 0.42)\nheard = choose(6*h2, sub_s, low_s, lmid_s, hmid_s, pres_s, air_s)\ntop = choose(lane - 1, 0.012, 0.07 + 0.2*h1, 0.35 + 0.35*h1, 0.85 + 0.5*h1, 1.55 + 0.6*h1)*(0.7 + 0.36*heard)\naway = (deep - fract(trip) + 0.5*mod(lane, 2))*0.577 + 0.5\nback = above(pr, 1.5)\nfoot = below(pr, 0.5)\nx = side*(0.5*lane + (back > 0.5 ? choose(j, 0.333, 0.167, -0.167, -0.167) : choose(j, 0.167, -0.167, -0.333, -0.167)))\nz = away + (back > 0.5 ? choose(j, 0, 0.289, 0.289, 0.289) : choose(j, -0.289, -0.289, 0, 0.289)) - 1\ny = max(top - foot*(0.1 + 0.38*lane), 0) - 1\nwarm = exp(-0.35*(lane - 1))*heat\nrim = foot*below(lane, 1.5)\nr = foot > 0.5 ? (1 + 1.2*rim)*heat : 0.44 + 0.3*warm - 0.1*back\ng = foot > 0.5 ? (0.36 + 0.9*rim)*heat : 0.42 + 0.06*warm\nb = foot > 0.5 ? 0.1 + 0.3*rim : 0.47 + 0.08*back\nhaze = smoothstep(1.5, 8.5, away)\nr = mix(r, 0.95, haze)\ng = mix(g, 0.45, haze)\nb = mix(b, 0.24, haze)\na = 1 - lava",
+      "instances": 140
     },
     {
       "type": "wave",
