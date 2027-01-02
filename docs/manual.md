@@ -485,7 +485,11 @@ or mesh fills itself with is the same black as empty sky. A sky painted in
 solid forms; keep them below that sky, or draw the sky as a layer before
 them, which they then hide. A smooth band of color, such as the stripes
 across a setting sun, is also best painted here over a plain disc: drawn as
-rows of lines it steps at the edges and flickers as the rows change.
+rows of lines it steps at the edges and flickers as the rows change. That only
+works where nothing stands in front of it: `shade` runs last, so a sun painted here
+lies over the mountains too. Glass Sierra's sun sets behind them, so it is a layer,
+a sheet of two columns as wide as the disc is at each row, with its rim drawn over it
+as a wave and its stripes as copies.
 
 Flat pieces with hard edges, such as leaded glass, are drawn here too: work
 out how far the pixel is from the nearest edge, make it dark where that is
@@ -1210,6 +1214,23 @@ are equally far away, so they would take turns at covering each other: give
 within, whichever way it turns, put the light at the camera (`lightX` and `lightY` 0,
 `lightZ` the *Distance* below 0) and divide the color by what the lighting leaves of
 it, `0.1 + 0.9*c`, where `c` is the cosine between the face and the line of sight.
+
+A triangle with an outline in a color of its own is one copy of four columns. Three
+rows hold its corners 0, 1 and 2: first 0, 1, 2, 0 in the color of the line, then
+0, 1, 2, 2 and 0, 0, 0, 0 in that of the face, with an `a` of 0.17 there, which leaves
+the face solid and its own lines faint. A neighbor painted later covers half the
+line, so bring that first row a little nearer without moving it on screen: take `c`
+off its `z`, and multiply its `x` and `y` by `(1 + z - c)/(1 + z)` (for a *Distance* of
+1). The mountains of Glass Sierra are 612 of these. What they cost is `sin` and `exp`
+in every point: one `h = fract(sin(...)*437.5)` gives more random numbers as
+`fract(h*91.7)` and `fract(h*311.3)`.
+
+Faces have hard edges. One that is only a few pixels high and moves slowly flickers,
+as it jumps from one row of pixels to the next. Keep it at least four pixels high and
+draw its edges as lines too, 2 pixels thick, in its own color. For a face as bright as
+its lines, put the light 30 degrees off the line of sight and the camera far away:
+`"distance": 10, "lightX": 0, "lightY": 4.5, "lightZ": -7.8`. The stripes on Glass
+Sierra's sun are drawn this way.
 
 A thick line ends square, so a stripe drawn as a line across a disc sticks
 out where the disc grows narrow. Cut the stripes into the disc's own sheet

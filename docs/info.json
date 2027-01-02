@@ -2119,6 +2119,18 @@
             "family": "many",
             "features": [
                 "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "ranges",
+                "stages"
+            ],
+            "name": "Glass Sierra"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wave",
                 "ranges",
                 "stages"
             ],
