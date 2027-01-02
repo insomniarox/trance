@@ -456,6 +456,9 @@ void main() {
   float l_ang = f_atan2(screen.y, screen.x);
   float l_r = c.r, l_g = c.g, l_b = c.b;
   float l_lum = dot(c, vec3(0.299, 0.587, 0.114));
+  float open = 1.0;
+  if (u_apart > 0.5) open = texture(u_tex, fold(uv)).a;
+  float l_solid = 1.0 - open;
 %CODE%
   c = max(vec3(l_r, l_g, l_b), vec3(0.0));
   // A soft shoulder instead of a hard clip, on the brightest channel with
@@ -464,8 +467,7 @@ void main() {
   if (top > 0.75) c *= (0.75 + 0.25 * tanh((top - 0.75) * 4.0)) / top;
   // The background fills what the picture leaves dark. Glass has the
   // desktop for a background instead.
-  float behind = %bg_intensity% * (1.0 - u_glass);
-  if (behind > 0.0 && u_apart > 0.5) behind *= texture(u_tex, fold(uv)).a;
+  float behind = %bg_intensity% * (1.0 - u_glass) * open;
   if (behind > 0.0)
     c += max(f_background(screen), vec3(0.0)) * behind * (1.0 - clamp(max(c.r, max(c.g, c.b)) * 1.5, 0.0, 1.0));
   c *= 1.0 - clamp(%vignette%, 0.0, 2.0) * smoothstep(0.55, 1.75, length(screen / vec2(max(u_aspect, 1.0), 1.0)) * 1.4);

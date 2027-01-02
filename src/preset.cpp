@@ -601,7 +601,7 @@ public:
         };
         const auto report = [&](const expr::Program &from, const char *fromName, const expr::Program &to,
                                 const char *toName) {
-            static const QStringList perPixel{"rad", "ang", "lum"};
+            static const QStringList perPixel{"rad", "ang", "lum", "solid"};
             for (int slot = firstOwn; slot < p.vars.size(); ++slot)
                 if (from.assigns(slot) && to.readsBeforeSetting(slot) && !perPixel.contains(p.vars.name(slot)) &&
                     !cpuAssigns(slot))
@@ -663,9 +663,9 @@ public:
                                       .arg(name),
                             false);
         }
-        const int lum = p.vars.find("lum");
-        if (lum >= 0 && pixel.readsBeforeSetting(lum))
-            problem("pixel", "'lum' is known only to the shade code: here it is always 0", false);
+        for (const char *name : {"lum", "solid"})
+            if (const int slot = p.vars.find(name); slot >= 0 && !setOutsidePointCode(slot) && pixel.readsBeforeSetting(slot))
+                problem("pixel", QString("'%1' is known only to the shade code: here it is always 0").arg(name), false);
     }
     // Whether anything reads the name to work out something else. Updating
     // it alone (bloom = bloom*0.9 + 0.1*bass) doesn't count: the value still
@@ -696,7 +696,7 @@ public:
     // and most often meant as a setting: bloom set in frame, or alpha in a
     // shape's copy code, makes a variable, not the setting (ADR 20).
     void reportUnread(const expr::Program &pixel, const expr::Program &shade, int firstOwn) {
-        static const QStringList perPixel{"rad", "ang", "lum"};
+        static const QStringList perPixel{"rad", "ang", "lum", "solid"};
         QStringList settings, sections = presets::layerTypes();
         sections << "feedback" << "post" << "background";
         for (const QString &section : sections)
@@ -1557,7 +1557,9 @@ CompiledPreset compile(const QJsonObject &json) {
     for (int slot = firstOwn; slot < beforePerPixel; ++slot)
         if (p.frame.assigns(slot))
             p.frameVariables << slot;
-    for (const char *name : {"rad", "ang", "lum"})
+    // A preset older than it may have a solid of its own, which it keeps.
+    const bool ownSolid = p.vars.find("solid") >= 0;
+    for (const char *name : {"rad", "ang", "lum", "solid"})
         p.vars.declare(name);
     const int engineNames = firstOwn + p.vars.size() - beforePerPixel;
 
@@ -1573,6 +1575,8 @@ CompiledPreset compile(const QJsonObject &json) {
     expr::GlslScope shadeScope;
     for (const char *name : {"x", "y", "rad", "ang", "r", "g", "b", "lum"})
         shadeScope.predeclare(name);
+    if (!ownSolid)
+        shadeScope.predeclare("solid");
     const expr::Program shade = json.contains("shade")
                                     ? compiler.program(compiler.code(json.value("shade"), "shade"), "shade", true)
                                     : expr::Program();

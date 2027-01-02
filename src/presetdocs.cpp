@@ -381,8 +381,8 @@ const QHash<QString, Entry> &entries() {
                                  "sx, sy, lightFlow, rippleFlow, decay, blur, drain, sharpen, hueshift and colorFade "
                                  "there, so the flow is different in different places. Your own variables from init "
                                  "and frame can be read; a name it makes is for this pixel only."}},
-        {"code.shade", {"shade", "Runs for every pixel on the way to the screen. Reads x, y, rad, ang and lum "
-                                 "(brightness), and may change r, g and b. Your own variables from init and frame "
+        {"code.shade", {"shade", "Runs for every pixel on the way to the screen. Reads x, y, rad, ang, lum "
+                                 "(brightness) and solid (how far a layer that leaves no trail covers it), and may change r, g and b. Your own variables from init and frame "
                                  "can be read; a name it makes is for this pixel only."}},
 
         // --------------------------------------------------- kinds of layer
