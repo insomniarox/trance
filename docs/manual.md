@@ -534,7 +534,7 @@ when it leaves the list.
 Liquid is drops that run together. For each drop add `sqr(w/d2)`, where `d2` is
 the squared distance to it and `w` its radius squared; the liquid is where the
 sum passes 1, and the way to each drop, weighted by its share, gives the slope
-of the surface to reflect light from. Liquid Mercury Rorschach is made this
+of the surface to reflect light from. Liquid Mercury is made this
 way, its drops held by springs in `frame`. To mirror it without a crease down
 the middle, fold with `sqrt(x*x + 0.006)` instead of `abs(x)`.
 
@@ -1115,8 +1115,8 @@ each a thread running back through time.
 
 Rows that lie outside the screen or have faded to black are still worked out
 and drawn. Place a tunnel's rings in `point` so that the first is just outside
-the picture and the last just before the dark: Cybernetic Wireframe Tunnel
-needs 44 rings that way, where 58 looked the same.
+the picture and the last just before the dark: Cyber Tunnel needs 44 rings that
+way, where 58 looked the same.
 
 All rows of a layer have as many points as its most crooked row needs. A comet
 in Comet Storm trails a straight line, a zigzag and two spirals: as one layer

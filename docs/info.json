@@ -994,21 +994,21 @@
             "name": "Accretion"
         },
         {
-            "family": "orange",
-            "features": [
-                "wireframe",
-                "ranges"
-            ],
-            "name": "Acid Line"
-        },
-        {
             "family": "many",
             "features": [
                 "wave",
                 "ranges",
                 "stages"
             ],
-            "name": "Acid Liquid Glitch"
+            "name": "Acid Glitch"
+        },
+        {
+            "family": "orange",
+            "features": [
+                "wireframe",
+                "ranges"
+            ],
+            "name": "Acid Line"
         },
         {
             "family": "many",
@@ -1202,7 +1202,7 @@
                 "ranges",
                 "stages"
             ],
-            "name": "Bauhaus Kinetic Tiles"
+            "name": "Bauhaus Tiles"
         },
         {
             "family": "red",
@@ -1401,7 +1401,7 @@
                 "ranges",
                 "stages"
             ],
-            "name": "Chrome Synthwave Horizon"
+            "name": "Chrome Horizon"
         },
         {
             "family": "many",
@@ -1714,7 +1714,7 @@
                 "ranges",
                 "stages"
             ],
-            "name": "Cybernetic Wireframe Tunnel"
+            "name": "Cyber Tunnel"
         },
         {
             "family": "blue",
@@ -2366,7 +2366,7 @@
                 "ranges",
                 "stages"
             ],
-            "name": "Ink in Water"
+            "name": "Ink Drop"
         },
         {
             "family": "blue",
@@ -2586,7 +2586,7 @@
                 "ranges",
                 "stages"
             ],
-            "name": "Liquid Mercury Rorschach"
+            "name": "Liquid Mercury"
         },
         {
             "family": "many",
@@ -2646,18 +2646,6 @@
                 "particles"
             ],
             "name": "Louche"
-        },
-        {
-            "family": "red",
-            "features": [
-                "shape",
-                "wireframe",
-                "mesh",
-                "particles",
-                "ranges",
-                "stages"
-            ],
-            "name": "Low-Poly Origami Ridges"
         },
         {
             "family": "many",
@@ -2908,7 +2896,7 @@
                 "ranges",
                 "stages"
             ],
-            "name": "Nested Neon Tunnel"
+            "name": "Nested Neon"
         },
         {
             "family": "many",
@@ -2979,6 +2967,18 @@
                 "ranges"
             ],
             "name": "Orchid Tile"
+        },
+        {
+            "family": "red",
+            "features": [
+                "shape",
+                "wireframe",
+                "mesh",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Origami Ridges"
         },
         {
             "family": "many",
@@ -3596,6 +3596,17 @@
         {
             "family": "many",
             "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Shockwave Ring"
+        },
+        {
+            "family": "many",
+            "features": [
                 "particles",
                 "ranges",
                 "stages"
@@ -3916,17 +3927,6 @@
                 "stages"
             ],
             "name": "Supersaw"
-        },
-        {
-            "family": "many",
-            "features": [
-                "shape",
-                "wireframe",
-                "particles",
-                "ranges",
-                "stages"
-            ],
-            "name": "Supersonic Shockwave Ring"
         },
         {
             "family": "red",
