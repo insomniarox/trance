@@ -667,6 +667,22 @@ public:
             if (const int slot = p.vars.find(name); slot >= 0 && !setOutsidePointCode(slot) && pixel.readsBeforeSetting(slot))
                 problem("pixel", QString("'%1' is known only to the shade code: here it is always 0").arg(name), false);
     }
+    // solid says how far the layers without a trail cover a pixel, so without
+    // one that covers it is 0 all over.
+    void reportSolidUnused(const expr::Program &shade) {
+        const int slot = p.vars.find("solid");
+        if (slot < 0 || setOutsidePointCode(slot) || !shade.readsBeforeSetting(slot))
+            return;
+        std::vector<double> scratch(size_t(p.vars.size()), 0.0);
+        for (const Block &layer : p.layers) {
+            const auto trail = layer.numbers.constFind("trail");
+            if (layer.choice("blend") == "over" && trail != layer.numbers.constEnd() &&
+                (!trail->isConstant() || trail->run(scratch) == 0))
+                return;
+        }
+        problem("shade", "'solid' is how far layers that leave no trail cover the pixel. None here has Leaves a trail "
+                         "off and blend over, so it is always 0", false);
+    }
     // Whether anything reads the name to work out something else. Updating
     // it alone (bloom = bloom*0.9 + 0.1*bass) doesn't count: the value still
     // goes nowhere.
@@ -1584,6 +1600,8 @@ CompiledPreset compile(const QJsonObject &json) {
     compiler.reportShaderOnly(pixel, shade, firstOwn);
     compiler.reportPointScratch(pixel, shade, firstOwn);
     compiler.reportPointNamesOutside(pixel, shade);
+    if (!ownSolid)
+        compiler.reportSolidUnused(shade);
     compiler.reportSetInVain(pixel, shade);
     if (!compiler.unparsed())
         compiler.reportUnread(pixel, shade, firstOwn);

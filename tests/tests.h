@@ -198,6 +198,7 @@ private slots:
     void checkWarnsOfCodeThatDoesNothing();
     void checkWarnsWhereTheEngineHoldsAValue();
     void checkWarnsOfCopiesPastTheLimit();
+    void checkWarnsOfSolidWithoutACleanLayer();
     void engineReportsTheSettingsInEffect();
     void motionBoxesReadTheLastFrame();
     void codeReadsThePalette();
