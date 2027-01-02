@@ -4210,6 +4210,18 @@
         {
             "family": "many",
             "features": [
+                "wave",
+                "bars",
+                "shape",
+                "wireframe",
+                "ranges",
+                "stages"
+            ],
+            "name": "Trigon"
+        },
+        {
+            "family": "many",
+            "features": [
                 "mesh",
                 "particles"
             ],

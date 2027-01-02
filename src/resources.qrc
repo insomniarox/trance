@@ -352,6 +352,7 @@
         <file alias="presets/trampoline.json">presets/trampoline.json</file>
         <file alias="presets/trefoil.json">presets/trefoil.json</file>
         <file alias="presets/tri-wave.json">presets/tri-wave.json</file>
+        <file alias="presets/trigon.json">presets/trigon.json</file>
         <file alias="presets/twister.json">presets/twister.json</file>
         <file alias="presets/umbra.json">presets/umbra.json</file>
         <file alias="presets/uncanny.json">presets/uncanny.json</file>
