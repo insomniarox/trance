@@ -9,7 +9,7 @@
     "#a9d6ee",
     "#ffffff"
   ],
-  "frame": "h0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 10 : 3))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 10 : 3))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 10 : 3))\nh3 = min(highmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 3*1.05))\ne3 = e3 + (h3 - e3)*min(1, dt*(h3 > e3 ? 10 : 3))\nh4 = min(presence, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 4*1.05))\ne4 = e4 + (h4 - e4)*min(1, dt*(h4 > e4 ? 10 : 3))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 10 : 3))\ngo1 = go1 + dt*0.1",
+  "frame": "h0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 10 : 3))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 10 : 3))\nh2 = min(lowmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 2*1.05))\ne2 = e2 + (h2 - e2)*min(1, dt*(h2 > e2 ? 10 : 3))\nh3 = min(highmid, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 3*1.05))\ne3 = e3 + (h3 - e3)*min(1, dt*(h3 > e3 ? 10 : 3))\nh4 = min(presence, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 4*1.05))\ne4 = e4 + (h4 - e4)*min(1, dt*(h4 > e4 ? 10 : 3))\nh5 = min(air, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 5*1.05))\ne5 = e5 + (h5 - e5)*min(1, dt*(h5 > e5 ? 10 : 3))\ngo1 = go1 + dt*0.1\nglint = mod(go1*20, tau)",
   "feedback": {
     "decay": 0.5,
     "edge": "black"
@@ -54,5 +54,5 @@
     "bloom": 0.5,
     "vignette": 0.35
   },
-  "shade": "up = above(y, 0)\nglow = exp(-abs(y)*3.4)*exp(-x*x*0.9)*(0.3 + 0.25*min(e0, 2.4))\nmoon = smoothstep(0.1, 0.094, length(x - 0.1, abs(y) - 0.62))*(up > 0.5 ? 0.95 : 0.4 + 0.25*sin(y*90 + go1*20))\nsky = smoothstep(0.12, 0.02, lum)\nwave1 = 0.6 + 0.25*noise(x*3, y*60 + go1*12)\nk1 = up > 0.5 ? 1 : wave1\nr = (r + sky*(glow*palette_r(0.5) + moon*palette_r(0.75)))*k1\ng = (g + sky*(glow*palette_g(0.5) + moon*palette_g(0.75)))*k1\nb = (b + sky*(glow*palette_b(0.5) + moon*palette_b(0.75)))*k1"
+  "shade": "up = above(y, 0)\nglow = exp(-abs(y)*3.4)*exp(-x*x*0.9)*(0.3 + 0.25*min(e0, 2.4))\nmoon = smoothstep(0.1, 0.094, length(x - 0.1, abs(y) - 0.62))*(up > 0.5 ? 0.95 : 0.4 + 0.25*sin(y*90 + glint))\nsky = smoothstep(0.12, 0.02, lum)\nwave1 = 0.6 + 0.25*noise(x*3, y*60 + go1*12)\nk1 = up > 0.5 ? 1 : wave1\nr = (r + sky*(glow*palette_r(0.5) + moon*palette_r(0.75)))*k1\ng = (g + sky*(glow*palette_g(0.5) + moon*palette_g(0.75)))*k1\nb = (b + sky*(glow*palette_b(0.5) + moon*palette_b(0.75)))*k1"
 }
