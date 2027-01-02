@@ -39,6 +39,7 @@
         <file alias="presets/bramble.json">presets/bramble.json</file>
         <file alias="presets/breath.json">presets/breath.json</file>
         <file alias="presets/bulkheads.json">presets/bulkheads.json</file>
+        <file alias="presets/butterfly-nebula.json">presets/butterfly-nebula.json</file>
         <file alias="presets/caliper-fan.json">presets/caliper-fan.json</file>
         <file alias="presets/canopy.json">presets/canopy.json</file>
         <file alias="presets/cascade.json">presets/cascade.json</file>
@@ -113,6 +114,7 @@
         <file alias="presets/fjord.json">presets/fjord.json</file>
         <file alias="presets/flame-mandala.json">presets/flame-mandala.json</file>
         <file alias="presets/flashbulb.json">presets/flashbulb.json</file>
+        <file alias="presets/floodgate.json">presets/floodgate.json</file>
         <file alias="presets/flow-state.json">presets/flow-state.json</file>
         <file alias="presets/fluorite.json">presets/fluorite.json</file>
         <file alias="presets/foam-party.json">presets/foam-party.json</file>
@@ -185,6 +187,7 @@
         <file alias="presets/lava-lamp.json">presets/lava-lamp.json</file>
         <file alias="presets/leapfrog.json">presets/leapfrog.json</file>
         <file alias="presets/lido.json">presets/lido.json</file>
+        <file alias="presets/light-echo.json">presets/light-echo.json</file>
         <file alias="presets/liquid-mercury.json">presets/liquid-mercury.json</file>
         <file alias="presets/lissajous.json">presets/lissajous.json</file>
         <file alias="presets/litmus.json">presets/litmus.json</file>
@@ -218,6 +221,7 @@
         <file alias="presets/mother-of-pearl.json">presets/mother-of-pearl.json</file>
         <file alias="presets/murmuration.json">presets/murmuration.json</file>
         <file alias="presets/mycelium.json">presets/mycelium.json</file>
+        <file alias="presets/narrows.json">presets/narrows.json</file>
         <file alias="presets/nautilus.json">presets/nautilus.json</file>
         <file alias="presets/nebula.json">presets/nebula.json</file>
         <file alias="presets/neon-megacity.json">presets/neon-megacity.json</file>
@@ -312,6 +316,7 @@
         <file alias="presets/slime-mold.json">presets/slime-mold.json</file>
         <file alias="presets/slinky-coils.json">presets/slinky-coils.json</file>
         <file alias="presets/slit-scan.json">presets/slit-scan.json</file>
+        <file alias="presets/slot-canyon.json">presets/slot-canyon.json</file>
         <file alias="presets/smoke-ring.json">presets/smoke-ring.json</file>
         <file alias="presets/snare-roll.json">presets/snare-roll.json</file>
         <file alias="presets/snell-s-window.json">presets/snell-s-window.json</file>
@@ -323,6 +328,7 @@
         <file alias="presets/sovereign-lotus.json">presets/sovereign-lotus.json</file>
         <file alias="presets/spillway.json">presets/spillway.json</file>
         <file alias="presets/spindle.json">presets/spindle.json</file>
+        <file alias="presets/spindrift.json">presets/spindrift.json</file>
         <file alias="presets/spirograph.json">presets/spirograph.json</file>
         <file alias="presets/spore.json">presets/spore.json</file>
         <file alias="presets/spring-tide.json">presets/spring-tide.json</file>

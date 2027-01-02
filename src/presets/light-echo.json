@@ -1,0 +1,109 @@
+{
+  "name": "Light Echo",
+  "author": "Trance",
+  "description": "A ring of sound in the middle throws off shell after shell. Its stroke swells where its range is loud and thins to a hair where it is quiet. Every shell is a ring of two braids, gold and violet or rose, that belongs to one range of the sound: the louder it is, the wider its waves swing and the brighter it burns. The bass drives the shells outward, a beat gives them a shove and sends long sparks flying past.",
+  "palette": [
+    "#04030a",
+    "#241244",
+    "#7a5cff",
+    "#e0487a",
+    "#ffb04a",
+    "#fff2dc"
+  ],
+  "init": "rate1 = 1\ngo1 = rand(9)\nslow2 = rand(50)",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nvioletR = palette_r(0.3333333333333333)\nvioletG = palette_g(0.3333333333333333)\nvioletB = palette_b(0.3333333333333333)\nroseR = palette_r(0.5)\nroseG = palette_g(0.5)\nroseB = palette_b(0.5)\nrate1 = rate1 + (clamp(dt*60, 0.2, 2) - rate1)*min(1, dt*2)\neven1 = pow(rate1, 0.4)\nkick1 = kick1 + (above(beat, 0.5) - kick1)*min(1, dt*(beat > 0.5 ? 12 : 3))\ngo1 = mod(go1 + dt*(0.022 + 0.030*low_s + 0.085*kick1), 18)\nturn1 = mod(turn1 + dt*(0.05 + 0.08*lmid_s), tau)\nweave = mod(weave + dt*(0.25 + 0.45*hmid_s), tau)\nslow2 = slow2 + dt*(0.10 + 0.20*lmid_s)\npush = 0.0012 + 0.0016*low_s + 0.0045*kick1",
+  "feedback": {
+    "decay": 0.84,
+    "drain": 0.0015,
+    "blur": 0.25,
+    "edge": "black"
+  },
+  "pixel": "d = length(x, y)\nzoom = 1 + push*(0.5 + d)\nrot = 0.0006*sin(time*0.2)\ndx = 0.0014*sin(y*9 + time)\ndy = 0.0014*sin(x*9 - time)",
+  "layers": [
+    {
+      "type": "wireframe",
+      "instances": 7,
+      "form": "sheet",
+      "bins": 97,
+      "rows": 12,
+      "speed": 0,
+      "pitch": 0,
+      "distance": 1,
+      "style": "lines",
+      "blend": "max",
+      "thickness": "1.9 + 0.6*kick1",
+      "fog": 0,
+      "smooth": 0.5,
+      "fade": 0.6,
+      "low": 80,
+      "high": 7000,
+      "color": "white",
+      "alpha": 1,
+      "point": "p0 = n/7 + go1\np = fract(p0)\nid = mod(floor(p0)*7 - n + 900, 18)\ns1 = int(i*count + 0.5)\nside = mod(s1, 2)\nh1 = fract(sin(s1*12.99 + id*3.1)*43.7)\nh2 = fract(h1*91.7)\nlev = choose(mod(id, 6), sub_s, low_s, lmid_s, hmid_s, pres_s, air_s)\nth = t*tau\nlobes = mod(id, 3) < 1 ? 6 : mod(id, 3) < 2 ? 5 : 7\nrr = 0.15*exp(p*2.85)\ncs = cos(th)\nsn = sin(th)\nwisp = h1 > 0.7 ? 1 : 0.25\nw1 = noise(cs*1.6 + id*5, sn*1.6 + slow2) - 0.5\nw2 = noise(cs*4.5 + side*9 + h1*0.8 + wisp*h2*5, sn*4.5 + slow2*2 + id) - 0.5\nw3 = noise(cs*13 + h2*40, sn*13 - slow2*3) - 0.5\namp = 0.045 + 0.045*lev\nrr = rr*(1 + amp*sin(lobes*th + side*pi + weave*(mod(id, 2)*2 - 1) + id) + 0.09*w1 + (0.05 + 0.10*wisp)*w2 + 0.045*w3*(0.4 + wisp) + (h2 - 0.5)*0.05*(0.3 + 1.4*noise(cs*2.5 + id, sn*2.5 + 9)) + 0.05*v*sin(pi*t))\nth = th + turn1*(mod(id, 2)*2 - 1) + id*0.7\nx = rr*cos(th)\ny = rr*sin(th)\nz = 0\nknot = smoothstep(0.02, 0.30, w2 + 0.08)\nm = (0.16 + 0.46*lev*(0.25 + 0.75*h1*h1) + 1.0*knot*(0.25 + lev) + 0.20*kick1)*(wisp > 0.5 ? 0.6 : 1)*smoothstep(0, 0.07, p)*(1 - 0.45*p)*even1\nq = side > 0.5 ? (mod(id, 3) < 1 ? 3/6 : 2/6) : (mod(id, 4) < 3 ? 4/6 : 3/6)\nq = q + 0.05*w1\nr = palette_r(q)*m\ng = palette_g(q)*m\nb = palette_b(q)*m"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "spectrum",
+      "samples": 256,
+      "smooth": 0.35,
+      "thickness": 2,
+      "blend": "max",
+      "color": "white",
+      "alpha": 1,
+      "point": "th = t*tau\nm1 = abs(fract(th/tau*2 + 0.0) - 0.5)*2\nlev = choose(floor(m1*5.99), sub_s, low_s, lmid_s, hmid_s, pres_s, air_s)\nlev = mix(lev, choose(min(floor(m1*5.99) + 1, 5), sub_s, low_s, lmid_s, hmid_s, pres_s, air_s), fract(m1*5.99))\nrr = 0.118*(1 + 0.10*low_s + 0.28*kick1) + 0.016*(lev - 0.6)*cos(6*th)\nan = th + 1*turn1*2\nx = rr*cos(an)\ny = rr*sin(an)\nsize = 1.2 + 15*pow(min(lev, 1.6)*0.62, 1.6)*(0.12 + 0.88*sqr(sin(th*3 + weave))) + 4*kick1\nq = mix(4/6, 5/6, min(lev*0.5, 1))\nm = 0.55 + 0.5*min(lev, 1.2)\nr = palette_r(q)*m\ng = palette_g(q)*m\nb = palette_b(q)*m"
+    },
+    {
+      "type": "wave",
+      "shape": "custom",
+      "source": "spectrum",
+      "samples": 256,
+      "smooth": 0.35,
+      "thickness": 2,
+      "blend": "max",
+      "color": "white",
+      "alpha": 1,
+      "point": "th = t*tau\nm1 = abs(fract(th/tau*3 + 0.25) - 0.5)*2\nlev = choose(floor(m1*5.99), sub_s, low_s, lmid_s, hmid_s, pres_s, air_s)\nlev = mix(lev, choose(min(floor(m1*5.99) + 1, 5), sub_s, low_s, lmid_s, hmid_s, pres_s, air_s), fract(m1*5.99))\nrr = 0.066*(1 + 0.10*low_s + 0.28*kick1) + 0.01*(lev - 0.6)*cos(5*th)\nan = th + -1.6*turn1*2\nx = rr*cos(an)\ny = rr*sin(an)\nsize = 1.0 + 9*pow(min(lev, 1.6)*0.62, 1.6)*(0.12 + 0.88*sqr(sin(th*2.5 + weave))) + 4*kick1\nq = mix(3/6, 2/6, 0.5 + 0.5*sin(th))\nm = 0.55 + 0.5*min(lev, 1.2)\nr = palette_r(q)*m\ng = palette_g(q)*m\nb = palette_b(q)*m"
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "x": 0,
+      "y": 0,
+      "area": 0.1,
+      "count": 900,
+      "rate": "130 + 160*low_s + 300*kick1",
+      "speed": "0.30 + 0.25*low_s",
+      "drag": -0.9,
+      "life": 2.4,
+      "size": 1.8,
+      "streak": 0.06,
+      "blend": "max",
+      "color": "palette(i < 0.5 ? 0.66 + 0.1*i : 0.33 + 0.2*i)",
+      "alpha": 0.45
+    },
+    {
+      "type": "particles",
+      "emit": "point",
+      "x": 0,
+      "y": 0,
+      "area": 0.25,
+      "count": 40,
+      "rate": "2 + 26*kick1",
+      "speed": "0.55 + 0.4*low_s",
+      "drag": -0.8,
+      "life": 2,
+      "size": 4,
+      "streak": 0.16,
+      "blend": "max",
+      "color": "palette(0.70 + 0.08*i)",
+      "alpha": 0.95
+    }
+  ],
+  "post": {
+    "bloom": "0.95 + 0.4*kick1",
+    "bloomThreshold": 0.3,
+    "vignette": 0.45
+  },
+  "shade": "away1 = length(x, y)\na1 = atan2(y, x)\nc1 = x/max(away1, 0.02)\ns1 = y/max(away1, 0.02)\ngas = noise(c1*2.2 + 9, s1*2.2 - away1*1.5 + slow2)*noise(x*2.1 + 4, y*2.1 - slow2*0.7)\nveil = gas*smoothstep(0.15, 0.9, away1)*0.42*(0.6 + 0.5*sub_s)\nwarm = 0.5 + 0.5*sin(a1*2 + away1*4)\nr = r + veil*mix(violetR, roseR, warm)\ng = g + veil*mix(violetG, roseG, warm)\nb = b + veil*mix(violetB, roseB, warm)"
+}

@@ -944,6 +944,12 @@ In a picture *of* something they look like a chart laid over it, however soft
 they are, so there let them be a thing that has bars: a skyline, an awning,
 rays round a sun.
 
+Bars of different heights make the chart. Give them all the same height and let the
+pitch be their light instead: in the bar code, `m = 0.1 + 1.2*v`, then `v = 1`, and
+multiply `r`, `g` and `b` by `m`. The falls in Floodgate are drawn this way. With
+*Symmetric* on and a zoom outward, the gap in the middle grows into a dark seam, as
+nothing ever flows across it; let the point the flow spreads from wander.
+
 ### Shape
 
 A polygon, or many copies of one. `"type": "shape"`.
@@ -1255,6 +1261,13 @@ off its `z`, and multiply its `x` and `y` by `(1 + z - c)/(1 + z)` (for a *Dista
 1). The mountains of Glass Sierra are 612 of these. What they cost is `sin` and `exp`
 in every point: one `h = fract(sin(...)*437.5)` gives more random numbers as
 `fract(h*91.7)` and `fract(h*311.3)`.
+
+A mountain, a canyon or ice painted in `shade` stands still however good it looks.
+Built as a solid sheet it can move: one copy for each range, its first row on the
+crest and the others down the flank, with `noise` for the folds, a *Fill* and a light
+that wanders. Then a beat can push the rock itself. Spindrift and Narrows are made this
+way. It is the dear part of a picture, 6 to 7 ms at 4K for 8000 points on a laptop's
+built-in graphics, so leave out rock that nobody sees and use fewer, bolder faces.
 
 Faces have hard edges. One that is only a few pixels high and moves slowly flickers,
 as it jumps from one row of pixels to the next. Keep it at least four pixels high and
@@ -1932,7 +1945,7 @@ one layer for each of the six ranges.
 | It looks the same as every other preset | Too much bloom and too little structure | Lower `bloom`; give the motion a `pixel` flow |
 | A hard seam down the screen | `edge` is `wrap` and the two sides don't match | Use `mirror` or `black` |
 | The trail is a row of separate copies | The picture moves further each frame than the layer is thick | Add `blur`, slow the motion, or thicken the layer |
-| It is brighter on a fast screen than at 60 frames a second | A line that moves leaves one copy of itself in the trail each frame, so 144 frames a second leave more than twice as many | Draw it 60 times a second everywhere, and let the trail hold it in between, as Black Orchid does. In `frame`: `wait1 = wait1 + dt`, `draw1 = above(wait1, 0.0162)`, `wait1 = draw1 > 0.5 ? min(wait1 - 1/60, 0.01) : wait1`; at the end of the `point` code: `a = a*draw1` |
+| It is brighter on a fast screen than at 60 frames a second | A line that moves leaves one copy of itself in the trail each frame, so 144 frames a second leave more than twice as many | Draw it 60 times a second everywhere, and let the trail hold it in between, as Black Orchid does. In `frame`: `wait1 = wait1 + dt`, `draw1 = above(wait1, 0.0162)`, `wait1 = draw1 > 0.5 ? min(wait1 - 1/60, 0.01) : wait1`; at the end of the `point` code: `a = a*draw1`. On a 75 Hz screen that can pulse. For fine `max` lines, dim them instead, as Light Echo does: `rate1 = rate1 + (clamp(dt*60, 0.2, 2) - rate1)*min(1, dt*2)` in `frame`, and their light times `pow(rate1, 0.4)` |
 | A fade or size along a layer does nothing | It uses `t`, `i` or `v` in a setting other than the color, where they are 0 (`check` warns) | Use `a` in the `point` code instead ([section 8](#8-layers)) |
 | `Unknown variable` | A name is read that nothing ever assigns | Assign it in `init` or `frame`, or fix the spelling |
 | A layer turns one color, or `check` says `'band' is a function` | In `point` and shape code `r` `g` `b` `a` (and `r2` `g2` `b2` `a2`) are the color, so a variable of your own called `r` paints with it; function names can't be assigned at all | Give the variable another name |

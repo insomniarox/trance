@@ -1,0 +1,46 @@
+{
+  "name": "Slot Canyon",
+  "author": "Trance",
+  "description": "On the floor of a slot canyon, looking up at a thin river of sky. The layers of the sandstone are the sound: every line of rock belongs to one of its ranges, grows wide and carries light along when that range is loud. The bass is the pace of the walk, and a beat sends the sun down the shaft, where the dust hangs.",
+  "palette": [
+    "#0a0303",
+    "#5a1710",
+    "#a83a1a",
+    "#e8702a",
+    "#ffb070",
+    "#fff0c8",
+    "#3aa0e8"
+  ],
+  "init": "walk = rand(50)\nmelt = rand(50)\nrun1 = rand(50)\nday = 1",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nmaroonR = palette_r(0.14285714285714285)\nmaroonG = palette_g(0.14285714285714285)\nmaroonB = palette_b(0.14285714285714285)\nrustR = palette_r(0.2857142857142857)\nrustG = palette_g(0.2857142857142857)\nrustB = palette_b(0.2857142857142857)\norangeR = palette_r(0.42857142857142855)\norangeG = palette_g(0.42857142857142855)\norangeB = palette_b(0.42857142857142855)\npeachR = palette_r(0.5714285714285714)\npeachG = palette_g(0.5714285714285714)\npeachB = palette_b(0.5714285714285714)\ncreamR = palette_r(0.7142857142857143)\ncreamG = palette_g(0.7142857142857143)\ncreamB = palette_b(0.7142857142857143)\nskyR = palette_r(0.8571428571428571)\nskyG = palette_g(0.8571428571428571)\nskyB = palette_b(0.8571428571428571)\nkick1 = kick1 + (above(beat, 0.5) - kick1)*min(1, dt*(beat > 0.5 ? 12 : 2.5))\nwalk = mod(walk + dt*(0.045 + 0.075*low_s), 20*pi)\nmelt = melt + dt*(0.03 + 0.05*lmid_s)\nrun1 = run1 + dt*(0.35 + 0.50*hmid_s + 1.2*kick1)\nday = day + (0.80 + 0.22*sub_s + 0.16*kick1 - day)*min(1, dt*4)\nsunx = 0.22 + 0.10*sin(time*0.05)\nsuny = 0.60 + 0.42*(sunx - 0.22)",
+  "feedback": {
+    "decay": 0.55,
+    "blur": 0,
+    "edge": "black"
+  },
+  "layers": [
+    {
+      "type": "particles",
+      "emit": "screen",
+      "count": 1500,
+      "rate": 330,
+      "speed": 0.03,
+      "gravity": 0.012,
+      "drag": 0.6,
+      "field": 0.1,
+      "fieldScale": 2,
+      "life": 5,
+      "size": "1.7 + 0.5*air_s",
+      "edge": "wrap",
+      "blend": "max",
+      "color": "rgb(0.25 + 0.75*i*i, 0, 0)",
+      "alpha": 1
+    }
+  ],
+  "post": {
+    "bloom": 0.3,
+    "bloomThreshold": 0.5,
+    "vignette": 0.45
+  },
+  "shade": "u0 = 0.5 + 0.42*x + 0.1*(sin(x*2.1 + walk*0.5 + 0.4) + 0.55*sin(x*4.7 + walk*1.10 + 0.0) + 0.22*sin(x*10.3 + walk*2.45 + 0))*0.62\nu1 = 0.86 + 0.34*x + 0.13*(sin(x*2.1 + walk*0.8 + 2.3) + 0.55*sin(x*4.7 + walk*1.76 + 2.7) + 0.22*sin(x*10.3 + walk*3.92 + 1))*0.62\nd0 = 0.3 + 0.4*x + 0.13*(sin(x*2.1 + walk*0.5 + 4.2) + 0.55*sin(x*4.7 + walk*1.10 + 5.4) + 0.22*sin(x*10.3 + walk*2.45 + 2))*0.62\nd1 = -0.02 + 0.13*x + 0.2*(sin(x*2.1 + walk*0.9 + 6.1) + 0.55*sin(x*4.7 + walk*1.98 + 8.1) + 0.22*sin(x*10.3 + walk*4.41 + 3))*0.62\nd2 = -0.46 + -0.16*x + 0.24*(sin(x*2.1 + walk*1.4 + 8.0) + 0.55*sin(x*4.7 + walk*3.08 + 10.8) + 0.22*sin(x*10.3 + walk*6.86 + 4))*0.62\nu0 = max(u0, d0 + 0.05 + 0.05*sin(x*1.7 + walk))\nid = y > u1 ? 1 : y > u0 ? 0 : y < d2 ? 4 : y < d1 ? 3 : y < d0 ? 2 : 5\nnear = choose(id, y - u0, y - u1, d0 - y, d1 - y, d2 - y, 0)\nedge1 = choose(id, u0, u1, d0, d1, d2, 0)\ntone = choose(id, 0.62, 0.34, 1.0, 0.66, 0.42, 0)\ntilt = choose(id, 0.2, 0.55, 0.35, -0.25, 0.3, 0)\npace = choose(id, 0.5, 0.8, 0.5, 0.9, 1.4, 0)\npx = x + walk*pace*0.45 + id*3.1\nn1 = noise(px*1.25 + 3, y*1.5 + id*7 + melt)\nn2 = noise(px*3.3 + n1*2, y*3.1 - id*5)\nbed = near*0.72 + (edge1 - y)*0.10 + tilt*0.25*y + (n1 - 0.5)*0.50 + (n2 - 0.5)*0.16\ncnt = bed*17\nfr = fract(cnt)\nrow1 = floor(cnt)\nh1 = fract(sin(row1*12.99 + id*3.3)*43.7)\nlev = choose(h1*5.99, sub_s, low_s, lmid_s, hmid_s, pres_s, air_s)\nwide = 0.045 + 0.07*min(lev, 1.4)\ndl = min(fr, 1 - fr)\nline1 = smoothstep(wide + 0.035, wide*0.4, dl)\nfr2 = fract(cnt*3 + 0.5)\nthin = smoothstep(0.16, 0.02, min(fr2, 1 - fr2))*0.30\npls = noise(px*1.6 - run1*(h1 > 0.5 ? 1 : -1) + row1*3.7, h1*9)\nslope = 0.5 + (n2 - 0.5)*1.5 + (n1 - 0.5)*0.9 + 0.25*(fr - 0.5)\nsd = length(x - sunx, (y - suny)*1.1)\nlit = exp(-sd*1.35)*day\ntop = exp(-near*(id > 1 ? 4.5 : 9))\nbody = tone*(0.20 + 0.62*clamp(slope, 0, 1.3))*(0.26 + 1.05*lit + 0.42*top*(id > 1 ? 1 : 0.35))*(0.55 + 0.45*exp(-near*1.1))\nglow = (line1*(0.14 + 0.55*lev*smoothstep(0.35, 0.8, pls) + 0.35*lit) + thin*(0.25 + 0.6*lit))*(0.45 + 0.75*tone)\nrim = exp(-near*85)*(0.30 + 0.9*lit)\nan = atan2(x - sunx, suny - y)\nshaft = noise(an*7 + 4, melt*2)*0.65 + noise(an*19 + 9, melt*3)*0.45\ncone = smoothstep(0.50, 0.10, abs(an + 0.24))*(suny > y ? 1 : 0)\nbeam = cone*smoothstep(0.34, 0.85, shaft)*exp(-sd*0.95)*(0.34 + 0.22*sub_s + 0.25*kick1)\nmote = r*(0.15 + cone)*exp(-sd*0.7)*2.2\nair1 = id > 4.5 ? 1 : 0\nbody = body*(1 - air1)\nglow = (glow + rim)*(1 - air1)\nburst = exp(-sd*sd*38)*1.2*day + exp(-sd*4.5)*0.40*day\nk1 = clamp(body*2.2, 0, 1)\nk2 = clamp(body*1.35 - 0.50, 0, 0.8)\nk3 = clamp(body*1.1 - 0.75, 0, 0.6)\npale = clamp(glow*0.9 + lit*0.5 - 0.25, 0, 1)\nup = clamp(0.55 + 0.45*(y - 0.3), 0, 1)\nr = (mix(maroonR*0.35, rustR, k1)*min(body*2.4, 1) + k2*orangeR*0.60 + k3*peachR*0.55 + glow*mix(orangeR, mix(peachR, creamR, pale), pale)) + air1*skyR*(0.95 - 0.35*up) + beam*mix(peachR, creamR, 0.6) + mote*creamR + burst*creamR\ng = (mix(maroonG*0.35, rustG, k1)*min(body*2.4, 1) + k2*orangeG*0.60 + k3*peachG*0.55 + glow*mix(orangeG, mix(peachG, creamG, pale), pale)) + air1*skyG*(0.95 - 0.28*up) + beam*mix(peachG, creamG, 0.6) + mote*creamG + burst*creamG\nb = (mix(maroonB*0.35, rustB, k1)*min(body*2.4, 1) + k2*orangeB*0.60 + k3*peachB*0.55 + glow*mix(orangeB, mix(peachB, creamB, pale), pale)) + air1*skyB*(1.0 - 0.12*up) + beam*mix(peachB, creamB, 0.6) + mote*creamB + burst*creamB"
+}

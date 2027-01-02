@@ -1332,6 +1332,16 @@
             "name": "Bulkheads"
         },
         {
+            "family": "many",
+            "features": [
+                "shape",
+                "wireframe",
+                "particles",
+                "ranges"
+            ],
+            "name": "Butterfly Nebula"
+        },
+        {
             "family": "green",
             "features": [
                 "wave",
@@ -2029,6 +2039,15 @@
         {
             "family": "many",
             "features": [
+                "bars",
+                "particles",
+                "ranges"
+            ],
+            "name": "Floodgate"
+        },
+        {
+            "family": "many",
+            "features": [
                 "wave"
             ],
             "name": "Flow State"
@@ -2706,6 +2725,16 @@
         {
             "family": "many",
             "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges"
+            ],
+            "name": "Light Echo"
+        },
+        {
+            "family": "many",
+            "features": [
                 "ranges",
                 "stages"
             ],
@@ -3005,6 +3034,14 @@
                 "ranges"
             ],
             "name": "Mycelium"
+        },
+        {
+            "family": "many",
+            "features": [
+                "wireframe",
+                "ranges"
+            ],
+            "name": "Narrows"
         },
         {
             "family": "orange",
@@ -3861,6 +3898,14 @@
         {
             "family": "orange",
             "features": [
+                "particles",
+                "ranges"
+            ],
+            "name": "Slot Canyon"
+        },
+        {
+            "family": "orange",
+            "features": [
                 "mesh"
             ],
             "name": "Smoke Ring"
@@ -3956,6 +4001,17 @@
                 "particles"
             ],
             "name": "Spindle"
+        },
+        {
+            "family": "blue",
+            "features": [
+                "wave",
+                "wireframe",
+                "particles",
+                "ranges",
+                "stages"
+            ],
+            "name": "Spindrift"
         },
         {
             "family": "many",
