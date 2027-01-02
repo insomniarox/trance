@@ -162,10 +162,20 @@ struct Brush::SolidSheet {
 // at from below. The side away from the light keeps a little, or it would be a
 // hole in the picture.
 static float lightOn(const Brush::SheetPoint &a, const Brush::SheetPoint &b, const Brush::SheetPoint &c,
-                     float distance, const Brush::Fill &fill) {
-    const float u[3] = {b.x - a.x, b.y - a.y, b.z - a.z}, v[3] = {c.x - a.x, c.y - a.y, c.z - a.z};
-    float n[3] = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
-    const float length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+                     const Brush::SheetPoint &d, float distance, const Brush::Fill &fill) {
+    float n[3], length = 0;
+    const auto across = [&](const Brush::SheetPoint &p, const Brush::SheetPoint &q, const Brush::SheetPoint &s,
+                            const Brush::SheetPoint &t) {
+        const float u[3] = {q.x - p.x, q.y - p.y, q.z - p.z}, v[3] = {t.x - s.x, t.y - s.y, t.z - s.z};
+        for (int k = 0; k < 3; ++k)
+            n[k] = u[(k + 1) % 3] * v[(k + 2) % 3] - u[(k + 2) % 3] * v[(k + 1) % 3];
+        length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    };
+    across(a, b, a, c);
+    // At a tip, where two corners fall together, the two sides have no tilt
+    // between them, but the face's diagonals do.
+    if (length < 1e-9f)
+        across(a, d, b, c);
     if (length < 1e-9f)
         return 0;
     // From the face to the camera, which stands that far this side of z = 0,
@@ -222,7 +232,7 @@ void Brush::drawSolidSheet(const std::vector<SheetPoint> &grid, int rows, int ac
         const int near = (r - 1) * across + c, far = r * across + c;
         const int corners[4] = {far, far + 1, near, near + 1};
         const float lit = fill.amount > 0 ? lightOn(grid[size_t(near)], grid[size_t(near + 1)], grid[size_t(far)],
-                                                    view.distance, fill) : 0;
+                                                    grid[size_t(far + 1)], view.distance, fill) : 0;
         const auto put = [&](int k) {
             const Point &on = seen[size_t(corners[k])];
             const float paint[4] = {on.r * lit, on.g * lit, on.b * lit, std::min(1.f, grid[size_t(corners[k])].a * 6)};
@@ -434,7 +444,7 @@ void Brush::drawSolidMesh(const mesh::Geometry &shape, const std::vector<SheetPo
         const int f = order[size_t(n)], start = shape.first[size_t(f)], end = shape.first[size_t(f + 1)];
         const auto corner = [&](int k) -> const SheetPoint & { return points[size_t(shape.corners[size_t(k)])]; };
         const float lit =
-            fill.amount > 0 ? lightOn(corner(start), corner(start + 1), corner(start + 2), view.distance, fill) : 0;
+            fill.amount > 0 ? lightOn(corner(start), corner(start + 1), corner(start + 2), corner(end - 1), view.distance, fill) : 0;
         const auto put = [&](int k) {
             const Point on = view.project(corner(k));
             const float paint[4] = {on.r * lit, on.g * lit, on.b * lit, std::min(1.f, corner(k).a * 6)};

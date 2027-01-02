@@ -1186,13 +1186,8 @@ A face blends the colors of its corners, so faces that meet in a hard edge of
 color, as panes of glass do, each need four points of their own, on top of
 their neighbour's. Set the corners at slightly different `z` and every pane
 is turned its own way, so a light that moves catches them one after another.
-Lay wedges that meet in a point from the rim inward: a face takes its tilt from
-three corners, two of them on its row nearer the start of the sheet, and where
-those two fall together it is drawn black. Where the point has to come first, as
-on a closed block with a tip at both ends, keep the corners 0.00005 apart there:
-too little to see, enough for a tilt. Faces are painted by the depth of
-their middles, so where a near wall and a far one almost meet, give each wall a
-layer of its own.
+Faces are painted by the depth of their middles, so where a near wall and a far
+one almost meet, give each wall a layer of its own.
 
 A thick line ends square, so a stripe drawn as a line across a disc sticks
 out where the disc grows narrow. Cut the stripes into the disc's own sheet

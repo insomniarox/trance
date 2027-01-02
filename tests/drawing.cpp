@@ -1048,6 +1048,47 @@ void TranceTests::twoWindowsDrawOnePresetApart()
     QCOMPARE(drawn.load(), 2);
 }
 
+// A face whose first two corners fall together in a tip is lit like one whose
+// corners stay a hair apart.
+void TranceTests::solidFacesAreLitAtATip()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    const auto area = [](const char *width) {
+        QOpenGLFramebufferObject target(64, 64);
+        Engine engine;
+        engine.setPreset(presets::compile(fixture(QString(
+            "{ 'name': 'Wedge', 'feedback': { 'decay': 0 }, 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': ["
+            "{ 'type': 'wireframe', 'bins': 8, 'rows': 4, 'solid': true, 'color': '#ffffff', 'blend': 'over',"
+            "  'fill': 1, 'thickness': 0, 'pitch': 0, 'fog': 0, 'speed': 0, 'lightX': 0, 'lightY': 0, 'lightZ': -10,"
+            "  'point': 'x = (2*t - 1)*0.9*(%1); y = 1.8*i - 0.9; z = 0' } ] }")
+            .arg(width).toUtf8().constData())), 0);
+        for (int frame = 0; frame < 2; ++frame)
+            engine.render(AudioFrame(), 1.0 / 60, target.handle(), 64, 64);
+        if (!engine.error().isEmpty())
+            qWarning() << engine.error();
+        const QImage image = target.toImage();
+        int lit = 0;
+        for (int y = 0; y < 64; ++y)
+            for (int x = 0; x < 64; ++x)
+                lit += qGray(image.pixel(x, y)) > 40;
+        return lit;
+    };
+    const int tip = area("i"), open = area("max(i, 0.01)");
+    QVERIFY2(open > 800 && std::abs(tip - open) < 20, qPrintable(QString("%1 and %2").arg(tip).arg(open)));
+}
+
 // Four stripes, each a brightness choose() takes by where the pixel is, with
 // the numbers below the first and past the last held to those there are.
 void TranceTests::chooseIsTheSameInAShader()

@@ -187,6 +187,7 @@ private slots:
     void thicknessZeroDrawsNoLines();
     void meshFollowsItsPitch();
     void meshCopiesDrawAsLayers();
+    void solidFacesAreLitAtATip();
     void chooseIsTheSameInAShader();
     void clocksStartWithThePreset();
     void twoWindowsDrawOnePresetApart();
