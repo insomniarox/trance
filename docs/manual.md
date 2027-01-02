@@ -149,13 +149,13 @@ These are the numbers a preset can read. Each is recomputed every frame.
 Every loudness has a smoothed twin with `_att` on the end: `bass_att`,
 `sub_att`, `air_att` and so on.
 
-**What the numbers mean.** A loudness is not a volume. It is how loud that
-range is *compared with its own average over the last few seconds*. So **1 is
-normal**, 2 is a hard hit, 0 is silence, and the same preset reacts alike to
-a quiet track and a loud one. It also means that a quiet passage reads 1 again
-once it has gone on for some ten seconds: a loudness tells a hit from what is
-around it, not a verse from a chorus. This is why nearly every formula in a
-preset has the shape
+**What the numbers mean.** A loudness is not a volume. It is how loud that range
+is *compared with its own average over the last few seconds*. So **1 is
+normal**, 2 is what a clear kick reaches, 0 is silence, and the same preset
+reacts alike to a quiet track and a loud one. It also means that a quiet passage
+reads 1 again once it has gone on for some ten seconds: a loudness tells a hit
+from what is around it, not a verse from a chorus. This is why nearly every
+formula in a preset has the shape
 
 ```
 resting value + how much it moves * loudness
@@ -190,11 +190,14 @@ position and speed. Motion driven by a plain loudness jitters.
 something in them. The six narrow ranges tell the instruments apart, which
 is what lets each layer of a preset move to a different part of the music.
 A narrow range can be empty for a while and then leap when something sounds
-in it, so cap it where a leap would look wrong: `min(air_att, 2)`.
+in it. The smoothed loudnesses stop at 2, so what moves by them never leaps off
+the screen; a plain one goes up to 8, so cap it where a leap would look wrong:
+`min(air, 3)`.
 
 **On the beat.** `beat` is the simplest way to make something happen in
 time: `"rate": "50 + 1500*beat"` bursts particles on every beat, and
-`above(beat, 0.9)` is true for a frame or two right as it lands.
+`above(beat, 0.9)` is true for the first fiftieth of a second as it lands: two
+frames at 60 a second, four at 144.
 
 ## 4. Formulas
 
@@ -417,7 +420,7 @@ takes four steps:
 
 ```json
 "init": "balls = 3",
-"frame": "fill = min(fill + dt*0.15*min(vol_att, 2), 1.2)\ngo = above(beat, 0.85)*above(fill, 1)\nfill = fill*(1 - go)\nballs = go > 0.5 ? (balls < 7 ? balls + 2 : 3) : balls\nshown = shown + (balls - shown)*min(1, dt*3)"
+"frame": "fill = min(fill + dt*0.15*vol_att, 1.2)\ngo = above(beat, 0.85)*above(fill, 1)\nfill = fill*(1 - go)\nballs = go > 0.5 ? (balls < 7 ? balls + 2 : 3) : balls\nshown = shown + (balls - shown)*min(1, dt*3)"
 ```
 
 1. **A tank fills.** `fill` grows with the loudness, in about seven seconds
@@ -436,7 +439,7 @@ Let the layers, `pixel`, `shade` and the Look boxes all read those few names,
 that lasts, such as a storm, use two limits and drain the tank while it is on:
 
 ```json
-"frame": "brew = brew + dt*(storm > 0.5 ? -0.1 : 0.03*min(vol_att, 2))\nstorm = brew > 1 ? 1 : brew < 0.05 ? 0 : storm"
+"frame": "brew = brew + dt*(storm > 0.5 ? -0.1 : 0.03*vol_att)\nstorm = brew > 1 ? 1 : brew < 0.05 ? 0 : storm"
 ```
 
 With one limit it would flicker on and off there. A tank filled by a plain
@@ -1114,7 +1117,7 @@ the speed as `count` (the `rows`) times the pace you want, and *Samples
 kept* then only changes how fine the ground is:
 
 ```json
-"speed": "count*(0.28 + 0.12*min(bass_att, 2))",
+"speed": "count*(0.28 + 0.12*bass_att)",
 "point": "u = t*2 - 1; x = u*13; z = (1 - i)*20; y = -1 + smoothstep(0.2, 0.6, abs(u))*3*noise(u*7, travel)"
 ```
 
@@ -1214,7 +1217,7 @@ in its place. This is a field of 200 upright posts that hear the sound:
 ```json
 { "type": "wireframe", "instances": 200, "bins": 2, "rows": 2, "speed": 0,
   "pitch": 0, "distance": 1, "solid": true, "fill": 1, "thickness": 0, "blend": "over",
-  "point": "side = t*2 - 1\nx = (mod(n, 20) - 9.5)*0.4 + side*0.04\nz = int(n/20)*0.5\ny = -0.6 + i*count*(0.2 + 0.3*min(bass_att, 2)*fract(sin(n*12.99)*43.7))" }
+  "point": "side = t*2 - 1\nx = (mod(n, 20) - 9.5)*0.4 + side*0.04\nz = int(n/20)*0.5\ny = -0.6 + i*count*(0.2 + 0.3*bass_att*fract(sin(n*12.99)*43.7))" }
 ```
 
 Give each copy as few points as its shape has: `bins` across and `rows` along.
@@ -1825,7 +1828,7 @@ different point on the palette:
 ```json
 { "type": "wave", "shape": "circle", "radius": "0.32 + 0.05*highmid_att",
   "scale": 0.04, "thickness": "1.5 + 2*highmid", "color": "palette(0.55)" },
-{ "type": "wave", "shape": "circle", "radius": "0.16 + 0.04*min(air_att, 2)",
+{ "type": "wave", "shape": "circle", "radius": "0.16 + 0.04*air_att",
   "scale": 0.03, "thickness": "1 + 1.5*air", "color": "palette(0.8)" }
 ```
 
@@ -1941,7 +1944,7 @@ one layer for each of the six ranges.
 | It freezes when the music stops | All its motion is multiplied by a plain loudness or `beat`, which are 0 in silence | Use the smoothed one, or give it a resting value ([section 3](#3-listening-to-the-music)) |
 | It jitters | Motion driven by a plain loudness | Use the `_att` one |
 | It hardly reacts | The amounts are too small beside the resting values | Double the number in front of the loudness |
-| One layer sometimes leaps off the screen | A narrow range that was empty has just sounded | `min(range_att, 2)` |
+| One layer sometimes leaps off the screen | A narrow range that was empty has just sounded | Use the `_att` one, which stops at 2, or `min(range, 2)` |
 | It looks the same as every other preset | Too much bloom and too little structure | Lower `bloom`; give the motion a `pixel` flow |
 | A hard seam down the screen | `edge` is `wrap` and the two sides don't match | Use `mirror` or `black` |
 | The trail is a row of separate copies | The picture moves further each frame than the layer is thick | Add `blur`, slow the motion, or thicken the layer |

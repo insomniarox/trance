@@ -236,7 +236,8 @@ Analyzer::Bass Analyzer::measureRanges(double sensitivity, double dt) {
     // Bass, mid and treble relative to the track's own long-running average,
     // and then the six narrow ranges the same way.
     const double binWidth = double(m_rate) / FftSize;
-    double levels[3 + AudioFrame::Bands];
+    constexpr double MostSmoothed = 2;
+    double levels[3 + AudioFrame::Bands], volume = 0;
     Bass bass;
     for (int range = 0; range < 3 + AudioFrame::Bands; ++range) {
         const double from = range < 3 ? BandEdges[range] : BandTable[range - 3].low;
@@ -261,6 +262,10 @@ Analyzer::Bass Analyzer::measureRanges(double sensitivity, double dt) {
         const bool audible = m_longAverage[range] > 1e-5 && !m_frame.silent;
         levels[range] = std::min(audible ? sensitivity * sum / m_longAverage[range] : 0, 8.0);
         const double smooth = std::min(audible ? sensitivity * m_average[range] / m_longAverage[range] : 0, 8.0);
+        // The smoothed one, which things move by, is held to 2, as a
+        // wireframe's and a mesh's bins are. In a range that was empty for a
+        // while it would leap to 8 at the first sound.
+        const float held = float(std::min(smooth, MostSmoothed));
         // What a beat has to clear is this average with the frame in it, and
         // the longer the frame, the more of the average it is: at 30 frames
         // a second bass had to be twice what it was, and at 20 nothing was
@@ -271,17 +276,18 @@ Analyzer::Bass Analyzer::measureRanges(double sensitivity, double dt) {
                           std::max(sensitivity, 1e-6);
         }
         if (range < 3) {
-            (range == 0 ? m_frame.bassAtt : range == 1 ? m_frame.midAtt : m_frame.trebAtt) = float(smooth);
+            (range == 0 ? m_frame.bassAtt : range == 1 ? m_frame.midAtt : m_frame.trebAtt) = held;
+            volume += smooth / 3;
         } else {
             m_frame.band[range - 3] = float(levels[range]);
-            m_frame.bandAtt[range - 3] = float(smooth);
+            m_frame.bandAtt[range - 3] = held;
         }
     }
     m_frame.bass = float(std::min(levels[0], 8.0));
     m_frame.mid = float(std::min(levels[1], 8.0));
     m_frame.treb = float(std::min(levels[2], 8.0));
     m_frame.vol = (m_frame.bass + m_frame.mid + m_frame.treb) / 3;
-    m_frame.volAtt = (m_frame.bassAtt + m_frame.midAtt + m_frame.trebAtt) / 3;
+    m_frame.volAtt = float(std::min(volume, MostSmoothed));
     bass.now = levels[0] / std::max(sensitivity, 1e-6);
     return bass;
 }
