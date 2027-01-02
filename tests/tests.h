@@ -233,6 +233,7 @@ private slots:
     void lightFlowRunsAlongTheLight();
     void postLooksStayOutOfTheTrail();
     void reliefKeepsTheHue();
+    void lightGoesByWhatItsPlaceKeeps();
     void fadeIsTheSameAtAnyRate();
     void colorFadeTakesOnlyTheColor();
     void bloomReachesTheSameShareOfTheScreenAtAnySize();

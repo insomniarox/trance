@@ -85,6 +85,7 @@ struct CompiledPreset {
     QStringList palette;       // color stops: #rrggbb or theme color names
     bool readsLight = false;   // the feedback step needs the soft copy (sharpen, lightFlow)
     bool readsWake = false;    // a pass needs the wake (rippleFlow, rippleBend)
+    bool decaysByPlace = false; // pixel sets decay, so what is kept differs from place to place
     QString warpShader;        // fragment shaders, without the #version line
     QString compositeShader;
     QList<Problem> problems;

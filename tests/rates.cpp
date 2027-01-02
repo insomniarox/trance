@@ -887,6 +887,50 @@ void TranceTests::reliefKeepsTheHue()
     QVERIFY2(other < 0.02, qPrintable(QString("green or blue reached %1 in a red glow").arg(other)));
 }
 
+// Light settles as bright at any rate where pixel code sets the decay, as it
+// does where the setting does: what a layer lays down goes by what the picture
+// keeps at that place.
+void TranceTests::lightGoesByWhatItsPlaceKeeps()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // Half the screen keeps 0.6 of itself and half 0.9, and neither what the setting says.
+    for (const char *blend : {"add", "over"}) {
+        const CompiledPreset grey = presets::compile(fixture(qPrintable(
+            QString("{ 'name': 'Grey', 'feedback': { 'decay': 0.98, 'drain': 0 }, 'pixel': 'decay = x < 0 ? 0.6 : 0.9', "
+                    "'layers': [ { 'type': 'shape', 'sides': 4, 'radius': 3, 'color': '#ffffff', 'color2': '#ffffff', "
+                    "'alpha': 0.04, 'alpha2': 0.04, 'blend': '%1' } ], 'post': { 'bloom': 0, 'vignette': 0 } }")
+                .arg(blend))));
+        QVERIFY2(grey.problems.isEmpty(), qPrintable(grey.firstError()));
+        const auto settled = [&](int rate, int col) {
+            QOpenGLFramebufferObject target(64, 64);
+            Engine engine;
+            engine.setPreset(grey, 0);
+            for (int frame = 0; frame < 2 * rate; ++frame)
+                engine.render(AudioFrame(), 1.0 / rate, target.handle(), 64, 64);
+            return target.toImage().pixelColor(col, 32).redF();
+        };
+        for (const int col : {8, 56}) {
+            const double at60 = settled(60, col);
+            for (const int rate : {30, 144, 240})
+                QVERIFY2(std::abs(settled(rate, col) - at60) < 0.012,
+                         qPrintable(QString("%1 at column %2: %3 at %4 frames a second, %5 at 60")
+                                        .arg(blend).arg(col).arg(settled(rate, col)).arg(rate).arg(at60)));
+        }
+    }
+}
+
 // A picture left to fade loses as much in three seconds at 144 or 240
 // frames a second as at 60, whatever the card does with the digits its
 // buffers can't keep. With no decay only the small subtraction that

@@ -393,7 +393,12 @@ private:
     bool m_lendOne = false, m_lendWhole = false;
     // How a frame's layers make up for its length; see drawLayerPass().
     float m_rateGain = 1;
-    GLint m_primCover = -1, m_primGain = -1, m_primKeep = -1, m_primTexAlpha = -1;
+    // Or place by place, where pixel code sets decay: what a white picture is
+    // left with after this frame's feedback, small. m_keep[1] is the leaving
+    // preset's.
+    bool m_byPlace = false;
+    Target m_white, m_keep[2];
+    GLint m_primCover = -1, m_primGain = -1, m_primKeep = -1, m_primPlace = -1, m_primTexAlpha = -1;
     WaveShape m_wave;
 
     QList<CompiledPreset> m_visitorPool;
