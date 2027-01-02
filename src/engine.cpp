@@ -526,7 +526,7 @@ std::unique_ptr<Engine::Scene> Engine::makeScene(const CompiledPreset &preset, b
     scene->s = Slots{.time = slot("time"), .dt = slot("dt"), .frame = slot("frame"), .fps = slot("fps"),
                      .bass = slot("bass"), .mid = slot("mid"), .treb = slot("treb"), .vol = slot("vol"),
                      .bassAtt = slot("bass_att"), .midAtt = slot("mid_att"), .trebAtt = slot("treb_att"),
-                     .volAtt = slot("vol_att"), .beat = slot("beat"), .beats = slot("beats"),
+                     .volAtt = slot("vol_att"), .beat = slot("beat"), .beats = slot("beats"), .idle = slot("idle"),
                      .aspect = slot("aspect"), .progress = slot("progress"), .t = slot("t"), .i = slot("i"),
                      .v = slot("v"), .v2 = slot("v2"), .n = slot("n"), .count = slot("count"), .x = slot("x"),
                      .y = slot("y"), .r = slot("r"), .g = slot("g"), .b = slot("b"), .a = slot("a"),
@@ -976,6 +976,7 @@ void Engine::updateScene(Scene &scene, double progress) {
     }
     V[s.beat] = m_audio.beat;
     V[s.beats] = m_audio.beats;
+    V[s.idle] = m_idle;
     V[s.aspect] = m_aspect;
     V[s.progress] = progress;
     if (!scene.ranInit) {
@@ -1042,6 +1043,25 @@ void Engine::manageVisitors() {
 
 // ------------------------------------------------------------------ a frame
 
+// With no sound every loudness is 0, and a picture that only moves by them
+// stands still. So in silence the smoothed ones rise and fall by themselves,
+// about half as high as ordinary music holds them, one range after the other.
+// The plain ones and the beat keep to what is heard.
+void Engine::swellInSilence(double dt) {
+    m_idle += ((m_audio.silent ? 1 : 0) - m_idle) * (1 - std::exp(-dt * (m_audio.silent ? 1.2 : 8)));
+    m_swell = std::fmod(m_swell + dt * 0.9, double(Tau));
+    const auto swell = [&](double range) {
+        return float(m_idle * (0.45 + 0.45 * std::sin(m_swell - range * double(Tau) / AudioFrame::Bands)));
+    };
+    for (int band = 0; band < AudioFrame::Bands; ++band)
+        m_audio.bandAtt[band] += swell(band);
+    // Each wide range goes with the two narrow ones it spans.
+    m_audio.bassAtt += (swell(0) + swell(1)) / 2;
+    m_audio.midAtt += (swell(2) + swell(3)) / 2;
+    m_audio.trebAtt += (swell(4) + swell(5)) / 2;
+    m_audio.volAtt += float(m_idle * 0.45);
+}
+
 void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int width, int height) {
     if (!m_initialized)
         initialize();
@@ -1051,6 +1071,7 @@ void Engine::render(const AudioFrame &audio, double dt, unsigned targetFbo, int 
     m_lastVertices = m_frameVertices;
     m_frameVertices = 0;
     m_audio = audio;
+    swellInSilence(dt);
     // A late frame is not a slower screen. Taken at its length the trails fade
     // in one go and what is drawn is laid down as heavily to make up for it, a
     // flash. So what they go by follows the frames' length a quarter at a time.

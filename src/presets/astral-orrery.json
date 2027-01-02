@@ -11,7 +11,7 @@
     "#ffffff"
   ],
   "init": "spin_a = rand(6.283)\nspin_b = rand(6.283)\nspin_c = rand(6.283)",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.4 + 0.4*sin(time*0.7))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.4 + 0.4*sin(time*1.0 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.4 + 0.4*sin(time*1.1 - 3))\npres_s = min(presence_att, 2) + idle*(0.35 + 0.35*sin(time*1.2 - 4))\nair_s = min(air_att, 2) + idle*(0.4 + 0.4*sin(time*1.3 - 5))\nspin_a = spin_a + dt*(0.16 + 0.45*low_s)\nspin_b = spin_b - dt*(0.18 + 0.5*hmid_s)\nspin_c = spin_c + dt*(0.12 + 0.35*air_s)\nlx = 4.2*cos(spin_a*0.5)\nly = 3.2*sin(spin_b*0.4) + 1.8",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nspin_a = spin_a + dt*(0.16 + 0.45*low_s)\nspin_b = spin_b - dt*(0.18 + 0.5*hmid_s)\nspin_c = spin_c + dt*(0.12 + 0.35*air_s)\nlx = 4.2*cos(spin_a*0.5)\nly = 3.2*sin(spin_b*0.4) + 1.8",
   "feedback": {
     "zoom": "1.002 + 0.005*low_s",
     "rot": "0.001*sin(time*0.2)",

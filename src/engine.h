@@ -178,7 +178,7 @@ private:
         int meshDetail = 0;
     };
     struct Slots {
-        int time, dt, frame, fps, bass, mid, treb, vol, bassAtt, midAtt, trebAtt, volAtt, beat, beats, aspect,
+        int time, dt, frame, fps, bass, mid, treb, vol, bassAtt, midAtt, trebAtt, volAtt, beat, beats, idle, aspect,
             progress, t, i, v, v2, n, count, x, y, r, g, b, a, radius, angle, size, r2, g2, b2, a2, warpSpeed,
             rad, ang, zoom, zoomexp, rot, warp, warpScale, cx, cy, dx, dy, sx, sy, darkenCenter, bgSpeed;
         int band[AudioFrame::Bands], bandAtt[AudioFrame::Bands];
@@ -264,6 +264,7 @@ private:
     void manageVisitors();
     // The stages of render(), in order.
     void prepareTargets(int width, int height);
+    void swellInSilence(double dt);
     float advanceChange(double dt);
     void makeSoft(const Target &from);
     void warpPicture(const Target &previous, const Target &current, float mix);
@@ -448,6 +449,7 @@ private:
     AudioFrame m_audio;
 
     double m_time = 0, m_dt = 1.0 / 60, m_fps = 60, m_progress = 0;
+    double m_idle = 0, m_swell = 0; // how far into a silence it is, 0 to 1, and where its swell is
     // The frames' length without the odd late one, and what the trails, and the
     // light laid down on them, take this frame's for.
     double m_pace = 1.0 / 60, m_trailDt = 1.0 / 60;

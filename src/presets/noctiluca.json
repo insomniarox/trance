@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "A dark sphere that swells with the kick, full of stars that each leap out on a pitch of their own, with a living reef of light round it. The spectrum feeds the reef at the rim, and it grows outward by itself, splitting and joining like coral until it thins into threads. In a quiet passage it withers back to the sphere.",
   "palette": "biolume",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 5))\nspin = spin + dt*(0.1 + 0.2*low_s)\ngrow = 0.12 + 0.02*min(hmid_s, 1.6)\nkick = max(min(low, 2)*0.5, kick - dt*2.5)\ncore_r = 0.235 + 0.06*max(kick, 0.35*low_s)\nrun = beat > 0.9 && run > 0.75 ? 0.25 : run + dt*(0.45 + 0.2*low_s)",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nspin = spin + dt*(0.1 + 0.2*low_s)\ngrow = 0.12 + 0.02*min(hmid_s, 1.6)\nkick = max(min(low, 2)*0.5, kick - dt*2.5)\ncore_r = 0.235 + 0.06*max(kick, 0.35*low_s)\nrun = beat > 0.9 && run > 0.75 ? 0.25 : run + dt*(0.45 + 0.2*low_s)",
   "feedback": {
     "zoom": "1.002 + 0.0015*low_s",
     "warp": 0.03,

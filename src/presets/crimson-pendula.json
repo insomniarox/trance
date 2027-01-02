@@ -4,7 +4,7 @@
   "description": "Ten large concentric crimson hoops hang from a single fixed hinge at the top center, sweeping wide across the entire viewport while staying joined at the pin. Each hoop's swing angle directly follows its own place in the spectrum from bass on the largest outer hoops to treble on the smallest inner hoops, while beats kick the nested crescents wider apart. Sparks spill from the hinge and fall past the hoops to the foot of the screen, a burst with every beat.",
   "palette": "crimson",
   "init": "cp_ph = 0\ncp_hit = 0\ncp_pal = 0\nsub_s = 0.5\nlm_s = 0.5",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2)\nlm_s = min(lowmid_att, 2)\ncp_hit = max(cp_hit*exp(-dt*6.5), above(beat, 0.84))\ncp_ph = cp_ph + dt*(1.10 + 0.30*lm_s)\ncp_pal = 0.06*sin(cp_ph*0.18)",
+  "frame": "sub_s = min(sub_att, 2)\nlm_s = min(lowmid_att, 2)\ncp_hit = max(cp_hit*exp(-dt*6.5), above(beat, 0.84))\ncp_ph = cp_ph + dt*(1.10 + 0.30*lm_s)\ncp_pal = 0.06*sin(cp_ph*0.18)",
   "feedback": {
     "decay": 0.82,
     "blur": 0.03,

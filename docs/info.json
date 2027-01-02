@@ -6966,6 +6966,7 @@
             "air_att",
             "beat",
             "beats",
+            "idle",
             "aspect",
             "progress",
             "pi",

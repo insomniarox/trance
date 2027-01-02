@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "Ridges of the spectrum roll in from both sides of a valley that runs to a city on the horizon, its towers the bars, lit against the last of the sun and mirrored in the river below. On the beat the whole picture solarizes for a moment, the middle tones flaring brightest, like an overexposed photograph of a night out.",
   "palette": "dusk",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nflash = flash + (beat - flash)*min(1, dt*8)\nhy = 0.1",
+  "frame": "flash = flash + (beat - flash)*min(1, dt*8)\nhy = 0.1",
   "feedback": {
     "decay": 0,
     "edge": "black"

@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "A heavy ring turning in the dark, hot where the music is loud, the bass at its back and the treble at its front. Sparks drip off the hot places and fall past its far side and through its hole, down out of sight. It heats up as the music goes on, until a hard beat spins it round and it throws the whole heat off at once.",
   "palette": "copper",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlo = lo + (min(bass, 2) - lo)*min(1, dt*(min(bass, 2) > lo ? 20 : 4))\nlo_s = lo + idle*(0.45 + 0.4*sin(time*0.9 - 0))\ncharge = min(charge + dt*0.075*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(charge, 1)\ncharge = charge*(1 - go)\nburst = max(burst*exp(-dt*1.2), go)\nspin = spin + dt*(0.45 + 0.25*min(bass_att, 2) + 9*burst*burst)\ntip = 0.95 + 0.4*sin(time*0.23)\nglow = glow + (lo_s + 2*burst - glow)*min(1, dt*3)",
+  "frame": "lo = lo + (min(bass, 2) - lo)*min(1, dt*(min(bass, 2) > lo ? 20 : 4))\nlo_s = lo + idle*(0.45 + 0.4*sin(time*0.9 - 0))\ncharge = min(charge + dt*0.075*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(charge, 1)\ncharge = charge*(1 - go)\nburst = max(burst*exp(-dt*1.2), go)\nspin = spin + dt*(0.45 + 0.25*min(bass_att, 2) + 9*burst*burst)\ntip = 0.95 + 0.4*sin(time*0.23)\nglow = glow + (lo_s + 2*burst - glow)*min(1, dt*3)",
   "feedback": {
     "decay": 0.78,
     "blur": 0.12,

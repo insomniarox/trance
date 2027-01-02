@@ -9,7 +9,7 @@
     "#ffb347",
     "#fff1cf"
   ],
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nh0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 18 : 6))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 18 : 6))\nkick = max(kick*exp(-dt*6), beat*beat)",
+  "frame": "h0 = min(sub, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 0*1.05))\ne0 = e0 + (h0 - e0)*min(1, dt*(h0 > e0 ? 18 : 6))\nh1 = min(low, 3) + idle*(0.5 + 0.5*sin(time*0.9 - 1*1.05))\ne1 = e1 + (h1 - e1)*min(1, dt*(h1 > e1 ? 18 : 6))\nkick = max(kick*exp(-dt*6), beat*beat)",
   "feedback": {
     "decay": 0.985,
     "drain": 0.0008,

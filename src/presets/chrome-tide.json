@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "Two folds of liquid metal, magenta and silver going to teal, slide past each other in the dark with the sound itself between them. Bass lifts them on the left and the cymbals on the right, each range its own stretch of the metal.",
   "palette": "lacquer",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 5))\nph1 = ph1 + dt*(0.22 + 0.3*low_s)\nph2 = ph2 + dt*(0.16 + 0.25*lmid_s)\nph3 = ph3 + dt*(0.3 + 0.35*hmid_s)",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nph1 = ph1 + dt*(0.22 + 0.3*low_s)\nph2 = ph2 + dt*(0.16 + 0.25*lmid_s)\nph3 = ph3 + dt*(0.3 + 0.35*hmid_s)",
   "feedback": {
     "zoom": 1.0,
     "edge": "black",

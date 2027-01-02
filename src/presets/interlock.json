@@ -10,7 +10,7 @@
     "#ffd0ee"
   ],
   "init": "charge = 0.3",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\ncharge = min(charge + dt*(0.02 + 0.1*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nshut = shut + (charge - shut)*min(1, dt*(go > 0.5 ? 30 : 4))\nshut = shut*(1 - 0.9*flash*flash)\nkick = max(kick*exp(-dt*7), beat*beat)\nreach = 0.35 + 0.95*shut + 0.12*kick",
+  "frame": "charge = min(charge + dt*(0.02 + 0.1*min(vol_att, 2)), 1)\ngo = above(beat, 0.8)*above(charge, 0.999)\ncharge = go > 0.5 ? 0 : charge\nflash = go > 0.5 ? 1 : flash*exp(-dt*3)\nshut = shut + (charge - shut)*min(1, dt*(go > 0.5 ? 30 : 4))\nshut = shut*(1 - 0.9*flash*flash)\nkick = max(kick*exp(-dt*7), beat*beat)\nreach = 0.35 + 0.95*shut + 0.12*kick",
   "feedback": {
     "decay": 0.78,
     "edge": "black"

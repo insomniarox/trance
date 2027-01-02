@@ -11,7 +11,7 @@
     "#101010"
   ],
   "init": "since = 3",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nseed1 = hit > 0.5 ? mod(seed1 + 7.31, 200) : seed1 + 11*(above(since, 0.10) > lateA ? 1 : 0); lateA = above(since, 0.10)\ntear = exp(-since*5.5)*1.0; split = 0.35 + 0.5*hmid_s + 2.2*tear\ngo = mod(go + dt*(0.30 + 0.75*low_s), 40); stir = stir + dt*(0.08 + 0.20*lmid_s); runW = mod(runW + dt*(1.2 + 1.5*hmid_s), 40*pi)\ntwist1 = 0.9 + 0.5*sin(time*0.21) + 0.5*lmid_s",
+  "frame": "low_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nseed1 = hit > 0.5 ? mod(seed1 + 7.31, 200) : seed1 + 11*(above(since, 0.10) > lateA ? 1 : 0); lateA = above(since, 0.10)\ntear = exp(-since*5.5)*1.0; split = 0.35 + 0.5*hmid_s + 2.2*tear\ngo = mod(go + dt*(0.30 + 0.75*low_s), 40); stir = stir + dt*(0.08 + 0.20*lmid_s); runW = mod(runW + dt*(1.2 + 1.5*hmid_s), 40*pi)\ntwist1 = 0.9 + 0.5*sin(time*0.21) + 0.5*lmid_s",
   "feedback": {
     "decay": 0.3,
     "edge": "black"

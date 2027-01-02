@@ -1048,6 +1048,54 @@ void TranceTests::twoWindowsDrawOnePresetApart()
     QCOMPARE(drawn.load(), 2);
 }
 
+// In silence the smoothed loudnesses swell by themselves and the plain ones
+// stay at 0; with sound playing neither is touched.
+void TranceTests::smoothedLoudnessSwellsInSilence()
+{
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QOpenGLContext context;
+    context.setFormat(format);
+    QOffscreenSurface surface;
+    if (!context.create())
+        QSKIP("No OpenGL context here");
+    surface.setFormat(context.format());
+    surface.create();
+    if (!context.makeCurrent(&surface))
+        QSKIP("No OpenGL context here");
+
+    // Red is the smoothed bass, green the plain one, blue how silent it is.
+    const CompiledPreset preset = presets::compile(fixture(
+        "{ 'name': 'Meter', 'post': { 'bloom': 0, 'vignette': 0 }, 'layers': [],"
+        "  'shade': 'r = bass_att; g = bass; b = idle' }"));
+    const auto play = [&](const AudioFrame &audio) {
+        QOpenGLFramebufferObject target(16, 16);
+        Engine engine;
+        engine.setPreset(preset, 0);
+        double low = 1, high = 0;
+        QColor color;
+        // The swell takes 7 seconds to go round; the first 3 are its start.
+        for (int frame = 0; frame < 11 * 30; ++frame) {
+            engine.render(audio, 1.0 / 30, target.handle(), 16, 16);
+            if (frame < 3 * 30)
+                continue;
+            color = target.toImage().pixelColor(8, 8);
+            low = std::min(low, color.redF() * 1.0), high = std::max(high, color.redF() * 1.0);
+        }
+        return std::tuple(low, high, color.greenF(), color.blueF());
+    };
+    const auto [low, high, plain, idle] = play(AudioFrame());
+    QVERIFY2(low < 0.1 && high > 0.7 && high < 0.95, qPrintable(QString("%1 to %2").arg(low).arg(high)));
+    QVERIFY(plain == 0 && idle > 0.9);
+
+    AudioFrame music;
+    music.silent = false;
+    music.bass = music.bassAtt = 0.5f;
+    const auto [from, to, heard, none] = play(music);
+    QVERIFY(std::abs(from - 0.5) < 0.01 && std::abs(to - 0.5) < 0.01 && std::abs(heard - 0.5) < 0.01 && none == 0);
+}
+
 // A face whose first two corners fall together in a tip is lit like one whose
 // corners stay a hair apart.
 void TranceTests::solidFacesAreLitAtATip()

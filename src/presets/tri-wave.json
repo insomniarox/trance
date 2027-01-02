@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "Bass, mids and highs as three lines in three theme colors.",
   "palette": "theme",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.88,
     "zoom": 1.01,

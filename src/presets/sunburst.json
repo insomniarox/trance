@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "The spectrum as rays around a pulsing sun.",
   "palette": "sunset",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.9,
     "zoom": "1.02 + 0.02*bass_att",

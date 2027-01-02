@@ -988,7 +988,7 @@ QStringList variableNames() {
         names << bandInfo(band).name;
     for (int band = 0; band < AudioFrame::Bands; ++band)
         names << QString(bandInfo(band).name) + "_att";
-    return names + QStringList{"beat", "beats", "aspect", "progress", "pi", "tau"};
+    return names + QStringList{"beat", "beats", "idle", "aspect", "progress", "pi", "tau"};
 }
 
 ThemeColors defaultThemeColors() {

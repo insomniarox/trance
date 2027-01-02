@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "The hills from the top of Trance's website: ridges of the spectrum rolling toward you over a grid, stars above and a scope on the horizon. In silence they drift slow and grey; when the music starts they rise in the middle with the bass, warm from amber to violet, and the horizon glows on the kick. The ridges are solid, so each hides what is behind it.",
   "palette": "sunset",
-  "frame": "on = above(vol_att, 0.05)\nen = en + (on - en)*(1 - exp(-dt*(1.1 + 1.1*on)))\nswing = 0.2*sin(time*0.05)\nhy = 0.517\nflash = beat*en\nkick = 0.12*beat\nrest = 0.8*(1 - 0.7*en)\ntint = 0.92*en",
+  "frame": "on = below(idle, 0.5)\nen = en + (on - en)*(1 - exp(-dt*(1.1 + 1.1*on)))\nswing = 0.2*sin(time*0.05)\nhy = 0.517\nflash = beat*en\nkick = 0.12*beat\nrest = 0.8*(1 - 0.7*en)\ntint = 0.92*en",
   "shade": "gl = smoothstep(hy + 0.22, hy, y)*step(hy - 0.005, y)*(0.06 + 0.16*flash + 0.05*en)\nq = smoothstep(-1, -0.65, y)\nr = r*q + gl\ng = g*q + gl*0.54\nb = b*q + gl*0.24",
   "feedback": {
     "decay": 0,
@@ -59,7 +59,7 @@
       "color": "palette(5/6)",
       "blend": "add",
       "alpha": "0.8 + 0.2*en",
-      "point": "tp = sin(pi*t)^0.6\nidle = 0.2*(0.6 + 0.4*sin(time*0.13))*sin(t*pi*4 + time*0.6) + 0.07*sin(t*pi*14 - time*1.1) + 0.035*sin(t*pi*26 + time*0.37)\ny = hy + 0.01 + (y - hy - 0.01)*tp + idle*tp*0.085*(1 - en)\na = a*smoothstep(0, 0.02, t)*smoothstep(0, 0.02, 1 - t)"
+      "point": "tp = sin(pi*t)^0.6\nsway1 = 0.2*(0.6 + 0.4*sin(time*0.13))*sin(t*pi*4 + time*0.6) + 0.07*sin(t*pi*14 - time*1.1) + 0.035*sin(t*pi*26 + time*0.37)\ny = hy + 0.01 + (y - hy - 0.01)*tp + sway1*tp*0.085*(1 - en)\na = a*smoothstep(0, 0.02, t)*smoothstep(0, 0.02, 1 - t)"
     },
     {
       "type": "wireframe",

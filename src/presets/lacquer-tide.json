@@ -3,7 +3,7 @@
   "author": "Trance",
   "description": "One bright line of sound across a pool of lacquer. The picture's own trail is the liquid: every sound strikes it, and what is left spreads up and down in bands of magenta, silver and teal that shine as the light moves over them.",
   "palette": "lacquer",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.4 + 0.4*sin(time*0.7))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 1))\nmid_s = min(mid_att, 2) + idle*(0.4 + 0.4*sin(time*1.0 - 2))\nhigh_s = min(air_att, 2) + idle*(0.35 + 0.35*sin(time*1.2 - 3))\ndrift = drift + dt*(0.25 + 0.45*low_s)\nshine = shine + dt*(0.3 + 0.35*mid_s)",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nmid_s = min(mid_att, 2)\nhigh_s = min(air_att, 2)\ndrift = drift + dt*(0.25 + 0.45*low_s)\nshine = shine + dt*(0.3 + 0.35*mid_s)",
   "feedback": {
     "zoom": "1.002 + 0.004*sub_s",
     "sy": "1.008 + 0.006*low_s",

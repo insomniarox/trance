@@ -12,7 +12,7 @@
     "#fff0c0"
   ],
   "init": "trip = rand(64)\nturn_o = rand(6.283)",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.3 - 5))\npace = dt*(0.25 + 0.4*low_s)\ntrip = mod(trip + pace, 64)\nlava_z = lava_z + pace*0.577 + dt*(0.05 + 0.2*sub_s)\nturn_o = turn_o + dt*(0.2 + 0.5*hmid_s)\nheat = 0.75 + 0.3*sub_s\npt = 0",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\npace = dt*(0.25 + 0.4*low_s)\ntrip = mod(trip + pace, 64)\nlava_z = lava_z + pace*0.577 + dt*(0.05 + 0.2*sub_s)\nturn_o = turn_o + dt*(0.2 + 0.5*hmid_s)\nheat = 0.75 + 0.3*sub_s\npt = 0",
   "feedback": {
     "zoom": 1.0,
     "edge": "black",

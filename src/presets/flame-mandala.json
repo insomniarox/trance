@@ -10,7 +10,7 @@
     "#c03a7a"
   ],
   "init": "runA = 2",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.7 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.0 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*1.1 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*1.2 - 5))\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nflA = mod(flA + dt*(1.0 + 2.0*low_s), tau*10); flB = mod(flB + dt*(0.9 + 1.9*lmid_s), tau*10)\ncurl = 0.6*sin(time*0.5) + 1.2*hmid_s*0.5; rosA = mod(rosA + dt*(0.5 + 0.9*sub_s), tau); ripA = mod(ripA + dt*(9 + 9*pres_s), tau)\nbub = mod(bub + dt*(0.05 + 0.08*air_s), 1000)\nsurge = exp(-1.7*since); runA = 2.0*since",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\ncalm = idle > 0.9 ? calm + dt : 0\nhit = above(above(beat, 0.85) + above(calm, 2.4), 0.5)*above(since, 0.28)\ncalm = hit > 0.5 ? 0 : calm\nsince = hit > 0.5 ? 0 : min(since + dt, 6)\nflA = mod(flA + dt*(1.0 + 2.0*low_s), tau*10); flB = mod(flB + dt*(0.9 + 1.9*lmid_s), tau*10)\ncurl = 0.6*sin(time*0.5) + 1.2*hmid_s*0.5; rosA = mod(rosA + dt*(0.5 + 0.9*sub_s), tau); ripA = mod(ripA + dt*(9 + 9*pres_s), tau)\nbub = mod(bub + dt*(0.05 + 0.08*air_s), 1000)\nsurge = exp(-1.7*since); runA = 2.0*since",
   "feedback": {
     "decay": 0.35,
     "edge": "black",

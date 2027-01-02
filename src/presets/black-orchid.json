@@ -1,7 +1,7 @@
 {
   "name": "Black Orchid",
   "palette": "orchid",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.75))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 1.3))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*1.05 - 2.6))\nair_s = min(air_att, 2) + idle*(0.4 + 0.4*sin(time*1.2 - 3.9))\npres_s = min(presence_att, 2) + idle*(0.4 + 0.4*sin(time*1.1 - 2))\nbow = bow + (beat*0.15 - bow)*min(1, dt*(beat > bow*4 ? 30 : 4))\nflowSpin = mod(flowSpin + dt*(0.25 + 0.9*low_s), tau)\nbrushPh = mod(brushPh + dt*(0.5 + 1.2*hmid_s), 20*pi)\nway1 = mod(time*0.45, tau)\nway2 = mod(time*0.3, tau)\nway3 = mod(time*0.38, tau)\nwait1 = wait1 + dt\ndraw1 = above(wait1, 0.0162)\nwait1 = draw1 > 0.5 ? min(wait1 - 1/60, 0.01) : wait1",
+  "frame": "low_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\nair_s = min(air_att, 2)\npres_s = min(presence_att, 2)\nbow = bow + (beat*0.15 - bow)*min(1, dt*(beat > bow*4 ? 30 : 4))\nflowSpin = mod(flowSpin + dt*(0.25 + 0.9*low_s), tau)\nbrushPh = mod(brushPh + dt*(0.5 + 1.2*hmid_s), 20*pi)\nway1 = mod(time*0.45, tau)\nway2 = mod(time*0.3, tau)\nway3 = mod(time*0.38, tau)\nwait1 = wait1 + dt\ndraw1 = above(wait1, 0.0162)\nwait1 = draw1 > 0.5 ? min(wait1 - 1/60, 0.01) : wait1",
   "feedback": {
     "decay": 0.972,
     "drain": 0.0018,

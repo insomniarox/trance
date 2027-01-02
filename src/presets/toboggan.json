@@ -4,7 +4,7 @@
   "description": "Two slides wound round each other, red and cream, turning like a fairground tower. The spectrum stands up along their rims, low notes at the top and high ones at the foot, and where it is loud sparks set off and run down the slides, round behind the tower and out in front again. The tower winds itself tighter as the music goes on, until a hard beat lets it spin free and sends every rider up into the night.",
   "palette": "carnival",
   "init": "charge = 0.3\nwind = 2",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlo = lo + (min(bass, 2) - lo)*min(1, dt*(min(bass, 2) > lo ? 20 : 4))\nlo_s = lo + idle*(0.45 + 0.4*sin(time*0.9 - 0))\ncharge = min(charge + dt*0.075*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(charge, 1)\ncharge = charge*(1 - go)\nburst = max(burst*exp(-dt*1.3), go)\npt = 0\ntip = 0.42 + 0.10*sin(time*0.15)\npace = 0.5 + 0.35*lo_s + 7*burst*burst\nturn = turn - dt*pace\nglide = 0.6 + 0.2*lo_s\nborn = 0\nwind = wind + (1.7 + 0.9*charge - wind)*min(1, dt*(burst > 0.2 ? 6 : 1.5))",
+  "frame": "lo = lo + (min(bass, 2) - lo)*min(1, dt*(min(bass, 2) > lo ? 20 : 4))\nlo_s = lo + idle*(0.45 + 0.4*sin(time*0.9 - 0))\ncharge = min(charge + dt*0.075*min(vol_att, 2), 1.1)\ngo = above(beat, 0.85)*above(charge, 1)\ncharge = charge*(1 - go)\nburst = max(burst*exp(-dt*1.3), go)\npt = 0\ntip = 0.42 + 0.10*sin(time*0.15)\npace = 0.5 + 0.35*lo_s + 7*burst*burst\nturn = turn - dt*pace\nglide = 0.6 + 0.2*lo_s\nborn = 0\nwind = wind + (1.7 + 0.9*charge - wind)*min(1, dt*(burst > 0.2 ? 6 : 1.5))",
   "background": {
     "style": "stars",
     "intensity": 0.2,

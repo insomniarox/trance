@@ -11,7 +11,7 @@
     "#ff9e38",
     "#ffe0b0"
   ],
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 0))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 5))\nlamp = lamp + dt*(0.35 + 0.4*hmid_s)",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\nlamp = lamp + dt*(0.35 + 0.4*hmid_s)",
   "feedback": {
     "zoom": 1.0,
     "edge": "black",

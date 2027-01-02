@@ -12,7 +12,7 @@
     "#29d9f5"
   ],
   "init": "glow_ph = rand(50)",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nsub_s = min(sub_att, 2) + idle*(0.45 + 0.45*sin(time*0.8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 1))\nlmid_s = min(lowmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 2))\nhmid_s = min(highmid_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 3))\npres_s = min(presence_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 4))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*0.8 - 5))\npace = pace + (0.05 + 0.05*low_s - pace)*min(1, dt*2)\nover = over + (0.05 + 0.07*air_s - over)*min(1, dt*2)\nglow_ph = glow_ph + dt*(0.12 + 0.3*hmid_s)\nslats = slats + dt*(0.1 + 0.25*pres_s)\ntall = tall + (0.75 + 0.3*lmid_s - tall)*min(1, dt*3)\nsunR = 0.405 + 0.014*(sub_s - 1)",
+  "frame": "sub_s = min(sub_att, 2)\nlow_s = min(low_att, 2)\nlmid_s = min(lowmid_att, 2)\nhmid_s = min(highmid_att, 2)\npres_s = min(presence_att, 2)\nair_s = min(air_att, 2)\npace = pace + (0.05 + 0.05*low_s - pace)*min(1, dt*2)\nover = over + (0.05 + 0.07*air_s - over)*min(1, dt*2)\nglow_ph = glow_ph + dt*(0.12 + 0.3*hmid_s)\nslats = slats + dt*(0.1 + 0.25*pres_s)\ntall = tall + (0.75 + 0.3*lmid_s - tall)*min(1, dt*3)\nsunR = 0.405 + 0.014*(sub_s - 1)",
   "feedback": {
     "zoom": 1.0,
     "edge": "black",

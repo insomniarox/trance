@@ -4,7 +4,7 @@
   "description": "A peacock's train, spread: the spectrum fans out as feathers from below, the same on both sides, and an arc of eyes on them swells and shimmers with the part of the sound that sits under each.",
   "palette": "peacock",
   "init": "ph = rand(6)",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nspread = 0.92 + 0.08*min(bass_att, 2)\nsheen = time*0.04 + ph",
+  "frame": "spread = 0.92 + 0.08*min(bass_att, 2)\nsheen = time*0.04 + ph",
   "feedback": {
     "decay": 0.84,
     "zoom": "1.006 + 0.01*beat",

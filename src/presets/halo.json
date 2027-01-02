@@ -3,7 +3,6 @@
   "author": "Trance",
   "description": "The spectrum bent into a ring that keeps collapsing inward.",
   "palette": "theme",
-  "frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))",
   "feedback": {
     "decay": 0.93,
     "zoom": "0.985 - 0.02*bass_att",

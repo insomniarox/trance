@@ -144,6 +144,7 @@ These are the numbers a preset can read. Each is recomputed every frame.
 | `air` | 6000–16000 Hz: cymbals and hiss |
 | `beat` | Jumps to 1 when a beat lands and falls back to 0 in about half a second |
 | `beats` | How many beats there have been |
+| `idle` | 0 while there is sound, and up to 1 within a few seconds of silence |
 
 Every loudness has a smoothed twin with `_att` on the end: `bass_att`,
 `sub_att`, `air_att` and so on.
@@ -163,23 +164,22 @@ resting value + how much it moves * loudness
 for example `"zoom": "1.01 + 0.02*bass_att"`: a zoom of 1.03 on an ordinary
 bar, a little more on a hit, 1.01 in a pause.
 
-**When the music stops.** Every loudness falls to 0, and motion that is only
-multiplied by one falls to 0 with it: the picture freezes, or goes empty. It is
-easy to miss, because a preset is always tried with music on. A resting value
-is the first cure. Where that leaves too little moving, add a slow
-swell that is there only in silence:
+**When the music stops.** The plain loudnesses fall to 0. The smoothed ones
+don't stay there: after a second or two of silence they rise and fall slowly by
+themselves, between 0 and 0.9, one range after another from `sub` to `air`. So
+whatever follows a smoothed loudness keeps moving, and with music playing nothing
+is added. Motion that is only multiplied by a plain loudness or by `beat` still
+stops with the sound. It is easy to miss, because a preset is always tried with
+music on: give it a resting value. To ask whether it is silent, use `idle`, not a
+small `vol_att`, which the swell lifts again:
 
 ```json
-"frame": "idle = idle + (below(vol_att, 0.05) - idle)*min(1, dt*(vol_att < 0.05 ? 1.2 : 8))\nlow_s = min(low_att, 2) + idle*(0.45 + 0.45*sin(time*0.9))\nair_s = min(air_att, 2) + idle*(0.45 + 0.45*sin(time*0.9 - 2))"
+"frame": "calm = idle > 0.9 ? calm + dt : 0"
 ```
 
-`idle` climbs to 1 within a few seconds of silence and drops as soon as the
-sound is back, and at 0 it adds nothing, so with music playing the picture is
-the one you made. The layers then read `low_s` and `air_s` instead of the
-loudness; give each range its own delay (the `- 2`) and the swell passes from
-one to the next. A quiet passage is not silence and doesn't set it off. To see
-it, pause the music and wait a few seconds, or render against a file that ends
-in silence with `--audio`.
+`idle` is also there for what should only be seen in silence. A quiet passage is
+not silence and doesn't set it off. To see it, pause the music and wait a few
+seconds, or render against a file that ends in silence with `--audio`.
 
 **Plain or smoothed.** The plain ones (`bass`) jump: use them for things
 that should flash, such as brightness or thickness. The smoothed ones
@@ -439,8 +439,9 @@ that lasts, such as a storm, use two limits and drain the tank while it is on:
 "frame": "brew = brew + dt*(storm > 0.5 ? -0.1 : 0.03*min(vol_att, 2))\nstorm = brew > 1 ? 1 : brew < 0.05 ? 0 : storm"
 ```
 
-With one limit it would flicker on and off there. A tank only the music fills
-waits in silence; add a small constant if the scene should move on anyway. If
+With one limit it would flicker on and off there. A tank filled by a plain
+loudness waits in silence; one filled by a smoothed loudness goes on at about half
+its pace. If
 the storm makes the music's share larger, as when sparks come faster in it, stop
 counting toward the next one while it lasts. Otherwise it fills its own tank as
 fast as it drains, and never ends.
@@ -1819,8 +1820,8 @@ one layer for each of the six ranges.
 
    Write the shared math once in `frame`:
 
-   - The silence-safe `idle` swell so the preset never freezes when the audio
-     stops.
+   - Motion on the smoothed loudnesses, which swell by themselves in silence, so
+     the preset never freezes when the audio stops.
    - Capped narrow frequency bands (`sub_s`, `low_s`, `lmid_s`, `hmid_s`,
      `pres_s`, `air_s`).
    - `dt`-based accumulators (like `spin = spin + dt*(base + amount*low_s)`) so
@@ -1851,7 +1852,7 @@ one layer for each of the six ranges.
 | It stutters | Too much drawn a frame: a shape with hundreds of copies, many sides and a border, or copies far larger than the screen drawn over each other | `trance render --json` reports `ms` and `vertices` a frame; the built-ins stay under about 65000 vertices. Fewer copies or sides, or no border, cut vertices; smaller shapes cut the time. Point code run for thousands of points costs as well. To find what is slow, take out one layer at a time |
 | It is fine at first and tears into stripes after hours | An angle in `pixel` or `shade` has grown past what the graphics card can take | Keep it small in `frame` with `mod` ([section 5](#5-code-blocks)) |
 | It is nearly black | Decay too low for thin lines, or opacity tied to a range that is silent | Raise `decay` or `thickness`; give the opacity a resting value (`0.3 + 0.5*x`) |
-| It freezes when the music stops | All its motion is multiplied by a loudness, which is 0 in silence | Give it a resting value, or a swell for silence ([section 3](#3-listening-to-the-music)) |
+| It freezes when the music stops | All its motion is multiplied by a plain loudness or `beat`, which are 0 in silence | Use the smoothed one, or give it a resting value ([section 3](#3-listening-to-the-music)) |
 | It jitters | Motion driven by a plain loudness | Use the `_att` one |
 | It hardly reacts | The amounts are too small beside the resting values | Double the number in front of the loudness |
 | One layer sometimes leaps off the screen | A narrow range that was empty has just sounded | `min(range_att, 2)` |
